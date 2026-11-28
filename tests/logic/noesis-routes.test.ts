@@ -42,9 +42,9 @@ test('Praxis keeps the Labs route compatible for existing practice links', () =>
   assert.equal(viewToPath('labs', { reviewMode: true }), '/demo/labs');
 });
 
-test('Implement is the user-facing stage for lived action; the page keeps the Praxis name', () => {
+test('Implement is the user-facing stage for lived action; the page is named Practices', () => {
   assert.equal(NOESIS_PAGE_BY_VIEW.labs.section, 'Implement');
-  assert.equal(NOESIS_PAGE_BY_VIEW.labs.title, 'Praxis');
+  assert.equal(NOESIS_PAGE_BY_VIEW.labs.title, 'Practices');
   assert.equal(NOESIS_PAGE_BY_VIEW.goals.section, 'Implement');
   assert.equal(NOESIS_PAGE_DEFINITIONS.some((page) => ['Test', 'Praxis'].includes(page.section as string)), false);
 });

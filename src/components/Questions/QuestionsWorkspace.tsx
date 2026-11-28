@@ -334,7 +334,9 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         </div>
       </FilterToolbar>
 
-      <section className="scrollbar-hide mb-5 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0" aria-label="Inquiry summary filters">
+      {/* These wrap on the phone rather than running off the right edge:
+          a filter you cannot see is a filter you will not use. */}
+      <section className="mb-5 flex flex-wrap gap-2" aria-label="Inquiry summary filters">
         {[
           { label: 'Needs frame', value: needsFrameCount, filter: 'needs_frame' as FilterType },
           { label: 'Needs assumptions', value: needsAssumptionsCount, filter: 'needs_assumptions' as FilterType },

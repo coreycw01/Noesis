@@ -6,7 +6,7 @@ export const AI_DEPTH_PAGES: Array<{ page: AiDepthPage; label: string }> = [
   { page: 'concepts', label: 'Concepts' },
   { page: 'inquiries', label: 'Inquiries' },
   { page: 'positions', label: 'Positions' },
-  { page: 'praxis', label: 'Praxis' },
+  { page: 'praxis', label: 'Practices' },
   { page: 'evolution', label: 'Evolution' },
   { page: 'profile', label: 'Profile' },
   { page: 'context-desk', label: 'Noesis AI' },

@@ -16,7 +16,7 @@ export function PraxisIndexHeader({ method, description, createLabel, onPick, on
   tabs?: ReactNode;
   secondary?: ReactNode;
 }) {
-  return <PageHeader title="Praxis" description={description} tabs={
+  return <PageHeader title="Practices" description={description} tabs={
     <div className="flex w-full min-w-0 flex-col items-center gap-2">
       <PraxisMethodTabs method={method} onChange={onPick} />
       {tabs}
@@ -37,6 +37,9 @@ export function PraxisCardGroup({ title, count, actions, children }: { title: st
       <Badge variant="outline" className="rounded-full bg-card noesis-eyebrow noesis-eyebrow--sm">{count}</Badge>
       {actions}
     </div>
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{children}</div>
+    {/* A grid item defaults to min-width:auto, so a long untruncated line
+        inside a card widens its whole track and pushes the phone sideways.
+        The cards may shrink; their own text handles the wrapping. */}
+    <div className="grid gap-3 [&>*]:min-w-0 md:grid-cols-2 xl:grid-cols-3">{children}</div>
   </section>;
 }

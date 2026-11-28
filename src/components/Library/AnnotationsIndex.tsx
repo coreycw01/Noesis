@@ -753,7 +753,7 @@ export function AnnotationsIndex({
       position: { view: 'vault', label: 'position' },
       inquiry: { view: 'questions', label: 'inquiry' },
       concept: { view: 'concepts', label: 'concept' },
-      practice: { view: 'labs', label: 'Praxis record' },
+      practice: { view: 'labs', label: 'Practice record' },
     }[mark.movedTo];
     const id = mark.movedTo === 'concept'
       ? concepts.find(concept => concept.id === mark.movedId || conceptKey(concept.name) === conceptKey(mark.movedId || ''))?.id
@@ -799,7 +799,7 @@ export function AnnotationsIndex({
           conceptTags: tags, sourceIds: [annotation.source.id], durationMode: 'repeated', durationDays: 7, annotationMarkTransfer,
         });
         setMovingMark(null);
-        toast({ title: 'Action sent to Praxis', description: 'Open Praxis to finish its setup.' });
+        toast({ title: 'Action sent to Practices', description: 'Open Practices to finish its setup.' });
         onNavigate?.('labs', practice.id);
       } else if (mark.kind === 'definition') {
         const { source, ...data } = annotation;

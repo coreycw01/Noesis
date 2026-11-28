@@ -30,7 +30,7 @@ const TYPE_LABELS: Record<AiHistoryRecordType, string> = {
   inquiry: 'Inquiries',
   position: 'Positions',
   work: 'Works',
-  practice: 'Praxis',
+  practice: 'Practices',
 };
 
 const TYPE_VIEWS: Record<AiHistoryRecordType, string> = {

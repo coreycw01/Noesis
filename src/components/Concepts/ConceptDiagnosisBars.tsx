@@ -8,7 +8,7 @@ export function conceptDiagnosisBars(diagnosis: ConceptDiagnosis) {
     { key: 'clarity', label: 'Clarity', value: level[diagnosis.clarity], word: diagnosis.clarity, tone: 'examine', move: diagnosis.clarity === 'integrated' ? 'Clear and in use' : 'Sharpen the definition or add annotations' },
     { key: 'evidence', label: 'Evidence', value: level[diagnosis.evidence], word: diagnosis.evidence, tone: 'encounter', move: diagnosis.evidence === 'integrated' ? 'Well sourced' : 'Tag more sources with it' },
     { key: 'tension', label: 'Tension', value: { low: 0.15, medium: 0.55, high: 0.95 }[diagnosis.tension], word: diagnosis.tension, tone: 'claim', move: diagnosis.tension === 'low' ? 'No contradictions recorded' : 'Resolve the positions that pull against it' },
-    { key: 'embodiment', label: 'Embodiment', value: { untested: 0.08, planned: 0.5, active: 1 }[diagnosis.embodiment], word: diagnosis.embodiment, tone: 'act', move: diagnosis.embodiment === 'active' ? 'Lived in a practice' : 'Test a position that uses it in Praxis' },
+    { key: 'embodiment', label: 'Embodiment', value: { untested: 0.08, planned: 0.5, active: 1 }[diagnosis.embodiment], word: diagnosis.embodiment, tone: 'act', move: diagnosis.embodiment === 'active' ? 'Lived in a practice' : 'Test a position that uses it in Practices' },
     { key: 'expression', label: 'Expression', value: { none: 0.08, draft: 0.5, published: 1 }[diagnosis.expression], word: diagnosis.expression, tone: 'more', move: diagnosis.expression === 'published' ? 'Expressed in a finished work' : 'Write about it in Works' },
   ];
 }

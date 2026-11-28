@@ -992,7 +992,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               { type: 'Inquiries', tone: 'inquiry', items: r.questions.map((question) => ({ id: question.id, label: question.text, meta: question.answer ? 'Answered' : 'Open', onOpen: () => previewInquiry(question) })), empty: 'No inquiries linked to this concept.' },
               { type: 'Positions', tone: 'position', items: r.beliefs.map((belief) => ({ id: belief.id, label: belief.title, meta: [belief.status, belief.confidence ? `${belief.confidence}% confidence` : null].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewPosition(belief) })), empty: 'No positions formed around this concept yet.' },
               { type: 'Works', tone: 'work', items: r.drafts.map((draft) => ({ id: draft.id, label: draft.title || 'Untitled', meta: [draft.type, draft.status].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewWork(draft) })), empty: 'No works express this concept yet.' },
-              { type: 'Praxis', tone: 'practice', items: r.practices.map((practice) => ({ id: practice.id, label: practice.title, meta: [practice.type, practice.status].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewPractice(practice) })), empty: 'No practices test this concept yet.' },
+              { type: 'Practices', tone: 'practice', items: r.practices.map((practice) => ({ id: practice.id, label: practice.title, meta: [practice.type, practice.status].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewPractice(practice) })), empty: 'No practices test this concept yet.' },
             ]} />
             </FooterSection>
 

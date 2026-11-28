@@ -49,7 +49,7 @@ export const NOESIS_ROUTE_TARGET_LABELS: Record<NoesisRouteTargetType, {
   annotation: { singular: 'annotation', plural: 'annotations', owner: 'Annotations' },
   position: { singular: 'position', plural: 'positions', owner: 'Positions' },
   work: { singular: 'work', plural: 'works', owner: 'Works' },
-  practice: { singular: 'practice', plural: 'practices', owner: 'Praxis' },
+  practice: { singular: 'practice', plural: 'practices', owner: 'Practices' },
 };
 
 function normalizePathname(pathname: string) {

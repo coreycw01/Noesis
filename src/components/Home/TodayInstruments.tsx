@@ -90,7 +90,7 @@ export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = tr
 
   return (
     <section className="noesis-instrument" aria-labelledby="checkin-heading">
-      <div id="checkin-heading" className={showLabel ? 'noesis-instrument__label' : 'sr-only'}>Praxis check-in</div>
+      <div id="checkin-heading" className={showLabel ? 'noesis-instrument__label' : 'sr-only'}>Practice check-in</div>
       <div className={shown.length > 5 ? 'max-h-[30rem] overflow-y-auto overscroll-contain' : undefined}>
       {shown.map((practice) => {
         const experiment = practicePraxisMethod(practice.type) === 'experiments';

@@ -42,7 +42,7 @@ export const contextualPromptCopy: Record<AiContextEnvelope['targetType'], { act
   concept: { action: 'What should Noesis examine about this concept?', question: 'What feels unclear about its definition or boundaries?' },
   inquiry: { action: 'Which part of this inquiry should Noesis examine?', question: 'What do you want to understand about this question, its answers, or evidence?' },
   position: { action: 'How should Noesis test this position?', question: 'What do you want to understand about this claim or what supports it?' },
-  practice: { action: 'What should Noesis examine in this Praxis record?', question: 'What do you want to understand about what you tried or what happened?' },
+  practice: { action: 'What should Noesis examine in this practice record?', question: 'What do you want to understand about what you tried or what happened?' },
   evolution: { action: 'What kind of change should Noesis examine?', question: 'What do you want to understand about this period?' },
   profile: { action: 'Which view of your philosophy should Noesis take?', question: 'What do you want to understand about the ideas you’ve recorded?' },
   context_desk: { action: 'How should Noesis use the selected records?', question: 'What do you want to understand across these records?' },

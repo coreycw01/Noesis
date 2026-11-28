@@ -4,7 +4,7 @@ import { NOESIS_ICONS } from '@/lib/noesis-icons';
 const collections = [
   ['sources', 'Sources', 'source'], ['annotations', 'Annotations', 'annotation'],
   ['questions', 'Inquiries', 'inquiry'], ['beliefs', 'Positions', 'position'],
-  ['drafts', 'Works', 'work'], ['practices', 'Praxis', 'practice'],
+  ['drafts', 'Works', 'work'], ['practices', 'Practices', 'practice'],
 ] as const;
 
 type Related = ReturnType<typeof conceptRelated>;

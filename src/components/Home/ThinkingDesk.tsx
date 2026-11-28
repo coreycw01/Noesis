@@ -229,7 +229,7 @@ export function ThinkingDesk({
     for (const practice of attention.unanchoredPractices) {
       items.push({
         id: `praxis-${practice.id}`, label: practice.title, kind: 'practice', view: 'labs', targetId: practice.id,
-        eyebrow: 'Praxis without a starting point', reason: 'This has no recorded starting reason or linked idea to test.',
+        eyebrow: 'Practice without a starting point', reason: 'This has no recorded starting reason or linked idea to test.',
         action: 'Review its purpose', priority: 69,
       });
     }
