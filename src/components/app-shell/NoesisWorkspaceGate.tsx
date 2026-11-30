@@ -1,6 +1,6 @@
 "use client";
 
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { usePathname } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
@@ -9,6 +9,8 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageErrorState } from '@/components/shared/PageState';
 import { REVIEW_ACCOUNT_EMAIL, REVIEW_WORKSPACE_UID } from '@/lib/review-workspace-config';
+import { NoesisSplash } from '@/components/shared/NoesisSplash';
+import { splashIsDue } from '@/lib/splash-gate';
 
 const LoginPage = lazy(() => import('@/components/Auth/LoginPage').then(({ LoginPage }) => ({ default: LoginPage })));
 
@@ -31,6 +33,15 @@ export function NoesisWorkspaceGate({
   const pathname = usePathname();
   const { user, loading, unavailable, retry } = useUser();
   const [demoMode, setDemoMode] = useState(false);
+  /* The opening plays over whichever way in you take, so it is decided here,
+     above the branch, and settled once per mount: a re-render while it runs
+     must not change its mind about whether it is running. */
+  const [splashDue, setSplashDue] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+  useEffect(() => {
+    if (splashIsDue()) setSplashDue(true); else setSplashDone(true);
+  }, []);
+  const splashing = splashDue && !splashDone;
   const routeDemoMode = pathname === '/demo' || pathname.startsWith('/demo/');
   const allowDemo = reviewMode || process.env.NEXT_PUBLIC_ALLOW_PROTOTYPE_MODE === 'true';
   const isReviewIdentity = (user?.email || '').toLowerCase() === REVIEW_ACCOUNT_EMAIL.toLowerCase();
@@ -62,6 +73,20 @@ export function NoesisWorkspaceGate({
     );
   }
 
+  const splashOverlay = splashing && (
+    <NoesisSplash
+      mode={!user && !demoMode && !routeDemoMode ? 'to-corner' : 'fullscreen'}
+      onFinish={() => setSplashDone(true)}
+    />
+  );
+
+  /* While the session check is still running we do not yet know which ending
+     the opening should take, so it waits here rather than guessing and
+     cutting. */
+  if (loading && splashing) {
+    return <>{splashOverlay}</>;
+  }
+
   if (!user && !demoMode && !routeDemoMode) {
     return (
       <Suspense fallback={
@@ -74,6 +99,7 @@ export function NoesisWorkspaceGate({
       }>
         <LoginPage allowDemo={allowDemo} onDemo={() => allowDemo && setDemoMode(true)} />
         <Toaster />
+        {splashOverlay}
       </Suspense>
     );
   }
@@ -93,6 +119,7 @@ export function NoesisWorkspaceGate({
         reviewMode: explicitDemoMode,
         reviewWorkspaceUid: resolvedReviewWorkspaceUid,
       })}
+      {splashOverlay}
     </>
   );
 }

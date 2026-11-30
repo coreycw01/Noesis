@@ -983,3 +983,128 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
   .noesis-startup-mark__stop { animation: none; }
   .noesis-startup-mark__letter { color: inherit; text-shadow: none; }
 }
+
+/* ---------- The opening ---------- */
+/* An open book read through, and the word that comes off it. The spine is
+   fixed; only the leaves move, right to left, the way you go through a book.
+   Then the letters rise out of the gutter and take their places beside it,
+   each lit in its stage's colour before cooling to ink. */
+.noesis-splash {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center;
+  background: hsl(var(--background));
+  transition: opacity .5s var(--ease-noesis);
+}
+.noesis-splash__lockup {
+  display: flex; align-items: center; gap: clamp(.5rem, 3vw, 2rem);
+  transform-origin: left center;
+  animation: noesis-splash-grow 2.6s var(--ease-noesis) both;
+}
+.noesis-splash__book { width: clamp(150px, 30vw, 272px); height: auto; overflow: visible; }
+
+.noesis-splash__arc { animation: noesis-splash-arc .9s var(--ease-noesis) both; }
+.noesis-splash__arcline, .noesis-splash__web {
+  fill: none; stroke: hsl(var(--foreground) / .55); stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.noesis-splash__web { stroke-width: 1.1; stroke-opacity: .55; }
+.noesis-splash__node { fill: hsl(var(--brand-mark)); }
+.noesis-splash__node--sage { fill: hsl(var(--stage-act)); }
+.noesis-splash__star {
+  fill: hsl(var(--brand-mark) / .9); stroke: hsl(var(--brand-mark)); stroke-width: 1.2;
+  animation: noesis-splash-star 2.1s var(--ease-noesis) both;
+}
+.dark .noesis-splash__node, .dark .noesis-splash__star { fill: hsl(var(--brand-mark-dark)); }
+.dark .noesis-splash__star { stroke: hsl(var(--brand-mark-dark)); }
+
+.noesis-splash__page {
+  fill: hsl(var(--card)); stroke: hsl(var(--foreground) / .75);
+  stroke-width: 1.7; stroke-linejoin: round;
+}
+.noesis-splash__spine { stroke: hsl(var(--foreground) / .75); stroke-width: 2.1; stroke-linecap: round; fill: none; }
+
+/* A leaf stands up at the spine and falls to the left half. scaleX about the
+   spine is what a page turn is in two dimensions: wide, edge-on, wide again. */
+.noesis-splash__leaf {
+  fill: hsl(var(--card)); stroke: hsl(var(--foreground) / .6);
+  stroke-width: 1.4; stroke-linejoin: round;
+  transform-box: view-box; transform-origin: 120px 124px;
+  animation: noesis-splash-turn 1.05s cubic-bezier(.45,.05,.4,1) both;
+}
+
+.noesis-splash__word {
+  font-family: var(--font-heading); font-weight: 700; font-style: normal;
+  font-size: clamp(2.25rem, 9vw, 4.5rem); line-height: 1; letter-spacing: -.01em;
+  color: hsl(var(--foreground));
+}
+.noesis-splash__letters { display: inline-flex; align-items: baseline; }
+.noesis-splash__letter, .noesis-splash__stop {
+  display: inline-block;
+  animation: noesis-splash-letter 1.25s cubic-bezier(.22,.7,.3,1) both;
+}
+.noesis-splash__stop { color: hsl(var(--accent)); animation-name: noesis-splash-stop; }
+
+@keyframes noesis-splash-turn {
+  0%   { transform: scaleX(1); opacity: 0; }
+  12%  { transform: scaleX(1); opacity: 1; }
+  50%  { transform: scaleX(.04); opacity: .9; }
+  88%  { transform: scaleX(-1); opacity: 1; }
+  100% { transform: scaleX(-1); opacity: 0; }
+}
+@keyframes noesis-splash-arc {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes noesis-splash-star {
+  0%, 35% { opacity: 0; transform: scale(.6); transform-origin: 120px 78px; }
+  70%     { opacity: 1; transform: scale(1.1); transform-origin: 120px 78px; }
+  100%    { opacity: 1; transform: scale(1); transform-origin: 120px 78px; }
+}
+/* The letters come off the book: up out of the gutter, then across. */
+@keyframes noesis-splash-letter {
+  0%   { opacity: 0; transform: translate(-.5em, .55em) scale(.55); color: hsl(var(--stage)); text-shadow: none; }
+  38%  { opacity: 1; transform: translate(0, 0) scale(1); color: hsl(var(--stage)); text-shadow: 0 0 .34em hsl(var(--stage) / .85), 0 0 .09em hsl(var(--stage) / .6); }
+  62%  { color: hsl(var(--stage)); text-shadow: 0 0 .22em hsl(var(--stage) / .4); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); color: inherit; text-shadow: none; }
+}
+@keyframes noesis-splash-stop {
+  0%   { opacity: 0; transform: scale(.4); }
+  60%  { opacity: 1; transform: scale(1.25); text-shadow: 0 0 .3em hsl(var(--accent) / .8); }
+  100% { opacity: 1; transform: scale(1); text-shadow: none; }
+}
+/* The lockup settles a little larger than it arrived. */
+@keyframes noesis-splash-grow {
+  0%   { transform: scale(.92); }
+  70%  { transform: scale(1); }
+  100% { transform: scale(1.06); }
+}
+
+/* Already signed in: it fades and leaves you in the workspace. */
+.noesis-splash--leaving[data-mode="fullscreen"] { opacity: 0; pointer-events: none; }
+.noesis-splash--leaving[data-mode="fullscreen"] .noesis-splash__lockup {
+  animation: none; transform: scale(1.1); transition: transform .5s var(--ease-noesis);
+}
+/* Sign-in is next: the lockup travels to where that page's own mark sits, so
+   the two screens are one movement rather than a cut. */
+/* The lockup has to stay visible while it travels, so only the backdrop goes
+   at once; the mark itself fades in the last moments, once it has arrived. */
+.noesis-splash--leaving[data-mode="to-corner"] {
+  background: transparent; pointer-events: none;
+  opacity: 0; transition: opacity .2s ease .42s;
+}
+.noesis-splash--leaving[data-mode="to-corner"] .noesis-splash__lockup {
+  animation: none;
+  /* Scale happens first, then the translate moves the shrunken lockup's
+     centre to roughly where the sign-in page carries its own mark. */
+  transform-origin: center;
+  transform: translate(calc(-50vw + 8.5rem), calc(-50vh + 3.25rem)) scale(.26);
+  transition: transform .62s cubic-bezier(.5,0,.2,1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noesis-splash__lockup, .noesis-splash__arc, .noesis-splash__star,
+  .noesis-splash__leaf, .noesis-splash__letter, .noesis-splash__stop { animation: none; }
+  .noesis-splash__leaf { opacity: 0; }
+  .noesis-splash__letter { color: inherit; text-shadow: none; }
+  .noesis-splash--leaving .noesis-splash__lockup { transition: none; transform: none; }
+}
