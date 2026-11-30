@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,6 +10,7 @@ import { useLocalDay } from '@/hooks/use-local-day';
 import { useToast } from '@/hooks/use-toast';
 import { canBackfillPracticeCheckIn, savedPracticeCheckIns, type PracticeCheckInEdit } from '@/lib/practice-observations';
 import { practiceCalendarDate } from '@/lib/practice-state';
+import { canStartAnotherPracticeRun, groupPracticeRunLogs, practiceRunPeriodLabel } from '@/lib/practice-runs';
 import type { Practice, PracticeLog } from '@/lib/types';
 
 const formatDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -26,13 +27,18 @@ export function PracticeCheckInNotes({ practice, busy, onChange }: {
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState<PracticeLog | null>(null);
   const [deleting, setDeleting] = useState<PracticeLog | null>(null);
-  const [limit, setLimit] = useState(8);
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const lock = useRef(false);
   const { toast } = useToast();
   const history = savedPracticeCheckIns(practice);
-  const start = practiceCalendarDate(practice.startDate);
-  const end = practiceCalendarDate(practice.endDate);
+  const { current, past, outside } = groupPracticeRunLogs(practice, history);
+  const { startDate: start, endDate: end } = current;
+  const latestLabel = canStartAnotherPracticeRun(practice, new Date(`${today}T12:00:00`)) ? 'Most recent run' : 'Current run';
+  const groups = [
+    { key: 'current', label: `${latestLabel} · ${practiceRunPeriodLabel(current)}`, logs: current.logs },
+    ...past.map(run => ({ key: `${run.startDate}:${run.endDate}`, label: practiceRunPeriodLabel(run), logs: run.logs })),
+    ...(outside.length ? [{ key: 'outside', label: 'Outside recorded runs', logs: outside }] : []),
+  ];
   const lastDay = end && end < today ? end : today;
   const day = date || lastDay;
   const exists = history.some(log => practiceCalendarDate(log.date) === day);
@@ -82,10 +88,14 @@ export function PracticeCheckInNotes({ practice, busy, onChange }: {
         <Button type="submit" className="min-h-11" disabled={busy || (!editing && (!allowed || exists))}>{editing ? 'Save changes' : 'Save check-in'}</Button>
       </div>
     </form>
-    {history.length > 0 && <div className="border-t border-border/60 pt-4">
+    {(history.length > 0 || past.length > 0) && <div className="border-t border-border/60 pt-4">
       <h3 className="text-sm font-semibold">Saved check-ins</h3>
-      <ul className="divide-y divide-border/60">
-        {history.slice(0, limit).map(log => {
+      {groups.map(group => <details key={group.key} className="noesis-fold group rounded-[var(--radius-panel)] border border-border px-3" open={group.key === 'current' || undefined}>
+      <summary className="min-h-11 w-full items-center justify-between gap-2 py-2 text-sm">
+        <span>{group.label}</span><span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{group.logs.length}</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+      </summary>
+      {group.logs.length ? <ul tabIndex={0} aria-label={group.label} className="max-h-72 divide-y divide-border/60 overflow-y-auto">
+        {group.logs.map(log => {
           const label = formatDay(practiceCalendarDate(log.date));
           return <li key={log.id} className="flex items-start gap-2 py-3">
             <div className="min-w-0 flex-1">
@@ -99,8 +109,8 @@ export function PracticeCheckInNotes({ practice, busy, onChange }: {
             <IconButton type="button" label={`Delete check-in for ${label}`} disabled={busy} onClick={() => setDeleting(log)}><Trash2 aria-hidden="true" /></IconButton>
           </li>;
         })}
-      </ul>
-      {history.length > limit && <Button type="button" variant="outline" onClick={() => setLimit(current => current + 8)}>Show more check-ins</Button>}
+      </ul> : <p className="pb-3 text-sm text-muted-foreground">No check-ins recorded.</p>}
+      </details>)}
     </div>}
     <ConfirmActionDialog open={Boolean(deleting)} onOpenChange={open => { if (!open) setDeleting(null); }}
       title="Delete this check-in?" description="This removes the entry and its note. The Practice Path will recalculate from the remaining check-ins."

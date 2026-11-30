@@ -927,9 +927,13 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
    needs attention rather than with buttons for work you have not chosen. */
 .noesis-focus-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); width: 100%; }
 .noesis-focus-row__themes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
-.noesis-focus-row__start { margin-left: auto; min-height: var(--control-h); }
-@media (max-width: 640px) {
-  .noesis-focus-row__start { margin-left: 0; width: 100%; min-height: var(--touch-min); }
+.noesis-app-main--desk { --desk-nav-height: calc(3.125rem + max(.375rem, env(safe-area-inset-bottom))); }
+@media (max-width: 767px) {
+  .noesis-page.noesis-today-desk { padding-bottom: 3.75rem; }
+  .noesis-desk-shortcuts { position: fixed; right: 1rem; bottom: calc(var(--desk-nav-height) + .5rem); z-index: 40; }
+  .noesis-mobile-nav--desk button { padding-inline: 0; background-color: hsl(var(--background) / .94); }
+  .noesis-mobile-nav--desk button[aria-current="page"] { background-color: hsl(var(--card)); }
+  .noesis-mobile-nav--desk button .noesis-eyebrow { letter-spacing: 0; }
 }
 /* A focus theme names a concept you are working in, so it opens it. */
 button.noesis-today-focus { cursor: pointer; transition: border-color .14s ease, background .14s ease; }

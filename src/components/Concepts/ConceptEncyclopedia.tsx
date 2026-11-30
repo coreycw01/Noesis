@@ -4,7 +4,7 @@
 import { aiDepthFor } from '@/lib/ai-depth';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
 import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, Trash2, MoreHorizontal } from 'lucide-react';
@@ -21,6 +21,7 @@ import { SourceLinker } from '@/components/SourceLinker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Concept, Draft, Insight, Media, PhilosophicalLink, PhilosophicalLinkType, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
 import { conceptKey, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
+import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { cn } from '@/lib/utils';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
@@ -32,7 +33,8 @@ import type { ClarityLevel } from '@/lib/clarity';
 import { ConceptDiagnosisBars } from '@/components/Concepts/ConceptDiagnosisBars';
 import { ConceptConnectionStrip, conceptConnectionCounts } from '@/components/Concepts/ConceptConnectionStrip';
 import { ConceptConnectionsButton } from '@/components/Concepts/ConceptConnectionsButton';
-import { ConceptBoundaryMap } from '@/components/Concepts/ConceptBoundaryMap';
+import { CONCEPT_DRAG_TYPE, ConceptBoundaryMap } from '@/components/Concepts/ConceptBoundaryMap';
+import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } from '@/lib/concept-boundary-findings';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordPath, RecordSection } from '@/components/shared/record/RecordPage';
 import { BenchBand, Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
@@ -97,6 +99,11 @@ type ConceptListRow = {
 type ConceptTensionDecision = Extract<PhilosophicalLinkType, 'coheres' | 'contradicts' | 'refines'>;
 type ConceptListField = 'aliases' | 'opposedTo' | 'notSameAs' | 'examples' | 'counterexamples';
 const RELATION_FIELDS: ConceptListField[] = ['aliases', 'notSameAs', 'opposedTo'];
+const SPLIT_RELATION_ZONES = [
+  { field: 'aliases', title: 'Same as', hint: 'Synonyms', tone: 'act' },
+  { field: 'opposedTo', title: 'Opposed to', hint: 'Opposites and rivals', tone: 'claim' },
+  { field: 'notSameAs', title: 'Not the same as', hint: 'Easily confused, but different', tone: 'outline' },
+] as const;
 // Relations are read as a widening distance from the concept, in the semantic
 // status colours: the same as it (ok), near but not it (caution), against it (problem).
 const RELATION_TONES: Partial<Record<ConceptListField, string>> = { aliases: 'ok', notSameAs: 'caution', opposedTo: 'problem' };
@@ -300,6 +307,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   
   const allTerms = useMemo(() => conceptTerms(concepts, media, insights, vault, drafts, practices), [concepts, media, insights, vault, drafts, practices]);
   const countableConcepts = useMemo(() => persistedConceptRecords(concepts), [concepts]);
+  const savingSplitConcepts = useRef(new Set<string>());
   const selectedRelated = useMemo(() => selectedName ? conceptRelated(selectedName, { media, insights, vault, drafts, practices, questions, timeline }) : null, [selectedName, media, insights, vault, drafts, practices, questions, timeline]);
 
   useEffect(() => {
@@ -415,9 +423,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     }
   };
 
+  const validConceptName = Boolean(draftConcept.name?.trim() && (draftConcept.name.trim() === editing?.name || conceptNameFits(draftConcept.name)));
   const saveConcept = async () => {
     const name = (draftConcept.name || '').trim();
-    if (!name || conceptSaveLock.current) return;
+    if (!validConceptName || conceptSaveLock.current) return;
     conceptSaveLock.current = true;
     setSavingConcept(true);
     try {
@@ -451,13 +460,14 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto rounded-2xl border-none bg-card shadow-2xl">
         <DialogHeader><DialogTitle className="font-headline text-2xl italic">{editing ? 'Edit Concept' : 'New Concept'}</DialogTitle></DialogHeader>
         <div className="space-y-6 pt-2">
-          <LabeledField label="Concept name"><Input value={draftConcept.name} onChange={(event) => setDraftConcept((previous) => ({ ...previous, name: event.target.value }))} /></LabeledField>
+          <LabeledField label="Concept name"><Input value={draftConcept.name} aria-invalid={!!draftConcept.name?.trim() && !validConceptName} onChange={(event) => setDraftConcept((previous) => ({ ...previous, name: event.target.value }))} /></LabeledField>
+          {!!draftConcept.name?.trim() && !validConceptName && <p className="text-sm text-destructive">Use up to {CONCEPT_NAME_WORD_LIMIT} words for the name. Put more detail in the definition.</p>}
           <LabeledField label="Definition"><Textarea value={draftConcept.description} onChange={(event) => setDraftConcept((previous) => ({ ...previous, description: event.target.value }))} className="min-h-[120px]" placeholder="What does this concept mean to you? How do you understand it?" /></LabeledField>
           <SourceLinker media={media} selectedIds={draftConcept.sourceIds || []} onToggle={(id) => toggleConceptSource(id)} label="Linked sources" />
         </div>
         <DialogFooter className="gap-2 pt-4">
           {editing && <Button variant="destructive" disabled={savingConcept} onClick={() => { setEditorOpen(false); setDeleteTarget(editing); }}><Trash2 className="mr-2 size-4" />Delete</Button>}
-          <Button onClick={saveConcept} disabled={savingConcept || !draftConcept.name?.trim()}>{savingConcept ? 'Saving…' : 'Save concept'}</Button>
+          <Button onClick={saveConcept} disabled={savingConcept || !validConceptName}>{savingConcept ? 'Saving…' : 'Save concept'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1128,12 +1138,33 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       {splitView && viewMode !== 'table' && conceptRows.length > 0 && (() => {
         const maturityName = (label: string) => ({ stable: 'Mature', usable: 'Developing', emerging: 'Emerging', beginning: 'Beginning' } as Record<string, string>)[label] || label;
         const current = conceptRows.find((row) => row.name === previewName) || conceptRows[0];
+        const target = current.concept;
+        const candidates = conceptRows.filter(row => conceptKey(row.name) !== conceptKey(target.name));
+        const candidateFor = (id: string) => candidates.find(row => row.concept.id === id);
+        const save = async (patch: Partial<Concept>) => {
+          if (savingSplitConcepts.current.has(target.id)) return;
+          savingSplitConcepts.current.add(target.id);
+          try { await onUpdateConcept({ ...target, ...patch, dateUpdated: new Date().toISOString() }); }
+          finally { savingSplitConcepts.current.delete(target.id); }
+        };
+        const addRelation = (field: typeof SPLIT_RELATION_ZONES[number]['field'], id: string) => {
+          const candidate = candidateFor(id);
+          if (!candidate || target[field]?.some(value => conceptKey(value) === conceptKey(candidate.name))) return;
+          void save({ [field]: [...(target[field] || []), candidate.name] });
+        };
+        const addExample = (zone: BoundaryZone, id: string) => {
+          const candidate = candidateFor(id);
+          if (!candidate) return;
+          const patch = addConceptBoundaryExample(target, candidate.name, zone);
+          if (patch) void save(patch);
+          else toast({ title: 'Already on the Boundary Map', description: `${candidate.name} is already an example for ${target.name}.` });
+        };
         return (
           <div className="noesis-concept-split mb-8">
             <ul className="noesis-concept-split__list" aria-label="Concepts">
               {conceptRows.map((row) => (
                 <li key={row.name}>
-                  <button type="button" draggable onDragStart={(event) => { event.dataTransfer.setData('text/x-noesis-concept', row.name); event.dataTransfer.effectAllowed = 'copy'; }} aria-current={row.name === current.name || undefined} onClick={() => setPreviewName(row.name)} onDoubleClick={() => openConceptDetail(row.name, row.concept)}>
+                  <button type="button" className={row.name !== current.name ? 'cursor-grab active:cursor-grabbing' : undefined} draggable={row.name !== current.name} onDragStart={(event) => { event.dataTransfer.setData(CONCEPT_DRAG_TYPE, row.concept.id); event.dataTransfer.effectAllowed = 'copy'; }} aria-current={row.name === current.name || undefined} onClick={() => setPreviewName(row.name)} onDoubleClick={() => openConceptDetail(row.name, row.concept)}>
                     <b>{row.name}</b>
                     <span className="noesis-concept-split__meta"><i data-maturity={row.maturity.label} />{maturityName(row.maturity.label)}{row.concept?.description?.trim() ? '' : ' · no definition'}</span>
                   </button>
@@ -1154,46 +1185,50 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 <div className="mt-3"><ConceptConnectionStrip related={current.related} /></div>
                 <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
               </article>
-              <div className="noesis-instrument-pair">
-                <ConceptDiagnosisBars diagnosis={current.diagnosis} />
-                {current.concept && (() => {
-                  const target = current.concept;
-                  const zones: Array<{ field: 'aliases' | 'opposedTo' | 'notSameAs'; title: string; hint: string; tone: string }> = [
-                    { field: 'aliases', title: 'Same as', hint: 'Synonyms and close neighbours', tone: 'act' },
-                    { field: 'opposedTo', title: 'Opposed to', hint: 'Opposites and rivals', tone: 'claim' },
-                    { field: 'notSameAs', title: 'Not the same as', hint: 'Easily confused, but different', tone: 'outline' },
-                  ];
-                  const save = (field: 'aliases' | 'opposedTo' | 'notSameAs', values: string[]) => void onUpdateConcept({ ...target, [field]: Array.from(new Set(values.map((value) => value.trim()).filter(Boolean))), dateUpdated: new Date().toISOString() });
-                  return (
+              <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
+                <div className="grid min-w-0 gap-2">
+                  <ConceptBoundaryMap concept={target} onDropConcept={addExample} />
+                  {candidates.length > 0 && <select aria-label="Add a boundary example without dragging" className="noesis-relations__pick w-full min-w-0" value="" onChange={(event) => {
+                    const [zone, ...id] = event.target.value.split(':');
+                    if (CONCEPT_BOUNDARY_ZONES.some(entry => entry.id === zone)) addExample(zone as BoundaryZone, id.join(':'));
+                  }}>
+                    <option value="">Add a boundary example…</option>
+                    {candidates.map(row => <optgroup key={row.concept.id} label={row.name}>
+                      {CONCEPT_BOUNDARY_ZONES.map(zone => <option key={zone.id} value={`${zone.id}:${row.concept.id}`}>{row.name} · {zone.label}</option>)}
+                    </optgroup>)}
+                  </select>}
+                </div>
                     <section className="noesis-relations" aria-label="Relations">
-                      <div className="noesis-instrument__label">Relations · drag concepts from the list</div>
-                      {zones.map((zone) => (
+                      <div className="noesis-instrument__label">Relations</div>
+                      {SPLIT_RELATION_ZONES.map((zone) => (
                         <div key={zone.field} data-stage-tone={zone.tone} className="noesis-relations__zone"
-                          onDragOver={(event) => { if (event.dataTransfer.types.includes('text/x-noesis-concept')) { event.preventDefault(); event.currentTarget.dataset.over = '1'; } }}
+                          onDragOver={(event) => { if (event.dataTransfer.types.includes(CONCEPT_DRAG_TYPE)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; event.currentTarget.dataset.over = '1'; } }}
                           onDragLeave={(event) => { delete event.currentTarget.dataset.over; }}
-                          onDrop={(event) => { event.preventDefault(); delete event.currentTarget.dataset.over; const name = event.dataTransfer.getData('text/x-noesis-concept'); if (name && name !== current.name) save(zone.field, [...(target[zone.field] || []), name]); }}>
+                          onDrop={(event) => { delete event.currentTarget.dataset.over; const id = event.dataTransfer.getData(CONCEPT_DRAG_TYPE); if (id) { event.preventDefault(); addRelation(zone.field, id); } }}>
                           <span className="noesis-relations__title">{zone.title}</span>
                           <span className="noesis-relations__hint">{zone.hint}</span>
                           <span className="flex flex-wrap gap-1.5">
                             {(target[zone.field] || []).map((value) => (
-                              <Pill key={value} tone="concept" removeLabel={`Remove ${value} from ${zone.title}`} onRemove={() => save(zone.field, (target[zone.field] || []).filter((item) => item !== value))}>{value}</Pill>
+                              <Pill key={value} tone="concept" removeLabel={`Remove ${value} from ${zone.title}`} onRemove={() => void save({ [zone.field]: (target[zone.field] || []).filter((item) => item !== value) })}>{value}</Pill>
                             ))}
                           </span>
                         </div>
                       ))}
-                      <select aria-label="Add a relation without dragging" className="noesis-relations__pick" value="" onChange={(event) => { const [field, name] = event.target.value.split('::'); if (field && name) save(field as 'aliases' | 'opposedTo' | 'notSameAs', [...(target[field as 'aliases'] || []), name]); }}>
-                        <option value="">Or add without dragging…</option>
-                        {conceptRows.filter((row) => row.name !== current.name).map((row) => (
-                          <optgroup key={row.name} label={row.name}>
-                            {zones.map((zone) => <option key={zone.field} value={`${zone.field}::${row.name}`}>{row.name} · {zone.title.toLowerCase()}</option>)}
+                      {candidates.length > 0 && <select aria-label="Add a relation without dragging" className="noesis-relations__pick w-full min-w-0" value="" onChange={(event) => {
+                        const [field, ...id] = event.target.value.split(':');
+                        const zone = SPLIT_RELATION_ZONES.find(entry => entry.field === field);
+                        if (zone) addRelation(zone.field, id.join(':'));
+                      }}>
+                        <option value="">Add a relation…</option>
+                        {candidates.map((row) => (
+                          <optgroup key={row.concept.id} label={row.name}>
+                            {SPLIT_RELATION_ZONES.map((zone) => <option key={zone.field} value={`${zone.field}:${row.concept.id}`}>{row.name} · {zone.title}</option>)}
                           </optgroup>
                         ))}
-                      </select>
+                      </select>}
                     </section>
-                  );
-                })()}
               </div>
-              {current.concept && <ConceptBoundaryMap concept={current.concept} />}
+              <ConceptDiagnosisBars diagnosis={current.diagnosis} />
             </div>
           </div>
         );

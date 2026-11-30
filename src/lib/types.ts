@@ -643,6 +643,8 @@ export interface Practice extends NoesisStageState {
   durationDays: number;
   startDate: string;
   endDate: string;
+  runClosedOn?: string;
+  pastRuns?: PracticeRun[];
   intellectualBasis?: string;
   hypothesis?: string;
   action?: string;
@@ -655,7 +657,7 @@ export interface Practice extends NoesisStageState {
   effectOnPosition?: string;
   alternativeExplanation?: string;
   aiOutcomeReview?: string;
-  outcomeProvenance?: import('./ai-provenance').ProvenanceRef;
+  outcomeProvenance?: import('./ai-provenance').ProvenanceRef | null;
   creationProvenance?: import('./ai-provenance').ProvenanceRef;
   conclusion?: {
     performedAsIntended?: string;
@@ -677,6 +679,24 @@ export interface Practice extends NoesisStageState {
   logDates?: string[];
   dateCreated: string;
   dateUpdated: string;
+}
+
+export interface PracticeRun {
+  startDate: string;
+  endDate: string;
+  endDateInferred?: boolean;
+  status: PracticeStatus;
+  action?: string;
+  hypothesis?: string;
+  observationMethod?: string;
+  expectedOutcome?: string;
+  outcome?: string;
+  interpretation?: string;
+  effectOnPosition?: string;
+  alternativeExplanation?: string;
+  conclusion?: Practice['conclusion'];
+  aiOutcomeReview?: string;
+  outcomeProvenance?: Practice['outcomeProvenance'];
 }
 
 export interface DraftRevision {
