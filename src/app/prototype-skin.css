@@ -944,28 +944,42 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
   border-top: 1px solid hsl(var(--border)); padding-top: var(--space-3); }
 
 /* ---------- The startup mark ---------- */
-/* The logo, arriving. NOESIS has six letters and the loop has six stages, so
-   the letters are drawn in that order and the period lands last. The mark
-   itself does not change: same type, same colour, same accent full stop.
-   One word to a screen reader, and static under reduced motion. */
+/* NOESIS is the loop: six letters, six stages. Each letter lights up in its
+   tab's colour as it arrives, glows for a moment, then cools to the ink of
+   the wordmark. The logo at rest is exactly the logo. Static, and in ink,
+   under reduced motion. */
 .noesis-startup-mark { display: inline-block; }
 .noesis-startup-mark__word { display: inline-flex; align-items: baseline; }
 .noesis-startup-mark__letter,
 .noesis-startup-mark__stop {
   display: inline-block;
-  animation: noesis-startup-letter .55s cubic-bezier(.2,.75,.3,1) both;
+  animation: noesis-startup-letter 1.15s cubic-bezier(.22,.7,.3,1) both;
 }
-.noesis-startup-mark__stop { color: hsl(var(--accent)); animation-name: noesis-startup-stop; }
+.noesis-startup-mark__stop { color: hsl(var(--accent)); animation: noesis-startup-stop .6s cubic-bezier(.2,.8,.3,1.2) both; }
 @keyframes noesis-startup-letter {
-  from { opacity: 0; transform: translateY(.14em); }
-  to   { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0; transform: translateY(.16em);
+    color: hsl(var(--stage)); text-shadow: none;
+  }
+  22% {
+    opacity: 1; transform: translateY(0);
+    color: hsl(var(--stage)); text-shadow: 0 0 .32em hsl(var(--stage) / .85), 0 0 .08em hsl(var(--stage) / .6);
+  }
+  45% {
+    color: hsl(var(--stage)); text-shadow: 0 0 .22em hsl(var(--stage) / .45);
+  }
+  100% {
+    opacity: 1; transform: translateY(0);
+    color: inherit; text-shadow: none;
+  }
 }
 @keyframes noesis-startup-stop {
   0%   { opacity: 0; transform: scale(.4); }
-  60%  { opacity: 1; transform: scale(1.2); }
-  100% { opacity: 1; transform: scale(1); }
+  60%  { opacity: 1; transform: scale(1.2); text-shadow: 0 0 .3em hsl(var(--accent) / .8); }
+  100% { opacity: 1; transform: scale(1); text-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .noesis-startup-mark__letter,
   .noesis-startup-mark__stop { animation: none; }
+  .noesis-startup-mark__letter { color: inherit; text-shadow: none; }
 }
