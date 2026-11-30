@@ -26,7 +26,7 @@ import { usePersistentView } from '@/hooks/use-persistent-view';
 import { DetailLabel, PageHeader } from '@/components/shared/PageHeader';
 import { ToolOption, ToolOptions, WorkbenchPanel } from '@/components/shared/WorkbenchPanel';
 import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
-import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
+import { RECENCY_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { PageEmptyState } from '@/components/shared/PageState';
@@ -311,28 +311,14 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         onSearchChange={setSearch}
         searchPlaceholder="Search inquiries, answers, evidence..."
         resultCount={filtered.length}
-        sortControl={<SortPill label="Sort inquiries" value={sortOrder} onChange={setSortOrder} options={COLLECTION_SORT_OPTIONS} />}
+        sortControl={<SortPill label="Sort inquiries" value={sortOrder} onChange={setSortOrder} options={RECENCY_SORT_OPTIONS} />}
         resultLabel="inquiries"
         activeFilterLabels={activeFilterLabels}
         onClear={clearInquiryFilters}
         clearDisabled={!inquiryFiltersActive}
         viewControl={<ViewModeToggle value={viewMode === 'table' ? 'table' : 'grid'} modes={['grid', 'table']} onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')} label="Inquiry view" />}
         className="mb-3"
-      >
-        <Select value={filter} onValueChange={(value) => setFilter(value as FilterType)}>
-          <SelectTrigger aria-label="Inquiry view filter" className="w-56 h-10 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60">
-            <SelectValue placeholder="Inquiry View" />
-          </SelectTrigger>
-          <SelectContent>
-            {PRIMARY_INQUIRY_FILTERS.map((value) => (
-              <SelectItem key={value} value={value} className="noesis-eyebrow">{INQUIRY_FILTER_LABELS[value]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="noesis-eyebrow text-muted-foreground">
-          {linkedDraftCount} linked works
-        </div>
-      </FilterToolbar>
+      />
 
       {/* These wrap on the phone rather than running off the right edge:
           a filter you cannot see is a filter you will not use. */}
@@ -359,6 +345,14 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
             {item.label} ({item.value})
           </button>
         ))}
+        {/* This was a line of text inside the Filters popover, which is a poor
+            place for a figure you cannot act on. It reads beside the filters
+            it belongs with instead. */}
+        {linkedDraftCount > 0 && (
+          <span className="self-center noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
+            {linkedDraftCount} linked works
+          </span>
+        )}
       </section>
 
       {viewMode === 'table' && filtered.length > 0 && (
