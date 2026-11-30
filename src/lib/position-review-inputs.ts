@@ -11,6 +11,6 @@ export function positionReviewInputs(
     || linkedChallenges.find(link => link.note?.trim())?.note?.trim() || '';
   const result = latestCompletedPracticeResult(practices.filter(practice => practice.positionIds?.includes(position.id)));
   const resultNeedsReview = Boolean(result &&
-    Date.parse(result.practice.dateUpdated) > Date.parse(position.lastRevisedAt || position.dateCreated));
+    Date.parse(result.recordedOn) > Date.parse(position.lastRevisedAt || position.dateCreated));
   return { criterion, objection, result, resultNeedsReview };
 }

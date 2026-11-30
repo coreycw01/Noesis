@@ -19,6 +19,8 @@ import { allQuestions, normalizeConceptTags, PRACTICE_LABELS, today, uid } from 
 import { appendPracticeObservation, changePracticeCheckIn, type PracticeCheckInEdit, type PracticeCheckInWrite } from '@/lib/practice-observations';
 import { localDateKey as dateKey } from '@/lib/calendar';
 import { completedPracticeResult, isPracticeConcluded, practiceCalendarDate, practiceLogDates, practiceNeedsConsequence, practiceNeedsLog, practiceNeedsOutcome, practicePraxisMethod, practiceRecentlyConcluded, practiceReviewDestination, practiceScheduleState } from '@/lib/practice-state';
+import { beginNextPracticeRun, inPracticeRun, practiceRunBounds, practiceRunDates, practiceRunEditProblem, practiceRunHasStarted, practiceRunSetupLocked } from '@/lib/practice-runs';
+import { PracticeRunHistory } from '@/components/Practices/PracticeRunHistory';
 import { DeskFindings } from '@/components/ai/DeskFindings';
 import { ToastAction } from '@/components/ui/toast';
 import { LabeledField } from '@/components/shared/LabeledField';
@@ -166,12 +168,12 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
   const [viewMode, setViewMode] = useEntityViewPreference('practices');
   const [editorOpen, setEditorOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Practice | null>(null);
-  const [draft, setDraft] = useState<Partial<Practice>>({ title: '', description: '', type: 'experiment', status: 'planned', durationDays: 7, durationMode: 'repeated', conceptTags: [] });
+  const [draft, setDraft] = useState<Partial<Practice>>({ title: '', description: '', type: 'experiment', status: 'planned', durationDays: 0, durationMode: 'repeated', conceptTags: [] });
   const questionList = useMemo(() => allQuestions(media, questions), [media, questions]);
   const onUpdatePractice: PracticesWorkspaceProps['onUpdatePractice'] = async (next, approval, checkInWrite) => {
     const previous = practices.find(practice => practice.id === next.id);
     const result = await persistPractice(next, approval, checkInWrite);
-    if (!approval && previous && !completedPracticeResult(previous)) {
+    if (!approval && previous && !completedPracticeResult(previous, false) && completedPracticeResult(next, false)) {
       const target = practiceReviewDestination(next, questions, positions);
       if (target) {
         const label = target.view === 'questions' ? 'Review in Inquiry' : 'Review in Position';
@@ -247,7 +249,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
       description: '',
       type: newType === 'experiment' ? 'experiment' : 'habit',
       status: 'planned',
-      durationDays: newType === 'experiment' ? 7 : 30,
+      durationDays: 0,
       durationMode: newType === 'experiment' ? 'one_time' : 'repeated',
       startDate: '',
       endDate: '',
@@ -277,25 +279,33 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
     savingRef.current = true;
     setSavingPractice(true);
     try {
-      await onUpdatePractice(next, undefined, checkInWrite);
-      setDraft((current) => draftPatch ? { ...current, ...draftPatch } : next);
+      const saved = await onUpdatePractice(next, undefined, checkInWrite);
+      setDraft((current) => draftPatch ? { ...current, ...draftPatch } : saved || next);
     } finally { savingRef.current = false; setSavingPractice(false); }
   };
 
   const handleSave = async (conclude = false) => {
     if (savingRef.current) return;
     if (!draft.title?.trim()) return;
+    const previous = practices.find(item => item.id === draft.id);
+    const status = conclude ? 'concluded' as const : normalizePracticeStatusForSave(draft);
     const payload = {
       ...draft,
       title: draft.title.trim(),
-      status: conclude ? 'concluded' as const : normalizePracticeStatusForSave(draft),
+      status,
+      ...(isPracticeConcluded({ status }) && previous && !previous.runClosedOn && !isPracticeConcluded(previous) ? { runClosedOn: localDay } : {}),
       conceptTags: normalizeConceptTags(draft.conceptTags),
     };
+    const scheduleError = practiceRunEditProblem(previous, payload, localDay);
+    if (scheduleError) {
+      toast({ title: 'Schedule not saved', description: scheduleError, variant: 'destructive' });
+      return;
+    }
     savingRef.current = true;
     setSavingPractice(true);
     try {
       if (draft.id) {
-        const saved = await onUpdatePractice(payload as Practice);
+        const saved = await onUpdatePractice(payload as Practice, undefined, previous ? { expectedUpdatedAt: previous.dateUpdated } : undefined);
         setDraft(saved || payload);
         toast({ title: conclude ? 'Review saved and concluded' : practicePraxisMethod(payload.type) === 'experiments' ? 'Experiment saved' : 'Practice saved' });
       } else {
@@ -477,7 +487,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
           await persistEditedPractice(next, {
             logs: next.logs, logDates: next.logDates, dateUpdated: next.dateUpdated,
             ...(log.outcome?.trim() && draft.observedOutcome === saved.observedOutcome ? { observedOutcome: next.observedOutcome } : {}),
-          });
+          }, { expectedUpdatedAt: saved.dateUpdated });
         }}
         onSaveAiOutcome={async (result, content) => {
           const saved = practices.find((practice) => practice.id === draft.id);
@@ -496,6 +506,19 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         }}
         onSave={() => void handleSave()}
         onConclude={() => void handleSave(true)}
+        onEndRun={async () => {
+          const saved = practices.find(item => item.id === draft.id);
+          if (!saved) throw new Error('Save the setup before ending this run.');
+          await persistEditedPractice({ ...saved, status: 'paused', runClosedOn: localDay }, undefined, { expectedUpdatedAt: saved.dateUpdated });
+          toast({ title: 'Run ended' });
+        }}
+        onStartRun={async (start, end) => {
+          const saved = practices.find(item => item.id === draft.id);
+          if (!saved) throw new Error('Save the setup before scheduling another run.');
+          const next = beginNextPracticeRun(saved, start, end, new Date());
+          await persistEditedPractice(next, undefined, { expectedUpdatedAt: saved.dateUpdated });
+          toast({ title: 'New run scheduled' });
+        }}
       />
       <ConfirmActionDialog
         open={Boolean(deleteTarget)}
@@ -564,7 +587,7 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
   const linkedPositions = positions.filter((position) => (practice.positionIds || []).includes(position.id));
   const firstLinkedPosition = linkedPositions[0];
   const todayKey = dateKey();
-  const logDates = practiceLogDates(practice);
+  const { kept: logDates, missed: missedDates } = practiceRunDates(practice);
   const experimentShape = practiceExperimentShape(practice, linkedQuestions, linkedPositions);
   const needsLog = practiceNeedsLog(practice);
   const recentlyConcluded = practiceRecentlyConcluded(practice);
@@ -719,7 +742,7 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
         <div className="noesis-praxis-stats" data-stage-tone={method.tone}>
           {logDates.length > 0 && <details className="col-span-full text-sm">
             <summary className="min-h-8 cursor-pointer">{logDates.length} check-ins · Calendar</summary>
-            <div className="noesis-praxis-grid"><PraxisDayStrip shape={method.shape} logDates={logDates} missedDates={(practice.logs || []).filter(log => log.actionCompleted === false).map(log => log.date)} days={practice.durationDays} startDate={practice.startDate} size={16} /></div>
+            <div className="noesis-praxis-grid"><PraxisDayStrip shape={method.shape} logDates={logDates} missedDates={missedDates} days={practice.durationDays} startDate={practice.startDate} size={16} /></div>
           </details>}
           {visibleType === 'habit' && needsLog && canActivate && (
             <div className="noesis-praxis-checkin" role="group" aria-label={`Check in on ${practice.title} for today`}>
@@ -832,8 +855,10 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
   );
 }
 
-function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord }: {
+function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord }: {
   onConclude: () => void;
+  onEndRun: () => Promise<void>;
+  onStartRun: (start: string, end: string) => Promise<void>;
   onOpenPosition?: (id: string) => void;
   onAddQuestion?: (data: Partial<Question>) => unknown;
   onOpenWorks?: () => void;
@@ -867,6 +892,10 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
     setCompleted(true);
   }, [draft.id]);
   const schedule = practiceScheduleState(draft);
+  const bounds = practiceRunBounds(draft);
+  const currentLogs = (draft.logs || []).filter(log => inPracticeRun(practiceCalendarDate(log.date), bounds));
+  const scheduleStarted = savedRecord && practiceRunHasStarted(savedRecord, dateKey());
+  const setupLocked = Boolean(savedRecord && practiceRunSetupLocked(savedRecord));
   const savedReviews = resolvedAiHistory(draft.aiReviewHistory, {
     id: 'legacy-outcome-review', action: 'synthesize_practice_outcome', title: 'Outcome review',
     content: draft.aiOutcomeReview || '', date: draft.dateUpdated || draft.endDate || '',
@@ -899,7 +928,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
   const needsSetup = !concluded && !readyToLog && schedule !== 'review' && schedule !== 'scheduled';
   const reviewing = concluded || schedule === 'review';
   const setupGap = practiceDesignGaps(draft)[0];
-  const durationMode = draft.durationMode || 'repeated';
+  const repeat = draft.durationMode === 'one_time' ? 'one_time' : 'repeated';
   const canSave = !busy && Boolean(draft.title?.trim());
   const aiPanel = (
     <ContextualAiPanel
@@ -909,7 +938,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
         aiSettings.aiAssistanceEnabled
         && draft.id
         && isPracticeConcluded(draft as Practice)
-        && ((draft.logs?.length || 0) > 0 || draft.observedOutcome?.trim())
+        && (currentLogs.length > 0 || draft.observedOutcome?.trim())
       )}
       showContextBeforeSending={aiSettings.showContextBeforeSending}
       reasoningDepth={aiDepthFor(aiSettings, 'praxis')}
@@ -925,7 +954,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
         targetId: draft.id || '',
         itemMemory: [
           `Practice: ${draft.title || 'Untitled'}`,
-          `Status: ${draft.status || 'planned'}; type: ${draft.type || 'experiment'}; duration: ${draft.durationDays || 0} days`,
+          `Status: ${draft.status || 'planned'}; type: ${draft.type || 'experiment'}; repeat: ${repeat === 'one_time' ? 'one time' : 'repeated'}; run start: ${practiceCalendarDate(draft.startDate) || 'not recorded'}; planned end: ${practiceCalendarDate(draft.endDate) || 'not set'}`,
           draft.intellectualBasis ? `Intellectual basis: ${draft.intellectualBasis}` : '',
           draft.hypothesis ? `Hypothesis: ${draft.hypothesis}` : '',
           draft.action ? `Action performed: ${draft.action}` : '',
@@ -936,7 +965,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           draft.interpretation ? `Interpretation: ${draft.interpretation}` : '',
           draft.alternativeExplanation ? `User's alternative explanation: ${draft.alternativeExplanation}` : '',
           draft.effectOnPosition ? `Recorded intellectual effect: ${draft.effectOnPosition}` : '',
-          ...(draft.logs || []).slice(-10).map((log) => [
+          ...currentLogs.slice(0, 10).map((log) => [
             `Log ${log.date}`,
             `performed: ${log.actionCompleted ? 'yes' : 'no'}`,
             log.context ? `context: ${log.context}` : '',
@@ -972,10 +1001,10 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
     }
   };
   const testFields = (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Field label="Prediction"><Textarea value={draft.hypothesis || ''} onChange={(event) => setDraft((prev) => ({ ...prev, hypothesis: event.target.value }))} className="min-h-20" placeholder="If I try this, what do I expect to happen?" /></Field>
-      <Field label="What you will record"><Textarea value={draft.observationMethod || ''} onChange={(event) => setDraft((prev) => ({ ...prev, observationMethod: event.target.value }))} className="min-h-20" placeholder="What will you actually observe or measure?" /></Field>
-      <Field label="What would support the prediction"><Textarea value={draft.expectedOutcome || ''} onChange={(event) => setDraft((prev) => ({ ...prev, expectedOutcome: event.target.value }))} className="min-h-20" placeholder="What result would count in its favor?" /></Field>
+    <div className="grid min-w-0 gap-4 md:grid-cols-2">
+      <Field label="Prediction"><Textarea disabled={setupLocked && !!savedRecord?.hypothesis} value={draft.hypothesis || ''} onChange={(event) => setDraft((prev) => ({ ...prev, hypothesis: event.target.value }))} className="min-h-20" placeholder="If I try this, what do I expect to happen?" /></Field>
+      <Field label="What you will record"><Textarea disabled={setupLocked && !!savedRecord?.observationMethod} value={draft.observationMethod || ''} onChange={(event) => setDraft((prev) => ({ ...prev, observationMethod: event.target.value }))} className="min-h-20" placeholder="What will you actually observe or measure?" /></Field>
+      <Field label="What would support the prediction"><Textarea disabled={setupLocked && !!savedRecord?.expectedOutcome} value={draft.expectedOutcome || ''} onChange={(event) => setDraft((prev) => ({ ...prev, expectedOutcome: event.target.value }))} className="min-h-20" placeholder="What result would count in its favor?" /></Field>
     </div>
   );
   const statusField = (
@@ -998,17 +1027,23 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
   const setupPanel = (
       <RecordSection id="prx-action" title={experiment ? 'Test setup' : 'Routine'}>
       <div className="grid gap-4">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <Field label={experiment ? 'Experiment name' : 'Practice name'}><Input value={draft.title || ''} onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value }))} /></Field>
           <Field label="Type">
-            <Select value={draft.type || 'experiment'} onValueChange={(value) => setDraft((prev) => ({ ...prev, type: value as PracticeType }))}>
+            <Select disabled={setupLocked} value={draft.type || 'experiment'} onValueChange={(value) => setDraft((prev) => ({ ...prev, type: value as PracticeType }))}>
               <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
               <SelectContent>{practiceTypes.map((type) => <SelectItem key={type} value={type}>{PRACTICE_LABELS[type]}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {statusField}
+          <Field label="Repeat">
+            <Select disabled={setupLocked} value={repeat} onValueChange={(value) => setDraft((prev) => ({ ...prev, durationMode: value as Practice['durationMode'] }))}>
+              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="one_time">One time</SelectItem><SelectItem value="repeated">Repeated</SelectItem></SelectContent>
+            </Select>
+          </Field>
         </div>
-        <Field label={experiment ? 'What you will try' : 'What you will repeat'}><Textarea value={draft.action || ''} onChange={(event) => setDraft((prev) => ({ ...prev, action: event.target.value }))} className="min-h-20" placeholder={experiment ? 'What will you do differently?' : 'For example: Take a ten-minute walk after work.'} /></Field>
+        <Field label={experiment ? 'What you will try' : 'What you will repeat'}><Textarea disabled={setupLocked && !!savedRecord?.action} value={draft.action || ''} onChange={(event) => setDraft((prev) => ({ ...prev, action: event.target.value }))} className="min-h-20" placeholder={experiment ? 'What will you do differently?' : 'For example: Take a ten-minute walk after work.'} /></Field>
         {usesTestSetup && <Field label="Idea behind this activity"><Textarea value={draft.intellectualBasis || ''} onChange={(event) => setDraft((prev) => ({ ...prev, intellectualBasis: event.target.value }))} className="min-h-20" placeholder="What question or claim is behind this activity?" /></Field>}
         {(usesTestSetup || draft.hypothesis || draft.observationMethod || draft.expectedOutcome) && testFields}
       </div>
@@ -1017,19 +1052,12 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           : !hasPracticeBasis(draft as Practice) ? 'Name the idea behind this activity or link a related record.'
           : 'Set the status to Active and save when you are ready to start.'}
       </p>}
-      <FooterSection title="Schedule" defaultOpen={schedule === 'scheduled'}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Repeat">
-            <Select value={durationMode} onValueChange={(value) => setDraft((prev) => ({ ...prev, durationMode: value as Practice['durationMode'] }))}>
-              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="one_time">One time</SelectItem><SelectItem value="repeated">Repeated</SelectItem><SelectItem value="open_ended">Open ended</SelectItem></SelectContent>
-            </Select>
-          </Field>
-          {(durationMode === 'repeated' || (experiment && durationMode === 'one_time')) && <Field label={experiment ? 'Duration (days)' : 'Target days'}><Input type="number" min={0} value={draft.durationDays || 0} onChange={(event) => setDraft((prev) => ({ ...prev, durationDays: Math.max(0, Number(event.target.value) || 0) }))} /></Field>}
-          <Field label="Start date"><Input type="date" value={practiceCalendarDate(draft.startDate)} onChange={(event) => setDraft((prev) => ({ ...prev, startDate: event.target.value }))} /></Field>
-          <Field label="End date (optional)"><Input type="date" value={practiceCalendarDate(draft.endDate)} onChange={(event) => setDraft((prev) => ({ ...prev, endDate: event.target.value }))} /></Field>
+      {!scheduleStarted && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Run start (optional)"><Input type="date" value={practiceCalendarDate(draft.startDate)} onChange={(event) => setDraft((prev) => ({ ...prev, startDate: event.target.value }))} /></Field>
+            <Field label="Run end (optional)"><Input type="date" min={practiceCalendarDate(draft.startDate) || undefined} value={practiceCalendarDate(draft.endDate)} onChange={(event) => setDraft((prev) => ({ ...prev, endDate: event.target.value }))} /></Field>
         </div>
-      </FooterSection>
+      )}
       <FooterSection title="Notes and concepts">
         {/* The written fields run in the order you would answer them — why,
             what, when, then anything left over. Concepts came first and in a
@@ -1063,7 +1091,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             <Field label="WHAT HAPPENED?"><Textarea value={observation} onChange={(event) => setObservation(event.target.value)} placeholder="What did you do or notice? An unexpected result is useful too." className="min-h-28 text-base leading-7" /></Field>
             <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={completed} onChange={(event) => setCompleted(event.target.checked)} className="size-5 accent-accent" />I completed the action</label>
             <Button type="button" onClick={recordObservation} disabled={!readyToLog || logging || !observation.trim()} className="min-h-11">{logging ? 'Saving…' : 'Save observation'}</Button>
-            {(draft.logs || []).slice(-3).reverse().map((log) => <div key={log.id} className="border-t border-border/40 pt-3"><div className="text-xs text-muted-foreground">{new Date(`${log.date.slice(0, 10)}T12:00:00`).toLocaleDateString()} · {log.actionCompleted ? 'Completed' : 'Not completed'}</div><p className="mt-1 text-sm leading-6">{log.outcome || log.observations}</p></div>)}
+            {currentLogs.slice(0, 3).map((log) => <div key={log.id} className="border-t border-border/40 pt-3"><div className="text-xs text-muted-foreground">{new Date(`${log.date.slice(0, 10)}T12:00:00`).toLocaleDateString()} · {log.actionCompleted ? 'Completed' : 'Not completed'}</div><p className="mt-1 text-sm leading-6">{log.outcome || log.observations}</p></div>)}
           </div>
         </section>}
       </RecordSection>
@@ -1149,7 +1177,12 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
               <TabsContent value="log" forceMount className="mt-0 data-[state=inactive]:hidden">{logPanel}</TabsContent>
               <TabsContent value="review" forceMount className="mt-0 data-[state=inactive]:hidden">{reviewPanel}</TabsContent>
             </fieldset>
-            <div className="min-w-0"><PraxisInstrument practice={draft} kind={noun} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} /></div>
+            <div className="grid min-w-0 gap-4">
+              <PraxisInstrument practice={savedRecord || draft} kind={noun} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} />
+              {savedRecord && <PracticeRunHistory key={savedRecord.id} practice={savedRecord} experiment={experiment} busy={busy || logging}
+                onEnd={async () => { await onEndRun(); selectStep('review'); }}
+                onStart={async (start, end) => { await onStartRun(start, end); selectStep('setup'); }} />}
+            </div>
           </div>
         </Tabs>
         <RecordFooter>

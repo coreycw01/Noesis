@@ -1,16 +1,18 @@
 import type { Practice, Question } from './types';
 import { practiceCalendarDate, practiceCheckInDays } from './practice-state';
+import { inPracticeRun, practiceRunBounds } from './practice-runs';
 
 function shiftDay(day: string, amount: number) {
   return new Date(Date.parse(`${day}T00:00:00Z`) + amount * 86_400_000).toISOString().slice(0, 10);
 }
 
 export function practiceRhythm(practice: Partial<Practice>, today: string) {
-  const days = new Map([...practiceCheckInDays(practice)].filter(([day]) => day <= today));
+  const bounds = practiceRunBounds(practice);
+  const days = new Map([...practiceCheckInDays(practice)].filter(([day]) => day <= today && inPracticeRun(day, bounds)));
   const recorded = [...days.keys()].sort();
-  const scheduledStart = practiceCalendarDate(practice.startDate);
+  const scheduledStart = bounds.startDate;
   const first = [scheduledStart, recorded[0]].filter(Boolean).sort()[0] || shiftDay(today, -6);
-  const scheduledEnd = practiceCalendarDate(practice.endDate);
+  const scheduledEnd = bounds.endDate;
   const last = [first, scheduledEnd && scheduledEnd < today ? scheduledEnd : today, recorded.at(-1)].filter(Boolean).sort().at(-1) || today;
   const weekCount = Math.floor((Date.parse(last) - Date.parse(first)) / (86_400_000 * 7)) + 1;
   const duration = practice.durationDays ?? 0;
@@ -31,6 +33,7 @@ export function practiceRhythm(practice: Partial<Practice>, today: string) {
 }
 
 export function experimentReadings(practice: Partial<Practice>, asOf?: string) {
+  const bounds = practiceRunBounds(practice);
   const observed = (value?: string) => {
     const text = value?.trim();
     return text && !/^(kept|missed)$/i.test(text) ? text : '';
@@ -40,6 +43,7 @@ export function experimentReadings(practice: Partial<Practice>, asOf?: string) {
     .flatMap(log => {
       const text = [observed(log.observations), observed(log.outcome)].filter(Boolean);
       const date = practiceCalendarDate(log.date);
+      if (date && !inPracticeRun(date, bounds)) return [];
       if (asOf && date && date > asOf) return [];
       const unexpected = observed(log.unexpectedResult);
       return text.length || unexpected ? [{ id: `log-${log.id}`, label: date || 'Observation', text: [...new Set(text)].join('\n'), unexpected }] : [];

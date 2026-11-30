@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
-  Plus,
   Search,
   WifiOff,
   Check,
@@ -975,7 +974,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
         <main
           id="noesis-main-content"
           tabIndex={-1}
-          className={cn("noesis-app-main relative flex min-w-0 flex-1 flex-col overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 md:pb-0 md:pt-0", loopNav && "noesis-app-main--loop")}
+          className={cn("noesis-app-main relative flex min-w-0 flex-1 flex-col overflow-hidden pt-14 md:pb-0 md:pt-0",
+            activeView === 'home' ? "noesis-app-main--desk pb-[var(--desk-nav-height)]" : "pb-[calc(4rem+env(safe-area-inset-bottom))]",
+            loopNav && "noesis-app-main--loop")}
           data-stage-tone={noesisPageTone(activePage.view, activePage.section)}
           aria-busy={Boolean(pendingPath)}
           onTouchStart={handleMobileTouchStart}
@@ -1018,7 +1019,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
             />
           )}
           {isMobile && (
-            <nav className="noesis-mobile-nav fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/95 px-2 py-1.5 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] backdrop-blur md:hidden" aria-label="Primary mobile navigation">
+            <nav className={cn('noesis-mobile-nav fixed inset-x-0 bottom-0 z-30 px-2 py-1.5 md:hidden',
+              activeView === 'home' ? 'noesis-mobile-nav--desk' : 'border-t border-border/70 bg-background/95 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] backdrop-blur'
+            )} aria-label="Primary mobile navigation">
               <div className="grid grid-cols-5 gap-1">
                 {mobilePrimaryNav.map((item) => {
                   const isActive = activeView === item.view;
@@ -1054,33 +1057,6 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                 </SheetTrigger>
               </div>
             </nav>
-          )}
-          {/* The Library left the tab bar, so the Desk carries the way in.
-              It sits beside capture because both are how a session starts:
-              bring something in, or write something down. */}
-          {isMobile && activeView === 'home' && (
-            <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-2 md:hidden">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleNavChange('library')}
-                className="h-12 rounded-full px-4 shadow-lg"
-                aria-label="Open the Library"
-                title="Library"
-              >
-                {(() => { const LibraryIcon = iconForNoesisView('library'); return <LibraryIcon className="size-5" aria-hidden="true" />; })()}
-                <span className="ml-2 text-sm">Library</span>
-              </Button>
-              <Button
-                type="button"
-                onClick={(event) => openCommand('create', event.currentTarget)}
-                className="size-12 rounded-full shadow-lg"
-                aria-label="Capture or create an item"
-                title="Capture or create"
-              >
-                <Plus className="size-5" aria-hidden="true" />
-              </Button>
-            </div>
           )}
         </main>
 

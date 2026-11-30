@@ -8,7 +8,8 @@ import type { PhilosophicalLink, Practice, VaultEntry } from '@/lib/types';
 import { resolvePositionGrounds } from '@/lib/position-grounds';
 import { PraxisDayStrip, praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
 import { practiceCheckInForDay, recordQuickPracticeCheckIn } from '@/lib/practice-observations';
-import { practiceLogDates, practicePraxisMethod, practiceScheduleState } from '@/lib/practice-state';
+import { practicePraxisMethod, practiceScheduleState } from '@/lib/practice-state';
+import { practiceRunDates } from '@/lib/practice-runs';
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
 import { NOESIS_SOLID_DESK_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
@@ -56,13 +57,6 @@ export function PositionsUnderHeat({ rows, onOpen }: { rows: PositionHeat[]; onO
   );
 }
 
-function keptRate(practice: Practice) {
-  const logs = practice.logs || [];
-  if (logs.length) return Math.round((logs.filter((log) => log.actionCompleted !== false).length / logs.length) * 100);
-  const dates = practice.logDates || [];
-  return practice.durationDays ? Math.round((Math.min(dates.length, practice.durationDays) / practice.durationDays) * 100) : null;
-}
-
 export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = true }: { practices: Practice[]; day: string; onOpen: (id: string) => void; onUpdate: (practice: Practice) => void | Promise<Practice | void>; showLabel?: boolean }) {
   const { toast } = useToast();
   const locks = useRef(new Set<string>());
@@ -96,9 +90,9 @@ export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = tr
         const experiment = practicePraxisMethod(practice.type) === 'experiments';
         const method = praxisShapeFor(experiment ? 'experiment' : 'habit');
         const MethodIcon = PRAXIS_METHOD_ICONS[experiment ? 'experiment' : 'practice'];
-        const rate = keptRate(practice);
-        const keptDates = practiceLogDates(practice);
-        const missedDates = (practice.logs || []).filter(log => !log.actionCompleted && !keptDates.includes(log.date.slice(0, 10))).map(log => log.date);
+        const { kept: keptDates, missed: missedDates } = practiceRunDates(practice);
+        const recorded = keptDates.length + missedDates.length;
+        const rate = recorded ? Math.round(100 * keptDates.length / recorded) : null;
         const checkInStatus = practiceCheckInForDay(practice, day) || (confirmed[practice.id] === day ? 'kept' : null);
         const isPending = pending.includes(practice.id);
         return (
@@ -116,7 +110,7 @@ export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = tr
               )}
             </div>
             <div className="noesis-checkin-calendar col-start-2 col-span-2 min-w-0">
-              <PraxisDayStrip shape={method.shape} logDates={keptDates} missedDates={missedDates} days={practice.durationDays || 7} startDate={practice.startDate} today={now} />
+              <PraxisDayStrip shape={method.shape} logDates={keptDates} missedDates={missedDates} days={practice.durationDays || 7} startDate={practice.startDate} today={now} rolling={!practice.endDate && !practice.runClosedOn} />
             </div>
           </div>
         );

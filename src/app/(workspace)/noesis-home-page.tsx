@@ -25,6 +25,7 @@ import { NoesisRouteContent } from '@/components/pages/NoesisRouteContent';
 import type { SettingsDraftCache } from '@/components/Settings/SettingsPage';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { useNoesisWorkspaceData } from '@/hooks/use-noesis-workspace-data';
 import { PageErrorState, PageLoadingState } from '@/components/shared/PageState';
 import { appearanceSettingsWrites, applyAppearanceSettings, persistAppearanceSettings, readPersistedAppearanceSettings } from '@/lib/appearance';
@@ -1439,6 +1440,10 @@ export function ReadexWorkspace({
 
   const addConcept = async (data: Partial<Concept>) => {
     if (!data.name?.trim()) return false;
+    if (!conceptNameFits(data.name)) {
+      toast({ title: 'Shorten the concept name', description: `Use up to ${CONCEPT_NAME_WORD_LIMIT} words. Put the rest in the definition.`, variant: 'destructive' });
+      return false;
+    }
     const conceptRef = doc(refs.concepts);
     const payload = {
       id: conceptRef.id,

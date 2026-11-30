@@ -40,6 +40,22 @@ export function boundaryNumbering(concept: Pick<Concept, 'examples' | 'edgeCases
   };
 }
 
+export function addConceptBoundaryExample(concept: Concept, name: string, zone: BoundaryZone): Partial<Concept> | null {
+  const text = name.trim();
+  const key = text.toLowerCase();
+  const cases = boundaryCases(concept);
+  if (!key || key === concept.name.trim().toLowerCase() ||
+      Object.values(cases).some(items => items.some(item => item.toLowerCase() === key))) return null;
+  const next = { ...cases, [zone]: [...cases[zone], text] };
+  return {
+    ...boundaryNumbering(concept, next).patch,
+    examples: next.fits,
+    edgeCases: next.edge,
+    counterexamples: next.outside,
+    philosophyStatus: concept.philosophyStatus === 'undefined' && zone !== 'edge' ? 'emerging' : concept.philosophyStatus,
+  };
+}
+
 /**
  * Where a concept's edge is recorded.
  *

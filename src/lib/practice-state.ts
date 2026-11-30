@@ -11,21 +11,29 @@ export function isPracticeConcluded(practice: Partial<Practice>) {
   return ['completed', 'concluded', 'failed', 'failed_productively', 'integrated', 'abandoned'].includes(practice.status || '');
 }
 
-export function completedPracticeResult(practice: Practice) {
-  if (practice.status === 'abandoned' || !isPracticeConcluded(practice)) return null;
+export function completedPracticeResult(practice: Practice, includePast = true) {
+  const meaningful = (text?: string) => text && !/^(kept|missed)$/i.test(text);
   const observation = practice.conclusion?.whatHappened?.trim() || practice.observedOutcome?.trim();
-  if (!observation || /^(kept|missed)$/i.test(observation)) return null;
+  if (practice.status !== 'abandoned' && isPracticeConcluded(practice) && observation && meaningful(observation)) {
+    return {
+      practice, observation, recordedOn: practice.dateUpdated,
+      implication: practice.conclusion?.intellectualChange?.trim() || practice.effectOnPosition?.trim() || '',
+      alternative: practice.conclusion?.alternativeExplanation?.trim() || practice.alternativeExplanation?.trim() || '',
+    };
+  }
+  if (!includePast) return null;
+  const past = practice.pastRuns?.findLast(run => run.status !== 'abandoned' && isPracticeConcluded(run) && meaningful(run.outcome?.trim()));
+  if (!past?.outcome) return null;
   return {
-    practice,
-    observation,
-    implication: practice.conclusion?.intellectualChange?.trim() || practice.effectOnPosition?.trim() || '',
-    alternative: practice.conclusion?.alternativeExplanation?.trim() || practice.alternativeExplanation?.trim() || '',
+    practice, observation: past.outcome.trim(), recordedOn: past.endDate,
+    implication: past.conclusion?.intellectualChange?.trim() || past.effectOnPosition?.trim() || '',
+    alternative: past.conclusion?.alternativeExplanation?.trim() || past.alternativeExplanation?.trim() || '',
   };
 }
 
 export function latestCompletedPracticeResult(practices: readonly Practice[]) {
-  return practices.map(completedPracticeResult).filter(result => result !== null).sort((a, b) =>
-    (Date.parse(b.practice.dateUpdated) || 0) - (Date.parse(a.practice.dateUpdated) || 0)
+  return practices.map(practice => completedPracticeResult(practice)).filter(result => result !== null).sort((a, b) =>
+    (Date.parse(b.recordedOn) || 0) - (Date.parse(a.recordedOn) || 0)
     || a.practice.id.localeCompare(b.practice.id),
   )[0];
 }
@@ -90,6 +98,7 @@ export function practiceCalendarDate(value?: string) {
 }
 
 export function practiceScheduleState(practice: Partial<Practice>, now = new Date()) {
+  if (practice.status === 'paused' && practiceCalendarDate(practice.runClosedOn)) return 'review';
   if (practice.status !== 'active') return 'inactive';
   const today = localDateKey(now);
   const start = practiceCalendarDate(practice.startDate);

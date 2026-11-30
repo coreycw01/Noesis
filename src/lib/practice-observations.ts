@@ -1,5 +1,6 @@
 import type { Practice, PracticeLog } from './types';
 import { practiceCalendarDate, practiceLogDates, practiceScheduleState } from './practice-state';
+import { practiceRunBounds } from './practice-runs';
 
 export type PracticeCheckInEdit = { kind: 'add'; day: string; kept: boolean; note: string }
   | { kind: 'edit'; id: string; kept: boolean; note: string }
@@ -9,8 +10,7 @@ export type PracticeCheckInWrite = { expectedUpdatedAt: string; removedLogId?: s
 
 export function canBackfillPracticeCheckIn(practice: Partial<Practice>, day: string, today: string) {
   if (!day || practiceCalendarDate(day) !== day || day > today) return false;
-  const start = practiceCalendarDate(practice.startDate);
-  const end = practiceCalendarDate(practice.endDate);
+  const { startDate: start, endDate: end } = practiceRunBounds(practice);
   if ((start && day < start) || (end && day > end)) return false;
   if (day === today) return practiceScheduleState(practice, new Date(`${today}T12:00:00`)) === 'running';
   return practice.status === 'active' || Boolean(practice.status && practice.status !== 'planned'

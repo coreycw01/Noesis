@@ -6,6 +6,7 @@ import { ExperimentTestBench, PracticePath } from '@/components/Practices/Praxis
 import { useLocalDay } from '@/hooks/use-local-day';
 import { recordDateKey } from '@/lib/calendar';
 import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
+import { practiceRunBounds } from '@/lib/practice-runs';
 
 export function PraxisInstrument({ practice, kind, onCheckIn }: {
   practice: Partial<Practice>;
@@ -16,6 +17,7 @@ export function PraxisInstrument({ practice, kind, onCheckIn }: {
   const loggedToday = [...(practice.logs || []).map(log => log.date), ...(practice.logDates ?? [])].some(date => recordDateKey(date) === today);
   const kindLabel = kind === 'experiment' ? 'Experiment' : 'Practice';
   const KindIcon = PRAXIS_METHOD_ICONS[kind];
+  const runKey = `${practice.id}:${practiceRunBounds(practice).startDate}`;
   const { toggle, body } = useSectionDisclosure(`${kindLabel} instrument`);
 
   return (
@@ -37,10 +39,10 @@ export function PraxisInstrument({ practice, kind, onCheckIn }: {
             )}
             {loggedToday && <p className="text-sm text-muted-foreground">Checked in today.</p>}
           </div>}
-          <PracticePath key={practice.id} practice={practice} today={today} />
+          <PracticePath key={runKey} practice={practice} today={today} />
         </div>
       ) : (
-        <ExperimentTestBench key={practice.id} practice={practice} today={today} />
+        <ExperimentTestBench key={runKey} practice={practice} today={today} />
       )}</div>
     </section>
   );

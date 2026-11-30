@@ -34,17 +34,17 @@ export function PraxisMethodShape({ shape, state = 'kept', size = 18, className,
 }
 
 /**
- * The practice's run as a row of shapes, filled on logged days. It starts at
- * the start date (or the first log) (or covers the last fortnight when nothing is logged yet) and
- * spans the planned duration, so the strip and "n of m days" always agree.
+ * A row of calendar days for the run. Open-ended runs can show a rolling window.
  */
-export function PraxisDayStrip({ shape, logDates, missedDates = [], days, startDate, today = new Date(), size = 10 }: { shape: PraxisShape; logDates: string[]; missedDates?: string[]; days?: number; startDate?: string; today?: Date; size?: number }) {
+export function PraxisDayStrip({ shape, logDates, missedDates = [], days, startDate, today = new Date(), size = 10, rolling = false }: { shape: PraxisShape; logDates: string[]; missedDates?: string[]; days?: number; startDate?: string; today?: Date; size?: number; rolling?: boolean }) {
   const missed = new Set(missedDates.map((date) => date.slice(0, 10)));
   const logged = new Set(logDates.map((date) => date.slice(0, 10)).filter((date) => !missed.has(date)));
   const sorted = [...logged].sort();
   const span = Math.max(1, Math.min(days || 14, 30));
   const startDay = startDate?.slice(0, 10);
-  const start = startDay && /^\d{4}-\d{2}-\d{2}$/.test(startDay) && (!sorted.length || startDay <= sorted[0]) ? new Date(`${startDay}T00:00:00Z`) : sorted.length ? new Date(`${sorted[0]}T00:00:00Z`) : new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (span - 1)));
+  const recentStart = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() - (span - 1)));
+  const first = startDay && /^\d{4}-\d{2}-\d{2}$/.test(startDay) && (!sorted.length || startDay <= sorted[0]) ? new Date(`${startDay}T00:00:00Z`) : sorted.length ? new Date(`${sorted[0]}T00:00:00Z`) : recentStart;
+  const start = rolling && recentStart > first ? recentStart : first;
   const cells = Array.from({ length: span }, (_, index) => new Date(start.getTime() + index * 86400000).toISOString().slice(0, 10));
   const count = cells.filter((date) => logged.has(date)).length;
   return (

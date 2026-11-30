@@ -6,6 +6,7 @@ import { recordDateKey } from '@/lib/calendar';
 import { evidenceBalance, positionReviewCue, resolvePositionGrounds } from '@/lib/position-grounds';
 import { useToast } from '@/hooks/use-toast';
 import { useLocalDay } from '@/hooks/use-local-day';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { deriveWorkspaceAttention } from '@/lib/workspace-attention';
 import { deriveGoalProgress, goalCategories, goalItems, goalMeasureLabel } from '@/lib/goal-progress';
 import {
@@ -122,6 +123,7 @@ export function ThinkingDesk({
 }: ThinkingDeskProps) {
   const day = useLocalDay();
   const [thoughtOpen, setThoughtOpen] = useState(false);
+  const isMobile = useIsMobile();
   const [provocationAngle, setProvocationAngle] = useState(0);
   const [briefAnswer, setBriefAnswer] = useState('');
   const [creatingInquiry, setCreatingInquiry] = useState(false);
@@ -308,7 +310,7 @@ export function ThinkingDesk({
     ] as const;
   }, [attention.openInquiries, media, works]);
 
-  async function capture(kind: DeskThoughtKind, text: string, customTitle: string) {
+  async function capture(kind: DeskThoughtKind, text: string, customTitle: string, prediction?: string) {
     const title = customTitle || text.split(/\r?\n/, 1)[0].trim().slice(0, 80);
     switch (kind) {
       case 'inquiry': {
@@ -327,7 +329,7 @@ export function ThinkingDesk({
         break;
       }
       case 'experiment': {
-        const experiment = await onCreatePractice({ title, hypothesis: text, type: 'experiment', status: 'planned' });
+        const experiment = await onCreatePractice({ title, action: text, ...(prediction ? { hypothesis: prediction } : {}), type: 'experiment', status: 'planned' });
         onNavigate({ view: 'labs', targetId: experiment.id });
         break;
       }
@@ -592,9 +594,43 @@ export function ThinkingDesk({
     } finally { inquiryCreationLock.current = false; setCreatingInquiry(false); }
   };
 
+  const LibraryIcon = iconForNoesisView('library');
+  const startMenu = (
+    <div className="noesis-desk-shortcuts ml-auto flex shrink-0 items-center justify-end gap-2">
+      <Button type="button" variant="secondary" onClick={() => onNavigate({ view: 'library' })}
+        className="size-11 rounded-full p-0 shadow-lg md:hidden" aria-label="Open the Library" title="Library">
+        <LibraryIcon className="size-5" aria-hidden="true" />
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" aria-label="Start" className="size-11 rounded-full p-0 shadow-lg md:h-auto md:min-h-[var(--control-h)] md:w-auto md:rounded-[var(--button-radius)] md:px-4 md:shadow-none">
+            <Plus className="size-5 md:size-4" aria-hidden="true" /><span className="hidden md:inline">Start</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuItem onSelect={() => setThoughtOpen(true)}>
+            <Sparkles className="size-4" aria-hidden="true" />Start with a thought
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {([
+            ['library', 'Add a source'], ['annotations', 'Capture an annotation'], ['questions', 'Formulate an inquiry'],
+            ['vault', 'Build a position'], ['writing', 'Create a work'],
+          ] as const).map(([view, label]) => {
+            const Icon = iconForNoesisView(view);
+            return <DropdownMenuItem key={view} onSelect={() => onNavigate({ view })}>
+              <Icon className="size-4" aria-hidden="true" />{label}
+            </DropdownMenuItem>;
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DeskThoughtStarter onSave={capture} aiEnabled={aiEnabled} open={thoughtOpen} onOpenChange={setThoughtOpen} />
+    </div>
+  );
+
   if (!hasWorkspace) {
     return (
-      <div className="noesis-page">
+      <>
+      <div className="noesis-page noesis-today-desk" data-noesis-scroll-region>
         <PageHeader
           title={NOESIS_PAGE_BY_VIEW.home.title}
           description="A starting point for your thinking."
@@ -604,16 +640,19 @@ export function ThinkingDesk({
           title="What’s on your mind?"
           action={(
             <div className="flex flex-wrap justify-center gap-3">
-              <DeskThoughtStarter onSave={capture} aiEnabled={aiEnabled} />
-              <Button variant="outline" onClick={() => onNavigate({ view: 'library' })}>Go to Library</Button>
+              {!isMobile && startMenu}
+              <Button variant="outline" className="hidden md:inline-flex" onClick={() => onNavigate({ view: 'library' })}>Go to Library</Button>
             </div>
           )}
         />
       </div>
+      {isMobile && startMenu}
+      </>
     );
   }
 
   return (
+    <>
     <div className="noesis-page noesis-today-desk" data-noesis-scroll-region>
       <div className="noesis-page-inner">
         <PageHeader
@@ -640,36 +679,8 @@ export function ThinkingDesk({
                 })}
               </div>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" className="noesis-focus-row__start">
-                  <Plus className="size-4" aria-hidden="true" />Start
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuItem onSelect={() => setThoughtOpen(true)}>
-                  <Sparkles className="size-4" aria-hidden="true" />Start with a thought
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => onNavigate({ view: 'library' })}>
-                  {(() => { const I = iconForNoesisView('library'); return <I className="size-4" aria-hidden="true" />; })()}Add a source
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onNavigate({ view: 'annotations' })}>
-                  {(() => { const I = iconForNoesisView('annotations'); return <I className="size-4" aria-hidden="true" />; })()}Capture an annotation
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onNavigate({ view: 'questions' })}>
-                  {(() => { const I = iconForNoesisView('questions'); return <I className="size-4" aria-hidden="true" />; })()}Formulate an inquiry
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onNavigate({ view: 'vault' })}>
-                  {(() => { const I = iconForNoesisView('vault'); return <I className="size-4" aria-hidden="true" />; })()}Build a position
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onNavigate({ view: 'writing' })}>
-                  {(() => { const I = iconForNoesisView('writing'); return <I className="size-4" aria-hidden="true" />; })()}Create a work
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {!isMobile && startMenu}
           </div>
-          <DeskThoughtStarter onSave={capture} aiEnabled={aiEnabled} open={thoughtOpen} onOpenChange={setThoughtOpen} />
         </PageHeader>
 
         <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
@@ -840,6 +851,8 @@ export function ThinkingDesk({
         </div>
       </div>
     </div>
+    {isMobile && startMenu}
+    </>
   );
 }
 
