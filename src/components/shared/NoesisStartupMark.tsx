@@ -1,21 +1,18 @@
 import { cn } from '@/lib/utils';
-import { NOESIS_LOOP_STAGES } from '@/lib/noesis-page-definitions';
 
 /**
- * The wordmark, drawn as the thing it names.
+ * The wordmark on startup: the logo as it is, arriving.
  *
- * NOESIS is not a word the app borrowed for a logo: its six letters are the
- * six stages of the loop, in order — Notice, Outline, Examine, Stand,
- * Implement, Survey. So each letter arrives in its own stage's colour and
- * then settles into the text, and the period lands last in the accent. By
- * the time the workspace is ready the mark has said what the app does.
+ * NOESIS has six letters and the loop has six stages, so the letters come in
+ * one at a time, in that order, and the period lands last. Nothing about the
+ * mark changes — same type, same colour, same accent full stop — it is only
+ * drawn in sequence instead of all at once.
  *
  * The letters are one word to a screen reader; the per-letter spans are
  * presentational, and with reduced motion the whole thing is simply there.
  */
 
 const LETTERS = ['N', 'o', 'e', 's', 'i', 's'] as const;
-const STAGE_TONE = ['encounter', 'outline', 'examine', 'claim', 'act', 'integrate'] as const;
 
 export function NoesisStartupMark({ className }: { className?: string }) {
   return (
@@ -26,8 +23,6 @@ export function NoesisStartupMark({ className }: { className?: string }) {
           <span
             key={index}
             className="noesis-startup-mark__letter"
-            data-stage-tone={STAGE_TONE[index]}
-            title={NOESIS_LOOP_STAGES[index]}
             style={{ animationDelay: `${index * 90}ms` }}
           >
             {letter}

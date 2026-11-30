@@ -944,30 +944,28 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
   border-top: 1px solid hsl(var(--border)); padding-top: var(--space-3); }
 
 /* ---------- The startup mark ---------- */
-/* NOESIS is the loop: six letters, six stages. Each letter arrives in its
-   own stage's colour and settles into the text; the period lands last in
-   the accent. One word to a screen reader, and static under reduced motion. */
+/* The logo, arriving. NOESIS has six letters and the loop has six stages, so
+   the letters are drawn in that order and the period lands last. The mark
+   itself does not change: same type, same colour, same accent full stop.
+   One word to a screen reader, and static under reduced motion. */
 .noesis-startup-mark { display: inline-block; }
 .noesis-startup-mark__word { display: inline-flex; align-items: baseline; }
 .noesis-startup-mark__letter,
 .noesis-startup-mark__stop {
   display: inline-block;
-  animation: noesis-startup-letter .9s cubic-bezier(.2,.75,.3,1) both;
+  animation: noesis-startup-letter .55s cubic-bezier(.2,.75,.3,1) both;
 }
-.noesis-startup-mark__letter { color: hsl(var(--stage)); }
 .noesis-startup-mark__stop { color: hsl(var(--accent)); animation-name: noesis-startup-stop; }
 @keyframes noesis-startup-letter {
-  0%   { opacity: 0; transform: translateY(.18em); color: hsl(var(--stage)); }
-  45%  { opacity: 1; transform: translateY(0); color: hsl(var(--stage)); }
-  100% { opacity: 1; transform: translateY(0); color: inherit; }
+  from { opacity: 0; transform: translateY(.14em); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes noesis-startup-stop {
   0%   { opacity: 0; transform: scale(.4); }
-  60%  { opacity: 1; transform: scale(1.25); }
+  60%  { opacity: 1; transform: scale(1.2); }
   100% { opacity: 1; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .noesis-startup-mark__letter,
   .noesis-startup-mark__stop { animation: none; }
-  .noesis-startup-mark__letter { color: inherit; }
 }
