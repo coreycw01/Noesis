@@ -14,7 +14,7 @@ import { Eyebrow } from '@/components/ui/eyebrow';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { DeskFindings } from '@/components/ai/DeskFindings';
 import { CalibrationBar } from '@/components/Vault/CalibrationBar';
-import { PositionArch } from '@/components/Vault/PositionArch';
+import { PositionArch, PositionAssumptions } from '@/components/Vault/PositionArch';
 import { PositionScopeTool } from '@/components/Vault/PositionScopeTool';
 import { PositionHandoffs } from '@/components/Vault/PositionHandoffs';
 import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
@@ -297,7 +297,6 @@ type PositionDiagnostic = {
 function positionFormation(entry: VaultEntry) {
   const checks = [
     { label: 'core claim', complete: Boolean((entry.statement || entry.title || '').trim()) },
-    { label: 'meaning and scope', complete: Boolean(entry.description?.trim()) },
     { label: 'confidence reasoning', complete: Boolean(entry.confidenceReasoning?.trim()) },
     { label: 'assumptions', complete: (entry.assumptions || []).some((item) => item.trim()) },
     { label: 'falsification test', complete: Boolean(entry.falsification?.trim()) },
@@ -423,6 +422,8 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
   const [savingStress, setSavingStress] = useState(false);
   const stressSaveLock = useRef(false);
   const [revisionReason, setRevisionReason] = useState('');
+  const [workbenchTab, setWorkbenchTab] = useState<{ positionId: string; tab: string }>();
+  const [assumptionPreview, setAssumptionPreview] = useState<{ key: string; pulled: ReadonlySet<number> }>();
   const [positionHistoryFilter, setPositionHistoryFilter] = useState<PositionHistoryRange & { positionId: string }>();
   const [stressStageIndex, setStressStageIndex] = useState(0);
   const [tensionDrawerOpen, setTensionDrawerOpen] = useState(false);
@@ -662,7 +663,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const stressDraftKey = JSON.stringify([selected.id, selectedStressStage.field]);
     const stressAnswer = stressDrafts[stressDraftKey] || '';
     const { supportCount, challengeCount, linked: linkedGrounds } = resolvePositionGrounds(selected, links);
-    const { criterion, objection, result, resultNeedsReview } = positionReviewInputs(selected, linkedPractices, linkedGrounds.against);
+    const { result, resultNeedsReview } = positionReviewInputs(selected, linkedPractices, linkedGrounds.against);
     const revisionCount = (selected.versionHistory || []).length;
 
     const previewSource = (source: Media) => {
@@ -1082,11 +1083,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         <RecordSection id="pos-claim" title="Claim" here={hereId === 'pos-claim'}>
           <PositionWorkspaceText key={`${selected.id}:statement`} label="Position statement" value={selected.statement} placeholder="What do you believe, in one clear sentence?" onSave={statement => saveWorkspace({ statement })} />
           <PositionWorkspaceText key={`${selected.id}:rationale`} label="Why you hold it" value={selected.rationale || ''} placeholder="What makes this claim persuasive to you?" onSave={rationale => saveWorkspace({ rationale })} />
-          {!hasSourcePassage && (
-            <PositionWorkspaceText key={`${selected.id}:scope`} label="Scope and context" value={selected.description.trim() === selected.statement.trim() ? '' : selected.description} placeholder="Where does this claim apply? What does it leave out?" onSave={description => saveWorkspace({ description })} />
-          )}
-          <PositionWorkspaceField key={`${selected.id}:tags`} label="Concept tags" value={selected.tags || []} onSave={tags => saveWorkspace({ tags: normalizeConceptTags(tags) })}
-            renderEditor={(tags, setTags) => <ConceptTagPicker concepts={concepts} value={tags} onChange={setTags} onCreateConcept={name => onAddConcept({ name, description: '', createdFrom: 'tag' })} />} />
           {hasSourcePassage && selected.description.trim() && selected.description.trim() !== selected.statement.trim() && (
             <div className="mt-4 border-l border-border pl-3 text-sm">
               <Eyebrow>Source passage</Eyebrow>
@@ -1098,28 +1094,57 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         </RecordSection>
     );
 
+    const linkedGroundRow = (link: PhilosophicalLink) => (
+      <p key={link.id} className="my-2 break-words text-sm">
+        <Badge shape="rule" className="mr-2">Linked</Badge>
+        <strong>{link.fromLabel || 'Linked record'}:</strong> {link.note}
+      </p>
+    );
+    const assumptions = selected.assumptions || [];
+    const assumptionKey = JSON.stringify([selected.id, assumptions]);
+    const pulled = assumptionPreview?.key === assumptionKey ? assumptionPreview.pulled : new Set<number>();
+    const toggleAssumption = (index: number) => setAssumptionPreview(current => {
+      const next = new Set(current?.key === assumptionKey ? current.pulled : []);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return { key: assumptionKey, pulled: next };
+    });
+
     const groundsPanel = (
-        <RecordSection id="pos-grounds" title="Grounds" description="What supports it, and what pushes against it. Add as you find them." here={hereId === 'pos-grounds'}>
+        <RecordSection id="pos-grounds" title="Grounds and assumptions" here={hereId === 'pos-grounds'}>
           <DeskFindings type="position" id={selected.id} findings={selected.contextDeskFindings} />
           <div className="noesis-step__cols noesis-step__cols--even">
-            <div data-tone="practice">
+            <div data-tone="practice" className="min-w-0">
               <Eyebrow tone="practice">Support</Eyebrow>
-              <div className="mt-1.5">{supportItems.map((text, index) => groundRow(text, 'for', index))}</div>
-              {linkedGrounds.for.map((link) => <p key={link.id} className="my-2 break-words text-sm"><strong>{link.fromLabel || 'Linked record'}:</strong> {link.note}</p>)}
+              {!!(supportItems.length || linkedGrounds.for.length) && (
+                <div className="noesis-position-ground-list mt-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" tabIndex={0} role="region" aria-label="Recorded support">
+                  {supportItems.map((text, index) => groundRow(text, 'for', index))}
+                  {linkedGrounds.for.map(linkedGroundRow)}
+                </div>
+              )}
               {!supportCount && <SectionEmpty title="None yet." />}
               {linkedSources.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Related sources are listed in Connections. A link counts here only when it records how the source bears on this claim.</p>}
               <form className="noesis-add" onSubmit={addGround('for')}><Input placeholder="Add support" aria-label="Add support" className="h-9" /><Button type="submit" variant="secondary" tone="practice">Add</Button></form>
               <Button variant="link" size="sm" onClick={() => setPullSide('for')}>⇣ Pull from your workspace</Button>
             </div>
-            <div data-tone="position">
-              <Eyebrow tone="position">Challenges</Eyebrow>
-              <div className="mt-1.5">{challengeItems.map((text, index) => groundRow(text, 'against', index))}</div>
-              {linkedGrounds.against.map((link) => <p key={link.id} className="my-2 break-words text-sm"><strong>{link.fromLabel || 'Linked record'}:</strong> {link.note}</p>)}
+            <div data-tone="challenge" className="min-w-0">
+              <Eyebrow tone="challenge">Challenges</Eyebrow>
+              {!!(challengeItems.length || linkedGrounds.against.length) && (
+                <div className="noesis-position-ground-list mt-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" tabIndex={0} role="region" aria-label="Recorded challenges">
+                  {challengeItems.map((text, index) => groundRow(text, 'against', index))}
+                  {linkedGrounds.against.map(linkedGroundRow)}
+                </div>
+              )}
               {!challengeCount && <SectionEmpty title="None yet." hint="Add an objection or counterexample you already know about." />}
-              <form className="noesis-add" onSubmit={addGround('against')}><Input placeholder="Add a challenge" aria-label="Add a challenge" className="h-9" /><Button type="submit" variant="secondary" tone="position">Add</Button></form>
+              <form className="noesis-add" onSubmit={addGround('against')}><Input placeholder="Add a challenge" aria-label="Add a challenge" className="h-9" /><Button type="submit" variant="secondary" tone="challenge">Add</Button></form>
               <Button variant="link" size="sm" onClick={() => setPullSide('against')}>⇣ Pull from your workspace</Button>
             </div>
           </div>
+          <PositionAssumptions key={assumptionKey} assumptions={assumptions} pulled={pulled} onToggle={toggleAssumption}
+            onSave={next => saveWorkspace({ assumptions: next })} />
+          {pulled.size > 0 && <Button type="button" variant="link" size="sm" className="lg:hidden"
+            onClick={() => setWorkbenchTab({ positionId: selected.id, tab: 'calibrate' })}>View arch preview</Button>}
+          <PositionWorkspaceText key={`${selected.id}:reconsider`} label="What would change your mind?" value={selected.falsification || ''} placeholder="What future finding or result would make you revise the claim?" onSave={falsification => saveWorkspace({ falsification })} />
           <PositionWorkspaceField key={`${selected.id}:sources`} label="Linked sources" value={selected.sourceIds || []} onSave={sourceIds => saveWorkspace({ sourceIds })}
             renderEditor={(sourceIds, setSourceIds) => <SourceLinker media={media} selectedIds={sourceIds} onToggle={id => setSourceIds(sourceIds.includes(id) ? sourceIds.filter(sourceId => sourceId !== id) : [...sourceIds, id])} />} />
           <PullEvidenceDialog open={pullSide !== null} onOpenChange={(open) => { if (!open) setPullSide(null); }} side={pullSide || 'for'} media={media} concepts={concepts} questions={questions} positions={entries} excludePositionId={selected.id}
@@ -1128,7 +1153,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     );
 
     const calibration = (
-      <>
         <RecordSection id="pos-calibrate" title="Calibrate" here={hereId === 'pos-calibrate'}>
           <CalibrationBar
             stated={statedPercent}
@@ -1146,21 +1170,32 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               toast({ title: `Confidence moved to ${value}%`, description: 'The reason is now part of the belief biography.' });
             }}
           />
+          <details className="noesis-fold my-3">
+            <summary><span>Confidence reasoning</span></summary>
+            <div className="noesis-fold__body">
+              <PositionWorkspaceText key={`${selected.id}:confidence-reason`} label="Reason" value={selected.confidenceReasoning || ''} placeholder="Why does your current confidence fit the grounds?" onSave={confidenceReasoning => saveWorkspace({ confidenceReasoning })} />
+            </div>
+          </details>
           <PositionArch
             className="my-4"
-            claim={selected.title}
-            assumptions={selected.assumptions || []}
-            confidence={statedPercent}
+            assumptions={assumptions}
+            pulled={pulled}
+            supportCount={supportCount}
             challengeCount={challengeCount}
           />
-          <PositionWorkspaceText key={`${selected.id}:confidence-reason`} label="Confidence reasoning" value={selected.confidenceReasoning || ''} placeholder="Why does your current confidence fit the grounds?" onSave={confidenceReasoning => saveWorkspace({ confidenceReasoning })} />
-          <PositionWorkspaceText key={`${selected.id}:assumptions`} label="Assumptions" value={joinLines(selected.assumptions)} placeholder="What does this claim depend on being true? One assumption per line." onSave={text => saveWorkspace({ assumptions: splitLines(text) })} />
-          <PositionWorkspaceText key={`${selected.id}:reconsider`} label="What would change your mind?" value={selected.falsification || ''} placeholder="What future finding or result would make you revise the claim?" onSave={falsification => saveWorkspace({ falsification })} />
-          {(criterion || objection || result) && (
+          <details className="noesis-fold mt-3">
+            <summary><span>Confidence over time</span></summary>
+            <div className="noesis-fold__body">
+              <div className="mb-2 flex items-center justify-end gap-1">
+                {historyDates}
+                <InstrumentHelp instrument="confidenceHistory" />
+              </div>
+              <ConfidenceHistoryChart key={rangeKey} entry={selected} range={range} invalidRange={invalidRange} />
+            </div>
+          </details>
+          {result && (
             <dl className="mt-4 space-y-3 border-l border-border pl-3 text-sm">
-              {criterion && <div><dt className="font-medium">What would change your mind</dt><dd className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{criterion}</dd></div>}
-              {objection && <div><dt className="font-medium">Recorded objection</dt><dd className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{objection}</dd></div>}
-              {result && <div>
+              <div>
                 <dt className="font-medium">Latest linked practice result</dt>
                 <dd className="mt-1 space-y-1 break-words text-muted-foreground">
                   <button type="button" onClick={() => previewPractice(result.practice)} className="min-h-8 text-left font-medium text-foreground underline underline-offset-2">{result.practice.title}</button>
@@ -1169,19 +1204,10 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
                   {result.alternative && <p className="whitespace-pre-wrap"><strong>Another explanation:</strong> {result.alternative}</p>}
                   <p className="text-xs">A linked result does not count as evidence on its own.</p>
                 </dd>
-              </div>}
+              </div>
             </dl>
           )}
         </RecordSection>
-        <RecordSection id="confidence-history" title="Confidence over time" aside={
-          <div className="flex items-center gap-1">
-            {historyDates}
-            <InstrumentHelp instrument="confidenceHistory" />
-          </div>
-        }>
-          <ConfidenceHistoryChart key={rangeKey} entry={selected} range={range} invalidRange={invalidRange} />
-        </RecordSection>
-      </>
     );
 
     const positionHistory = [...(selected.versionHistory || [])].sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));
@@ -1213,7 +1239,8 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               {currentScope && currentScope.verdict !== 'holds' && (
                 <Button type="button" variant="link" size="sm" onClick={() => {
                   setRevisionReason(previous => previous.includes(scopeNote) ? previous : [previous.trim(), scopeNote].filter(Boolean).join('\n\n'));
-                  document.getElementById('position-revision-reason')?.focus();
+                  setWorkbenchTab({ positionId: selected.id, tab: 'revise' });
+                  window.requestAnimationFrame(() => document.getElementById('position-revision-reason')?.focus());
                 }}>Use in revision</Button>
               )}
             </div>
@@ -1248,6 +1275,15 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         <RecordHeader backLabel="Positions" onBack={closeEntry} view="vault" kind="Position"
           status={positionSavedStatus(selected.status)} extra={derivePositionLifecycleStage(selected.status) === 'retired' ? undefined : `Workbench: ${diagnostic.readinessLabel}`} title={selected.title}
           tags={selected.tags || []} onTag={(tag) => setConceptPopupName(tag)}
+          tagAction={<ConceptTagPicker key={selected.id} concepts={concepts} value={selected.tags || []} triggerOnly
+            onCreateConcept={name => onAddConcept({ name, description: '', createdFrom: 'tag' })}
+            onChange={async (tags) => {
+              try { await saveWorkspace({ tags: normalizeConceptTags(tags) }); return true; }
+              catch (error) {
+                toast({ title: 'Concepts not saved', description: noesisUserError(error, 'save concept tags'), variant: 'destructive' });
+                return false;
+              }
+            }} />}
           trailing={<>
             {aiSettings.aiAssistanceEnabled && (
               <Select value={comparePositionId} onValueChange={setComparePositionId}>
@@ -1269,10 +1305,12 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
 
         <ItemWorkspace key={selected.id} history={history}>
         <p className="mb-3 text-sm text-muted-foreground">{guide}</p>
-        <InstrumentWorkbench key={selected.id} label="Position workbench" defaultValue="calibrate"
-          stops={[{ id: 'claim', label: 'Claim' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
-          primary={['calibrate', 'grounds']} secondary={['claim', 'revise']}
-          panels={{ calibrate: calibration, grounds: groundsPanel, claim: <>{claim}{tools}</>, revise }} />
+        <InstrumentWorkbench key={selected.id} label="Position workbench" layout="rows"
+          value={workbenchTab?.positionId === selected.id ? workbenchTab.tab : 'claim'}
+          onValueChange={tab => setWorkbenchTab({ positionId: selected.id, tab })}
+          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
+          primary={['claim', 'grounds', 'revise']} secondary={['tools', 'calibrate']}
+          panels={{ claim, tools, grounds: groundsPanel, calibrate: calibration, revise }} />
         <RecordLinkPicker records={linkableRecords.filter(item => !referenceTargets.has(`${item.type}:${item.id}`))}
           description="Add a reference without counting it as support or a challenge."
           onLink={async (record) => {
@@ -1295,7 +1333,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               { type: 'Positions', tone: 'position', items: relatedPositions.map((entry) => ({ id: entry.id, label: entry.title, meta: typedLinks.filter((link) => (link.fromId === entry.id && link.toId === selected.id) || (link.toId === entry.id && link.fromId === selected.id)).map((link) => link.type.replace(/_/g, ' ')).join(', '), onOpen: () => openEntry(entry.id) })) },
               { type: 'Practices', tone: 'practice', items: linkedPractices.map((item) => ({ id: item.id, label: item.title, meta: `${item.type.replace(/_/g, ' ')} · ${item.status}`, onOpen: () => previewPractice(item) })) },
               { type: 'Works', tone: 'work', items: linkedDrafts.map((item) => ({ id: item.id, label: item.title, meta: `${item.type.replace(/_/g, ' ')} · ${item.status}`, onOpen: () => previewWork(item) })) },
-              { type: 'Concepts', tone: 'concept', items: (selected.tags || []).map((tag) => ({ id: tag, label: tag })) },
               { type: 'References', tone: 'neutral', items: linkableRecords.filter(item => referenceTargets.has(`${item.type}:${item.id}`)).map(item => ({
                 id: `${item.type}:${item.id}`, label: item.title, meta: item.label, manuallyLinked: true,
                 onOpen: item.type === 'source' ? () => onOpenSource?.(item.id) : item.type === 'inquiry' ? () => onOpenQuestion?.(item.id) : item.type === 'practice' ? () => onOpenPractice?.(item.id) : item.type === 'work' ? () => onOpenWork?.(item.id) : () => openEntry(item.id),
