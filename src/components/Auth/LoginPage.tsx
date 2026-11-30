@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { NoesisStartupMark } from '@/components/shared/NoesisStartupMark';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Capacitor } from '@capacitor/core';
@@ -224,7 +225,7 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
               )}
             </div>
             <div>
-              <h1 className="font-headline text-3xl font-bold text-white">Noesis<span className="text-accent">.</span></h1>
+              <h1 className="font-headline text-3xl font-bold text-white"><NoesisStartupMark /></h1>
               <p className="noesis-eyebrow text-white/35">Turn thought into understanding.</p>
             </div>
           </div>
@@ -262,7 +263,7 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
                   />
                 )}
               </div>
-              <h1 className="font-headline text-4xl font-bold">Noesis<span className="text-accent">.</span></h1>
+              <h1 className="font-headline text-4xl font-bold"><NoesisStartupMark /></h1>
             </div>
           </div>
 
