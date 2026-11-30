@@ -46,7 +46,7 @@ import { ConceptDetailDialog } from '@/components/Concepts/ConceptDetailDialog';
 import { useToast } from '@/hooks/use-toast';
 import { DetailLabel, PageHeader } from '@/components/shared/PageHeader';
 import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
-import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
+import { RECENCY_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { ToolOption, ToolOptions, WorkbenchPanel } from '@/components/shared/WorkbenchPanel';
@@ -212,15 +212,6 @@ const POSITION_VIEW_LABELS: Record<PositionViewFilter, string> = {
   stale: 'Stale',
   recently_changed: 'Recently Changed',
 };
-
-const PRIMARY_POSITION_VIEW_FILTERS: PositionViewFilter[] = [
-  'current',
-  'under_review',
-  'complete',
-  'developing',
-  'retired',
-  'needs_attention',
-];
 
 function safePosition(entry: VaultEntry): VaultEntry {
   const title = entry.title || entry.statement || entry.description || 'Untitled Position';
@@ -1407,7 +1398,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         onSearchChange={setSearch}
         searchPlaceholder="Search positions, principles..."
         resultCount={filteredEntries.length}
-        sortControl={<SortPill label="Sort positions" value={sortOrder} onChange={setSortOrder} options={COLLECTION_SORT_OPTIONS} />}
+        sortControl={<SortPill label="Sort positions" value={sortOrder} onChange={setSortOrder} options={RECENCY_SORT_OPTIONS} />}
         resultLabel="positions"
         activeFilterLabels={activeFilterLabels}
         onClear={clearPositionFilters}
@@ -1421,18 +1412,10 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         }
         className="mb-3"
       >
-        <Select value={viewFilter} onValueChange={(value) => setViewFilter(value as PositionViewFilter)}>
-          <SelectTrigger aria-label="Position view" className="w-52 h-10 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60">
-            <SelectValue placeholder="Position View" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all" className="noesis-eyebrow">{POSITION_VIEW_LABELS.all}</SelectItem>
-            {PRIMARY_POSITION_VIEW_FILTERS.filter((value) => value !== 'all').map((value) => (
-              <SelectItem key={value} value={value} className="noesis-eyebrow">{POSITION_VIEW_LABELS[value]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
+        {/* The Position View select used to sit here, listing the same six
+            states as the chips directly below the toolbar and driving the
+            same viewFilter. The chips show their counts and take one tap, so
+            the select was the copy worth losing. */}
         <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as VaultType | 'all')}>
           <SelectTrigger aria-label="Position type" className="w-52 h-10 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60">
             <SelectValue placeholder="Position Type" />
