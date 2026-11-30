@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useNavStyle, writeNavStyle } from '@/components/app-shell/LoopDock';
+import { useMobileDrawer, useNavStyle, writeMobileDrawer, writeNavStyle } from '@/components/app-shell/LoopDock';
 import { useToast } from '@/hooks/use-toast';
 import { noesisGuide } from '@/lib/noesis-guide';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -569,6 +569,7 @@ export function SettingsPage({
                 <SwitchRow label="Reduced motion" checked={drafts.appearance.reducedMotion} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, reducedMotion: checked } }))} />
                 <SwitchRow label="High contrast mode" checked={drafts.appearance.highContrastMode} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, highContrastMode: checked } }))} />
                 <LoopNavigationRow />
+                <MobileDrawerRow />
               </div>
               <StageColorPicker
                 value={drafts.appearance.stageColors || {}}
@@ -1388,6 +1389,17 @@ function LoopNavigationRow() {
   );
 }
 
+/** The phone's slide-out sidebar duplicates the tab bar and More, so it is opt-in. */
+function MobileDrawerRow() {
+  const enabled = useMobileDrawer();
+  return (
+    <div className="grid gap-1">
+      <SwitchRow label="Show the slide-out menu on phones" checked={enabled} onCheckedChange={writeMobileDrawer} />
+      <p className="px-1 text-xs text-muted-foreground">Off by default: the tab bar and More already reach every page. Phones only; applies on this device immediately.</p>
+    </div>
+  );
+}
+
 function SwitchRow({ label, checked, onCheckedChange }: { label: string; checked: boolean; onCheckedChange: (checked: boolean) => void }) {
   const id = React.useId();
   return (
@@ -1442,7 +1454,7 @@ const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string
   { key: 'outline', stage: 'Outline', pages: 'Concepts' },
   { key: 'examine', stage: 'Examine', pages: 'Inquiries' },
   { key: 'claim', stage: 'Stand', pages: 'Positions' },
-  { key: 'act', stage: 'Implement', pages: 'Praxis, Exercises, Commitments' },
+  { key: 'act', stage: 'Implement', pages: 'Practices, Exercises, Commitments' },
   { key: 'integrate', stage: 'Perspective', pages: 'Works, Atlas, Evolution' },
   { key: 'more', stage: 'More', pages: 'Profile, Settings, Context Desk' },
 ];

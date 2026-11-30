@@ -33,7 +33,7 @@ test('an Inquiry can bring back a completed Praxis result, but not a partial or 
 
 test('a reviewed Praxis result starts as context and adds weight only when explicitly classified', () => {
   const draft = practiceEvidenceDraft({ title: 'Focus experiment' }, '  Focus improved only when the task was clear. ');
-  assert.equal(draft.origin, 'Praxis · Focus experiment');
+  assert.equal(draft.origin, 'Practices · Focus experiment');
   assert.equal(draft.candidateId, '');
   const placed = { ...draft, id: 'result', candidateId: 'answer', date: '', reliability: 'moderate' as const, notes: '' };
   assert.equal(answerWeight([placed], 'answer'), 0);

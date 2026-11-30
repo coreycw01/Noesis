@@ -530,7 +530,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
             <RecordHeader
               backLabel="Back to commitments"
               onBack={() => { setPlanningGoalId(null); onOpenCommitment(null); }}
-              view="Praxis"
+              view="Practices"
               kind="commitment"
               icon={PRAXIS_METHOD_ICONS.commitment}
               status={<Badge tone={focusedGoal.status === 'active' ? 'practice' : commitmentReviewDue(focusedGoal) ? 'caution' : 'neutral'}>{commitmentReviewDue(focusedGoal) ? 'review due' : focusedGoal.status.replace('_', ' ')}</Badge>}
@@ -680,7 +680,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                       });
                     }}>
                       <SelectTrigger id={`commitment-kind-${row.id}`} className="mt-2"><SelectValue /></SelectTrigger>
-                      <SelectContent>{AUTOMATIC_COMMITMENT_KINDS.map((kind, index) => <SelectItem key={kind} value={kind}>{['Library sources', 'Inquiries', 'Positions', 'Praxis', 'Works'][index]}</SelectItem>)}</SelectContent>
+                      <SelectContent>{AUTOMATIC_COMMITMENT_KINDS.map((kind, index) => <SelectItem key={kind} value={kind}>{['Library sources', 'Inquiries', 'Positions', 'Practices', 'Works'][index]}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>}
                   {row.commitmentTracking !== 'automatic' && <div>
@@ -815,7 +815,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                   <Connections groups={[
                     { type: 'Positions', tone: 'position', items: positions.filter((item) => commitmentPositionIds(focusedGoal).includes(item.id) || (focusedGoal.relatedObjectIds?.positionIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || item.statement, meta: commitmentPositionIds(focusedGoal).includes(item.id) ? 'Position this expresses' : 'Count filter' })) },
                     { type: 'Inquiries', tone: 'inquiry', items: inquiries.filter((item) => item.id === focusedGoal.commitmentInquiryId || (focusedGoal.relatedObjectIds?.inquiryIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.text, meta: item.id === focusedGoal.commitmentInquiryId ? 'Follow-up inquiry' : 'Count filter' })) },
-                    { type: 'Praxis', tone: 'practice', items: practices.filter((item) => (focusedGoal.relatedObjectIds?.practiceIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: item.status.replace(/_/g, ' '), onOpen: () => onOpenPraxis(item.type === 'experiment' ? 'experiments' : 'practices') })) },
+                    { type: 'Practices', tone: 'practice', items: practices.filter((item) => (focusedGoal.relatedObjectIds?.practiceIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: item.status.replace(/_/g, ' '), onOpen: () => onOpenPraxis(item.type === 'experiment' ? 'experiments' : 'practices') })) },
                     { type: 'Works', tone: 'work', items: works.filter((item) => (focusedGoal.relatedObjectIds?.workIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || 'Untitled' })) },
                   ]} />
                 </FooterSection>

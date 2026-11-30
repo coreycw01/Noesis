@@ -55,7 +55,7 @@ export function inquiryWeighedCount(question: Pick<Question, 'candidateAnswers' 
 export function practiceEvidenceDraft(practice: Pick<Practice, 'title'>, observation: string) {
   return {
     claim: observation.trim().slice(0, 1000),
-    origin: `Praxis · ${practice.title}`.slice(0, 200),
+    origin: `Practices · ${practice.title}`.slice(0, 200),
     candidateId: '',
     direction: 'contextualizes',
     strength: 'moderate',

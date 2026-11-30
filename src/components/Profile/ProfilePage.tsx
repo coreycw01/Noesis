@@ -248,7 +248,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
             { label: 'Concepts', tone: 'concept', count: concepts.length },
             { label: 'Inquiries', tone: 'inquiry', count: inquiries.length },
             { label: 'Positions', tone: 'position', count: activePositions.length },
-            { label: 'Praxis', tone: 'practice', count: practices.length },
+            { label: 'Practices', tone: 'practice', count: practices.length },
             { label: 'Works', tone: 'work', count: works.length },
           ]} />
         </Card>

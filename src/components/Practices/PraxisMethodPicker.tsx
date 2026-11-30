@@ -3,7 +3,7 @@
 import { PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
 
 const methods = [
-  { id: 'practices', label: 'Practices', kind: 'practice' },
+  { id: 'practices', label: 'Routines', kind: 'practice' },
   { id: 'experiments', label: 'Experiments', kind: 'experiment' },
   { id: 'commitments', label: 'Commitments', kind: 'commitment' },
 ] as const;
@@ -12,7 +12,7 @@ export type PraxisMethod = typeof methods[number]['id'];
 
 export function PraxisMethodTabs({ method, onChange }: { method: PraxisMethod; onChange: (method: PraxisMethod) => void }) {
   return (
-    <div role="group" aria-label="Praxis views" className="noesis-praxis-methods" data-stage-tone="act">
+    <div role="group" aria-label="Practices views" className="noesis-praxis-methods" data-stage-tone="act">
       {methods.map(({ id, label, kind }) => {
         const Icon = PRAXIS_METHOD_ICONS[kind];
         return (

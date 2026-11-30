@@ -642,7 +642,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       ...media.map(item => ({ id: item.id, type: 'source' as const, label: 'Source', title: item.title })),
       ...questions.map(item => ({ id: item.id, type: 'inquiry' as const, label: 'Inquiry', title: item.text })),
       ...safeEntries.filter(item => item.id !== selected.id).map(item => ({ id: item.id, type: 'position' as const, label: 'Position', title: item.title })),
-      ...practices.map(item => ({ id: item.id, type: 'practice' as const, label: 'Praxis', title: item.title })),
+      ...practices.map(item => ({ id: item.id, type: 'practice' as const, label: 'Practices', title: item.title })),
       ...drafts.map(item => ({ id: item.id, type: 'work' as const, label: 'Work', title: item.title || 'Untitled' })),
     ];
     const tensionLinks = typedLinks.filter((link) => link.type === 'contradicts' || link.type === 'challenges' || link.note?.toLowerCase().includes('tension'));
@@ -1016,7 +1016,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const challengeItems = selected.evidenceAgainst || [];
     let hereId: string; let guide: string;
     if (derivePositionLifecycleStage(selected.status) === 'retired') { hereId = 'pos-revise'; guide = 'This position is retired. Its grounds and decisions are still available.'; }
-    else if (resultNeedsReview) { hereId = 'pos-calibrate'; guide = 'A linked Praxis result is ready to review. See whether it changes what you hold.'; }
+    else if (resultNeedsReview) { hereId = 'pos-calibrate'; guide = 'A linked practice result is ready to review. See whether it changes what you hold.'; }
     else if (!supportCount || !challengeCount) { hereId = 'pos-grounds'; guide = !supportCount ? 'Add what supports it.' : 'Add at least one challenge: what would count against it?'; }
     else if (gap !== null && Math.abs(gap) > 10) { hereId = 'pos-calibrate'; guide = 'Your confidence and the evidence balance differ. Review the grounds before deciding whether to change it.'; }
     else if (revisionCount > 1) { hereId = 'pos-revise'; guide = 'A revision is recorded.'; }
@@ -1196,7 +1196,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           {result && (
             <dl className="mt-4 space-y-3 border-l border-border pl-3 text-sm">
               <div>
-                <dt className="font-medium">Latest linked Praxis result</dt>
+                <dt className="font-medium">Latest linked practice result</dt>
                 <dd className="mt-1 space-y-1 break-words text-muted-foreground">
                   <button type="button" onClick={() => previewPractice(result.practice)} className="min-h-8 text-left font-medium text-foreground underline underline-offset-2">{result.practice.title}</button>
                   <p className="whitespace-pre-wrap">{result.observation}</p>
@@ -1331,7 +1331,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               { type: 'Sources', tone: 'source', items: linkedSources.map((item) => ({ id: item.id, label: item.title, meta: `${item.type}${item.creator ? ` · ${item.creator}` : ''}`, onOpen: () => previewSource(item) })) },
               { type: 'Inquiries', tone: 'inquiry', items: linkedQuestions.map((item) => ({ id: item.id, label: item.text, meta: item.status.replace(/_/g, ' '), onOpen: () => previewInquiry(item) })) },
               { type: 'Positions', tone: 'position', items: relatedPositions.map((entry) => ({ id: entry.id, label: entry.title, meta: typedLinks.filter((link) => (link.fromId === entry.id && link.toId === selected.id) || (link.toId === entry.id && link.fromId === selected.id)).map((link) => link.type.replace(/_/g, ' ')).join(', '), onOpen: () => openEntry(entry.id) })) },
-              { type: 'Praxis', tone: 'practice', items: linkedPractices.map((item) => ({ id: item.id, label: item.title, meta: `${item.type.replace(/_/g, ' ')} · ${item.status}`, onOpen: () => previewPractice(item) })) },
+              { type: 'Practices', tone: 'practice', items: linkedPractices.map((item) => ({ id: item.id, label: item.title, meta: `${item.type.replace(/_/g, ' ')} · ${item.status}`, onOpen: () => previewPractice(item) })) },
               { type: 'Works', tone: 'work', items: linkedDrafts.map((item) => ({ id: item.id, label: item.title, meta: `${item.type.replace(/_/g, ' ')} · ${item.status}`, onOpen: () => previewWork(item) })) },
               { type: 'References', tone: 'neutral', items: linkableRecords.filter(item => referenceTargets.has(`${item.type}:${item.id}`)).map(item => ({
                 id: `${item.type}:${item.id}`, label: item.title, meta: item.label, manuallyLinked: true,

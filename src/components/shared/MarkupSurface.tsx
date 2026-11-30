@@ -26,7 +26,7 @@ export const MARK_KINDS: Array<{
   { kind: 'claim', label: 'Claim', destination: 'Positions', tone: 'position', icon: Flag, prompt: 'The claim, in your own words. This becomes the position’s statement.' },
   { kind: 'question', label: 'Question', destination: 'Inquiries', tone: 'inquiry', icon: CircleHelp, prompt: 'The question this raises. This becomes the inquiry.' },
   { kind: 'definition', label: 'Definition', destination: 'Concepts', tone: 'concept', icon: Lightbulb, prompt: 'The meaning this gives. It is attached to the concept you name.' },
-  { kind: 'action', label: 'Action', destination: 'Praxis', tone: 'practice', icon: Footprints, prompt: 'The action you would repeat or observe. This becomes the practice.' },
+  { kind: 'action', label: 'Action', destination: 'Practices', tone: 'practice', icon: Footprints, prompt: 'The action you would repeat or observe. This becomes the practice.' },
   { kind: 'reference', label: 'Reference', destination: 'Stays here', tone: 'annotation', icon: BookOpen, prompt: 'Kept as a reference inside this passage.' },
 ];
 

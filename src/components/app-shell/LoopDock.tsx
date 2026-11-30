@@ -38,6 +38,38 @@ export function useNavStyle() {
   return style;
 }
 
+export const NOESIS_MOBILE_DRAWER_KEY = 'noesis:mobile-drawer';
+export const NOESIS_MOBILE_DRAWER_EVENT = 'noesis:mobile-drawer';
+
+/**
+ * The phone already carries every page: five tabs plus More. The slide-out
+ * sidebar was a second, fuller copy of the same map, so it is off unless
+ * Settings turns it back on.
+ */
+export function readMobileDrawer(): boolean {
+  return readBrowserPreference(NOESIS_MOBILE_DRAWER_KEY) === '1';
+}
+
+export function writeMobileDrawer(enabled: boolean) {
+  writeBrowserPreference(NOESIS_MOBILE_DRAWER_KEY, enabled ? '1' : '0');
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(NOESIS_MOBILE_DRAWER_EVENT, { detail: enabled }));
+}
+
+export function useMobileDrawer() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    setEnabled(readMobileDrawer());
+    const update = () => setEnabled(readMobileDrawer());
+    window.addEventListener(NOESIS_MOBILE_DRAWER_EVENT, update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener(NOESIS_MOBILE_DRAWER_EVENT, update);
+      window.removeEventListener('storage', update);
+    };
+  }, []);
+  return enabled;
+}
+
 interface LoopItem { id: string; icon: LucideIcon; count?: number }
 
 const LOOP_STAGES: NoesisNavSection[] = [...NOESIS_LOOP_STAGES];

@@ -180,7 +180,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
   {
     view: 'labs',
     route: '/labs',
-    title: 'Praxis',
+    title: 'Practices',
     purpose: 'Test ideas, build consistency, and uphold chosen principles through lived action.',
     section: 'Implement',
     signatureExperience: 'One lived-action workspace for exercises, experiments, practices, commitments, observations, and outcomes.',

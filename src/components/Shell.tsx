@@ -31,7 +31,7 @@ import { NOESIS_WORKSPACE_SYNC_EVENT, type WorkspaceSyncState } from '@/lib/work
 import { MOBILE_REFRESH_THRESHOLD, mobilePullDistance, shouldRefreshFromPull } from '@/lib/mobile-refresh';
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
-import { LoopDock, useNavStyle } from '@/components/app-shell/LoopDock';
+import { LoopDock, useMobileDrawer, useNavStyle } from '@/components/app-shell/LoopDock';
 import { findMatchRank } from '@/lib/workspace-find-rank';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 
@@ -244,6 +244,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
   const navStyle = useNavStyle();
+  const mobileDrawer = useMobileDrawer();
   const loopNav = navStyle === 'loop' && !isMobile;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
@@ -607,11 +608,16 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
   const activePageView = activeView === 'goals' ? 'labs' : activeView;
   const activePage = NOESIS_PAGE_BY_VIEW[activePageView as keyof typeof NOESIS_PAGE_BY_VIEW] || NOESIS_PAGE_BY_VIEW.home;
   const mobilePrimaryViews = new Set(['home', 'library', 'questions', 'vault']);
+  /* The sheet is the phone's full map: every page, including the five on the
+     tab bar, so nothing is reachable only from a tab. */
   const mobileMoreItems = [
-    ...navItems.filter((item) => !mobilePrimaryViews.has(item.id)),
+    ...navItems,
     { id: 'profile', icon: iconForNoesisView('profile') },
   ];
-  const activeMobileMoreItem = mobileMoreItems.find((item) => item.id === activeView || (item.id === 'labs' && activeView === 'goals'));
+  /* The tab bar owns its own highlight, so More only lights up for a page
+     that has no tab of its own. */
+  const activeMobileMoreItem = mobileMoreItems.find((item) => !mobilePrimaryViews.has(item.id)
+    && (item.id === activeView || (item.id === 'labs' && activeView === 'goals')));
   const activeMobileMorePage = activeMobileMoreItem
     ? NOESIS_PAGE_BY_VIEW[activeMobileMoreItem.id as keyof typeof NOESIS_PAGE_BY_VIEW]
     : null;
@@ -872,14 +878,16 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
         {isMobile && (
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <header className="noesis-mobile-header fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b border-border/70 bg-background/95 px-3 shadow-sm backdrop-blur md:hidden">
-              <SheetTrigger asChild><Button
-                variant="outline"
-                size="icon"
-                className="size-9"
-                aria-label="Open navigation"
-              >
-                <Menu className="size-4" />
-              </Button></SheetTrigger>
+              {mobileDrawer && (
+                <SheetTrigger asChild><Button
+                  variant="outline"
+                  size="icon"
+                  className="size-9"
+                  aria-label="Open navigation"
+                >
+                  <Menu className="size-4" />
+                </Button></SheetTrigger>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-headline text-lg font-semibold italic leading-none text-foreground/85">{activePage.title}</div>
                 <div className="mt-0.5 truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{activePage.section}</div>
@@ -896,10 +904,12 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                 <Search className="size-4" />
               </Button>
             </header>
-              <SheetContent side="left" aria-describedby={undefined} className="noesis-sidebar w-[280px] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
-                <SheetTitle className="sr-only">Navigation</SheetTitle>
-                <div className="flex h-full flex-col">{sidebarContent}</div>
-              </SheetContent>
+              {mobileDrawer && (
+                <SheetContent side="left" aria-describedby={undefined} className="noesis-sidebar w-[280px] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+                  <SheetTitle className="sr-only">Navigation</SheetTitle>
+                  <div className="flex h-full flex-col">{sidebarContent}</div>
+                </SheetContent>
+              )}
           </Sheet>
         )}
         {isMobile && (
@@ -965,7 +975,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
         <main
           id="noesis-main-content"
           tabIndex={-1}
-          className={cn("noesis-app-main relative flex min-w-0 flex-1 flex-col overflow-hidden pb-32 pt-14 md:pb-0 md:pt-0", loopNav && "noesis-app-main--loop")}
+          className={cn("noesis-app-main relative flex min-w-0 flex-1 flex-col overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 md:pb-0 md:pt-0", loopNav && "noesis-app-main--loop")}
           data-stage-tone={noesisPageTone(activePage.view, activePage.section)}
           aria-busy={Boolean(pendingPath)}
           onTouchStart={handleMobileTouchStart}
@@ -1049,7 +1059,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               It sits beside capture because both are how a session starts:
               bring something in, or write something down. */}
           {isMobile && activeView === 'home' && (
-            <div className="fixed bottom-[76px] right-4 z-40 flex flex-col items-end gap-2 md:hidden">
+            <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-2 md:hidden">
               <Button
                 type="button"
                 variant="secondary"

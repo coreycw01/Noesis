@@ -175,7 +175,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
       const target = practiceReviewDestination(next, questions, positions);
       if (target) {
         const label = target.view === 'questions' ? 'Review in Inquiry' : 'Review in Position';
-        toast({ title: 'Praxis result ready to review', description: target.label,
+        toast({ title: 'Practice result ready to review', description: target.label,
           action: <ToastAction altText={`${label}: ${target.label}`} onClick={() => onNavigateTarget(target)}>{label}</ToastAction> });
       }
     }
@@ -339,7 +339,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         activeFilterLabels={activePracticeFilterLabels}
         onClear={clearPracticeFilters}
         clearDisabled={!practiceFiltersActive}
-        viewControl={<ViewModeToggle value={viewMode === 'table' ? 'table' : 'grid'} modes={['grid', 'table']} onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')} label="Praxis view" />}
+        viewControl={<ViewModeToggle value={viewMode === 'table' ? 'table' : 'grid'} modes={['grid', 'table']} onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')} label="Practices view" />}
         className="mb-3"
       >
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as PracticeStatus | 'all')}>

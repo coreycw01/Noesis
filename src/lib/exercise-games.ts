@@ -85,7 +85,7 @@ export function buildSort(concepts: Concept[], inquiries: Question[], positions:
     ...take(positions, 'claim', (item) => item.statement || item.title, 'Positions', (item) => item.id),
     ...take(inquiries, 'question', (item) => item.text, 'Inquiries', (item) => item.id),
     ...take(concepts, 'definition', (item) => item.description, 'Concepts', (item) => item.id),
-    ...take(practices, 'action', (item) => item.action || item.title, 'Praxis', (item) => item.id),
+    ...take(practices, 'action', (item) => item.action || item.title, 'Practices', (item) => item.id),
   ];
   return seededShuffle(cards, `sort:${seed}`);
 }
