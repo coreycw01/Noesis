@@ -170,7 +170,7 @@ export function DeskThoughtStarter({ onSave, aiEnabled, open: controlledOpen, on
                 {kind === 'inquiry' && <label className="grid gap-1.5 text-sm font-medium">
                   What question do you want to answer?
                   <Textarea aria-label="Inquiry question" rows={3} maxLength={DESK_QUESTION_LIMIT} value={shapedText} onChange={e => setShapedText(e.target.value)} disabled={saving} placeholder="What do I want to understand about this?" />
-                  <span className="text-xs text-muted-foreground">Write one question. If you're naming an idea instead, choose Concept.</span>
+                  <span className="text-xs text-muted-foreground">Write one question. If you&apos;re naming an idea instead, choose Concept.</span>
                 </label>}
                 {(kind === 'position' || kind === 'experiment') && <label className="grid gap-1.5 text-sm font-medium">
                   {kind === 'position' ? 'What claim do you want to stand behind?' : 'What action will you try?'}
