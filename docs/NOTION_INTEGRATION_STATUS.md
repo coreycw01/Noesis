@@ -1,6 +1,6 @@
 # Noesis ↔ Notion Integration — Implementation Status
 
-**Date:** December 7, 2026
+**Date:** December 7, 2026 (live sync verified)
 **Companion to:** `docs/NOTION_INTEGRATION_AUDIT.md` (step 1 architecture audit)
 
 Per spec §13: nothing below is reported as working unless it was actually run.
@@ -40,21 +40,42 @@ These were confirmed by calling `api.notion.com`, not recalled:
 
 ### Live connection test
 
-`npx tsx scripts/notion-connection-check.ts` was run against the real workspace:
+`npx tsx scripts/notion-connection-check.ts`, run against the real workspace
+after the share was granted:
 
 ```
 Integration : Noesis
 Workspace   : Corey Williams's Space [c92715ba-27de-814f-97db-00039906392e]
-UNREACH concepts   42e715ba-27de-818f-9e7a-000bfc9d7c63
-         Could not find database with ID: … Make sure the relevant pages and
-         databases are shared with your integration "Noesis".
-   (… and the same for inquiries, positions, practices, evolution, attention)
+OK     concepts   42e715ba-27de-818f-9e7a-000bfc9d7c63
+OK     inquiries  42e715ba-27de-81e6-8c19-000b29bc21f9
+OK     positions  42e715ba-27de-8182-9ead-000bc9a609ef
+OK     practices  42e715ba-27de-8116-aefa-000b8f1d166e
+OK     evolution  42e715ba-27de-81cf-ab5c-000b38a11635
+OK     attention  42e715ba-27de-81cd-ba11-000bf822ba5b
+
+Connection OK: every database is reachable and matches the expected schema.
 ```
 
-The token authenticates and resolves the workspace. **No database is shared
-with the integration yet**, so no schema has been validated through Noesis's own
-credentials and no record has been synced. That share is the one remaining
-step, and only the workspace owner can perform it.
+### Live sync test
+
+`npx tsx scripts/notion-live-sync-check.ts` drives the real `syncCollection`
+against `api.notion.com`, then trashes the page it created:
+
+```
+PASS  test 2a · a new record creates exactly one page
+PASS  test 2b · a second pass adopts nothing new and writes nothing
+PASS  test 3 · the push is not read back as a Notion-side change
+PASS  tenancy · the row carries the workspace identifier it was written with
+PASS  test 11 · the quotation survives the round trip byte for byte
+PASS  no conflict was raised for a record only Noesis changed
+PASS  cleanup · the test page was archived
+```
+
+Found by this run: `updatePage` advertised `archived` on the request body,
+which API version 2026-12-01 refuses ("body.archived should be not present").
+The field is `in_trash` on a write, while a read still returns `archived`, so
+`NotionPage` keeps accepting both. The sync engine never deletes, so no
+production path was affected.
 
 ## 3. What was built
 
@@ -142,9 +163,9 @@ tests/logic/notion-sync.test.ts              6
 
 | # | Test | Status |
 |---|---|---|
-| 1 | Existing Notion resources retrievable | **Partial.** Schemas verified out-of-band and all match. Through Noesis's own token: authentication and workspace resolution verified; database retrieval blocked pending the share. |
-| 2 | A concept synchronizes without duplication | **Verified in test** — an existing row carrying the same Noesis ID is adopted, not duplicated, and a second pass over unchanged data writes nothing. Not yet run against live Notion. |
-| 3 | An authorized Notion edit can be retrieved | **Logic verified** (`last_edited_time` vs. the synced marker). Not yet run live. |
+| 1 | Existing Notion resources retrievable | **Verified live.** All six databases retrieved through Noesis's own token and schema-validated. |
+| 2 | A concept synchronizes without duplication | **Verified live.** One page created, and a second pass over unchanged data wrote nothing. Adoption of an existing row is verified in test. |
+| 3 | An authorized Notion edit can be retrieved | **Verified live** for the marker that makes detection possible: the `last_edited_time` recorded by a push matches what Notion reports, so a push is not misread as a Notion edit. A human edit in Notion has not yet been made and pulled. |
 | 4 | A completed inquiry creates a review candidate | **Verified in test** for the maturity path. Wiring from a live inquiry not yet run. |
 | 5 | A contradiction creates a source-linked high-priority review | **Verified in test** for classification, priority and the source/comparison links. The AI comparison pass that produces the input is **not yet built** — see §6. |
 | 6 | A temporary experiment does not alter the profile | **Structurally guaranteed** — the profile is outside the synced collections. No end-to-end run. |
@@ -152,7 +173,7 @@ tests/logic/notion-sync.test.ts              6
 | 8 | Approving an exact proposal commits only that revision and records Evolution | **Verified in test.** |
 | 9 | An AI agent cannot bypass the approval gateway | **Verified in test** for stale, modified and replayed approvals, plus rules denying client writes. |
 | 10 | Concurrent changes and API failures cause no silent data loss | **Verified in test** — both-sides change becomes a conflict with no write; a 503 write is never repeated; one failing record does not abort the pass. |
-| 11 | Original user quotations remain unchanged | **Verified in test** — exact round trip including whitespace, and splitting at the 2000-character limit without altering a character. |
+| 11 | Original user quotations remain unchanged | **Verified live** — a quotation with doubled spaces, an em dash, curly and straight quotes, a blank line and leading indentation came back byte for byte. Splitting at the 2000-character limit is verified in test. |
 | 12 | Credentials never in browser responses or source control | **Verified** — token read in one `server-only` module, no `NEXT_PUBLIC_` prefix, never in a response body, and a test asserts it never appears in a thrown error. |
 
 ## 6. Tenancy
@@ -206,10 +227,8 @@ then the integration is deliberately one account's.
    integration is inert — which is the intended default. Deliberately absent
    from `apphosting.yaml`: a value there would overwrite the console's on the
    next deploy.
-2. **Share the workspace page with the integration.** Open **Noesis —
-   Workspace** in Notion → `•••` → **Connections** → add **Noesis**. The six
-   databases and the profile page inherit the share. Then re-run
-   `npx tsx scripts/notion-connection-check.ts`.
+2. ~~**Share the workspace page with the integration.**~~ **Done.** All six
+   databases are reachable and schema-valid through Noesis's own token.
 3. **Reference the Secret Manager secret** as `NOTION_API_TOKEN` on the backend
    in the Firebase console, pointing at the secret already stored there. Also
    not in `apphosting.yaml`, for the same reason.
