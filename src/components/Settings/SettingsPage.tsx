@@ -8,6 +8,7 @@ import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
 import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
+import { NotionAttentionCenter } from '@/components/Settings/NotionAttentionCenter';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1056,6 +1057,7 @@ export function SettingsPage({
           <div className="space-y-6">
             <SettingsCard title="Connections" description="External systems must be connected deliberately and never simulated with fake switches.">
               <NotionConnectionCard />
+              <NotionAttentionCenter />
               <div className="grid gap-4 md:grid-cols-2">
                 <IntegrationCard title="External documents" status={drafts.works.externalDocSyncEnabled ? 'Configured in Works defaults' : 'Available when enabled'} body="Works can store external document links and sync status. Private Google Docs require OAuth before true automatic updates." />
                 <IntegrationCard title="Source metadata providers" status="Server routes available" body="Books, papers, movies, and URL metadata should resolve through provider APIs, while manual entry remains the fallback." />

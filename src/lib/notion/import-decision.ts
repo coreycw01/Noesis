@@ -209,23 +209,29 @@ export function importReview(input: {
   const check = input.check ?? checkImportable(row);
   const answers = row.candidateAnswers.filter((answer) => answer.statement.trim());
 
-  const evidence = check.importable
+  // Paragraphs, not lines. Each entry is one block of the explanation and they
+  // are joined with a blank line between them, so the Attention Center shows
+  // separated paragraphs rather than one dense run of text. A paragraph is
+  // written as a single string even when it is long: every '\n' inside one
+  // becomes a visible break, which is how a sentence ends up split in half.
+  // Only an absent optional block is dropped — the spacing is not optional.
+  const paragraphs = check.importable
     ? [
       'A row in Notion carries no Noesis ID, so Noesis has never seen it.',
-      '',
-      `Question: ${questionTextOf(row)}`,
-      row.conclusion ? `Conclusion recorded in Notion: ${row.conclusion}` : '',
-      '',
+      [
+        `Question: ${questionTextOf(row)}`,
+        row.conclusion ? `Conclusion recorded in Notion: ${row.conclusion}` : '',
+      ].filter(Boolean).join('\n'),
       answers.length
         ? `${answers.length} candidate ${answers.length === 1 ? 'answer' : 'answers'}:\n${answers
           .map((answer, index) => `  ${index + 1}. ${answer.statement}`)
           .join('\n')}`
         : 'No candidate answers are attached to this row.',
-      '',
-      'Approving creates the inquiry in Noesis and writes the identifier it is',
-      'given back into the Notion row, so the two stay one record.',
-    ].filter((line) => line !== '').join('\n')
-    : check.explanation || 'This row cannot be imported.';
+      'Approving creates the inquiry in Noesis and writes the identifier it is given back into the Notion row, so the two stay one record.',
+    ]
+    : [check.explanation || 'This row cannot be imported.'];
+
+  const evidence = paragraphs.join('\n\n');
 
   return {
     reviewId: `import-${row.collection}-${row.notionPageId}`,
