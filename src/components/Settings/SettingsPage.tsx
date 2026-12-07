@@ -7,6 +7,7 @@ import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } fr
 import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
+import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -122,6 +123,7 @@ const SETTINGS_PANELS: Array<{ id: SettingsPanelId; label: string; description: 
   { id: 'appearance', label: 'Appearance', description: 'Theme, typography, layout, navigation, and what appears on My Desk.' },
   { id: 'works', label: 'Work Defaults', description: 'Starting type, status, paper, and editor feel for new Works.' },
   { id: 'ai', label: 'AI Assistance', description: 'Manual, bounded assistance and context privacy.' },
+  { id: 'integrations', label: 'Connections', description: 'External systems Noesis can reach, and whether each one is actually connected.' },
   { id: 'data', label: 'Data', description: 'Workspace export and demo refresh tools.' },
 ];
 
@@ -188,9 +190,9 @@ const SETTINGS_IMPACT_COPY: Record<SettingsPanelId, SettingsImpact> = {
     limitations: ['Firestore rules must allow the active user to write their own path before demo refresh can persist.'],
   },
   integrations: {
-    current: 'Explains external systems that need real provider connections instead of placeholder switches.',
-    affects: ['External document expectations', 'Source metadata readiness', 'Storage planning', 'Calendar or reminder future work'],
-    limitations: ['These cards are intentionally informational until OAuth, storage, or provider keys are connected server-side.'],
+    current: 'Shows which external systems are actually connected. The Notion check is live and read-only; the remaining cards are informational.',
+    affects: ['Notion knowledge workspace connection and database schemas', 'External document expectations', 'Source metadata readiness', 'Storage planning'],
+    limitations: ['The Notion check reports schema drift and unshared databases but changes nothing. The other cards stay informational until OAuth, storage, or provider keys are connected server-side.'],
   },
   terminology: {
     current: 'Documents user-facing language without changing existing Firestore collection names.',
@@ -1052,7 +1054,8 @@ export function SettingsPage({
       case 'integrations':
         return (
           <div className="space-y-6">
-            <SettingsCard title="Integrations" description="External systems must be connected deliberately and never simulated with fake switches.">
+            <SettingsCard title="Connections" description="External systems must be connected deliberately and never simulated with fake switches.">
+              <NotionConnectionCard />
               <div className="grid gap-4 md:grid-cols-2">
                 <IntegrationCard title="External documents" status={drafts.works.externalDocSyncEnabled ? 'Configured in Works defaults' : 'Available when enabled'} body="Works can store external document links and sync status. Private Google Docs require OAuth before true automatic updates." />
                 <IntegrationCard title="Source metadata providers" status="Server routes available" body="Books, papers, movies, and URL metadata should resolve through provider APIs, while manual entry remains the fallback." />
