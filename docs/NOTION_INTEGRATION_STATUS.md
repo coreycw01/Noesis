@@ -1,6 +1,6 @@
 # Noesis ↔ Notion Integration — Implementation Status
 
-**Date:** December 7, 2026 (live sync verified)
+**Date:** December 7, 2026 (live sync and inbound import verified)
 **Companion to:** `docs/NOTION_INTEGRATION_AUDIT.md` (step 1 architecture audit)
 
 Per spec §13: nothing below is reported as working unless it was actually run.
@@ -202,6 +202,93 @@ building the multi-workspace UI, which §10 says not to do unless separately
 authorized. Per-user connections need OAuth rather than an internal token; until
 then the integration is deliberately one account's.
 
+## 6a. Inbound import (Notion → Noesis)
+
+Synchronization ran one way. `syncCollection` iterates records read from
+Firestore, and the only Notion read was a duplicate check filtered to a Noesis
+ID the app already held, so a row **created** in Notion was never enumerated at
+all. It was not broken; it did not exist.
+
+What now exists:
+
+```
+src/lib/notion/import-decision.ts      pure: what an import would create
+src/lib/server/notion/import.ts        discovery and the approved commit
+scripts/notion-live-import-check.ts    live verification
+```
+
+- **Discovery** (`readUnidentifiedRows`, `discoverImportCandidates`) finds rows
+  whose `Noesis ID` is empty and raises one Attention Center item of the new
+  `Import` kind per row. It writes nothing to Firestore records and nothing to
+  Notion. It runs as part of a sync pass (`discover`, on by default).
+- **Approval is the gate.** A row in Notion is a request: anything with write
+  access to the database can create one. `commitApprovedImport` runs only from
+  `PATCH /api/notion/review` when the user approves an `Import` item.
+- **Identity assignment** is what makes the round trip safe. The commit creates
+  the Firestore record, stores the link, then writes the new Noesis ID and
+  Workspace ID back into the row — which turns it into an ordinary linked
+  record that the existing duplicate check finds on every later pass. Firestore
+  is written first on purpose: if the write-back fails, the link already exists,
+  so the next pass finds the page rather than creating a second one.
+- **Only the two identifiers are written back.** Writing the full mapped record
+  would blank the row's `User words`, because import puts the user's text into
+  an investigation note while `mapInquiry` derives `User words` from other
+  fields. The link still stores the hash of what Noesis would push, so the next
+  pass sees no change on either side and leaves both alone.
+- **Only inquiries import.** The other collections hold structure a Notion row
+  does not carry (a position's evidence and challenge lists, an evolution
+  entry's version chain); importing one would mean inventing it.
+- A **Candidate Answers** database was added, related to Inquiries, with
+  Statement, Confidence, Support, Objection and Consequence — matching the
+  `candidateAnswers` fields Noesis already stores. Before it, an assistant had
+  to flatten several answers into one prose property, which no import could
+  take apart again.
+- An imported row never arrives answered: Notion `Reviewed` maps to
+  `comparing_answers`, not `answered`. An assistant marking a row reviewed is
+  not the user concluding an inquiry.
+
+### Live import test
+
+`npx tsx scripts/notion-live-import-check.ts --commit`, against the real row
+created from ChatGPT:
+
+```
+PASS  a row created in Notion is found at all — 1 unidentified row
+PASS  the row produces a pending Import review item, not an import
+PASS  discovery raises one Attention Center item per row
+PASS  a second pass raises nothing new
+PASS  discovery created no Noesis record — approval is the gate
+PASS  the Notion row still carries no Noesis ID after discovery
+PASS  approval imports the row
+PASS  the inquiry exists in Noesis with the question text
+PASS  the candidate answers came across as structured records — 3 of 3
+PASS  the user's own words survived verbatim — "I like all three."
+PASS  a link was stored joining the record to the page
+PASS  the Notion row now carries its Noesis ID
+PASS  approving twice does not create a second record
+PASS  still exactly one Noesis record for this row
+```
+
+Firestore is simulated in that script — this container has no Google Cloud
+credentials — while every Notion call is real. The identifiers it wrote into the
+live row were cleared afterwards, since the record it created existed only in
+the script's memory.
+
+### A defect this found, affecting the outbound path too
+
+Under API version 2026-12-01, `POST /v1/data_sources/{id}/query` returns **only
+the title property**. Every other property is absent from the response; the
+filter still runs server-side on the real values.
+
+`findExistingPage` re-checked `Noesis ID` and `Workspace ID` on query rows, so
+against live Notion it was comparing `undefined` and reporting no match for a
+page that existed — meaning a record whose link had been lost would get a
+**second page** rather than adopting its own. That is the duplicate-prevention
+guarantee of acceptance test 2, and it passed in test only because the fake
+Notion returned properties a query does not return. Both the fake and the code
+are fixed: identity is now re-checked on a retrieved page, and a regression test
+asserts the retrieve happens.
+
 ## 7. Not yet built
 
 - **The AI comparison pass (§7, §9).** `comparison.ts` defines the
@@ -210,9 +297,10 @@ then the integration is deliberately one account's.
   module that takes new Noesis content plus the connected workspace and
   *produces* those `ComparisonResult` values through the Gemini provider, with
   structured output and validation. That is the next substantial piece.
-- **Pull.** A Notion-side edit is detected and raised as a review item rather
-  than written back into Noesis, because the Notion row is a projection and not
-  every property maps home cleanly. Applying an approved pull is not built.
+- **Pull of an edit to a record that already exists.** Importing a *new* row is
+  built and verified (§6a). What is still missing is applying a Notion-side
+  **edit** to an already-linked record: that is detected and raised as a review
+  item, but approving it does not write the change into Noesis.
 - **UI.** No workspace surface yet for the Attention Center queue, sync status,
   or the profile proposal discussion. All of it is API-only today.
 - **Rules tests.** `tests/emulator/firebase-rules.test.ts` has no cases for the

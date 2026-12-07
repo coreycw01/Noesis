@@ -16,6 +16,14 @@ export const NOTION_DATA_SOURCES = {
   practices: '42e715ba-27de-8116-aefa-000b8f1d166e',
   evolution: '42e715ba-27de-81cf-ab5c-000b38a11635',
   attention: '42e715ba-27de-81cd-ba11-000bf822ba5b',
+  /**
+   * One row per candidate answer, related to Inquiries. Added because the
+   * Inquiries database had no structured place for candidate answers, so an
+   * assistant writing them had to flatten several answers, each with its own
+   * support and objection, into one prose property — which no import could
+   * reliably take apart again.
+   */
+  candidateAnswers: '42f715ba-27de-81b1-ba6c-000b5422bba5',
 } as const;
 
 export const NOTION_PAGES = {

@@ -26,7 +26,15 @@ export type NotionEndorsement = (typeof NOTION_ENDORSEMENTS)[number];
 export const NOTION_PRIORITIES = ['Normal', 'High'] as const;
 export type NotionPriority = (typeof NOTION_PRIORITIES)[number];
 
-export const NOTION_REVIEW_KINDS = ['Maturity', 'Contradiction', 'Extension', 'Profile proposal', 'Qualification'] as const;
+export const NOTION_REVIEW_KINDS = [
+  'Maturity',
+  'Contradiction',
+  'Extension',
+  'Profile proposal',
+  'Qualification',
+  /** A row created in Notion, asking to become a Noesis record (inbound import). */
+  'Import',
+] as const;
 export type NotionReviewKind = (typeof NOTION_REVIEW_KINDS)[number];
 
 export const NOTION_DECISIONS = ['Pending', 'Discussing', 'Approved', 'Rejected', 'Deferred'] as const;
