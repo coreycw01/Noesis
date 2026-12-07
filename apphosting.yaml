@@ -49,3 +49,14 @@ env:
     secret: GEMINI_API_KEY
     availability:
       - RUNTIME
+  # Notion integration token. `secret` names an EXISTING Secret Manager secret;
+  # App Hosting resolves it at deploy time and never creates one. RUNTIME only, so
+  # it is never present during the browser bundle build.
+  - variable: NOTION_API_TOKEN
+    secret: NOTION_API_TOKEN
+    availability:
+      - RUNTIME
+  - variable: NOTION_API_VERSION
+    value: "2026-12-01"
+    availability:
+      - RUNTIME
