@@ -6,13 +6,17 @@ import { ApiError } from './api-security';
 import { adminFirestore } from './firebase-admin';
 import { reserveAiSlot } from './ai-concurrency';
 
-export type UsageAction = 'ai' | 'source_search' | 'source_metadata' | 'document_import';
+export type UsageAction = 'ai' | 'source_search' | 'source_metadata' | 'document_import' | 'notion_sync' | 'notion_review';
 
 const DEFAULT_LIMITS: Record<UsageAction, { minute: number; daily: number }> = {
   ai: { minute: 5, daily: 50 },
   source_search: { minute: 30, daily: 1_000 },
   source_metadata: { minute: 10, daily: 300 },
   document_import: { minute: 5, daily: 100 },
+  // A sync run makes many Notion calls of its own; the client-facing limit is
+  // deliberately low. Notion's own per-connection budget is handled in the client.
+  notion_sync: { minute: 3, daily: 100 },
+  notion_review: { minute: 20, daily: 500 },
 };
 
 function safePart(value: string) {

@@ -49,6 +49,11 @@ export const READEX_COLLECTIONS = {
   thinkingPatterns: 'thinkingPatterns',
   thinkingMetrics: 'thinkingMetrics',
   settings: 'settings',
+  // Notion knowledge-layer state.
+  attention: 'attention',
+  notionLinks: 'notionLinks',
+  profileProposals: 'profileProposals',
+  profileRevisions: 'profileRevisions',
 } as const;
 
 export const READEX_SETTINGS_DOCS = {
@@ -72,6 +77,7 @@ export const READEX_SETTINGS_DOCS = {
   goals: 'goals',
   developer: 'developer',
   schema: 'schema',
+  notionSync: 'notionSync',
 } as const;
 
 export const READEX_PROFILE_DOCS = {
@@ -461,6 +467,10 @@ export function readexRefs(db: Firestore, uid: string) {
     unknowns: userCollection('unknowns'),
     thinkingPatterns: userCollection('thinkingPatterns'),
     thinkingMetrics: userCollection('thinkingMetrics'),
+    attention: userCollection('attention'),
+    notionLinks: userCollection('notionLinks'),
+    profileProposals: userCollection('profileProposals'),
+    profileRevisions: userCollection('profileRevisions'),
     settingsGoal: settingsDoc('goal'),
     settingsAtlasView: settingsDoc('atlasView'),
     settingsAtlasNodes: settingsDoc('atlasNodes'),
@@ -479,6 +489,7 @@ export function readexRefs(db: Firestore, uid: string) {
     settingsNotifications: settingsDoc('notifications'),
     settingsGoals: settingsDoc('goals'),
     settingsDeveloper: settingsDoc('developer'),
+    settingsNotionSync: settingsDoc('notionSync'),
     legacySettingsProfile: settingsDoc('legacyProfile'),
     profileMain: profileDoc('main'),
     profilePrivacy: profileDoc('privacy'),
@@ -490,7 +501,7 @@ export function readexRefs(db: Firestore, uid: string) {
 export function readexSchemaDoc(uid: string) {
   return {
     uid,
-    version: 5,
+    version: 6,
     root: userPath(uid),
     collections: {
       media: `${userPath(uid)}/media`,
@@ -512,6 +523,10 @@ export function readexSchemaDoc(uid: string) {
       unknowns: `${userPath(uid)}/unknowns`,
       thinkingPatterns: `${userPath(uid)}/thinkingPatterns`,
       thinkingMetrics: `${userPath(uid)}/thinkingMetrics`,
+      attention: `${userPath(uid)}/attention`,
+      notionLinks: `${userPath(uid)}/notionLinks`,
+      profileProposals: `${userPath(uid)}/profileProposals`,
+      profileRevisions: `${userPath(uid)}/profileRevisions`,
       profile: `${userPath(uid)}/profile`,
       settings: `${userPath(uid)}/settings`,
     },
@@ -540,6 +555,7 @@ export function readexSchemaDoc(uid: string) {
       developer: `${userPath(uid)}/settings/developer`,
       legacyProfile: `${userPath(uid)}/settings/profile`,
       schema: `${userPath(uid)}/settings/schema`,
+      notionSync: `${userPath(uid)}/settings/notionSync`,
     },
     mediaTypes: DEFAULT_GOAL_SETTINGS.types as MediaType[],
     updatedAt: new Date().toISOString(),
