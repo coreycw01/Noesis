@@ -200,16 +200,19 @@ then the integration is deliberately one account's.
 
 ## 8. Remaining setup
 
-1. **Set `NOTION_OWNER_UID`** to your Firebase uid in `apphosting.yaml`, and in
-   `.env.local` for development. Until it is set, every Notion route returns
-   503 and the integration is inert — which is the intended default.
+1. **Set `NOTION_OWNER_UID`** to your Firebase uid on the App Hosting backend
+   in the Firebase console (Environment variables), and in `.env.local` for
+   development. Until it is set, every Notion route returns 503 and the
+   integration is inert — which is the intended default. Deliberately absent
+   from `apphosting.yaml`: a value there would overwrite the console's on the
+   next deploy.
 2. **Share the workspace page with the integration.** Open **Noesis —
    Workspace** in Notion → `•••` → **Connections** → add **Noesis**. The six
    databases and the profile page inherit the share. Then re-run
    `npx tsx scripts/notion-connection-check.ts`.
-3. **Confirm the Secret Manager secret name.** `apphosting.yaml` references a
-   secret named `NOTION_API_TOKEN`. If the stored secret has a different name,
-   change the `secret:` value there — `variable:` should stay as it is.
+3. **Reference the Secret Manager secret** as `NOTION_API_TOKEN` on the backend
+   in the Firebase console, pointing at the secret already stored there. Also
+   not in `apphosting.yaml`, for the same reason.
 4. **Grant the App Hosting backend service account access** to that secret:
    ```
    firebase apphosting:secrets:grantaccess NOTION_API_TOKEN --project studio-4677603495-e05e8
