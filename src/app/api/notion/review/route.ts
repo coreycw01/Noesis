@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { adminFirestore } from '@/lib/server/firebase-admin';
 import { apiErrorResponse, parseBoundedJson, requireApiUser } from '@/lib/server/api-security';
 import { enforceUsageLimit } from '@/lib/server/rate-limit';
+import { requireNotionOwner } from '@/lib/server/notion/owner';
 import { decideReviewItem, readReviewItems } from '@/lib/server/notion/attention-store';
 
 export const runtime = 'nodejs';
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_review');
+    requireNotionOwner(user);
     const items = await readReviewItems(adminFirestore(), user.uid);
     const now = Date.now();
     const open = items.filter((item) => {
@@ -51,6 +53,7 @@ export async function PATCH(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_review');
+    requireNotionOwner(user);
     const input = await parseBoundedJson(request, decideSchema, 8 * 1_024);
     const item = await decideReviewItem(adminFirestore(), user.uid, input);
     return NextResponse.json({ result: { item }, requestId }, { status: item ? 200 : 404 });

@@ -92,7 +92,22 @@ export function readNoesisId(properties: Record<string, unknown>) {
   return readText(properties['Noesis ID']).trim();
 }
 
-/** Finds an existing row for a Noesis record, so a sync never creates a second one. */
-export function noesisIdFilter(noesisId: string) {
-  return { property: 'Noesis ID', rich_text: { equals: noesisId } };
+export function readWorkspaceId(properties: Record<string, unknown>) {
+  return readText(properties['Workspace ID']).trim();
+}
+
+/**
+ * Finds an existing row for a Noesis record, so a sync never creates a second one.
+ *
+ * Scoped by Workspace ID as well as Noesis ID: if a data source ever holds rows
+ * from more than one workspace, a record must never adopt another workspace's
+ * page just because the document IDs coincide.
+ */
+export function noesisIdFilter(noesisId: string, workspaceId: string) {
+  return {
+    and: [
+      { property: 'Noesis ID', rich_text: { equals: noesisId } },
+      { property: 'Workspace ID', rich_text: { equals: workspaceId } },
+    ],
+  };
 }

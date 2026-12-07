@@ -18,7 +18,7 @@ const fields = (name: string, definition: string): NotionRecordFields => ({
 interface Call { path: string; method: string; body: unknown }
 
 /** A fake Notion that records every call and behaves like the real paging API. */
-function fakeNotion(options: { existingRows?: Array<{ id: string; noesisId: string; edited: string }> } = {}) {
+function fakeNotion(options: { existingRows?: Array<{ id: string; noesisId: string; edited: string; workspaceId?: string }> } = {}) {
   const calls: Call[] = [];
   let editCounter = 0;
   const rows = options.existingRows || [];
@@ -30,14 +30,23 @@ function fakeNotion(options: { existingRows?: Array<{ id: string; noesisId: stri
     calls.push({ path, method: init?.method || 'GET', body });
 
     if (path.endsWith('/query')) {
-      const wanted = body?.filter?.rich_text?.equals;
-      const matches = rows.filter((row) => row.noesisId === wanted).map((row) => ({
-        object: 'page',
-        id: row.id,
-        last_edited_time: row.edited,
-        created_time: row.edited,
-        properties: { 'Noesis ID': { rich_text: [{ type: 'text', text: { content: row.noesisId }, plain_text: row.noesisId }] } },
-      }));
+      // The real filter is a compound `and` over Noesis ID and Workspace ID.
+      const clauses: Array<{ property: string; rich_text?: { equals: string } }> = body?.filter?.and || [];
+      const wantedId = clauses.find((clause) => clause.property === 'Noesis ID')?.rich_text?.equals;
+      const wantedWorkspace = clauses.find((clause) => clause.property === 'Workspace ID')?.rich_text?.equals;
+      const text = (content: string) => ({ rich_text: [{ type: 'text', text: { content }, plain_text: content }] });
+      const matches = rows
+        .filter((row) => row.noesisId === wantedId && (row.workspaceId ?? '') === (wantedWorkspace ?? ''))
+        .map((row) => ({
+          object: 'page',
+          id: row.id,
+          last_edited_time: row.edited,
+          created_time: row.edited,
+          properties: {
+            'Noesis ID': text(row.noesisId),
+            'Workspace ID': text(row.workspaceId ?? ''),
+          },
+        }));
       return new Response(JSON.stringify({ object: 'list', results: matches, has_more: false, next_cursor: null }), {
         status: 200, headers: { 'content-type': 'application/json' },
       });
@@ -112,7 +121,9 @@ test('a new record creates one page and records both sides of the link', async (
 });
 
 test('an existing Notion row for the same record is adopted, never duplicated', async () => {
-  const notion = fakeNotion({ existingRows: [{ id: 'page-existing', noesisId: 'c1', edited: '2026-12-02T00:00:00.000Z' }] });
+  const notion = fakeNotion({
+    existingRows: [{ id: 'page-existing', noesisId: 'c1', edited: '2026-12-02T00:00:00.000Z', workspaceId: 'workspace-1' }],
+  });
   const dependencies = deps({
     fetchImpl: notion.fetchImpl,
     readRecords: async () => [{ noesisId: 'c1', fields: fields('Attention', 'A definition.'), updatedAt: '2026-12-05T00:00:00.000Z' }],
@@ -238,4 +249,25 @@ test('one failing record does not abort the rest of the collection', async () =>
   assert.equal(outcome.failed.length, 1);
   assert.equal(outcome.failed[0].noesisId, 'c1');
   assert.equal(outcome.created, 1, 'the second record still syncs');
+});
+
+test('a row carrying another workspace\'s id is never adopted', async () => {
+  const notion = fakeNotion({
+    existingRows: [{ id: 'page-other-tenant', noesisId: 'c1', edited: '2026-12-02T00:00:00.000Z', workspaceId: 'workspace-2' }],
+  });
+  const dependencies = deps({
+    fetchImpl: notion.fetchImpl,
+    readRecords: async () => [{ noesisId: 'c1', fields: fields('Attention', 'A definition.'), updatedAt: '2026-12-05T00:00:00.000Z' }],
+    readLinks: async () => [],
+  });
+
+  const outcome = await syncCollection(dependencies, 'concepts');
+
+  assert.equal(outcome.adopted, 0, 'another workspace\'s row must not be adopted');
+  assert.equal(outcome.created, 1, 'a fresh page is created instead');
+  assert.equal(
+    notion.calls.filter((call) => call.path === '/pages/page-other-tenant').length,
+    0,
+    'the other workspace\'s page must never be written to',
+  );
 });

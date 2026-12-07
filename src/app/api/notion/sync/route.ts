@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { adminFirestore } from '@/lib/server/firebase-admin';
 import { apiErrorResponse, parseBoundedJson, requireApiUser } from '@/lib/server/api-security';
 import { enforceUsageLimit } from '@/lib/server/rate-limit';
+import { requireNotionOwner } from '@/lib/server/notion/owner';
 import { appOrigin, dataSourceId, notionAuth, notionConfigured } from '@/lib/server/notion/config';
 import { syncCollection, type SyncOutcome } from '@/lib/server/notion/sync';
 import { readLinks, readMappedRecords, workspaceIdFor, writeLink } from '@/lib/server/notion/workspace-data';
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_sync');
+    requireNotionOwner(user);
 
     if (!notionConfigured()) {
       throw new ApiError(503, 'The Notion connection is not configured.', 'notion_not_configured');

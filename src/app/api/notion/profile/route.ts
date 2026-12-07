@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { adminFirestore } from '@/lib/server/firebase-admin';
 import { apiErrorResponse, parseBoundedJson, requireApiUser } from '@/lib/server/api-security';
 import { enforceUsageLimit } from '@/lib/server/rate-limit';
+import { requireNotionOwner } from '@/lib/server/notion/owner';
 import { ApiError } from '@/lib/server/api-error';
 import { PROTECTED_PROFILE_FIELDS } from '@/lib/notion/profile-proposal';
 import { commitApprovedProposal, recordProposalDecision } from '@/lib/server/notion/profile-gateway';
@@ -48,6 +49,7 @@ export async function GET(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_review');
+    requireNotionOwner(user);
     const db = adminFirestore();
     const [proposals, revisions] = await Promise.all([listProposals(db, user.uid), listRevisions(db, user.uid)]);
     return NextResponse.json({ result: { proposals, revisions }, requestId });
@@ -62,6 +64,7 @@ export async function POST(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_review');
+    requireNotionOwner(user);
 
     const input = await parseBoundedJson(request, proposeSchema, 32 * 1_024);
     const db = adminFirestore();
@@ -99,6 +102,7 @@ export async function PATCH(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_review');
+    requireNotionOwner(user);
 
     const input = await parseBoundedJson(request, decideSchema, 8 * 1_024);
     const db = adminFirestore();

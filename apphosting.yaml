@@ -60,3 +60,10 @@ env:
     value: "2026-12-01"
     availability:
       - RUNTIME
+  # The one account the Notion connection belongs to. The integration token
+  # points at a single Notion workspace; this keeps every other signed-in
+  # account out of it. Leave unset to disable the integration entirely.
+  - variable: NOTION_OWNER_UID
+    value: ""
+    availability:
+      - RUNTIME

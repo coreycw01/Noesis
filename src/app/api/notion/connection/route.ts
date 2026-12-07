@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { apiErrorResponse, ApiError, requireApiUser } from '@/lib/server/api-security';
 import { enforceUsageLimit } from '@/lib/server/rate-limit';
+import { requireNotionOwner } from '@/lib/server/notion/owner';
 import { dataSourceId, notionAuth, notionConfigured } from '@/lib/server/notion/config';
 import { testConnection } from '@/lib/server/notion/resources';
 import { NotionApiError } from '@/lib/server/notion/client';
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     const user = await requireApiUser(request);
     requestId = user.requestId;
     await enforceUsageLimit(user.uid, 'notion_review');
+    requireNotionOwner(user);
 
     if (!notionConfigured()) {
       return NextResponse.json({

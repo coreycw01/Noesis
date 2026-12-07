@@ -17,7 +17,7 @@
  */
 
 import { contentHash } from '@/lib/notion/mapping';
-import { noesisIdFilter, notionProperties, overflowBlocks, readNoesisId } from '@/lib/notion/payload';
+import { noesisIdFilter, notionProperties, overflowBlocks, readNoesisId, readWorkspaceId } from '@/lib/notion/payload';
 import { conflictStateFor, decideSync, syncedLink, type SyncAction } from '@/lib/notion/sync-decision';
 import {
   NOTION_SCHEMA_VERSION,
@@ -82,10 +82,12 @@ async function findExistingPage(
   for await (const page of queryDataSource<NotionPage>(
     deps.auth,
     dataSourceId,
-    { filter: noesisIdFilter(noesisId) },
+    { filter: noesisIdFilter(noesisId, deps.workspaceId) },
     { pageSize: 2, maxPages: 1 },
   )) {
-    if (readNoesisId(page.properties) === noesisId) return page;
+    // Re-checked on the way back in: a filter is a request, not a guarantee.
+    if (readNoesisId(page.properties) === noesisId
+      && readWorkspaceId(page.properties) === deps.workspaceId) return page;
   }
   return null;
 }

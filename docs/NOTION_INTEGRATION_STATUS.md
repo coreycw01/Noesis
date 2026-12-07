@@ -155,7 +155,33 @@ tests/logic/notion-sync.test.ts              6
 | 11 | Original user quotations remain unchanged | **Verified in test** — exact round trip including whitespace, and splitting at the 2000-character limit without altering a character. |
 | 12 | Credentials never in browser responses or source control | **Verified** — token read in one `server-only` module, no `NEXT_PUBLIC_` prefix, never in a response body, and a test asserts it never appears in a thrown error. |
 
-## 6. Not yet built
+## 6. Tenancy
+
+The connection is a **single internal integration token pointing at one Notion
+workspace**, and the data source IDs are fixed. `requireApiUser` establishes
+only that *some* verified account is calling, so without a further check every
+signed-in user's sync would have written their concepts and positions into the
+token owner's Notion databases. That was a real cross-account leak and is now
+closed:
+
+- `NOTION_OWNER_UID` names the one account the connection belongs to.
+  `requireNotionOwner` runs on all four routes immediately after
+  authentication. It **fails closed**: unset means nobody can use the
+  integration, and an empty value is not a wildcard.
+- The duplicate lookup filters on `Workspace ID` as well as `Noesis ID`, and
+  re-checks both on the way back in, so a record can never adopt a page
+  belonging to another workspace even if document IDs coincide.
+
+Firestore reads were already uid-scoped, so no user's records were ever read
+into another user's; the exposure was on the Notion side only.
+
+This keeps spec §10's groundwork intact — every record carries a workspace
+identifier and each data source can be overridden per environment — without
+building the multi-workspace UI, which §10 says not to do unless separately
+authorized. Per-user connections need OAuth rather than an internal token; until
+then the integration is deliberately one account's.
+
+## 7. Not yet built
 
 - **The AI comparison pass (§7, §9).** `comparison.ts` defines the
   relationships, priorities and the side-by-side presentation, and
@@ -172,16 +198,19 @@ tests/logic/notion-sync.test.ts              6
   new collections; `npm run test:rules` needs the Firebase emulator, which is
   not installed in this environment.
 
-## 7. Remaining setup
+## 8. Remaining setup
 
-1. **Share the workspace page with the integration.** Open **Noesis —
+1. **Set `NOTION_OWNER_UID`** to your Firebase uid in `apphosting.yaml`, and in
+   `.env.local` for development. Until it is set, every Notion route returns
+   503 and the integration is inert — which is the intended default.
+2. **Share the workspace page with the integration.** Open **Noesis —
    Workspace** in Notion → `•••` → **Connections** → add **Noesis**. The six
    databases and the profile page inherit the share. Then re-run
    `npx tsx scripts/notion-connection-check.ts`.
-2. **Confirm the Secret Manager secret name.** `apphosting.yaml` references a
+3. **Confirm the Secret Manager secret name.** `apphosting.yaml` references a
    secret named `NOTION_API_TOKEN`. If the stored secret has a different name,
    change the `secret:` value there — `variable:` should stay as it is.
-3. **Grant the App Hosting backend service account access** to that secret:
+4. **Grant the App Hosting backend service account access** to that secret:
    ```
    firebase apphosting:secrets:grantaccess NOTION_API_TOKEN --project studio-4677603495-e05e8
    ```
