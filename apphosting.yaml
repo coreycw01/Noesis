@@ -49,10 +49,32 @@ env:
     secret: GEMINI_API_KEY
     availability:
       - RUNTIME
-  # NOTION_API_TOKEN (Secret Manager) and NOTION_OWNER_UID are set on the
-  # backend in the Firebase console, not here: a value in this file would
-  # overwrite the console's on the next deploy. Both are RUNTIME only, so
-  # neither is present while the browser bundle is built.
+  # NOTION_API_TOKEN names a Cloud Secret Manager secret; the value stays in
+  # Secret Manager and never appears in this file. Declaring it here is what
+  # mounts it into the runtime, exactly as GEMINI_API_KEY above.
+  #
+  # App Hosting resolves variables console → apphosting.<env>.yaml →
+  # apphosting.yaml, so a value set in the Firebase console takes precedence
+  # over this declaration rather than being overwritten by it. Both are RUNTIME
+  # only, so neither is present while the browser bundle is built.
+  #
+  # PREREQUISITE: a secret parameter is checked for existence and loaded during
+  # the rollout, so the rollout FAILS if the secret is absent or the App Hosting
+  # service agent cannot read it. Before the next deploy, confirm both:
+  #   firebase apphosting:secrets:set NOTION_API_TOKEN     # creates and grants
+  #   firebase apphosting:secrets:grantaccess NOTION_API_TOKEN  # grants only
+  # If neither has been run for this project, comment this entry out again.
+  - variable: NOTION_API_TOKEN
+    secret: NOTION_API_TOKEN
+    availability:
+      - RUNTIME
+  # The single Firebase uid the connection belongs to. Set it in the console, or
+  # uncomment and set it here; unset means every Notion route returns 503,
+  # which is the intended default.
+  # - variable: NOTION_OWNER_UID
+  #   value: ""
+  #   availability:
+  #     - RUNTIME
   #
   # The pinned Notion API version stays here because it belongs to the code
   # rather than to an account. src/lib/server/notion/resource-ids.ts falls back
