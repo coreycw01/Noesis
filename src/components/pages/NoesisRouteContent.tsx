@@ -398,6 +398,7 @@ export function NoesisRouteContent({
           onDeleteLink={deletePhilosophicalLink}
           onInteractLink={markPhilosophicalLinkInteraction}
           uid={effectiveUid}
+          canPublish={!isOfflineReviewPreview}
           onNavigate={navigateToView}
         />
       );
