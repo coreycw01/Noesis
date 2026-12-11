@@ -63,15 +63,6 @@ export function Tool({ label, icon: Icon, disabled, tone, children }: { label: s
   );
 }
 
-export function BenchBand({ note }: { note: string }) {
-  return (
-    <div className="noesis-bench">
-      <Eyebrow as="h2"><Hammer className="size-3.5" aria-hidden="true" /> Workbench</Eyebrow>
-      <p>{note}</p>
-    </div>
-  );
-}
-
 export interface ConnectionItem { id: string; label: string; meta?: string; manuallyLinked?: boolean; onOpen?: () => void }
 export interface ConnectionGroup { type: string; tone: BadgeTone; items: ConnectionItem[]; empty?: string; action?: React.ReactNode }
 

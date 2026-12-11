@@ -9,6 +9,21 @@ import { AlertDialogFooter } from '../../src/components/ui/alert-dialog';
 import { DialogFooter } from '../../src/components/ui/dialog';
 import { Sheet, SheetFooter, SheetTrigger } from '../../src/components/ui/sheet';
 import { workbenchFocusIndex } from '../../src/lib/workbench-keyboard';
+import { WorkbenchMarker } from '../../src/components/shared/record/WorkbenchMarker';
+import { WORKBENCH_LABEL } from '../../src/components/shared/record/workbench-landmark';
+
+test('the workbench landmark writes its word out and takes no focus of its own', () => {
+  assert.equal(WORKBENCH_LABEL, 'Workbench');
+  const html = renderToStaticMarkup(createElement(WorkbenchMarker, { note: 'Weigh what you have.' }));
+  // The symbol is never the label: the word is in the markup, and the symbol
+  // is hidden from assistive technology because the word already says it.
+  assert.match(html, />\s*Workbench\s*</);
+  assert.match(html, /aria-hidden="true"/);
+  assert.match(html, /Weigh what you have\./);
+  // No control of its own, so it cannot come before the instrument in the
+  // tab order or take focus away from it.
+  assert.doesNotMatch(html, /<button|<a |tabindex/);
+});
 
 test('a row workbench reads left to right before moving to the next row', () => {
   const ids = ['claim', 'tools', 'grounds', 'calibrate', 'trace', 'revise'];

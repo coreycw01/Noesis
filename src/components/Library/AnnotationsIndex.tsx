@@ -31,6 +31,7 @@ import { MarkupSurface, markKind, shapeMarkText } from '@/components/shared/Mark
 import { Dictation } from '@/components/shared/Dictation';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordSection } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
+import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { Connections } from '@/components/shared/record/RecordParts';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -1523,8 +1524,10 @@ export function AnnotationsIndex({
                     description="You saved a Noesis AI suggestion from the source as this annotation." />}
                   </>} />
                 }>
+                <WorkbenchRegion note="Mark part of the passage, and the mark carries where you send it. Nothing is created until you confirm.">
                 {annotationMarkup}
                 {annotationMarks}
+                </WorkbenchRegion>
 
                 {savedReviews.length > 0 && (
                   <AiAssistedHistory

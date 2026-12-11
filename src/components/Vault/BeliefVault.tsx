@@ -4,7 +4,7 @@
 import { aiDepthFor } from '@/lib/ai-depth';
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
+import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
@@ -1298,8 +1298,8 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         </RecordHeader>
 
         <ItemWorkspace key={selected.id} history={history}>
-        <p className="mb-3 text-sm text-muted-foreground">{guide}</p>
-        <InstrumentWorkbench key={selected.id} label="Position workbench" layout="rows"
+        <NextMove text={guide} />
+        <InstrumentWorkbench key={selected.id} label="Position workbench" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
           value={workbenchTab?.positionId === selected.id ? workbenchTab.tab : 'claim'}
           onValueChange={tab => setWorkbenchTab({ positionId: selected.id, tab })}
           stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
