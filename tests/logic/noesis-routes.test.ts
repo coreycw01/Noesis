@@ -23,13 +23,23 @@ test('Today loads its saved commitment visibility without visiting Settings firs
   assert.ok(dataRequirementsForNoesisRoute(parseNoesisRoute('/home')).includes('goalPreferences'));
   assert.ok(!dataRequirementsForNoesisRoute(parseNoesisRoute('/library')).includes('goalPreferences'));
 });
-import { cruciblePath, getNoesisRouteTarget, parseNoesisRoute, pathForNoesisRouteTarget, viewToPath } from '../../src/lib/noesis-routes';
+import { cruciblePath, forgePath, getNoesisRouteTarget, parseNoesisRoute, pathForNoesisRouteTarget, viewToPath } from '../../src/lib/noesis-routes';
 
-test('Artifact and Crucible entry paths stay within the demo workspace', () => {
-  assert.equal(viewToPath('artifacts', { reviewMode: true }), '/demo/artifacts');
-  assert.deepEqual(parseNoesisRoute('/demo/artifacts'), { view: 'artifacts' });
-  assert.deepEqual(parseNoesisRoute('/artifacts'), { view: 'home' });
-  assert.deepEqual(parseNoesisRoute(cruciblePath('position with spaces')), { view: 'exercises', cruciblePositionId: 'position with spaces' });
+test('Product tool links stay within the signed-in or demo workspace', () => {
+  for (const reviewMode of [false, true]) {
+    const prefix = reviewMode ? '/demo' : '';
+    for (const view of ['artifacts', 'worlds'] as const) {
+      const path = viewToPath(view, { reviewMode });
+      assert.equal(path, `${prefix}/${view}`);
+      assert.deepEqual(parseNoesisRoute(path), { view });
+    }
+    const position = cruciblePath('position with spaces', reviewMode);
+    assert.equal(position, `${prefix}/exercises/crucible/position%20with%20spaces`);
+    assert.deepEqual(parseNoesisRoute(position), { view: 'exercises', cruciblePositionId: 'position with spaces' });
+    const concept = forgePath('concept', 'concept with spaces', reviewMode);
+    assert.equal(concept, `${prefix}/exercises/forge/concept/concept%20with%20spaces`);
+    assert.deepEqual(parseNoesisRoute(concept), { view: 'exercises', forgeSource: { type: 'concept', id: 'concept with spaces' } });
+  }
   assert.deepEqual(parseNoesisRoute('/exercises'), { view: 'exercises' });
   assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'The Forge');
 });

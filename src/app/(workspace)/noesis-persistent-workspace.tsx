@@ -110,6 +110,8 @@ const WORKSPACE_SECTIONS = new Set([
   '',
   'home',
   'atlas',
+  'artifacts',
+  'worlds',
   'concepts',
   'inquiries',
   'library',

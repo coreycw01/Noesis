@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { requestDemoProduct, type DemoReflection } from '@/lib/demo-product-client';
 import { commitDemoChanges, demoSessionVersion, readDemoSession } from '@/lib/demo-session';
+import { viewToPath } from '@/lib/noesis-routes';
 import { checkApproval, profileVersionHash, proposalHash, readProfileField, type ProfileProposal, type ProfileRevisionRecord } from '@/lib/notion/profile-proposal';
 import { profileProposalInput, reflectionInput } from '@/lib/product-records';
 import type { Concept, Practice, VaultEntry } from '@/lib/types';
@@ -29,9 +30,10 @@ const readings = [
   'I need more evidence before drawing a conclusion.',
 ];
 
-export function MirrorDemo({ uid, offline, concepts, practices, positions, statement }: {
+export function MirrorDemo({ uid, offline, reviewMode, concepts, practices, positions, statement }: {
   uid: string;
   offline: boolean;
+  reviewMode: boolean;
   concepts: Concept[];
   practices: Practice[];
   positions: VaultEntry[];
@@ -246,7 +248,7 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
     <Card className="space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-headline text-2xl font-semibold italic">Mirror</h2>
-        <Link href="/demo/worlds/" className="inline-flex min-h-11 items-center text-sm underline">Try Worlds</Link>
+        <Link href={viewToPath('worlds', { reviewMode })} className="inline-flex min-h-11 items-center text-sm underline">Try Worlds</Link>
       </div>
       <p className="max-w-[70ch] text-sm text-muted-foreground">Look at what you believe alongside what you do. Open a practice to examine the position it puts into action.</p>
       {statement?.trim() && (
@@ -292,13 +294,13 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
               <div>
                 <h3 className="font-medium">What you believe</h3>
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm">{position.statement || position.title}</p>
-                <Link href={`/demo/positions/${encodeURIComponent(position.id)}/`} className="inline-flex min-h-11 items-center text-sm underline">Open position</Link>
+                <Link href={viewToPath('vault', { reviewMode, positionId: position.id })} className="inline-flex min-h-11 items-center text-sm underline">Open position</Link>
               </div>
               <div>
                 <h3 className="font-medium">What you did</h3>
                 {observation && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{observation}</p>}
                 {checkIns > 0 && <p className="mt-1 text-sm text-muted-foreground">{checkIns} recorded {checkIns === 1 ? 'check-in' : 'check-ins'}</p>}
-                <Link href={`/demo/labs/${encodeURIComponent(practice.id)}/`} className="inline-flex min-h-11 items-center text-sm underline">Open practice</Link>
+                <Link href={viewToPath('labs', { reviewMode, practiceId: practice.id })} className="inline-flex min-h-11 items-center text-sm underline">Open practice</Link>
               </div>
               <fieldset disabled={busy || loading} className="space-y-2">
                 <legend className="pb-2 text-sm font-medium">What does this show you?</legend>
@@ -344,7 +346,7 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
                 const route = practice ? 'labs' : position ? 'positions' : concept ? 'concepts' : null;
                 return (
                   <li key={`${record.type}:${record.id}:${index}`}>
-                    {route ? <Link href={`/demo/${route}/${encodeURIComponent(record.id)}/`} className="underline">{title}</Link> : `Supporting ${record.type}`}
+                    {route ? <Link href={`${reviewMode ? '/demo' : ''}/${route}/${encodeURIComponent(record.id)}`} className="underline">{title}</Link> : `Supporting ${record.type}`}
                   </li>
                 );
               })}
