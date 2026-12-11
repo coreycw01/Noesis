@@ -20,7 +20,7 @@ import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { DeskFindings } from '@/components/ai/DeskFindings';
-import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InquiryScale, answerWeight, inquiryLead, letter } from '@/components/Questions/InquiryScale';
 import { InquirySounding } from '@/components/Questions/InquirySounding';
@@ -473,6 +473,11 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
           </Dictation>
           <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !steelman.trim() || !steelmanId} onClick={() => void saveSteelman()}>Add as support</Button>
         </Tool>
+      </ToolsBand>
+  );
+
+  const makers = (
+      <MakeBand>
         <Tool label="Design an experiment" icon={FlaskConical} tone="practice">
           <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); void draftPractice(experimentBasis); }}>
             {experimentBasis && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><strong className="text-foreground">Starting evidence:</strong> {experimentBasis}</p>}
@@ -507,7 +512,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
             </div>
           )}
         </Tool>
-      </ToolsBand>
+      </MakeBand>
   );
 
   const frame = (
@@ -762,6 +767,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
               setMobileStop(id);
               window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
             }} />
+            {makers}
             <InquiryRecordLinkPicker key={question.id} question={question} drafts={availableDrafts} practices={availablePractices} saving={saving} onLink={link} />
           </div>,
         }} />
