@@ -117,7 +117,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     const activePracticeCount = practices.filter((item) => item.status === 'active').length;
     const revisionCount = thinkingEvents.filter((event) => ['position_revised', 'confidence_changed', 'stress_test_answered'].includes(event.eventType)).length;
     const season = activePracticeCount > 0 ? 'Testing ideas in practice' : revisionCount > 1 ? 'Revising established positions' : openInquiries.length > activePositions.length ? 'Exploring open questions' : works.length > 0 ? 'Turning thought into expression' : concepts.length > 0 ? 'Building a philosophical vocabulary' : 'Beginning a philosophy workspace';
-    return { themes, season, focus: themes.length ? themes.slice(0, 3).join(', ') : 'No recurring themes yet', leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${activePositions.length} active positions, ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
+    return { themes, season, leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${activePositions.length} active positions, ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
   }, [activePositions, concepts.length, openInquiries.length, practices, rankedConcepts, thinkingEvents, works.length]);
 
   const openEdges = useMemo(() => ({
@@ -236,14 +236,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
         <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<><Button variant="outline" onClick={handleSignOut} className="text-destructive hover:text-destructive"><LogOut className="mr-2 size-4" />Sign Out</Button>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile'}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
 
         <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted/30 text-muted-foreground">{profileDraft.photoURL || profileDraft.avatarUrl ? <img src={profileDraft.photoURL || profileDraft.avatarUrl} alt={profileDraft.displayName || 'Profile avatar'} className="h-full w-full object-cover" /> : <UserCircle2 className="size-9" />}</div>
-              <div className="min-w-0"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Thinker profile</div><h2 className="noesis-page-title mt-1 break-words text-xl sm:text-2xl">{profileDraft.displayName || user?.displayName || 'Untitled Thinker'}</h2><p className="mt-1 text-sm text-muted-foreground">{profileDraft.philosophyName?.trim() || 'Unnamed philosophy'}<span className="mx-2">/</span>{derivedIdentity.season}</p></div>
-            </div>
-            <div className="flex flex-wrap gap-2">{derivedIdentity.themes.slice(0, 3).map((theme) => <Badge key={theme} variant="secondary" className="rounded-full">{theme}</Badge>)}<Badge variant="outline" className="rounded-full">{concepts.length} concepts</Badge><Badge variant="outline" className="rounded-full">{activePositions.length} active positions</Badge></div>
-          </div>
-          <ThinkingPortrait parts={[
+          <ThinkingPortrait avatarUrl={profileDraft.photoURL || profileDraft.avatarUrl} parts={[
             { label: 'Sources', tone: 'source', count: sources.length },
             { label: 'Concepts', tone: 'concept', count: concepts.length },
             { label: 'Inquiries', tone: 'inquiry', count: inquiries.length },
@@ -251,6 +244,11 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
             { label: 'Practices', tone: 'practice', count: practices.length },
             { label: 'Works', tone: 'work', count: works.length },
           ]} />
+          <div className="mt-5 min-w-0 border-t border-border/60 pt-5">
+            <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Thinker profile</div>
+            <h2 className="noesis-page-title mt-1 break-words text-xl sm:text-2xl">{profileDraft.displayName || user?.displayName || 'Untitled Thinker'}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{profileDraft.philosophyName?.trim() || 'Unnamed philosophy'}<span className="mx-2">/</span>{derivedIdentity.season}</p>
+          </div>
         </Card>
 
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as ProfileTab)} className="space-y-5">
@@ -268,7 +266,20 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
 
           <TabsContent value="profile" className="mt-0"><div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
             <SectionCard title="Your Identity" description="Only the details Noesis cannot infer responsibly."><div className="grid gap-4 sm:grid-cols-2"><Field label="Display name"><Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} /></Field><Field label="Avatar URL"><Input value={profileDraft.avatarUrl || profileDraft.photoURL || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, avatarUrl: event.target.value, photoURL: event.target.value }))} placeholder="https://..." /></Field></div><Field label="Public introduction"><Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." /></Field><p className="mt-3 text-xs leading-5 text-muted-foreground">Your email is private and never included in the public profile.</p></SectionCard>
-            <SectionCard title="Current Snapshot" description="A compact summary derived from your saved work."><div className="grid gap-3 sm:grid-cols-2"><DerivedField label="Current season" value={derivedIdentity.season} /><DerivedField label="Recurring focus" value={derivedIdentity.focus} /><DerivedField label="Leading position" value={derivedIdentity.leadingPosition?.statement || derivedIdentity.leadingPosition?.title || 'No active position yet.'} wide /></div><p className="mt-4 text-xs leading-5 text-muted-foreground">Based on {derivedIdentity.evidenceLine}. This describes the current record, not a permanent identity.</p></SectionCard>
+            <SectionCard title="Current Snapshot" description="A compact summary derived from your saved work.">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DerivedField label="Current season" value={derivedIdentity.season} />
+                <DerivedField label="Recurring concepts" value={derivedIdentity.themes.length ? (
+                  <span className="flex flex-wrap gap-2">
+                    {derivedIdentity.themes.slice(0, 3).map((theme) => (
+                      <Badge key={theme} variant="secondary" className="max-w-full break-all rounded-full">{theme}</Badge>
+                    ))}
+                  </span>
+                ) : 'No recurring concepts yet.'} />
+                <DerivedField label="Leading position" value={derivedIdentity.leadingPosition?.statement || derivedIdentity.leadingPosition?.title || 'No active position yet.'} wide />
+              </div>
+              <p className="mt-4 text-xs leading-5 text-muted-foreground">Based on {derivedIdentity.evidenceLine}. This describes the current record, not a permanent identity.</p>
+            </SectionCard>
           </div></TabsContent>
 
           <TabsContent value="philosophy" className="mt-0">
@@ -421,7 +432,7 @@ function ProfileSnapshotContent({ snapshot }: { snapshot: PublicProfileSnapshot 
 }
 
 function SectionCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) { return <Card className="rounded-2xl border-border bg-card p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="font-headline text-2xl font-semibold italic">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p></div>{children}</Card>; }
-function DerivedField({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) { return <div className={cn('rounded-xl border border-border bg-background/50 p-4', wide && 'sm:col-span-2')}><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div><p className="mt-2 text-sm leading-6">{value}</p></div>; }
+function DerivedField({ label, value, wide = false }: { label: string; value: React.ReactNode; wide?: boolean }) { return <div className={cn('min-w-0 rounded-xl border border-border bg-background/50 p-4', wide && 'sm:col-span-2')}><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div><div className="mt-2 text-sm leading-6">{value}</div></div>; }
 function SegmentedNav({ value, onChange, items, label, className }: { value: string; onChange: (value: string) => void; items: Array<[string, string]>; label: string; className?: string }) { return <WorkspaceTabs value={value} onChange={onChange} items={items.map(([id, text]) => ({ id, label: text }))} label={label} variant="segmented" className={className} />; }
 function LinkGroup({ title, empty, onOpenAll, children }: { title: string; empty: string; onOpenAll: () => void; children: React.ReactNode }) { const hasChildren = React.Children.count(children) > 0; return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="mb-3 flex items-center justify-between gap-3"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{title}</div><Button variant="ghost" size="sm" onClick={onOpenAll}>Open all</Button></div><div className="space-y-2">{hasChildren ? children : <EmptyCopy text={empty} />}</div></div>; }
 function MiniLink({ label, meta, onClick }: { label: string; meta: string; onClick: () => void }) { return <button onClick={onClick} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="min-w-0 text-sm leading-5">{label}</span><span className="shrink-0 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{meta}</span></button>; }
@@ -502,20 +513,27 @@ function EmptyCopy({ text }: { text: string }) { return <div className="text-sm 
 function formatDate(value?: string) { if (!value) return 'Unknown date'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
 
 /** Where this thinker's work sits on the loop, as one ring: wider arcs hold more records. */
-function ThinkingPortrait({ parts }: { parts: Array<{ label: string; tone: 'source' | 'concept' | 'inquiry' | 'position' | 'practice' | 'work'; count: number }> }) {
+function ThinkingPortrait({ avatarUrl, parts }: { avatarUrl?: string; parts: Array<{ label: string; tone: 'source' | 'concept' | 'inquiry' | 'position' | 'practice' | 'work'; count: number }> }) {
   const total = parts.reduce((sum, part) => sum + part.count, 0);
-  if (!total) return null;
   const R = 44; const C = 2 * Math.PI * R; let offset = 0;
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-6 border-t border-border/60 pt-5">
-      <svg viewBox="0 0 120 120" className="size-32 shrink-0 -rotate-90" role="img" aria-label={parts.map((part) => `${part.label} ${part.count}`).join(', ')}>
-        <circle cx="60" cy="60" r={R} fill="none" stroke="hsl(var(--muted))" strokeWidth="14" />
-        {parts.filter((part) => part.count).map((part) => {
-          const length = (part.count / total) * C; const dash = `${length - Math.min(length * .15, 2)} ${C}`; const el = <circle key={part.label} data-tone={part.tone} cx="60" cy="60" r={R} fill="none" stroke="hsl(var(--tone))" strokeWidth="14" strokeDasharray={dash} strokeDashoffset={-offset} />;
-          offset += length; return el;
-        })}
-      </svg>
-      <ul className="grid flex-1 grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
+    <div className="flex flex-col items-center gap-5 sm:flex-row">
+      <div className="relative grid size-32 shrink-0 place-items-center">
+        <svg viewBox="0 0 120 120" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r={R} fill="none" stroke="hsl(var(--muted))" strokeWidth="14" />
+          {parts.filter((part) => part.count > 0).map((part) => {
+            const length = (part.count / total) * C;
+            const dash = `${length - Math.min(length * 0.15, 2)} ${C}`;
+            const dashOffset = -offset;
+            offset += length;
+            return <circle key={part.label} data-tone={part.tone} cx="60" cy="60" r={R} fill="none" stroke="hsl(var(--tone))" strokeWidth="14" strokeDasharray={dash} strokeDashoffset={dashOffset} />;
+          })}
+        </svg>
+        <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-full border border-border bg-card text-muted-foreground">
+          {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : <UserCircle2 className="size-9" aria-hidden="true" />}
+        </div>
+      </div>
+      <ul aria-label="Workspace item counts" className="grid w-full min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
         {parts.map((part) => (
           <li key={part.label} data-tone={part.tone} className="flex items-center gap-2 text-sm">
             <span className="size-2.5 shrink-0 rounded-sm bg-tone" />
