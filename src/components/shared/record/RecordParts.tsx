@@ -1,8 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Compass, Hammer, Link2, Sprout } from 'lucide-react';
-import { Compass, Link2 } from 'lucide-react';
+import { Compass, Link2, Sprout } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -13,7 +12,7 @@ import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
  *
  * ToolsBand holds the instruments you use on your own — a stress test, a
  * steelman, a comparison. Nothing in it is sent anywhere; each tool writes
- * into the record. BenchBand marks where the writing happens, and where
+ * into the record. WorkbenchMarker marks where the writing happens, and where
  * Noesis may be asked in. The split is the point: the page should never
  * leave you guessing which of the two you are in.
  *
@@ -21,10 +20,6 @@ import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
  * experiment, a work, an inquiry or a position is not thinking about this
  * record, it is leaving it for another, so it sits with Link a record at the
  * foot of the page rather than among the thinking tools.
- * into the record. The workbench next to it — marked by WorkbenchMarker — is
- * where the writing happens, and where Noesis may be asked in. The split is
- * the point: the page should never leave you guessing which of the two you
- * are in.
  */
 export function MakeBand({ children, note = 'Start another record from this one. The new record stays linked to it.' }: { children: React.ReactNode; note?: string }) {
   const { toggle, body } = useSectionDisclosure('make from this record');
