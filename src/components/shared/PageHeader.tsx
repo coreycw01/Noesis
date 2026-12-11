@@ -13,6 +13,8 @@ interface PageHeaderProps {
   title: string;
   description: string;
   actions?: React.ReactNode;
+  mobileActionsInToolbar?: boolean;
+  keepMobileTitle?: boolean;
   meta?: React.ReactNode;
   className?: string;
   children?: React.ReactNode;
@@ -20,7 +22,7 @@ interface PageHeaderProps {
   tabs?: React.ReactNode;
 }
 
-export function PageHeader({ title, description, actions, meta, className, children, tabs }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, keepMobileTitle = false, meta, className, children, tabs }: PageHeaderProps) {
   const pathname = usePathname();
   const { view } = parseNoesisRoute(pathname);
   const PageIcon = iconForNoesisView(view);
@@ -45,7 +47,7 @@ export function PageHeader({ title, description, actions, meta, className, child
   const stage = stageLabel && pageSection !== 'More' && stageLabel !== section ? stageLabel : null;
 
   return (
-    <header data-noesis-route={view} data-stage-tone={noesisPageTone(view, pageSection)} className={cn('noesis-page-header', tabs && 'noesis-page-header--with-tabs', className)}>
+    <header data-noesis-route={view} data-stage-tone={noesisPageTone(view, pageSection)} className={cn('noesis-page-header', !keepMobileTitle && 'noesis-page-header--mobile-compact', tabs && 'noesis-page-header--with-tabs', className)}>
       <div className="noesis-page-header__rule" aria-hidden="true" />
       {/* The title line: where the page sits in the flow reads beside the name
           rather than above it, so the header costs one row instead of two. */}
@@ -62,9 +64,9 @@ export function PageHeader({ title, description, actions, meta, className, child
       {/* One shape on every index page: what you had open on the left, the
           one action that starts something new on the right. */}
       {(recentType || actions) && (
-        <div className="noesis-page-header__bar">
-          <div className="min-w-0 flex-1">{recentType && <RecentlyOpenedStrip type={recentType} reviewMode={reviewMode} limit={3} />}</div>
-          {actions && <div className="noesis-page-header-actions">{actions}</div>}
+        <div className={cn("noesis-page-header__bar", (!actions || mobileActionsInToolbar) && "noesis-page-header__bar--desktop")}>
+          <div className="noesis-page-header__recent min-w-0 flex-1">{recentType && <RecentlyOpenedStrip type={recentType} reviewMode={reviewMode} limit={3} />}</div>
+          {actions && <div className={cn("noesis-page-header-actions", mobileActionsInToolbar && "noesis-page-header-actions--desktop")}>{actions}</div>}
         </div>
       )}
       {children && <div className="mt-4 md:mt-5">{children}</div>}

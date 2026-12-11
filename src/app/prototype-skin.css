@@ -983,3 +983,45 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
   .noesis-startup-mark__stop { animation: none; }
   .noesis-startup-mark__letter { color: inherit; text-shadow: none; }
 }
+
+@media (max-width: 767px) {
+  .noesis-app-main .noesis-page-header.noesis-page-header--mobile-compact {
+    align-items: flex-start;
+    gap: .375rem;
+    padding-block: 0 !important;
+    margin-bottom: .5rem !important;
+    border: 0;
+    text-align: left;
+  }
+
+  .noesis-app-main .noesis-page-header--mobile-compact:not(:has(.noesis-page-header__bar:not(.noesis-page-header__bar--desktop), .noesis-page-header__tabs, > div.mt-4)) {
+    margin-bottom: 0 !important;
+  }
+
+  .noesis-page-header--mobile-compact > .noesis-page-header__title-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .noesis-page-header--mobile-compact :is(.noesis-route-label, .noesis-page-description, .noesis-page-header__meta, .noesis-page-header__recent),
+  .noesis-app-main .noesis-page-header .noesis-page-header__bar--desktop {
+    display: none;
+  }
+
+  .noesis-page-header--mobile-compact > .noesis-page-header__tabs,
+  .noesis-page-header--mobile-compact > .noesis-page-header__bar,
+  .noesis-page-header--mobile-compact > div.mt-4 {
+    margin-top: 0 !important;
+    justify-content: flex-start;
+  }
+
+  .noesis-app-main .noesis-page-header-actions [data-noesis-button] {
+    min-height: 2.75rem;
+    height: auto !important;
+    padding-inline: .75rem !important;
+  }
+}

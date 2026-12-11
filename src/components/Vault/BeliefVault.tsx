@@ -22,7 +22,7 @@ import { usePersistentView } from '@/hooks/use-persistent-view';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { Button, IconButton } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from '@/components/ui/popover';
 import { Card } from '@/components/ui/card';
 import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
 import { Badge } from '@/components/ui/badge';
@@ -1373,6 +1373,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     <div className="noesis-page">
       <PageHeader
         title="Positions"
+        mobileActionsInToolbar
         description="State what you currently believe, what supports it, and what could change it."
         meta={
           <span className="noesis-eyebrow text-muted-foreground/60">
@@ -1395,7 +1396,23 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New position" title="New position"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
+        mobileFilters={<>
+          <Select value={viewFilter} onValueChange={(value) => setViewFilter(value as PositionViewFilter)}>
+            <SelectTrigger aria-label="Position status"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {Array.from(new Set<PositionViewFilter>(['all', 'current', 'under_review', 'complete', 'developing', 'retired', 'needs_attention', viewFilter])).map(value => (
+                <SelectItem key={value} value={value}>{POSITION_VIEW_LABELS[value]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {positionStats.tensions > 0 && <PopoverClose asChild>
+            <Button variant="outline" onClick={() => setTensionDrawerOpen(true)} className="min-h-11">
+              <AlertTriangle className="size-4 text-caution" aria-hidden="true" /> {positionStats.tensions} {positionStats.tensions === 1 ? 'tension' : 'tensions'}
+            </Button>
+          </PopoverClose>}
+        </>}
         searchPlaceholder="Search positions, principles..."
         resultCount={filteredEntries.length}
         sortControl={<SortPill label="Sort positions" value={sortOrder} onChange={setSortOrder} options={RECENCY_SORT_OPTIONS} />}
@@ -1412,10 +1429,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         }
         className="mb-3"
       >
-        {/* The Position View select used to sit here, listing the same six
-            states as the chips directly below the toolbar and driving the
-            same viewFilter. The chips show their counts and take one tap, so
-            the select was the copy worth losing. */}
         <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as VaultType | 'all')}>
           <SelectTrigger aria-label="Position type" className="w-52 h-10 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60">
             <SelectValue placeholder="Position Type" />
@@ -1437,7 +1450,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         />
       </FilterToolbar>
 
-      <div className="mb-5 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+      <div className="mb-5 hidden flex-wrap gap-2 md:flex">
         {[
           { label: 'Current', value: positionStats.current, filter: 'current' as PositionViewFilter },
           { label: 'Under review', value: positionStats.underReview, filter: 'under_review' as PositionViewFilter },

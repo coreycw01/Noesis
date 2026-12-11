@@ -108,6 +108,7 @@ const PRIMARY_INQUIRY_FILTERS: FilterType[] = [
   'active',
   'complete',
   'needs_frame',
+  'needs_assumptions',
   'awaiting_evidence',
   'ready_to_resolve',
 ];
@@ -296,6 +297,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     <div className="noesis-page">
       <PageHeader
         title="Inquiries"
+        mobileActionsInToolbar
         description="Work through returning questions as structured investigations with evidence, provisional answers, and resolution summaries."
         actions={
           <>
@@ -308,7 +310,18 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => setIsAddOpen(true)} aria-label="Add inquiry" title="Add inquiry"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
+        mobileFilters={
+          <Select value={filter} onValueChange={(value) => setFilter(value as FilterType)}>
+            <SelectTrigger aria-label="Inquiry status"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {Array.from(new Set([...PRIMARY_INQUIRY_FILTERS, filter])).map(value => (
+                <SelectItem key={value} value={value}>{INQUIRY_FILTER_LABELS[value]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
         searchPlaceholder="Search inquiries, answers, evidence..."
         resultCount={filtered.length}
         sortControl={<SortPill label="Sort inquiries" value={sortOrder} onChange={setSortOrder} options={RECENCY_SORT_OPTIONS} />}
@@ -320,9 +333,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         className="mb-3"
       />
 
-      {/* These wrap on the phone rather than running off the right edge:
-          a filter you cannot see is a filter you will not use. */}
-      <section className="mb-5 flex flex-wrap gap-2" aria-label="Inquiry summary filters">
+      <section className="mb-5 hidden flex-wrap gap-2 md:flex" aria-label="Inquiry summary filters">
         {[
           { label: 'Needs frame', value: needsFrameCount, filter: 'needs_frame' as FilterType },
           { label: 'Needs assumptions', value: needsAssumptionsCount, filter: 'needs_assumptions' as FilterType },

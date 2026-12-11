@@ -1026,6 +1026,7 @@ export function AnnotationsIndex({
       <div className={cn(isFullPageDetail && 'hidden')}>
       <PageHeader
         title="Annotations"
+        mobileActionsInToolbar
         description="Review and refine captured highlights, thoughts, questions, and connections across all sources."
         meta={<span>{typeCounts.total} {typeCounts.total === 1 ? 'excerpt' : 'excerpts'}</span>}
         actions={media.length ? (
@@ -1064,6 +1065,7 @@ export function AnnotationsIndex({
 
       <FilterToolbar
         search={search}
+        mobileAction={media.length ? <Button type="button" size="icon" className="size-11" onClick={() => setNewAnnotationOpen(true)} aria-label="New annotation" title="New annotation"><Plus aria-hidden="true" /></Button> : null}
         onSearchChange={setSearch}
         searchPlaceholder="Search notes, sources, concepts, linked positions..."
         resultCount={filtered.length}

@@ -222,7 +222,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
       {(quick || category) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); } }}>
         <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'All exercises'}
       </Button>}
-      <PageHeader title={quick?.title || category?.label || 'Exercises'} description={quick?.hint || category?.hint || 'Quick games and card rounds for practicing how you think.'} />
+      <PageHeader keepMobileTitle={Boolean(quick || category)} title={quick?.title || category?.label || 'Exercises'} description={quick?.hint || category?.hint || 'Quick games and card rounds for practicing how you think.'} />
       {quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>

@@ -298,6 +298,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
     <div className="noesis-page noesis-works-studio max-w-none text-foreground" data-noesis-identity="studio">
       <PageHeader
         title="Works"
+        mobileActionsInToolbar
         description="Develop ideas through documents, notes, recordings, and visual thinking on the page."
         meta={(
           <span className="noesis-eyebrow font-bold text-muted-foreground">
@@ -313,6 +314,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => setAddOpen(true)} aria-label="Add work" title="Add work"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search works, concepts, sources..."
         resultCount={visibleDrafts.length}
