@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Flag, Lightbulb, Puzzle, RotateCcw, Settings2, Shuffle, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Compass, Flag, Hammer, Lightbulb, Puzzle, RotateCcw, Scale, Settings2, Shuffle, Sprout, type LucideIcon } from 'lucide-react';
 import { deriveAtlasRegions } from '@/components/Atlas/atlas-diagnostics';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
@@ -35,13 +35,15 @@ const GAME_ICONS = { inquiry: CircleHelp, definition: Lightbulb, position: Flag,
 /* The six things the Forge does, named the way Corey's design conversation
    names them. Each one opens work that already exists; Discovery has nothing
    behind it yet and says so rather than pretending. */
+// Six instruments, not six cards. Each wears the tone of the collection it
+// trains, so the Forge reads as a rack of distinct tools rather than a list.
 const FORGE_AREAS = [
-  { id: 'recall', title: 'Recall', hint: 'Strengthen knowledge.', opens: 'Define It' },
-  { id: 'reasoning', title: 'Reasoning', hint: 'Develop intellectual skills.', opens: 'Reasoning Lab' },
-  { id: 'crucible', title: 'Crucible', hint: 'Stress-test beliefs.', opens: 'Crucible' },
-  { id: 'discovery', title: 'Discovery', hint: 'Explore unfamiliar ideas.', opens: '' },
-  { id: 'dialectic', title: 'Dialectic', hint: 'Defend and challenge arguments.', opens: 'Test a Position' },
-  { id: 'application', title: 'Application', hint: 'Put understanding into practice.', opens: 'Praxis' },
+  { id: 'recall', title: 'Recall', hint: 'Strengthen knowledge.', opens: 'Define It', icon: Lightbulb, tone: 'concept' },
+  { id: 'reasoning', title: 'Reasoning', hint: 'Develop intellectual skills.', opens: 'Reasoning Lab', icon: Puzzle, tone: 'inquiry' },
+  { id: 'crucible', title: 'Crucible', hint: 'Stress-test beliefs.', opens: 'Crucible', icon: Hammer, tone: 'position' },
+  { id: 'discovery', title: 'Discovery', hint: 'Explore unfamiliar ideas.', opens: '', icon: Compass, tone: 'source' },
+  { id: 'dialectic', title: 'Dialectic', hint: 'Defend and challenge arguments.', opens: 'Test a Position', icon: Scale, tone: 'challenge' },
+  { id: 'application', title: 'Application', hint: 'Put understanding into practice.', opens: 'Praxis', icon: Sprout, tone: 'practice' },
 ] as const;
 const ROUND_TYPES = Object.keys(THOUGHT_GAME_TYPES) as ThoughtGameType[];
 const selectClass = 'min-h-11 w-full min-w-0 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground';
@@ -280,10 +282,11 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {FORGE_AREAS.map(area => {
               const reachable = area.id === 'crucible' ? Boolean(showCrucible) : Boolean(area.opens);
+              const AreaIcon = area.icon;
               return <li key={area.id} className="min-w-0">
                 <button type="button" id={`forge-area-${area.id}`} disabled={!reachable}
-                  className="flex h-full min-h-[76px] w-full flex-col justify-center gap-1 rounded-[var(--radius-panel)] border border-border bg-background p-3 text-left hover:border-tone/65 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                  data-tone="exercise"
+                  className="group flex h-full min-h-[84px] w-full items-center gap-3 rounded-[var(--radius-panel)] border border-border bg-background p-3 text-left hover:border-tone/65 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  data-tone={area.tone}
                   onClick={() => {
                     returnFocus.current = `forge-area-${area.id}`;
                     if (area.id === 'crucible') { setCrucibleOpen(true); return; }
@@ -292,9 +295,14 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
                     if (area.id === 'reasoning') { chooseCategory('reasoning'); return; }
                     if (area.id === 'dialectic') { chooseCategory('position'); }
                   }}>
-                  <span className="font-semibold leading-snug">{area.title}</span>
-                  <span className="text-sm text-muted-foreground">{area.hint}</span>
-                  <span className="text-xs text-muted-foreground">{reachable ? `Opens ${area.opens}` : 'Not built yet'}</span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-tone/40 bg-tone/10 text-tone">
+                    <AreaIcon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold leading-snug">{area.title}</span>
+                    <span className="block text-sm text-muted-foreground">{area.hint}</span>
+                    <span className="mt-0.5 block noesis-eyebrow noesis-eyebrow--sm text-tone/80">{reachable ? `Opens ${area.opens}` : 'Not built yet'}</span>
+                  </span>
                 </button>
               </li>;
             })}
