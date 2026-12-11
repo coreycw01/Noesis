@@ -16,6 +16,7 @@ type Workspace = ReturnType<typeof buildDemoWorkspace> & {
   artifacts: Artifact[];
   crucibleSessions: CrucibleSession[];
   echoes?: RecordData[];
+  thoughtGameSessions?: RecordData[];
   timeCapsules?: RecordData[];
   reflections: DemoReflection[];
   worldDecisions: DemoWorldDecision[];
@@ -80,7 +81,7 @@ export function applyDemoOverrides(base: DemoBase, overrides: Overrides): Worksp
   // Revision documents are written atomically with works but have no seeded rows.
   const next = {
     workRevisions: [], practiceLogs: [], positionVersions: [], aiProvenance: [],
-    artifacts: [], crucibleSessions: [], echoes: [], timeCapsules: [],
+    artifacts: [], crucibleSessions: [], echoes: [], timeCapsules: [], thoughtGameSessions: [],
     reflections: [], worldDecisions: [], profileProposals: [], profileRevisions: [],
     annotations: base.media.flatMap((source) => (source.annotations || []).map((annotation) => ({ ...annotation, sourceId: source.id }))),
     ...base,

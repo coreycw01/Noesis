@@ -37,6 +37,7 @@ import { CONCEPT_DRAG_TYPE, ConceptBoundaryMap } from '@/components/Concepts/Con
 import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } from '@/lib/concept-boundary-findings';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordPath, RecordSection } from '@/components/shared/record/RecordPage';
 import { BenchBand, Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -820,6 +821,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
         {/* ---------- Thinking tools: comparisons you make yourself ---------- */}
         <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains.">
+          <ForgeLaunchLink type="concept" id={concept?.id ?? ''} />
           <Tool label="Compare positions using this concept" icon={Scale} disabled={r.beliefs.length < 2}>
             {/* Tensions & Conflicts */}
             {r.beliefs.length >= 2 && (

@@ -63,6 +63,7 @@ const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
 const Crucible = dynamic(() => import('@/components/Exercises/Crucible').then((module) => module.Crucible), { ssr: false });
+const ForgeContext = dynamic(() => import('@/components/Exercises/ForgeContext').then((module) => module.ForgeContext), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
 const ProfileRoutePage = dynamic(() => import('./ProfileRoutePage').then((module) => module.ProfileRoutePage));
 const InquiriesRoutePage = dynamic(() => import('./InquiriesRoutePage').then((module) => module.InquiriesRoutePage));
@@ -323,7 +324,7 @@ export function NoesisRouteContent({
 }: NoesisRouteContentProps) {
   const canonicalInquiries = allQuestions(media, questions);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
-  const { routeState: { cruciblePositionId } } = useNoesisRoute();
+  const { routeState: { cruciblePositionId, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
     if (focusedConceptId) return { type: 'concept' as const, id: focusedConceptId, label: concepts.find((item) => item.id === focusedConceptId)?.name };
@@ -484,6 +485,15 @@ export function NoesisRouteContent({
     case 'exercises':
       if (isOfflineReviewPreview && cruciblePositionId) {
         return <Crucible key={cruciblePositionId} uid={effectiveUid} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
+      }
+      if (isOfflineReviewPreview && forgeSource) {
+        const held = forgeSource.type === 'concept' ? concepts.find(({ id }) => id === forgeSource.id)?.name
+          : forgeSource.type === 'inquiry' ? questions.find(({ id }) => id === forgeSource.id)?.text
+          : practices.find(({ id }) => id === forgeSource.id)?.title;
+        if (held) {
+          return <ForgeContext key={`${forgeSource.type}:${forgeSource.id}`} uid={effectiveUid} demo={isOfflineReviewPreview}
+            type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
+        }
       }
       return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible={isOfflineReviewPreview} onNavigate={(target) => {
         const id = target.targetId || null;

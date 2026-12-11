@@ -21,6 +21,7 @@ import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { DeskFindings } from '@/components/ai/DeskFindings';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InquiryScale, answerWeight, inquiryLead, letter } from '@/components/Questions/InquiryScale';
 import { InquirySounding } from '@/components/Questions/InquirySounding';
 import { InquiryRecordLinkPicker } from '@/components/Questions/InquiryRecordLinkPicker';
@@ -451,6 +452,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
 
   const tools = (
       <ToolsBand note="For you, not for Noesis. These tools do not use AI.">
+        <ForgeLaunchLink type="inquiry" id={question.id} />
         <Tool label="What would change my mind" icon={Scale} tone="inquiry">
           <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
           <Dictation label="Dictate what would change your mind">
