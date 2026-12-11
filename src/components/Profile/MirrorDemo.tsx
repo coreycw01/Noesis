@@ -194,65 +194,94 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
         <h2 className="font-headline text-2xl font-semibold italic">Mirror</h2>
         <Link href="/demo/worlds/" className="inline-flex min-h-11 items-center text-sm underline">Try Worlds</Link>
       </div>
-      <p className="text-sm text-muted-foreground">Save a private reflection. If it changes how you think, you can propose a change to your philosophy statement.</p>
-      <form onSubmit={saveReflection}>
-        <fieldset className="space-y-3" disabled={busy || loading}>
-          <LabeledField label="Reflection title"><Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required /></LabeledField>
-          <LabeledField label="Reflection"><Textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={16000} required /></LabeledField>
-          <LabeledField label="Supporting concept (optional)">
-            <select className="min-h-11 w-full rounded-md border border-input bg-background px-3" value={conceptId} onChange={(event) => setConceptId(event.target.value)}>
-              <option value="">Choose a concept</option>
-              {concepts.map((concept) => <option key={concept.id} value={concept.id}>{concept.name}</option>)}
-            </select>
-          </LabeledField>
-          <Button type="submit">Save reflection</Button>
-        </fieldset>
-      </form>
-      {loading && <p role="status" className="text-sm">Opening saved reflections…</p>}
-      {list.records.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="font-medium">Saved reflections</h3>
-          <ul className="flex flex-wrap gap-2">
-            {list.records.map((item) => (
-              <li key={item.id}><Button type="button" variant="outline" disabled={busy} aria-current={item.id === reflection?.id} onClick={() => openReflection(item.id)} className="h-auto min-h-11 whitespace-normal break-words text-left">{item.title}</Button></li>
-            ))}
-          </ul>
-          {list.next && <Button type="button" variant="outline" disabled={busy} onClick={loadMore}>Load more reflections</Button>}
-        </section>
-      )}
-      {reflection && (
-        <section className="space-y-4 rounded-lg border border-border p-4">
-          <h3 className="break-words font-medium">{reflection.title}</h3>
-          <p className="whitespace-pre-wrap break-words">{reflection.body}</p>
-          {reflection.references.length > 0 && (
-            <ul className="space-y-1 text-sm text-muted-foreground" aria-label="Supporting records">
-              {reflection.references.map((record, index) => <li key={`${record.type}:${record.id}:${index}`}>{record.type === 'concept' ? concepts.find(({ id }) => id === record.id)?.name ?? 'Unavailable concept' : `Supporting ${record.type}`}</li>)}
-            </ul>
+      <p className="max-w-[70ch] text-sm text-muted-foreground">Save a private reflection. If it changes how you think, propose a change to your philosophy statement — and approve it yourself before anything moves.</p>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 space-y-4">
+          <form onSubmit={saveReflection}>
+            <fieldset className="space-y-3" disabled={busy || loading}>
+              <LabeledField label="Reflection title"><Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required /></LabeledField>
+              <LabeledField label="Reflection"><Textarea rows={6} value={body} onChange={(event) => setBody(event.target.value)} maxLength={16000} required /></LabeledField>
+              <LabeledField label="Supporting concept (optional)">
+                <select className="min-h-11 w-full rounded-md border border-input bg-background px-3" value={conceptId} onChange={(event) => setConceptId(event.target.value)}>
+                  <option value="">Choose a concept</option>
+                  {concepts.map((concept) => <option key={concept.id} value={concept.id}>{concept.name}</option>)}
+                </select>
+              </LabeledField>
+              <Button type="submit">Save reflection</Button>
+            </fieldset>
+          </form>
+          {loading && <p role="status" className="text-sm">Opening saved reflections…</p>}
+          {list.records.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-xs uppercase tracking-wide text-muted-foreground">Saved reflections</h3>
+              <ul className="space-y-1.5">
+                {list.records.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" disabled={busy} aria-current={item.id === reflection?.id} onClick={() => openReflection(item.id)}
+                      className="w-full rounded-xl border border-border bg-card p-3 text-left text-sm [overflow-wrap:anywhere] transition hover:border-foreground/30 aria-[current=true]:border-[hsl(var(--stage-integrate))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                      {item.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {list.next && <Button type="button" variant="outline" disabled={busy} onClick={loadMore}>Load more reflections</Button>}
+            </section>
           )}
-          {proposal ? (
-            <div className="space-y-3">
-              <h4 className="font-medium">Review philosophy statement change</h4>
-              <p className="text-sm font-medium">Current statement</p>
-              <p className="whitespace-pre-wrap break-words">{proposal.currentValue || 'No current statement.'}</p>
-              <p className="text-sm font-medium">Proposed statement</p>
-              <p className="whitespace-pre-wrap break-words">{proposal.proposedValue}</p>
-              <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{proposal.rationale}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" disabled={busy} onClick={() => decide('approved')}>Approve profile update</Button>
-                <Button type="button" variant="outline" disabled={busy} onClick={() => decide('rejected')}>Decline proposal</Button>
-              </div>
-            </div>
+        </div>
+
+        <div className="min-w-0">
+          {reflection ? (
+            <section className="space-y-4 rounded-2xl border border-border p-5">
+              <h3 className="font-headline text-xl font-semibold italic [overflow-wrap:anywhere]">{reflection.title}</h3>
+              <p className="max-w-[70ch] whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{reflection.body}</p>
+              {reflection.references.length > 0 && (
+                <ul className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Supporting records">
+                  {reflection.references.map((record, index) => (
+                    <li key={`${record.type}:${record.id}:${index}`} className="rounded-full border border-border px-2.5 py-1">
+                      {record.type === 'concept' ? concepts.find(({ id }) => id === record.id)?.name ?? 'Unavailable concept' : `Supporting ${record.type}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {proposal ? (
+                <div className="space-y-4 border-t border-border pt-4">
+                  <h4 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-integrate))]">Review philosophy statement change</h4>
+                  {/* The two statements sit side by side, as a revision does on the
+                      timeline, so the change itself is what you approve. */}
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="rounded-xl border border-border p-4">
+                      <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">Now</p>
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{proposal.currentValue || 'No current statement.'}</p>
+                    </div>
+                    <div className="rounded-xl border border-[hsl(var(--stage-integrate))] p-4">
+                      <p className="mb-2 text-xs uppercase tracking-wide text-[hsl(var(--stage-integrate))]">Proposed</p>
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{proposal.proposedValue}</p>
+                    </div>
+                  </div>
+                  <p className="max-w-[70ch] whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]"><span className="font-medium text-foreground">Your reason: </span>{proposal.rationale}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" disabled={busy} onClick={() => decide('approved')}>Approve profile update</Button>
+                    <Button type="button" variant="outline" disabled={busy} onClick={() => decide('rejected')}>Decline proposal</Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Nothing reaches the profile until you approve it here, and declining keeps the reflection.</p>
+                </div>
+              ) : (
+                <form onSubmit={previewChange} className="border-t border-border pt-4">
+                  <fieldset className="space-y-3" disabled={busy}>
+                    <LabeledField label="Proposed philosophy statement"><Textarea rows={4} value={proposedValue} onChange={(event) => setProposedValue(event.target.value)} maxLength={10000} required /></LabeledField>
+                    <LabeledField label="Why change it?"><Textarea rows={3} value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required /></LabeledField>
+                    <Button type="submit" variant="outline">Review profile update</Button>
+                  </fieldset>
+                </form>
+              )}
+            </section>
           ) : (
-            <form onSubmit={previewChange}>
-              <fieldset className="space-y-3" disabled={busy}>
-                <LabeledField label="Proposed philosophy statement"><Textarea value={proposedValue} onChange={(event) => setProposedValue(event.target.value)} maxLength={10000} required /></LabeledField>
-                <LabeledField label="Why change it?"><Textarea value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required /></LabeledField>
-                <Button type="submit" variant="outline">Review profile update</Button>
-              </fieldset>
-            </form>
+            <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Save a reflection, or open a saved one, to see what it could change in your profile.</p>
           )}
-        </section>
-      )}
+        </div>
+      </div>
+
       {status && <p role="status" className="text-sm">{status}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </Card>

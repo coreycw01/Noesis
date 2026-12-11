@@ -83,44 +83,53 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
   return (
     <div className="noesis-page noesis-gutter">
       <PageHeader title="Worlds" description="Explore a fictional scenario and the possible consequences of your choice." />
-      <Card className="max-w-3xl space-y-5 p-5 sm:p-6">
-        <h2 className="font-headline text-2xl">{worldScenario.title}</h2>
-        <p>{worldScenario.situation}</p>
-        <div>
-          <h3 className="font-medium">Assumptions</h3>
-          <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-muted-foreground">
-            {worldScenario.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}
-          </ul>
-        </div>
-        {loading && <p role="status">Opening the scenario…</p>}
-        {loaded && (
-          <form className="space-y-4" onSubmit={saveDecision}>
-            <fieldset disabled={saving} className="space-y-4">
-              <legend className="font-medium">What would you do?</legend>
-              {choices.map(([value, choice]) => (
-                <label key={value} className="flex min-h-11 items-center gap-3">
-                  <input type="radio" name="world-action" value={value} checked={action === value} onChange={() => setAction(value)} required />
-                  <span>{choice.label}</span>
-                </label>
-              ))}
-              <LabeledField label="Why would you choose this?">
-                <Textarea value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required />
-              </LabeledField>
-              <Button type="submit">{saving ? 'Saving…' : decision ? 'Update decision' : 'Save decision'}</Button>
-            </fieldset>
-          </form>
-        )}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {decision && (
-          <section className="space-y-2 rounded-lg border border-border p-4" aria-live="polite">
-            <h3 className="font-medium">Possible consequence</h3>
-            <p className="text-sm">{decision.result.label}</p>
-            <p>{decision.result.consequence}</p>
-            <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{decision.rationale}</p>
-          </section>
-        )}
-        <Link href="/demo/profile/" className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
-      </Card>
+      <div className="grid gap-5 pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
+        <Card className="space-y-5 p-6">
+          <p className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">A fictional scenario</p>
+          <h2 className="font-headline text-2xl font-semibold italic">{worldScenario.title}</h2>
+          <p className="max-w-[62ch] text-lg leading-relaxed">{worldScenario.situation}</p>
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="text-xs uppercase tracking-wide text-muted-foreground">What you are taking as given</h3>
+            <ul className="ml-5 mt-2 list-disc space-y-1.5 text-sm text-muted-foreground">
+              {worldScenario.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}
+            </ul>
+          </div>
+          {decision && (
+            <section className="space-y-3 rounded-xl border border-[hsl(var(--stage-examine))] p-4" aria-live="polite">
+              <h3 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">One possible consequence</h3>
+              <p className="font-medium">{decision.result.label}</p>
+              <p className="max-w-[62ch] leading-relaxed">{decision.result.consequence}</p>
+              <p className="max-w-[62ch] whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]"><span className="font-medium text-foreground">Your reasoning: </span>{decision.rationale}</p>
+              <p className="text-xs text-muted-foreground">One of several. The scenario is fiction and nothing here is scored or added to your Positions.</p>
+            </section>
+          )}
+          <Link href="/demo/profile/" className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
+        </Card>
+
+        <Card className="space-y-4 p-6 lg:sticky lg:top-4">
+          {loading && <p role="status">Opening the scenario…</p>}
+          {loaded && (
+            <form className="space-y-4" onSubmit={saveDecision}>
+              <fieldset disabled={saving} className="space-y-3">
+                <legend className="mb-2 font-headline text-xl font-semibold italic">What would you do?</legend>
+                {choices.map(([value, choice]) => (
+                  <label key={value}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border p-4 transition hover:border-foreground/30 has-[:checked]:border-[hsl(var(--stage-examine))] has-[:checked]:bg-muted">
+                    <input type="radio" name="world-action" value={value} checked={action === value} onChange={() => setAction(value)} required className="accent-[hsl(var(--stage-examine))]" />
+                    <span className="text-sm">{choice.label}</span>
+                  </label>
+                ))}
+                <LabeledField label="Why would you choose this?">
+                  <Textarea rows={5} value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required />
+                </LabeledField>
+                <Button type="submit">{saving ? 'Saving…' : decision ? 'Update decision' : 'Save decision'}</Button>
+                <p className="text-xs text-muted-foreground">Your reasoning is the record. The consequence appears beside the scenario once you save.</p>
+              </fieldset>
+            </form>
+          )}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </Card>
+      </div>
     </div>
   );
 }
