@@ -115,6 +115,15 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     loadingLayout: 'studio',
   },
   {
+    view: 'worlds',
+    route: '/demo/worlds',
+    title: 'Worlds',
+    purpose: 'Explore the possible consequences of a choice in a fictional scenario.',
+    section: 'Examine',
+    signatureExperience: 'A scenario with competing values and a saved decision.',
+    loadingLayout: 'detail',
+  },
+  {
     view: 'concepts',
     route: '/concepts',
     title: 'Concepts',
@@ -251,6 +260,7 @@ export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDa
   home: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'thinkingEvents', 'unknowns', 'goal', 'goalPreferences', 'aiSettings'],
   atlas: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'atlasMaps', 'links', 'thinkingEvents', 'unknowns'],
   artifacts: [],
+  worlds: [],
   concepts: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'links', 'aiSettings'],
   questions: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings'],
   library: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'aiSettings'],

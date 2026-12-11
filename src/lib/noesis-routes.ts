@@ -2,6 +2,7 @@ export type NoesisView =
   | 'home'
   | 'atlas'
   | 'artifacts'
+  | 'worlds'
   | 'concepts'
   | 'questions'
   | 'library'
@@ -82,6 +83,8 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
       return { view: 'atlas' };
     case 'artifacts':
       return { view: isReviewRoute ? 'artifacts' : 'home' };
+    case 'worlds':
+      return { view: isReviewRoute && parts.length === 2 ? 'worlds' : 'home' };
     case 'concepts':
       return { view: 'concepts', focusedConceptId: maybeId || null };
     case 'inquiries':
@@ -143,6 +146,8 @@ export function viewToPath(view: NoesisView, options?: {
       return `${prefix}/atlas`;
     case 'artifacts':
       return '/demo/artifacts';
+    case 'worlds':
+      return '/demo/worlds';
     case 'concepts':
       return options?.conceptId ? `${prefix}/concepts/${encodeURIComponent(options.conceptId)}` : `${prefix}/concepts`;
     case 'questions':

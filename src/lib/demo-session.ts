@@ -1,6 +1,8 @@
 import type { buildDemoWorkspace } from './demo-workspace';
 import type { Artifact } from './artifacts';
 import type { CrucibleSession } from './crucible';
+import type { DemoReflection, DemoWorldDecision } from './demo-product-client';
+import type { ProfileProposal, ProfileRevisionRecord } from './notion/profile-proposal';
 import type { AiSettings } from './types';
 import type { ExportRecord } from './workspace-export';
 
@@ -13,6 +15,10 @@ type Workspace = ReturnType<typeof buildDemoWorkspace> & {
   positionVersions?: RecordData[];
   artifacts: Artifact[];
   crucibleSessions: CrucibleSession[];
+  reflections: DemoReflection[];
+  worldDecisions: DemoWorldDecision[];
+  profileProposals: ProfileProposal[];
+  profileRevisions: ProfileRevisionRecord[];
   userIdentity?: RecordData;
 };
 type RecordData = Record<string, any>;
@@ -72,7 +78,7 @@ export function applyDemoOverrides(base: DemoBase, overrides: Overrides): Worksp
   // Revision documents are written atomically with works but have no seeded rows.
   const next = {
     workRevisions: [], practiceLogs: [], positionVersions: [], aiProvenance: [],
-    artifacts: [], crucibleSessions: [],
+    artifacts: [], crucibleSessions: [], reflections: [], worldDecisions: [], profileProposals: [], profileRevisions: [],
     annotations: base.media.flatMap((source) => (source.annotations || []).map((annotation) => ({ ...annotation, sourceId: source.id }))),
     ...base,
   } as Workspace & Record<string, any>;

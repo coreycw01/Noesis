@@ -56,6 +56,7 @@ import { allQuestions } from '@/lib/readex';
 const HomeRoutePage = dynamic(() => import('./HomeRoutePage').then((module) => module.HomeRoutePage));
 const AtlasRoutePage = dynamic(() => import('./AtlasRoutePage').then((module) => module.AtlasRoutePage), { ssr: false });
 const ArtifactsRoutePage = dynamic(() => import('./ArtifactsRoutePage').then((module) => module.ArtifactsRoutePage), { ssr: false });
+const WorldsRoutePage = dynamic(() => import('./WorldsRoutePage').then((module) => module.WorldsRoutePage), { ssr: false });
 const ConceptsRoutePage = dynamic(() => import('./ConceptsRoutePage').then((module) => module.ConceptsRoutePage));
 const LibraryRoutePage = dynamic(() => import('./LibraryRoutePage').then((module) => module.LibraryRoutePage));
 const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then((module) => module.SourceIndexRoutePage));
@@ -343,6 +344,8 @@ export function NoesisRouteContent({
   switch (activeView) {
     case 'artifacts':
       return <ArtifactsRoutePage uid={effectiveUid} demo={isOfflineReviewPreview} />;
+    case 'worlds':
+      return <WorldsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} />;
     case 'home':
       return (
         <HomeRoutePage
