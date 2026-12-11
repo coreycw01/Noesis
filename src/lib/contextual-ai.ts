@@ -80,7 +80,22 @@ export interface AiContextEnvelope {
     memory: string[];
   };
   reasoningDepth?: 'light' | 'standard' | 'deep';
+  style?: ContextualAiStyle;
 }
+
+/**
+ * How the assistance should talk to you. A style composes with every mode
+ * rather than multiplying them: the mode decides what is examined, the style
+ * decides how the answer is addressed to the thinker.
+ */
+export type ContextualAiStyle = 'guide' | 'challenge' | 'teach' | 'collaborate';
+
+export const CONTEXTUAL_AI_STYLES: Array<{ id: ContextualAiStyle; label: string; hint: string }> = [
+  { id: 'guide', label: 'Guide', hint: 'Questions that move you on.' },
+  { id: 'challenge', label: 'Challenge', hint: 'Pressure on what you hold.' },
+  { id: 'teach', label: 'Teach', hint: 'The move, named and shown.' },
+  { id: 'collaborate', label: 'Collaborate', hint: 'Thinking alongside you.' },
+];
 
 export interface AiReviewResult {
   action: ContextualAiAction;

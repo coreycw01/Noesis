@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AI_CONTEXT_MEMORY_LIMIT, aiContextMemorySize, validAiSelection } from '../../src/lib/contextual-ai';
-import { boundedAiContext, buildContextDeskMemory, CONTEXTUAL_AI_LABELS, CONTEXTUAL_AI_POLICIES, CONTEXTUAL_AI_SUGGESTED_PROMPTS, isContextualAiRequestCompatible, parseAiReviewItems, parseAssumptionSuggestions, profileStatementFromSynthesis, serializeAiReviewItems } from '../../src/lib/contextual-ai';
+import { AI_CONTEXT_MEMORY_LIMIT, aiContextMemorySize, NOESIS_THINKING_KIND, validAiSelection } from '../../src/lib/contextual-ai';
+import { boundedAiContext, buildContextDeskMemory, CONTEXTUAL_AI_LABELS, CONTEXTUAL_AI_POLICIES, CONTEXTUAL_AI_STYLES, CONTEXTUAL_AI_SUGGESTED_PROMPTS, isContextualAiRequestCompatible, parseAiReviewItems, parseAssumptionSuggestions, profileStatementFromSynthesis, serializeAiReviewItems } from '../../src/lib/contextual-ai';
 import {
   NOESIS_DETAIL_DATA_REQUIREMENTS,
   NOESIS_PAGE_DATA_REQUIREMENTS,
@@ -189,4 +189,24 @@ test('profile synthesis promotes only the reviewed working statement', () => {
 
   assert.equal(profileStatementFromSynthesis(review), 'Human dignity should constrain every pursuit of control.');
   assert.equal(profileStatementFromSynthesis('## Possible names\nRevisable Humanism'), undefined);
+});
+
+test('interaction styles compose with every mode rather than multiplying them', () => {
+  // A style must never become part of the action list: four styles across the
+  // mode set would multiply every policy, label, prompt and server entry.
+  const styleIds = CONTEXTUAL_AI_STYLES.map((option) => option.id);
+  assert.deepEqual(styleIds, ['guide', 'challenge', 'teach', 'collaborate']);
+  for (const id of styleIds) {
+    assert.equal(Object.hasOwn(CONTEXTUAL_AI_POLICIES, id), false, `${id} must not be an action`);
+  }
+  for (const option of CONTEXTUAL_AI_STYLES) {
+    assert.ok(option.label.length > 0 && option.hint.length > 0);
+  }
+});
+
+test('every thinking mode names the thinking its collection is for', () => {
+  // A mode whose target type has no entry would show a blank eyebrow.
+  for (const [action, policy] of Object.entries(CONTEXTUAL_AI_POLICIES)) {
+    assert.ok(NOESIS_THINKING_KIND[policy.targetType], `${action} has no thinking kind`);
+  }
 });

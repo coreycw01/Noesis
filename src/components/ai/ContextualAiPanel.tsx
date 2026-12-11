@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { useToast } from '@/hooks/use-toast';
 import { requestContextualAi } from '@/lib/contextual-ai-client';
-import { AI_USER_PROMPT_LIMIT, boundedAiContext, CONTEXTUAL_AI_LABELS, NOESIS_THINKING_KIND, CONTEXTUAL_AI_REVIEW, CONTEXTUAL_AI_SUGGESTED_PROMPTS, parseAiReviewItems, serializeAiReviewItems, type AiContextEnvelope, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
+import { AI_USER_PROMPT_LIMIT, boundedAiContext, CONTEXTUAL_AI_LABELS, NOESIS_THINKING_KIND, CONTEXTUAL_AI_REVIEW, CONTEXTUAL_AI_SUGGESTED_PROMPTS, CONTEXTUAL_AI_STYLES, parseAiReviewItems, serializeAiReviewItems, type AiContextEnvelope, type AiReviewResult, type ContextualAiAction, type ContextualAiStyle } from '@/lib/contextual-ai';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
 import { AssistanceHistory, useSaveExchange } from './AssistanceHistory';
@@ -127,6 +127,7 @@ export function ContextualAiDocument({ content }: { content: string }) {
 
 type AiDepth = 'light' | 'standard' | 'deep';
 const AI_DEPTH_KEY = 'noesis:ai-depth-by-action';
+const AI_STYLE_KEY = 'noesis:ai-style';
 const AI_DEPTHS: Array<{ id: AiDepth; label: string; hint: string }> = [
   { id: 'light', label: 'Quick', hint: 'The single strongest observation.' },
   { id: 'standard', label: 'Standard', hint: 'Main reasons and uncertainty.' },
@@ -228,7 +229,18 @@ export function ContextualAiPanel({
       return next;
     });
   };
-  const request = useMemo(() => preview?.isValid && actionAvailable && !promptTooShort ? { ...preview.envelope, reasoningDepth: effectiveDepth } : null, [preview, effectiveDepth, actionAvailable, promptTooShort]);
+  // Style composes with every mode rather than multiplying them, so it is one
+  // workspace-wide choice rather than one per action. No style keeps the default register.
+  const [style, setStyle] = useState<ContextualAiStyle | null>(null);
+  useEffect(() => {
+    const saved = readBrowserPreference(AI_STYLE_KEY);
+    if (CONTEXTUAL_AI_STYLES.some((option) => option.id === saved)) setStyle(saved as ContextualAiStyle);
+  }, []);
+  const chooseStyle = (next: ContextualAiStyle | null) => {
+    setStyle(next);
+    writeBrowserPreference(AI_STYLE_KEY, next || '');
+  };
+  const request = useMemo(() => preview?.isValid && actionAvailable && !promptTooShort ? { ...preview.envelope, reasoningDepth: effectiveDepth, ...(style ? { style } : {}) } : null, [preview, effectiveDepth, style, actionAvailable, promptTooShort]);
   const requestSignature = request ? JSON.stringify([request, reviewContextKey]) : null;
   const reviewIsStale = Boolean(result && (!request || result.targetId !== request.targetId || result.targetType !== request.targetType
     || result.action !== action || reviewedRequest.current !== requestSignature));
@@ -596,6 +608,27 @@ export function ContextualAiPanel({
                       ))}
                     </div>
                     <p className="text-xs text-muted-foreground">Remembered for {CONTEXTUAL_AI_LABELS[action]} on this device. The default is set in Settings.</p>
+                  </fieldset>
+
+                  <fieldset className="space-y-2">
+                    <legend className="text-sm font-medium text-foreground">How should it talk to you?</legend>
+                    <div className="noesis-ai-depth" role="radiogroup" aria-label="Interaction style">
+                      {CONTEXTUAL_AI_STYLES.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={style === option.id}
+                          disabled={loading || accepting}
+                          onClick={() => { chooseStyle(style === option.id ? null : option.id); setResult(null); setReviewItems([]); setFocusedItemId(null); }}
+                          className="noesis-ai-depth__option"
+                        >
+                          <span className="font-semibold">{option.label}</span>
+                          <span className="text-xs text-muted-foreground">{option.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{style ? 'Chosen for every mode on this device. Press again to clear it.' : 'Optional. Without one, Noesis keeps its usual register.'}</p>
                   </fieldset>
 
                   {(promptLabel || promptCopy) && !controlled && (
