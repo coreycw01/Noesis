@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Compass, Hammer, Link2 } from 'lucide-react';
+import { Compass, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -12,9 +12,10 @@ import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
  *
  * ToolsBand holds the instruments you use on your own — a stress test, a
  * steelman, a comparison. Nothing in it is sent anywhere; each tool writes
- * into the record. BenchBand marks where the writing happens, and where
- * Noesis may be asked in. The split is the point: the page should never
- * leave you guessing which of the two you are in.
+ * into the record. The workbench next to it — marked by WorkbenchMarker — is
+ * where the writing happens, and where Noesis may be asked in. The split is
+ * the point: the page should never leave you guessing which of the two you
+ * are in.
  */
 export function ToolsBand({ children, note = 'For you, not for Noesis. What you write here is saved to this record.' }: { children: React.ReactNode; note?: string }) {
   const { toggle, body } = useSectionDisclosure('thinking tools');
@@ -39,15 +40,6 @@ export function Tool({ label, icon: Icon, disabled, tone, children }: { label: s
       <summary><Button asChild variant="secondary" size="sm" disabled={disabled} tone={tone}><span>{Icon && <Icon className="size-3.5" aria-hidden="true" />} {label}</span></Button></summary>
       <div className="noesis-fold__body">{children}</div>
     </details>
-  );
-}
-
-export function BenchBand({ note }: { note: string }) {
-  return (
-    <div className="noesis-bench">
-      <Eyebrow as="h2"><Hammer className="size-3.5" aria-hidden="true" /> Workbench</Eyebrow>
-      <p>{note}</p>
-    </div>
   );
 }
 
