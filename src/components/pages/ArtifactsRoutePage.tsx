@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState, useSyncExternalStore } from 'react';
+import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -10,9 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
-  artifactLinkKey, artifactRecordKey, artifactRecordKind, moveArtifactNode, newArtifactNode,
-  prepareArtifactSave, removeArtifactNode, type Artifact, type ArtifactSource,
+  ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LAYOUTS, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
+  artifactLinkKey, artifactRecordKey, artifactRecordKind, clampArtifactPosition, layoutArtifactNodes,
+  moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
+  type Artifact, type ArtifactLayout, type ArtifactSource,
 } from '@/lib/artifacts';
 import { commitDemoChanges, demoSessionVersion, readDemoSession, subscribeDemoSession } from '@/lib/demo-session';
 import { mergeSourceAnnotationRecords } from '@/lib/collection-integrity';
@@ -36,6 +37,11 @@ const artifactTone: Record<string, string> = {
   annotation: 'hsl(var(--stage-encounter))',
 };
 const toneFor = (type?: string) => artifactTone[type ?? ''] ?? 'hsl(var(--stage-more))';
+
+/* A constellation is drawn in one warm light, the way Corey's design
+   conversation draws it: gold on near-black. Record colour stays in the lists
+   beside the canvas, where it tells one kind of record from another. */
+const starlight = '#d2ba86';
 
 /* A fixed sky. Deterministic so the stars do not jump between renders, and
    drawn behind the records rather than generated per node. */
@@ -182,11 +188,11 @@ function DemoArtifacts({ uid }: { uid: string }) {
                         {artifact.links.map(({ id, from, to }) => {
                           const a = artifact.nodes.find((node) => artifactRecordKey(node.record) === from)?.position;
                           const b = artifact.nodes.find((node) => artifactRecordKey(node.record) === to)?.position;
-                          return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="hsl(var(--stage-more))" strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+                          return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
                         })}
                         {artifact.nodes.map((node) => (
                           <circle key={artifactRecordKey(node.record)} cx={node.position.x} cy={node.position.y} r="1.6"
-                            fill={toneFor(node.record.type)} vectorEffect="non-scaling-stroke" />
+                            fill={starlight} vectorEffect="non-scaling-stroke" />
                         ))}
                       </svg>
                     </span>
@@ -221,7 +227,10 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
   const [linkTarget, setLinkTarget] = useState('');
   const [explanation, setExplanation] = useState('');
   const [zoom, setZoom] = useState(1);
+  const [layout, setLayout] = useState<ArtifactLayout | ''>('');
+  const [dragging, setDragging] = useState('');
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
+  const canvas = useRef<HTMLDivElement>(null);
   const nodes = new Map(draft.nodes.map((node) => [artifactRecordKey(node.record), node]));
   const available = [...records].filter(([key]) => !nodes.has(key)).map(([, record]) => record);
   const selectedNode = nodes.get(selected);
@@ -337,11 +346,22 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
             <h2 id="artifact-constellation-heading" className="mr-auto text-sm font-semibold">Constellation</h2>
             <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(zoom - 0.25)}>Zoom out</Button>
             <Button variant="outline" size="sm" disabled={zoom === 2} onClick={() => setZoom(zoom + 0.25)}>Zoom in</Button>
+            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(1)}>Reset view</Button>
           </div>
+          {nodes.size > 1 && (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Arrange this Artifact">
+              {ARTIFACT_LAYOUTS.map(({ id, label, hint }) => (
+                <Button key={id} size="sm" title={hint} aria-pressed={layout === id}
+                  variant={layout === id ? 'secondary' : 'outline'}
+                  onClick={() => { setLayout(id); edit({ ...draft, nodes: layoutArtifactNodes(draft.nodes, id) }); }}>{label}</Button>
+              ))}
+              <span className="text-xs text-muted-foreground">Arranging moves records, never what they are.</span>
+            </div>
+          )}
           <div className="h-[22rem] overflow-auto rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
             style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}
             role="region" aria-label="Scrollable constellation" tabIndex={0}>
-            <div className="relative size-full" style={{ width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
+            <div ref={canvas} className="relative size-full" style={{ width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
               <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
                 {sky.map(({ x, y, r, o }, index) => <circle key={index} cx={x} cy={y} r={r} fill="#dfe3f2" opacity={o} />)}
               </svg>
@@ -350,27 +370,67 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
                   if (!records.has(from) || !records.has(to)) return null;
                   const a = nodes.get(from)?.position;
                   const b = nodes.get(to)?.position;
-                  return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="hsl(var(--stage-more))" strokeOpacity="0.55" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+                  return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
                 })}
               </svg>
               {nodes.size === 0 && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[#9d9aa8]">Records you add appear here. Drag nothing: place them with the arrows beside a selected record.</p>}
               {[...nodes].map(([key, { position, record }]) => records.has(key) && (
                 <button key={key} type="button" title={labelFor(key)} aria-pressed={key === selected} onClick={() => selectNode(key)}
-                  className="absolute flex min-h-11 w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    setDragging(key);
+                    selectNode(key);
+                  }}
+                  onPointerMove={(event) => {
+                    if (dragging !== key || !canvas.current) return;
+                    const bounds = canvas.current.getBoundingClientRect();
+                    if (!bounds.width || !bounds.height) return;
+                    const next = clampArtifactPosition(
+                      ((event.clientX - bounds.left) / bounds.width) * 100,
+                      ((event.clientY - bounds.top) / bounds.height) * 100,
+                    );
+                    setLayout('');
+                    setStatus(undefined);
+                    setDraft((current) => ({
+                      ...current,
+                      nodes: current.nodes.map((node) => artifactRecordKey(node.record) === key ? { ...node, position: next } : node),
+                    }));
+                  }}
+                  onPointerUp={() => setDragging('')}
+                  onPointerCancel={() => setDragging('')}
+                  className={`absolute flex min-h-11 w-max -translate-x-1/2 -translate-y-1/2 touch-none select-none flex-col items-center gap-1 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${dragging === key ? 'cursor-grabbing' : 'cursor-grab'}`}
                   style={{ left: `${position.x}%`, top: `${position.y}%` }}>
                   <span aria-hidden="true" className="size-2.5 rounded-full" style={{
-                    background: toneFor(record.type),
-                    boxShadow: `0 0 0 ${key === selected ? 5 : 3}px color-mix(in srgb, ${toneFor(record.type)} 26%, transparent)`,
+                    background: starlight,
+                    boxShadow: `0 0 0 ${key === selected ? 5 : 3}px color-mix(in srgb, ${starlight} 26%, transparent)`,
                   }} />
                   <span className="max-w-[10rem] truncate rounded-md border px-2 py-0.5 text-xs text-[#ece9e2]" style={{
-                    borderColor: key === selected ? toneFor(record.type) : 'transparent',
+                    borderColor: key === selected ? starlight : 'transparent',
                     background: 'rgba(8,8,15,0.74)',
                   }}>{labelFor(key)}</span>
                 </button>
               ))}
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">A record keeps the colour of the page it lives on.</p>
+          <div className="min-h-[4.5rem] rounded-xl border border-border bg-card p-3" aria-live="polite">
+            {selectedRecord && selectedNode ? (
+              <div className="space-y-1">
+                <p className="noesis-eyebrow text-muted-foreground">{artifactRecordKind[selectedNode.record.type]}</p>
+                <p className="font-headline text-lg italic [overflow-wrap:anywhere]">{selectedRecord.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {(() => {
+                    const held = draft.links.filter(({ from, to }) => from === selected || to === selected);
+                    if (!held.length) return 'No connections yet. Connect it to another record to say what holds them together.';
+                    return `Connected to ${held.map(({ from, to }) => labelFor(from === selected ? to : from)).join(', ')}.`;
+                  })()}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Select a record to read its details, or drag one to arrange the composition.</p>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">Every record is drawn in the same light here. The lists beside the canvas keep each record&rsquo;s own colour.</p>
         </section>
       </div>
     </div>

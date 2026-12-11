@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LabeledField } from '@/components/shared/LabeledField';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { Commonwealth } from '@/components/Worlds/Commonwealth';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,6 +26,7 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [world, setWorld] = useState<'commonwealth' | 'scenario'>('commonwealth');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,8 +85,12 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Worlds" description="Explore what could follow from a choice in a fictional situation." />
-      <div className="grid gap-5 pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
+      <PageHeader title="Worlds" description="Change the conditions of a small world and watch what follows." />
+      <WorkspaceTabs value={world} label="Worlds" variant="segmented"
+        onChange={(value) => setWorld(value === 'scenario' ? 'scenario' : 'commonwealth')}
+        items={[{ id: 'commonwealth', label: 'The Commonwealth' }, { id: 'scenario', label: 'Honesty and loyalty' }]} />
+      {world === 'commonwealth' ? <div className="pb-10 pt-4"><Commonwealth /></div> :
+      <div className="grid gap-5 pb-10 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
         <Card className="space-y-5 p-6">
           <p className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">A fictional scenario</p>
           <h2 className="font-headline text-2xl font-semibold italic">{worldScenario.title}</h2>
@@ -135,7 +142,7 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </Card>
-      </div>
+      </div>}
     </div>
   );
 }

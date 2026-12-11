@@ -14,6 +14,15 @@ import type { Concept, Practice, VaultEntry } from '@/lib/types';
 
 type ReflectionList = { records: Array<Pick<DemoReflection, 'id' | 'title'>>; next: string | null };
 const field = 'philosophyStatement';
+/* The values exercise from Corey's design conversation: twelve cards, choose
+   the five you most want your life to embody. It is a card sort, not an
+   assessment, and it scores nothing. */
+const MIRROR_VALUES = [
+  'Freedom', 'Security', 'Truth', 'Compassion', 'Achievement', 'Peace',
+  'Connection', 'Curiosity', 'Discipline', 'Authenticity', 'Justice', 'Creativity',
+] as const;
+const VALUE_LIMIT = 5;
+
 const readings = [
   'This reflects how I want to act.',
   'This shows a gap between my belief and my actions.',
@@ -38,6 +47,7 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [values, setValues] = useState<string[]>([]);
   const positionsById = new Map(positions.map((position) => [position.id, position]));
   const observations = practices.flatMap((practice) => {
     const outcome = practice.observedOutcome?.trim() || practice.conclusion?.whatHappened?.trim();
@@ -125,6 +135,29 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
       setList((previous) => ({ ...previous, records: [saved, ...previous.records] }));
       selectReflection(saved, null);
       setStatus('Private reflection saved.');
+    });
+  }
+
+  function saveValues() {
+    void run(async () => {
+      const chosen = MIRROR_VALUES.filter((value) => values.includes(value));
+      const parsed = reflectionInput.safeParse({
+        id: crypto.randomUUID(), expectedRevision: null, title: 'What I want my life to embody',
+        body: `${chosen.join(', ')}.`, references: [],
+      });
+      if (!parsed.success) throw new Error('Choose five values before saving them.');
+      const input = parsed.data;
+      let saved: DemoReflection;
+      if (offline) {
+        const now = new Date().toISOString();
+        saved = { id: input.id, title: input.title, body: input.body, references: input.references, dateCreated: now, dateUpdated: now, recordRevision: 1 };
+        commitDemoChanges(uid, [{ path: `users/${uid}/reflections/${saved.id}`, operation: 'create', data: saved }]);
+      } else {
+        saved = await requestDemoProduct<DemoReflection>('mirror/', { method: 'PUT', body: input });
+      }
+      setList((previous) => ({ ...previous, records: [saved, ...previous.records] }));
+      selectReflection(saved, null);
+      setStatus('Your five values are saved as a private reflection.');
     });
   }
 
@@ -222,6 +255,31 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
           <p className="pb-3 whitespace-pre-wrap break-words text-sm">{statement}</p>
         </details>
       )}
+      <section className="space-y-3 rounded-2xl border border-border p-4" aria-labelledby="mirror-values-heading">
+        <h3 id="mirror-values-heading" className="font-headline text-xl font-semibold italic">What I value</h3>
+        <p className="text-sm text-muted-foreground">
+          Choose the five values you most want your life to embody. {values.length} of {VALUE_LIMIT} chosen.
+          This is a sort, not a test: nothing here is scored.
+        </p>
+        <ul className="flex flex-wrap gap-2">
+          {MIRROR_VALUES.map((value) => {
+            const held = values.includes(value);
+            return (
+              <li key={value}>
+                <button type="button" aria-pressed={held} disabled={busy || (!held && values.length >= VALUE_LIMIT)}
+                  onClick={() => setValues((current) => held ? current.filter((item) => item !== value) : [...current, value])}
+                  className="min-h-11 rounded-full border border-border px-4 text-sm transition hover:border-foreground/40 disabled:opacity-45 aria-[pressed=true]:border-[hsl(var(--stage-integrate))] aria-[pressed=true]:bg-[hsl(var(--stage-integrate))]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                  {value}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" disabled={busy || values.length !== VALUE_LIMIT} onClick={saveValues}>Save these five</Button>
+          <Button type="button" variant="ghost" disabled={busy || !values.length} onClick={() => setValues([])}>Start over</Button>
+        </div>
+      </section>
       <section className="space-y-3" aria-label="Practice observations">
         {!observations.length && <p className="text-sm text-muted-foreground">A practice with a check-in or an observed outcome and a linked position will appear here.</p>}
         {observations.map(({ practice, position, observation, checkIns }) => (

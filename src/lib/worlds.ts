@@ -10,3 +10,46 @@ export const worldScenario = {
     'keep-confidence': { label: 'Keep the conversation private', consequence: 'You honor the request for discretion. The team may act on an error that you could have brought to light.' },
   },
 } as const;
+
+/* A world is only a world when changing it changes what happens, so the
+   Commonwealth is a model rather than a branch: four citizens each hold ten
+   resources, each contributes to a shared fund, the fund is multiplied and
+   split equally. A simplified public-goods model, not a claim about people. */
+export const COMMONWEALTH = {
+  id: 'commonwealth',
+  title: 'The Commonwealth',
+  tension: 'Individualism vs. collectivism',
+  citizens: 4,
+  endowment: 10,
+} as const;
+
+export interface CommonwealthRun {
+  fund: number;
+  share: number;
+  you: number;
+  eachOther: number;
+  society: number;
+  keepingPays: boolean;
+}
+
+export function runCommonwealth({ yours, others, multiplier }: { yours: number; others: number; multiplier: number }): CommonwealthRun {
+  const { citizens, endowment } = COMMONWEALTH;
+  const fund = yours + others * (citizens - 1);
+  const share = (fund * multiplier) / citizens;
+  const you = endowment - yours + share;
+  const eachOther = endowment - others + share;
+  return {
+    fund, share, you, eachOther,
+    society: you + eachOther * (citizens - 1),
+    /* Hold everyone else fixed: a contributed resource comes back worth
+       multiplier / citizens. Below one, keeping it leaves you better off. */
+    keepingPays: multiplier / citizens < 1,
+  };
+}
+
+export const COMMONWEALTH_PRESETS = [
+  { id: 'all-cooperate', label: 'Everyone cooperates', yours: 10, others: 10 },
+  { id: 'you-selfish', label: 'You act selfishly', yours: 0, others: 10 },
+  { id: 'none-cooperate', label: 'Nobody cooperates', yours: 0, others: 0 },
+  { id: 'you-alone', label: 'You alone cooperate', yours: 10, others: 0 },
+] as const;
