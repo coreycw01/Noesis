@@ -38,6 +38,8 @@ import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } 
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordPath, RecordSection } from '@/components/shared/record/RecordPage';
 import { BenchBand, Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -897,7 +899,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           </Tool>
         </ToolsBand>
 
-        <BenchBand note="Where you write the concept out, and where Noesis can read over your shoulder if you ask it to." />
+        <WorkbenchRegion note="Where you write the concept out, and where Noesis can read over your shoulder if you ask it to.">
 
         <RecordSection id="con-boundary" title="Boundary" description="Try examples to see where your definition fits and where it breaks down." here={conceptHereId === 'con-boundary'}>
           {concept
@@ -988,6 +990,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             </div>
           )}
         </RecordSection>
+        </WorkbenchRegion>
 
           <RecordFooter>
             <FooterSection title="Connections">

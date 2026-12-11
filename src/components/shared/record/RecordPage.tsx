@@ -10,7 +10,7 @@ import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
 
-export { RecordFooter, FooterSection } from '@/components/shared/RecordDetail';
+export { RecordFooter, FooterSection, NextMove } from '@/components/shared/RecordDetail';
 
 type StageTone = 'encounter' | 'outline' | 'examine' | 'claim' | 'act' | 'integrate' | 'more';
 
@@ -102,6 +102,24 @@ export interface PathStop { id: string; label: string }
 export function RecordPath({ stops, hereId, guide, label }: { stops: PathStop[]; hereId: string; guide: React.ReactNode; label: string }) {
   const hereIndex = Math.max(0, stops.findIndex((stop) => stop.id === hereId));
   const list = useRef<HTMLOListElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  // How much of the path is still on screen once it is stuck: its height plus
+  // its negative sticky offset, both read as resolved pixels. The workbench
+  // marker sticks below that, so the two never overlap and neither covers the
+  // section you jumped to.
+  useEffect(() => {
+    const element = nav.current;
+    const record = element?.closest<HTMLElement>('.noesis-record');
+    if (!element || !record) return;
+    const publish = () => {
+      const stuck = element.offsetHeight + parseFloat(window.getComputedStyle(element).top || '0');
+      record.style.setProperty('--noesis-path-h', `${Math.max(0, Math.round(stuck))}px`);
+    };
+    publish();
+    const watcher = new ResizeObserver(publish);
+    watcher.observe(element);
+    return () => { watcher.disconnect(); record.style.removeProperty('--noesis-path-h'); };
+  }, []);
   // Two different things are true at once: where the work stands (the dots,
   // from the record itself) and which part you are reading (the underline,
   // from the page). The underline slides to the section in view.
@@ -130,7 +148,7 @@ export function RecordPath({ stops, hereId, guide, label }: { stops: PathStop[];
     return () => window.removeEventListener('resize', move);
   }, [reading, stops]);
   return (
-    <nav className="noesis-path" aria-label={label}>
+    <nav ref={nav} className="noesis-path" aria-label={label}>
       <ol ref={list}>
         {stops.map((stop, index) => {
           const state = index < hereIndex ? 'seen' : index === hereIndex ? 'here' : 'ahead';

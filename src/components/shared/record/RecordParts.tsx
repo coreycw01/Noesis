@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Compass, Hammer, Link2, Sprout } from 'lucide-react';
+import { Compass, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -20,6 +21,10 @@ import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
  * experiment, a work, an inquiry or a position is not thinking about this
  * record, it is leaving it for another, so it sits with Link a record at the
  * foot of the page rather than among the thinking tools.
+ * into the record. The workbench next to it — marked by WorkbenchMarker — is
+ * where the writing happens, and where Noesis may be asked in. The split is
+ * the point: the page should never leave you guessing which of the two you
+ * are in.
  */
 export function MakeBand({ children, note = 'Start another record from this one. The new record stays linked to it.' }: { children: React.ReactNode; note?: string }) {
   const { toggle, body } = useSectionDisclosure('make from this record');
@@ -60,15 +65,6 @@ export function Tool({ label, icon: Icon, disabled, tone, children }: { label: s
       <summary><Button asChild variant="secondary" size="sm" disabled={disabled} tone={tone}><span>{Icon && <Icon className="size-3.5" aria-hidden="true" />} {label}</span></Button></summary>
       <div className="noesis-fold__body">{children}</div>
     </details>
-  );
-}
-
-export function BenchBand({ note }: { note: string }) {
-  return (
-    <div className="noesis-bench">
-      <Eyebrow as="h2"><Hammer className="size-3.5" aria-hidden="true" /> Workbench</Eyebrow>
-      <p>{note}</p>
-    </div>
   );
 }
 

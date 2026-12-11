@@ -15,7 +15,7 @@ import { Dictation } from '@/components/shared/Dictation';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { EntityMeta } from '@/components/shared/IntellectualStructures';
-import { FooterSection, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
+import { FooterSection, NextMove, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
@@ -748,8 +748,8 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     <RecordPage tone="examine" identity="investigation">
       {header}
       <ItemWorkspace key={question.id} history={history}>
-      <p className="mb-3 text-sm text-muted-foreground">{guide}</p>
-      <InstrumentWorkbench label="Inquiry workbench" stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
+      <NextMove text={guide} />
+      <InstrumentWorkbench label="Inquiry workbench" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
         primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-conclude']}
         panels={{
           'inq-weigh': <><section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
