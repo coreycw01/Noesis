@@ -5,30 +5,52 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { LabeledField } from '@/components/shared/LabeledField';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { requestDemoProduct, type DemoReflection } from '@/lib/demo-product-client';
 import { commitDemoChanges, demoSessionVersion, readDemoSession } from '@/lib/demo-session';
 import { checkApproval, profileVersionHash, proposalHash, readProfileField, type ProfileProposal, type ProfileRevisionRecord } from '@/lib/notion/profile-proposal';
 import { profileProposalInput, reflectionInput } from '@/lib/product-records';
-import type { Concept } from '@/lib/types';
+import type { Concept, Practice, VaultEntry } from '@/lib/types';
 
 type ReflectionList = { records: Array<Pick<DemoReflection, 'id' | 'title'>>; next: string | null };
 const field = 'philosophyStatement';
+const readings = [
+  'This reflects how I want to act.',
+  'This shows a gap between my belief and my actions.',
+  'I need more evidence before drawing a conclusion.',
+];
 
-export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: boolean; concepts: Concept[] }) {
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [conceptId, setConceptId] = useState('');
+export function MirrorDemo({ uid, offline, concepts, practices, positions, statement }: {
+  uid: string;
+  offline: boolean;
+  concepts: Concept[];
+  practices: Practice[];
+  positions: VaultEntry[];
+  statement?: string;
+}) {
   const [list, setList] = useState<ReflectionList>({ records: [], next: null });
   const [reflection, setReflection] = useState<DemoReflection | null>(null);
   const [proposedValue, setProposedValue] = useState('');
   const [rationale, setRationale] = useState('');
   const [proposal, setProposal] = useState<ProfileProposal | null>(null);
+  const [editingProposal, setEditingProposal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const positionsById = new Map(positions.map((position) => [position.id, position]));
+  const observations = practices.flatMap((practice) => {
+    const outcome = practice.observedOutcome?.trim() || practice.conclusion?.whatHappened?.trim();
+    const logs = (practice.logs ?? []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    const latestLog = logs.find((log) => log.observations?.trim() || log.outcome?.trim());
+    const observation = outcome || latestLog?.observations?.trim() || latestLog?.outcome?.trim();
+    const checkIns = new Set([...(practice.logDates ?? []), ...logs.map((log) => log.date)]).size;
+    if (!observation && !checkIns) return [];
+    return (practice.positionIds ?? []).flatMap((id) => {
+      const position = positionsById.get(id);
+      return position ? [{ practice, position, observation, checkIns }] : [];
+    });
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,6 +86,7 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
   function selectReflection(saved: DemoReflection, pending: ProfileProposal | null) {
     setReflection(saved);
     setProposal(pending);
+    setEditingProposal(false);
     setProposedValue(pending?.proposedValue ?? '');
     setRationale(pending?.rationale ?? '');
   }
@@ -83,14 +106,13 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
     });
   }
 
-  function saveReflection(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function saveReflection(practice: Practice, position: VaultEntry, reading: string) {
     void run(async () => {
       const parsed = reflectionInput.safeParse({
-        id: crypto.randomUUID(), expectedRevision: null, title, body,
-        references: conceptId ? [{ type: 'concept', id: conceptId }] : [],
+        id: crypto.randomUUID(), expectedRevision: null, title: practice.title.slice(0, 120), body: reading,
+        references: [{ type: 'practice', id: practice.id }, { type: 'position', id: position.id }],
       });
-      if (!parsed.success) throw new Error('Enter a title and a reflection.');
+      if (!parsed.success) throw new Error('This observation could not be saved.');
       const input = parsed.data;
       let saved: DemoReflection;
       if (offline) {
@@ -102,9 +124,6 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
       }
       setList((previous) => ({ ...previous, records: [saved, ...previous.records] }));
       selectReflection(saved, null);
-      setTitle('');
-      setBody('');
-      setConceptId('');
       setStatus('Private reflection saved.');
     });
   }
@@ -171,6 +190,7 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
         });
       }
       setProposal(null);
+      setEditingProposal(false);
       setProposedValue('');
       setRationale('');
       setStatus(decision === 'approved' ? 'Philosophy statement updated.' : 'Proposal declined. Your reflection is still saved.');
@@ -178,9 +198,10 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
   }
 
   function loadMore() {
-    if (!list.next) return;
+    const cursor = list.next;
+    if (!cursor) return;
     void run(async () => {
-      const page = await requestDemoProduct<ReflectionList>(`mirror/?after=${encodeURIComponent(list.next!)}`);
+      const page = await requestDemoProduct<ReflectionList>(`mirror/?after=${encodeURIComponent(cursor)}`);
       setList((previous) => ({
         records: [...previous.records, ...page.records.filter((item) => !previous.records.some(({ id }) => id === item.id))],
         next: page.next,
@@ -194,20 +215,46 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
         <h2 className="font-headline text-2xl font-semibold italic">Mirror</h2>
         <Link href="/demo/worlds/" className="inline-flex min-h-11 items-center text-sm underline">Try Worlds</Link>
       </div>
-      <p className="text-sm text-muted-foreground">Save a private reflection. If it changes how you think, you can propose a change to your philosophy statement.</p>
-      <form onSubmit={saveReflection}>
-        <fieldset className="space-y-3" disabled={busy || loading}>
-          <LabeledField label="Reflection title"><Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required /></LabeledField>
-          <LabeledField label="Reflection"><Textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={16000} required /></LabeledField>
-          <LabeledField label="Supporting concept (optional)">
-            <select className="min-h-11 w-full rounded-md border border-input bg-background px-3" value={conceptId} onChange={(event) => setConceptId(event.target.value)}>
-              <option value="">Choose a concept</option>
-              {concepts.map((concept) => <option key={concept.id} value={concept.id}>{concept.name}</option>)}
-            </select>
-          </LabeledField>
-          <Button type="submit">Save reflection</Button>
-        </fieldset>
-      </form>
+      <p className="text-sm text-muted-foreground">Look at what you believe alongside what you do. Open a practice to examine the position it puts into action.</p>
+      {statement?.trim() && (
+        <details className="rounded-lg border border-border px-4 py-2">
+          <summary className="cursor-pointer py-2 font-medium">Current philosophy statement</summary>
+          <p className="pb-3 whitespace-pre-wrap break-words text-sm">{statement}</p>
+        </details>
+      )}
+      <section className="space-y-3" aria-label="Practice observations">
+        {!observations.length && <p className="text-sm text-muted-foreground">A practice with a check-in or an observed outcome and a linked position will appear here.</p>}
+        {observations.map(({ practice, position, observation, checkIns }) => (
+          <details key={`${practice.id}:${position.id}`} className="rounded-lg border border-border px-4 py-2">
+            <summary className="cursor-pointer space-x-2 py-2">
+              <span className="font-medium">{practice.title}</span>
+              <span className="text-sm text-muted-foreground">{position.title}</span>
+            </summary>
+            <div className="space-y-3 pb-3 pt-2">
+              <div>
+                <h3 className="font-medium">What you believe</h3>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm">{position.statement || position.title}</p>
+                <Link href={`/demo/positions/${encodeURIComponent(position.id)}/`} className="inline-flex min-h-11 items-center text-sm underline">Open position</Link>
+              </div>
+              <div>
+                <h3 className="font-medium">What you did</h3>
+                {observation && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{observation}</p>}
+                {checkIns > 0 && <p className="mt-1 text-sm text-muted-foreground">{checkIns} recorded {checkIns === 1 ? 'check-in' : 'check-ins'}</p>}
+                <Link href={`/demo/labs/${encodeURIComponent(practice.id)}/`} className="inline-flex min-h-11 items-center text-sm underline">Open practice</Link>
+              </div>
+              <fieldset disabled={busy || loading} className="space-y-2">
+                <legend className="pb-2 text-sm font-medium">What does this show you?</legend>
+                {readings.map((reading) => (
+                  <Button key={reading} type="button" variant="outline" className="mr-2 h-auto min-h-11 max-w-full whitespace-normal text-left" onClick={() => saveReflection(practice, position, reading)}>
+                    {reading}
+                  </Button>
+                ))}
+                <p className="text-xs text-muted-foreground">Choosing a response saves it as a private reflection.</p>
+              </fieldset>
+            </div>
+          </details>
+        ))}
+      </section>
       {loading && <p role="status" className="text-sm">Opening saved reflections…</p>}
       {list.records.length > 0 && (
         <section className="space-y-2">
@@ -226,7 +273,18 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
           <p className="whitespace-pre-wrap break-words">{reflection.body}</p>
           {reflection.references.length > 0 && (
             <ul className="space-y-1 text-sm text-muted-foreground" aria-label="Supporting records">
-              {reflection.references.map((record, index) => <li key={`${record.type}:${record.id}:${index}`}>{record.type === 'concept' ? concepts.find(({ id }) => id === record.id)?.name ?? 'Unavailable concept' : `Supporting ${record.type}`}</li>)}
+              {reflection.references.map((record, index) => {
+                const practice = record.type === 'practice' ? practices.find(({ id }) => id === record.id) : undefined;
+                const position = record.type === 'position' ? positionsById.get(record.id) : undefined;
+                const concept = record.type === 'concept' ? concepts.find(({ id }) => id === record.id) : undefined;
+                const title = practice?.title ?? position?.title ?? concept?.name;
+                const route = practice ? 'labs' : position ? 'positions' : concept ? 'concepts' : null;
+                return (
+                  <li key={`${record.type}:${record.id}:${index}`}>
+                    {route ? <Link href={`/demo/${route}/${encodeURIComponent(record.id)}/`} className="underline">{title}</Link> : `Supporting ${record.type}`}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {proposal ? (
@@ -242,7 +300,7 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
                 <Button type="button" variant="outline" disabled={busy} onClick={() => decide('rejected')}>Decline proposal</Button>
               </div>
             </div>
-          ) : (
+          ) : editingProposal ? (
             <form onSubmit={previewChange}>
               <fieldset className="space-y-3" disabled={busy}>
                 <LabeledField label="Proposed philosophy statement"><Textarea value={proposedValue} onChange={(event) => setProposedValue(event.target.value)} maxLength={10000} required /></LabeledField>
@@ -250,7 +308,7 @@ export function MirrorDemo({ uid, offline, concepts }: { uid: string; offline: b
                 <Button type="submit" variant="outline">Review profile update</Button>
               </fieldset>
             </form>
-          )}
+          ) : <Button type="button" variant="outline" disabled={busy} onClick={() => setEditingProposal(true)}>Propose a philosophy statement change</Button>}
         </section>
       )}
       {status && <p role="status" className="text-sm">{status}</p>}

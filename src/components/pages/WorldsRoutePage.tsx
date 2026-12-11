@@ -82,10 +82,11 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Worlds" description="Explore a fictional scenario and the possible consequences of your choice." />
+      <PageHeader title="Worlds" description="Explore what could follow from a choice in a fictional situation." />
       <Card className="max-w-3xl space-y-5 p-5 sm:p-6">
         <h2 className="font-headline text-2xl">{worldScenario.title}</h2>
         <p>{worldScenario.situation}</p>
+        <p className="text-sm text-muted-foreground">Values in tension · {worldScenario.values.join(' and ')}</p>
         <div>
           <h3 className="font-medium">Assumptions</h3>
           <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-muted-foreground">
@@ -103,6 +104,12 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
                   <span>{choice.label}</span>
                 </label>
               ))}
+              {action && (
+                <section aria-live="polite" className="space-y-2 rounded-lg border border-border p-4">
+                  <h3 className="font-medium">Possible consequence</h3>
+                  <p>{worldScenario.actions[action].consequence}</p>
+                </section>
+              )}
               <LabeledField label="Why would you choose this?">
                 <Textarea value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required />
               </LabeledField>
@@ -113,9 +120,8 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {decision && (
           <section className="space-y-2 rounded-lg border border-border p-4" aria-live="polite">
-            <h3 className="font-medium">Possible consequence</h3>
+            <h3 className="font-medium">Saved decision</h3>
             <p className="text-sm">{decision.result.label}</p>
-            <p>{decision.result.consequence}</p>
             <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{decision.rationale}</p>
           </section>
         )}
