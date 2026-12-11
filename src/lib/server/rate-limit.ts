@@ -6,7 +6,7 @@ import { ApiError } from './api-security';
 import { adminFirestore } from './firebase-admin';
 import { reserveAiSlot } from './ai-concurrency';
 
-export type UsageAction = 'ai' | 'source_search' | 'source_metadata' | 'document_import' | 'notion_sync' | 'notion_review';
+export type UsageAction = 'ai' | 'source_search' | 'source_metadata' | 'document_import' | 'notion_sync' | 'notion_review' | 'integration_readiness' | 'product_workspace';
 
 const DEFAULT_LIMITS: Record<UsageAction, { minute: number; daily: number }> = {
   ai: { minute: 5, daily: 50 },
@@ -17,6 +17,9 @@ const DEFAULT_LIMITS: Record<UsageAction, { minute: number; daily: number }> = {
   // deliberately low. Notion's own per-connection budget is handled in the client.
   notion_sync: { minute: 3, daily: 100 },
   notion_review: { minute: 20, daily: 500 },
+  product_workspace: { minute: 120, daily: 2_000 },
+  // Only probing readiness is metered, and a probe calls each provider once.
+  integration_readiness: { minute: 6, daily: 200 },
 };
 
 function safePart(value: string) {

@@ -37,6 +37,9 @@ import { CONCEPT_DRAG_TYPE, ConceptBoundaryMap } from '@/components/Concepts/Con
 import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } from '@/lib/concept-boundary-findings';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordPath, RecordSection } from '@/components/shared/record/RecordPage';
 import { BenchBand, Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -752,7 +755,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <ContextualAiPanel
               key={concept.id}
               itemHistory={concept.aiReviewHistory || []}
-              actions={['refine_concept_definition', 'clarify_concept_boundaries']}
+              actions={['refine_concept_definition', 'clarify_concept_boundaries', 'explore_concept_implications', 'trace_concept_origins', 'apply_concept']}
               enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
               showContextBeforeSending={aiSettings?.showContextBeforeSending}
               reasoningDepth={aiDepthFor(aiSettings, 'concepts')}
@@ -820,6 +823,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
         {/* ---------- Thinking tools: comparisons you make yourself ---------- */}
         <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains.">
+          <ForgeLaunchLink type="concept" id={concept?.id ?? ''} />
           <Tool label="Compare positions using this concept" icon={Scale} disabled={r.beliefs.length < 2}>
             {/* Tensions & Conflicts */}
             {r.beliefs.length >= 2 && (
@@ -895,7 +899,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           </Tool>
         </ToolsBand>
 
-        <BenchBand note="Where you write the concept out, and where Noesis can read over your shoulder if you ask it to." />
+        <WorkbenchRegion note="Where you write the concept out, and where Noesis can read over your shoulder if you ask it to.">
 
         <RecordSection id="con-boundary" title="Boundary" description="Try examples to see where your definition fits and where it breaks down." here={conceptHereId === 'con-boundary'}>
           {concept
@@ -986,6 +990,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             </div>
           )}
         </RecordSection>
+        </WorkbenchRegion>
 
           <RecordFooter>
             <FooterSection title="Connections">
@@ -1041,6 +1046,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     <div className="noesis-page noesis-concepts-index" data-noesis-identity="encyclopedia-index">
       <PageHeader
         title="Concepts"
+        mobileActionsInToolbar
         description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
         actions={
           <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 shadow-md shadow-accent/20 rounded-full h-9">
@@ -1051,6 +1057,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New concept" title="New concept"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search concepts, aliases, boundaries..."
         searchLabel="Search concepts"

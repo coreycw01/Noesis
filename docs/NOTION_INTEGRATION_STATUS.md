@@ -309,20 +309,60 @@ asserts the retrieve happens.
 
 ## 8. Remaining setup
 
-1. **Set `NOTION_OWNER_UID`** to your Firebase uid on the App Hosting backend
-   in the Firebase console (Environment variables), and in `.env.local` for
-   development. Until it is set, every Notion route returns 503 and the
-   integration is inert — which is the intended default. Deliberately absent
-   from `apphosting.yaml`: a value there would overwrite the console's on the
-   next deploy.
-2. ~~**Share the workspace page with the integration.**~~ **Done.** All six
-   databases are reachable and schema-valid through Noesis's own token.
-3. **Reference the Secret Manager secret** as `NOTION_API_TOKEN` on the backend
-   in the Firebase console, pointing at the secret already stored there. Also
-   not in `apphosting.yaml`, for the same reason.
-4. **Grant the App Hosting backend service account access** to that secret:
+**Update, December 8 2026.** Two of the four steps below are now done, and one
+rested on a misreading of App Hosting's configuration model.
+
+`npx tsx scripts/notion-connection-check.ts` was re-run against the live
+workspace:
+
+```
+Integration : Noesis
+Workspace   : Corey Williams's Space [c92715ba-27de-814f-97db-00039906392e]
+
+OK     concepts   42e715ba-27de-818f-9e7a-000bfc9d7c63
+OK     inquiries  42e715ba-27de-81e6-8c19-000b29bc21f9
+         extra (ignored): Candidate answers
+OK     positions  42e715ba-27de-8182-9ead-000bc9a609ef
+OK     practices  42e715ba-27de-8116-aefa-000b8f1d166e
+OK     evolution  42e715ba-27de-81cf-ab5c-000b38a11635
+OK     attention  42e715ba-27de-81cd-ba11-000bf822ba5b
+
+Connection OK: every database is reachable and matches the expected schema.
+```
+
+So the share **is** done and all six schemas match. `NOTION_OWNER_UID` is also
+set on the backend: `/api/notion/connection` calls `requireNotionOwner` before
+it checks for a token, and the Connections screen shows the token message
+rather than the owner 503, which it could only do if the owner gate passed.
+
+What remains is that `NOTION_API_TOKEN` is not reaching the deployed runtime.
+
+1. **Correction to the previous note.** Variables do not resolve the way steps
+   1 and 3 assumed. [App Hosting's
+   order](https://firebase.google.com/docs/app-hosting/configure) is console →
+   `apphosting.<env>.yaml` → `apphosting.yaml`: "values set in the Firebase
+   console always override, or take precedence over, values set in
+   `apphosting.yaml`". A declaration in the file cannot overwrite the console's
+   value, so keeping the token out of `apphosting.yaml` bought nothing and left
+   the runtime with no declaration to mount. `.env.example` said the opposite of
+   the old note all along. `NOTION_API_TOKEN` is now declared in
+   `apphosting.yaml` as `secret: NOTION_API_TOKEN`, the same shape as
+   `GEMINI_API_KEY`; that names the Secret Manager secret and stores no value
+   in the repo.
+2. **A console change needs a rollout.** "Changes saved without deploying take
+   effect on your next rollout and don't affect the current one." If the secret
+   was attached in the console but no rollout has happened since, the running
+   backend still has no token. This is the most likely cause of the current
+   state.
+3. **Grant the App Hosting service agent access** before the next deploy. A
+   secret parameter is "checked against existence in Cloud Secret Manager and
+   load[ed] during rollout", so an absent secret or a missing grant now **fails
+   the rollout** rather than resolving empty:
    ```
+   firebase apphosting:secrets:set NOTION_API_TOKEN --project studio-4677603495-e05e8
    firebase apphosting:secrets:grantaccess NOTION_API_TOKEN --project studio-4677603495-e05e8
    ```
-   This could not be verified from here: the container has no Google Cloud
-   credentials, so Secret Manager and its IAM bindings are not reachable.
+   Still unverified from here: the container has no Google Cloud credentials, so
+   Secret Manager and its IAM bindings are not reachable.
+4. **For local development**, put the token in `.env.local`. It is not read from
+   `apphosting.yaml` outside a rollout.

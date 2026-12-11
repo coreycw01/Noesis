@@ -106,6 +106,24 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     loadingLayout: 'map',
   },
   {
+    view: 'artifacts',
+    route: '/demo/artifacts',
+    title: 'Artifacts',
+    purpose: 'Compose constellations from selected Collection records.',
+    section: 'Survey',
+    signatureExperience: 'A private builder for selecting and connecting records.',
+    loadingLayout: 'studio',
+  },
+  {
+    view: 'worlds',
+    route: '/demo/worlds',
+    title: 'Worlds',
+    purpose: 'Explore the possible consequences of a choice in a fictional scenario.',
+    section: 'Examine',
+    signatureExperience: 'A scenario with competing values and a saved decision.',
+    loadingLayout: 'detail',
+  },
+  {
     view: 'concepts',
     route: '/concepts',
     title: 'Concepts',
@@ -216,7 +234,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
   {
     view: 'exercises',
     route: '/exercises',
-    title: 'Exercises',
+    title: 'The Forge',
     purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
     section: 'Implement',
     signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
@@ -241,6 +259,8 @@ export const NOESIS_PAGE_BY_VIEW = NOESIS_PAGE_DEFINITIONS.reduce((acc, page) =>
 export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDataKey[]> = {
   home: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'thinkingEvents', 'unknowns', 'goal', 'goalPreferences', 'aiSettings'],
   atlas: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'atlasMaps', 'links', 'thinkingEvents', 'unknowns'],
+  artifacts: [],
+  worlds: [],
   concepts: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'links', 'aiSettings'],
   questions: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings'],
   library: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'aiSettings'],

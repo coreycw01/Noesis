@@ -23,7 +23,16 @@ test('Today loads its saved commitment visibility without visiting Settings firs
   assert.ok(dataRequirementsForNoesisRoute(parseNoesisRoute('/home')).includes('goalPreferences'));
   assert.ok(!dataRequirementsForNoesisRoute(parseNoesisRoute('/library')).includes('goalPreferences'));
 });
-import { getNoesisRouteTarget, parseNoesisRoute, pathForNoesisRouteTarget, viewToPath } from '../../src/lib/noesis-routes';
+import { cruciblePath, getNoesisRouteTarget, parseNoesisRoute, pathForNoesisRouteTarget, viewToPath } from '../../src/lib/noesis-routes';
+
+test('Artifact and Crucible entry paths stay within the demo workspace', () => {
+  assert.equal(viewToPath('artifacts', { reviewMode: true }), '/demo/artifacts');
+  assert.deepEqual(parseNoesisRoute('/demo/artifacts'), { view: 'artifacts' });
+  assert.deepEqual(parseNoesisRoute('/artifacts'), { view: 'home' });
+  assert.deepEqual(parseNoesisRoute(cruciblePath('position with spaces')), { view: 'exercises', cruciblePositionId: 'position with spaces' });
+  assert.deepEqual(parseNoesisRoute('/exercises'), { view: 'exercises' });
+  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'The Forge');
+});
 
 test('commitment detail links round-trip in signed-in and demo workspaces', () => {
   for (const reviewMode of [false, true]) {

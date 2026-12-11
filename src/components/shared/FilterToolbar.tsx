@@ -34,6 +34,8 @@ interface FilterToolbarProps {
   relatedLookups?: RelatedLookupGroup[];
   relatedLookupLabel?: string;
   viewControl?: React.ReactNode;
+  mobileAction?: React.ReactNode;
+  mobileFilters?: React.ReactNode;
   viewControlMobileRow?: boolean;
   className?: string;
 }
@@ -56,9 +58,12 @@ export function FilterToolbar({
   relatedLookups = [],
   relatedLookupLabel = 'Find related sources or concepts',
   viewControl,
+  mobileAction,
+  mobileFilters,
   viewControlMobileRow = false,
   className,
 }: FilterToolbarProps) {
+  const hasMobileControls = Boolean(viewControl || sortControl || mobileFilters);
   const [localSearch, setLocalSearch] = React.useState(search || '');
   const [lookupSearch, setLookupSearch] = React.useState('');
   const [expandedLookups, setExpandedLookups] = React.useState<string[]>([]);
@@ -108,14 +113,9 @@ export function FilterToolbar({
     ? activeFilters
     : activeFilterLabels.map((label) => ({ id: label, label }));
   return (
-    <section aria-label="Page filters and search" className={cn('sticky top-0 z-20 mb-5 border-b border-border/30 bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:mb-7', className)}>
-      {/* On a phone the search, the filters and the sort were all held on one
-          line, which squeezed the field to about 80px and pushed the controls
-          onto it — on Annotations they overlapped outright. Search takes a row
-          of its own below sm and the controls wrap under it; from sm up this
-          is the single row it always was. */}
-      <div className={cn('flex min-h-10 flex-wrap items-center gap-2')}>
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+    <section aria-label="Page filters and search" className={cn('sticky top-0 z-20 mb-5 border-b border-border/30 bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:mb-7', className, 'max-md:mb-2 max-md:py-1')}>
+      <div className="flex min-h-10 flex-nowrap items-center gap-2 md:flex-wrap">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {typeof search === 'string' && onSearchChange && (
           <div className="relative min-w-0 flex-1 md:max-w-xl">
             <label htmlFor={searchId} className="sr-only">{searchLabel}</label>
@@ -208,18 +208,18 @@ export function FilterToolbar({
             </Popover>
           )}
         </div>
-        {children && (
+        {(children || hasMobileControls) && (
           <Popover>
             <PopoverTrigger asChild>
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="size-9 shrink-0 justify-center sm:w-auto sm:px-3"
+              className={cn('size-11 shrink-0 justify-center md:size-9 md:w-auto md:px-3', !children && "md:hidden")}
               aria-label={resolvedActiveFilterCount ? `Filters, ${resolvedActiveFilterCount} active` : 'Filters'}
             >
-              <SlidersHorizontal className="size-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">Filters{resolvedActiveFilterCount ? ` (${resolvedActiveFilterCount})` : ''}</span>
+              <SlidersHorizontal className="size-3.5 md:mr-1.5" />
+              <span className="hidden md:inline">Filters{resolvedActiveFilterCount ? ` (${resolvedActiveFilterCount})` : ''}</span>
             </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -241,20 +241,26 @@ export function FilterToolbar({
             >
               <div id={filterHeadingId} className="mb-3 noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Filters</div>
               <div className="flex flex-wrap items-center gap-2 [&_[role=combobox]]:min-w-[170px] [&_[role=combobox]]:flex-1">
+                {mobileFilters && <div className="flex w-full flex-wrap items-center gap-2 md:hidden">{mobileFilters}</div>}
                 {children}
               </div>
-              {onClear && <Button type="button" variant="ghost" size="sm" onClick={clearAll} disabled={clearAllDisabled} className="mt-3 sm:hidden"><X aria-hidden="true" /> Clear filters</Button>}
+              {hasMobileControls && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2 md:hidden">
+                {sortControl}
+                {viewControl}
+              </div>}
+              {onClear && <Button type="button" variant="ghost" size="sm" onClick={clearAll} disabled={clearAllDisabled} className="mt-3 md:hidden"><X aria-hidden="true" /> Clear filters</Button>}
             </PopoverContent>
           </Popover>
         )}
-        {sortControl}
+        {sortControl && <div className="hidden md:contents">{sortControl}</div>}
+        {mobileAction && <div className="shrink-0 md:hidden">{mobileAction}</div>}
         {typeof resultCount === 'number' && (
-          <span role="status" className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+          <span role="status" className="hidden shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground md:inline">
             {resultCount} {resultLabel}
           </span>
         )}
-        {viewControlMobileRow ? <div className="basis-full sm:basis-auto">{viewControl}</div> : viewControl}
-        <div className="ml-auto hidden shrink-0 flex-wrap items-center justify-end gap-2 sm:flex">
+        {viewControl && <div className={cn('hidden', viewControlMobileRow ? 'md:block' : 'md:contents')}>{viewControl}</div>}
+        <div className="ml-auto hidden shrink-0 flex-wrap items-center justify-end gap-2 md:flex">
           {sortLabel && (
             <span className="hidden noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground xl:inline">
               Sorted by {sortLabel}

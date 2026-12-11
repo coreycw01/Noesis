@@ -8,7 +8,7 @@ import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
 import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
-import { NotionAttentionCenter } from '@/components/Settings/NotionAttentionCenter';
+import { IntegrationReadinessCards } from '@/components/Settings/IntegrationReadinessCards';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1057,15 +1057,7 @@ export function SettingsPage({
           <div className="space-y-6">
             <SettingsCard title="Connections" description="External systems must be connected deliberately and never simulated with fake switches.">
               <NotionConnectionCard />
-              <NotionAttentionCenter />
-              <div className="grid gap-4 md:grid-cols-2">
-                <IntegrationCard title="External documents" status={drafts.works.externalDocSyncEnabled ? 'Configured in Works defaults' : 'Available when enabled'} body="Works can store external document links and sync status. Private Google Docs require OAuth before true automatic updates." />
-                <IntegrationCard title="Source metadata providers" status="Server routes available" body="Books, papers, movies, and URL metadata should resolve through provider APIs, while manual entry remains the fallback." />
-                <IntegrationCard title="Cloud storage" status="Needs storage policy" body="Recordings, drawings, and imported files should use a storage provider before large artifacts leave local draft fields." />
-                <IntegrationCard title="Calendar and reminders" status="Not connected" body="Practice logs, goal reviews, and inquiry reminders need a calendar/notification provider before they can trigger outside the app." />
-                <IntegrationCard title="Browser capture" status="Not connected" body="Web clipping and source context capture should wait for a browser capture integration rather than pretending URLs are enough." />
-                <IntegrationCard title="Transcription provider" status="Not connected" body="Voice notes and recordings need an explicit transcription provider before automatic transcripts can be offered." />
-              </div>
+              <IntegrationReadinessCards externalDocSyncEnabled={drafts.works.externalDocSyncEnabled} />
               <SaveBar {...saveProps('works')} />
             </SettingsCard>
           </div>
@@ -1350,18 +1342,6 @@ function LimitationCard({ title, body }: { title: string; body: string }) {
   );
 }
 
-function IntegrationCard({ title, status, body }: { title: string; status: string; body: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-background/60 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-headline text-lg font-semibold italic text-foreground">{title}</div>
-        <span className="rounded-full border border-border bg-card px-2.5 py-1 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{status}</span>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
-    </div>
-  );
-}
-
 function TerminologyCard({ term, alt, body }: { term: string; alt: string; body: string }) {
   return (
     <div className="rounded-2xl border border-border bg-background/60 p-4">
@@ -1459,7 +1439,7 @@ const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string
   { key: 'outline', stage: 'Outline', pages: 'Concepts' },
   { key: 'examine', stage: 'Examine', pages: 'Inquiries' },
   { key: 'claim', stage: 'Stand', pages: 'Positions' },
-  { key: 'act', stage: 'Implement', pages: 'Practices, Exercises, Commitments' },
+  { key: 'act', stage: 'Implement', pages: 'Practices, The Forge, Commitments' },
   { key: 'integrate', stage: 'Perspective', pages: 'Works, Atlas, Evolution' },
   { key: 'more', stage: 'More', pages: 'Profile, Settings, Context Desk' },
 ];

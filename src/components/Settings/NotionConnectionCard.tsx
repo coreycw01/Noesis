@@ -62,6 +62,17 @@ function StatusPill({ tone, children }: { tone: 'ok' | 'warn' | 'idle'; children
   );
 }
 
+/**
+ * An unconfigured deployment is the intended default, not a fault, so it reads
+ * as neutral. The warning tone is kept for a connection that is configured and
+ * does not work, which is the only state that asks something of the reader.
+ */
+function notionPill(report: ConnectionReport): { tone: 'ok' | 'warn' | 'idle'; children: React.ReactNode } {
+  if (!report.configured) return { tone: 'idle', children: 'Not configured' };
+  if (report.ok) return { tone: 'ok', children: 'Connected' };
+  return { tone: 'warn', children: 'Needs attention' };
+}
+
 export function NotionConnectionCard() {
   const [state, setState] = useState<State>({ status: 'idle' });
 
@@ -89,9 +100,7 @@ export function NotionConnectionCard() {
           <Network className="size-4 text-accent" />
           Notion knowledge workspace
         </div>
-        {report
-          ? <StatusPill tone={report.ok ? 'ok' : 'warn'}>{report.ok ? 'Connected' : 'Needs attention'}</StatusPill>
-          : <StatusPill tone="idle">Not checked</StatusPill>}
+        {report ? <StatusPill {...notionPill(report)} /> : <StatusPill tone="idle">Not checked</StatusPill>}
       </div>
 
       <p className="mt-3 text-sm leading-6 text-muted-foreground">

@@ -78,3 +78,8 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-noesis-rules
           NOESIS_BUILD_DIST_DIR: .next-build-public-smoke
         run: npm exec --yes --package=firebase-tools@15.22.4 -- firebase emulators:exec --project demo-noesis-rules --only auth "node scripts/smoke-contextual-ai-auth.mjs --serve"
+      - name: Verify product persistence, approvals, and scoped visitor access over HTTP
+        env:
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-noesis-rules
+          NOESIS_BUILD_DIST_DIR: .next-build-public-smoke
+        run: npm exec --yes --package=firebase-tools@15.22.4 -- firebase emulators:exec --project demo-noesis-rules --only auth,firestore "node scripts/smoke-product-backend.mjs --serve"

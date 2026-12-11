@@ -31,6 +31,7 @@ import { MarkupSurface, markKind, shapeMarkText } from '@/components/shared/Mark
 import { Dictation } from '@/components/shared/Dictation';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordSection } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
+import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { Connections } from '@/components/shared/record/RecordParts';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -912,7 +913,7 @@ export function AnnotationsIndex({
     <ContextualAiPanel
       key={`${editing.source.id}:${editing.id}`}
       itemHistory={savedReviews}
-      actions={['suggest_annotation_effect']}
+      actions={['clarify_my_interpretation', 'examine_my_reaction', 'uncover_annotation_implications', 'challenge_the_passage', 'suggest_annotation_effect']}
       enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
       showContextBeforeSending={aiSettings?.showContextBeforeSending}
       reasoningDepth={aiDepthFor(aiSettings, 'annotations')}
@@ -1026,6 +1027,7 @@ export function AnnotationsIndex({
       <div className={cn(isFullPageDetail && 'hidden')}>
       <PageHeader
         title="Annotations"
+        mobileActionsInToolbar
         description="Review and refine captured highlights, thoughts, questions, and connections across all sources."
         meta={<span>{typeCounts.total} {typeCounts.total === 1 ? 'excerpt' : 'excerpts'}</span>}
         actions={media.length ? (
@@ -1064,6 +1066,7 @@ export function AnnotationsIndex({
 
       <FilterToolbar
         search={search}
+        mobileAction={media.length ? <Button type="button" size="icon" className="size-11" onClick={() => setNewAnnotationOpen(true)} aria-label="New annotation" title="New annotation"><Plus aria-hidden="true" /></Button> : null}
         onSearchChange={setSearch}
         searchPlaceholder="Search notes, sources, concepts, linked positions..."
         resultCount={filtered.length}
@@ -1521,8 +1524,10 @@ export function AnnotationsIndex({
                     description="You saved a Noesis AI suggestion from the source as this annotation." />}
                   </>} />
                 }>
+                <WorkbenchRegion note="Mark part of the passage, and the mark carries where you send it. Nothing is created until you confirm.">
                 {annotationMarkup}
                 {annotationMarks}
+                </WorkbenchRegion>
 
                 {savedReviews.length > 0 && (
                   <AiAssistedHistory

@@ -15,12 +15,13 @@ import { Dictation } from '@/components/shared/Dictation';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { EntityMeta } from '@/components/shared/IntellectualStructures';
-import { FooterSection, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
+import { FooterSection, NextMove, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { DeskFindings } from '@/components/ai/DeskFindings';
-import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InquiryScale, answerWeight, inquiryLead, letter } from '@/components/Questions/InquiryScale';
 import { InquirySounding } from '@/components/Questions/InquirySounding';
 import { InquiryRecordLinkPicker } from '@/components/Questions/InquiryRecordLinkPicker';
@@ -399,7 +400,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
 
   const trailing = (
     <>
-      <ContextualAiPanel key={question.id} itemHistory={itemAiHistory(question)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'inquiries')} actions={['socratic_inquiry_challenge']} buildEnvelope={buildAiEnvelope} promptLabel="What part of this inquiry should Noesis pressure?" promptPlaceholder="For example: Test whether my working answer actually follows from the evidence." onAccept={(result, content) => onSaveAiReview(question.id, result, content)} />
+      <ContextualAiPanel key={question.id} itemHistory={itemAiHistory(question)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'inquiries')} actions={['clarify_inquiry_question', 'evaluate_inquiry_evidence', 'compare_inquiry_answers', 'socratic_inquiry_challenge']} buildEnvelope={buildAiEnvelope} promptLabel="Which part of this inquiry should we examine?" promptPlaceholder="For example: Test whether my working answer actually follows from the evidence." onAccept={(result, content) => onSaveAiReview(question.id, result, content)} />
       {!question.id.startsWith('open:') && !question.id.startsWith('annotation:') && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><IconButton label="Inquiry actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
@@ -451,6 +452,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
 
   const tools = (
       <ToolsBand note="For you, not for Noesis. These tools do not use AI.">
+        <ForgeLaunchLink type="inquiry" id={question.id} />
         <Tool label="What would change my mind" icon={Scale} tone="inquiry">
           <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
           <Dictation label="Dictate what would change your mind">
@@ -471,6 +473,11 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
           </Dictation>
           <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !steelman.trim() || !steelmanId} onClick={() => void saveSteelman()}>Add as support</Button>
         </Tool>
+      </ToolsBand>
+  );
+
+  const makers = (
+      <MakeBand>
         <Tool label="Design an experiment" icon={FlaskConical} tone="practice">
           <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); void draftPractice(experimentBasis); }}>
             {experimentBasis && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><strong className="text-foreground">Starting evidence:</strong> {experimentBasis}</p>}
@@ -505,7 +512,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
             </div>
           )}
         </Tool>
-      </ToolsBand>
+      </MakeBand>
   );
 
   const frame = (
@@ -741,8 +748,8 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     <RecordPage tone="examine" identity="investigation">
       {header}
       <ItemWorkspace key={question.id} history={history}>
-      <p className="mb-3 text-sm text-muted-foreground">{guide}</p>
-      <InstrumentWorkbench label="Inquiry workbench" stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
+      <NextMove text={guide} />
+      <InstrumentWorkbench label="Inquiry workbench" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
         primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-conclude']}
         panels={{
           'inq-weigh': <><section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
@@ -760,6 +767,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
               setMobileStop(id);
               window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
             }} />
+            {makers}
             <InquiryRecordLinkPicker key={question.id} question={question} drafts={availableDrafts} practices={availablePractices} saving={saving} onLink={link} />
           </div>,
         }} />

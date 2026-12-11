@@ -151,8 +151,13 @@
 
   .high-contrast .noesis-app-main { background: hsl(var(--background)); }
 
+  .noesis-app {
+    --mobile-header-height: 3rem;
+    --mobile-nav-height: calc(3.125rem + max(.375rem, env(safe-area-inset-bottom)) + 1px);
+  }
+
   .noesis-mobile-header {
-    height: calc(3.5rem + env(safe-area-inset-top));
+    height: calc(var(--mobile-header-height) + env(safe-area-inset-top));
     padding-top: env(safe-area-inset-top);
   }
 
@@ -162,8 +167,9 @@
 
   @media (max-width: 767px) {
     .noesis-app-main {
-      padding-top: calc(3.5rem + env(safe-area-inset-top));
-      padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+      --page-top: .5rem;
+      padding-top: calc(var(--mobile-header-height) + env(safe-area-inset-top));
+      padding-bottom: var(--mobile-nav-height);
     }
 
     /* Avoid iOS zooming the entire app when an editor or search input receives focus. */

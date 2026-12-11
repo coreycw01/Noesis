@@ -600,7 +600,7 @@ export function MediaLibrary({
             <ContextualAiPanel
             key={selected.id}
             itemHistory={selected.aiReviewHistory || []}
-            actions={['summarize_source', 'extract_source_claims', 'propose_inquiry_prompts']}
+            actions={['summarize_source', 'extract_source_claims', 'examine_source_argument', 'compare_source_perspectives', 'connect_source_to_my_records', 'propose_inquiry_prompts']}
             iconOnly
             enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
             showContextBeforeSending={aiSettings?.showContextBeforeSending}
@@ -1167,6 +1167,7 @@ export function MediaLibrary({
     <div className="noesis-page noesis-library-index" data-noesis-identity="research-library">
       <PageHeader
         title="Library"
+        mobileActionsInToolbar
         description="Engage actively, capture what matters, and trace what each source changes."
         meta={
           <span className="noesis-eyebrow text-muted-foreground/60">
@@ -1185,6 +1186,7 @@ export function MediaLibrary({
 
       <FilterToolbar
         search={searchQuery}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="Add source" title="Add source"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search active sources..."
         resultCount={filtered.length}
@@ -1230,16 +1232,16 @@ export function MediaLibrary({
         </Select>
       </FilterToolbar>
 
-      <section className="mb-6 rounded-xl border border-border/50 bg-card/70 shadow-sm">
+      <section className="mb-3 md:mb-6 rounded-xl border border-border/50 bg-card/70 shadow-sm">
         <button
           type="button"
           onClick={() => setReadingRoomOpen((open) => !open)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left"
+          className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left md:p-4"
           aria-expanded={readingRoomOpen}
         >
           <div>
             <div className="noesis-eyebrow text-muted-foreground">Source activity</div>
-            <p className="mt-1 text-xs text-muted-foreground">Continue, reflect, or develop active source threads.</p>
+            <p className="mt-1 hidden text-xs text-muted-foreground md:block">Continue, reflect, or develop active source threads.</p>
           </div>
           <span className="flex items-center gap-2">
             <Badge variant="outline" className="rounded-full">{readingRoomQueue.continueConsuming.length} to continue</Badge>

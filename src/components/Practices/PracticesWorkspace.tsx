@@ -45,7 +45,9 @@ import { resolvedAiHistory, type AiReviewResult } from '@/lib/contextual-ai';
 import { practiceReviewTarget, type PracticeReviewApproval } from '@/lib/practice-ai-review';
 import { FooterSection, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, SuggestionCards, type Suggestion } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
+import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Connections } from '@/components/shared/record/RecordParts';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
@@ -942,7 +944,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
       )}
       showContextBeforeSending={aiSettings.showContextBeforeSending}
       reasoningDepth={aiDepthFor(aiSettings, 'praxis')}
-      actions={['synthesize_practice_outcome']}
+      actions={['synthesize_practice_outcome', 'identify_practice_obstacles', 'examine_practice_motivation', 'design_practice_iteration']}
       iconOnly
       actionPromptLabel={`What should Noesis review about this ${noun}?`}
       promptLabel={noun === 'experiment' ? 'What do you want to understand about the prediction or result?' : 'What do you want to understand about this practice or its check-ins?'}
@@ -1161,6 +1163,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           background={creationOrigin && draft.id && <AiCreationHistory provenance={creationOrigin}
             target={{ type: 'practice', id: draft.id, fieldPath: 'contextDeskFindings.content', subrecordId: creationOrigin.provenanceId }}
             description="You saved this experiment draft from a Noesis AI review in Context Desk." />} />}>
+        <WorkbenchRegion note={experiment ? 'The prediction beside the observation, and what the result bears on.' : 'The action first, then the run of days behind it.'}>
         <Tabs value={step || (reviewing ? 'review' : needsSetup ? 'setup' : 'log')} onValueChange={selectStep} className="min-w-0">
           <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2">
             <TabsList aria-label={`${noun} workflow`} className="flex h-auto w-fit max-w-full flex-wrap">
@@ -1170,6 +1173,9 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             </TabsList>
             <RecordLinkPicker records={linkableRecords} disabled={busy || !savedRecord} onLink={onLinkRecord}
               description={`Connect a source, inquiry, position, or work to this ${noun}.`} />
+            {/* Praxis has no thinking-tools band of its own yet, so its Forge
+                exercise sits with the other record-level controls. */}
+            <ForgeLaunchLink type="practice" id={savedRecord?.id ?? ''} />
           </div>
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
@@ -1185,6 +1191,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             </div>
           </div>
         </Tabs>
+        </WorkbenchRegion>
         <RecordFooter>
           <FooterSection title="Connections" count={(draft.sourceIds?.length || 0) + (draft.questionIds?.length || 0) + (draft.positionIds?.length || 0) + (draft.draftIds?.length || 0)}>
             <Connections groups={[

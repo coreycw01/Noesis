@@ -33,6 +33,7 @@ interface NoesisShellProps {
   profile: UserProfile;
   workspaceMode?: string;
   isReviewWorkspace: boolean;
+  showDemoArtifacts: boolean;
   effectiveUid: string;
   canSeedReviewWorkspace: boolean;
   isSeedingReview: boolean;
@@ -54,6 +55,7 @@ export function NoesisShell({
   profile,
   workspaceMode,
   isReviewWorkspace,
+  showDemoArtifacts,
   effectiveUid,
   canSeedReviewWorkspace,
   isSeedingReview,
@@ -83,11 +85,12 @@ export function NoesisShell({
         role: profile.role,
       }}
       workspaceMode={workspaceMode}
+      showDemoArtifacts={showDemoArtifacts}
       loadCommandItems={loadWorkspaceCommandItems}
       onCommandSelect={onOpenCommandItem}
     >
       {isReviewWorkspace && (
-        <div className="noesis-gutter border-b border-accent/20 bg-accent/10 py-2">
+        <div className="noesis-gutter border-b border-accent/20 bg-accent/10 md:py-2">
           <div>
             <div className="flex min-w-0 items-center gap-2">
               <Badge className="shrink-0 rounded-full bg-accent text-accent-foreground">Demo</Badge>
