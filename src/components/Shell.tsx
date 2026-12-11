@@ -876,7 +876,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
 
         {isMobile && (
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <header className="noesis-mobile-header fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b border-border/70 bg-background/95 px-3 shadow-sm backdrop-blur md:hidden">
+            <header className="noesis-mobile-header fixed inset-x-0 top-0 z-30 flex items-center gap-2 border-b border-border/70 bg-background px-3 md:hidden">
               {mobileDrawer && (
                 <SheetTrigger asChild><Button
                   variant="outline"
@@ -887,10 +887,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                   <Menu className="size-4" />
                 </Button></SheetTrigger>
               )}
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-headline text-lg font-semibold italic leading-none text-foreground/85">{activePage.title}</div>
-                <div className="mt-0.5 truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{activePage.section}</div>
-              </div>
+              <span className="min-w-0 flex-1 truncate font-headline text-lg font-semibold italic leading-tight text-foreground">
+                  {activePage.title}
+                </span>
               <WorkspaceSyncIndicator state={isOnline ? syncState : 'error'} compact offline={!isOnline} />
               <Button
                 variant="outline"
@@ -974,8 +973,8 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
         <main
           id="noesis-main-content"
           tabIndex={-1}
-          className={cn("noesis-app-main relative flex min-w-0 flex-1 flex-col overflow-hidden pt-14 md:pb-0 md:pt-0",
-            activeView === 'home' ? "noesis-app-main--desk pb-[var(--desk-nav-height)]" : "pb-[calc(4rem+env(safe-area-inset-bottom))]",
+          className={cn("noesis-app-main relative flex min-w-0 flex-1 flex-col overflow-hidden",
+            activeView === 'home' && "noesis-app-main--desk",
             loopNav && "noesis-app-main--loop")}
           data-stage-tone={noesisPageTone(activePage.view, activePage.section)}
           aria-busy={Boolean(pendingPath)}
@@ -988,7 +987,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+env(safe-area-inset-top))] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-lg transition-opacity"
+              className="pointer-events-none fixed left-1/2 top-[calc(var(--mobile-header-height)+.25rem+env(safe-area-inset-top))] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-lg transition-opacity"
               style={{ opacity: Math.min(1, Math.max(0.35, pullDistance / 64)) }}
             >
               <LoaderCircle className={cn('size-4 text-accent', isRefreshing && 'animate-spin')} aria-hidden="true" />
@@ -1018,47 +1017,47 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               onOpenProfile={onOpenProfile || (() => handleNavChange('profile'))}
             />
           )}
-          {isMobile && (
-            <nav className={cn('noesis-mobile-nav fixed inset-x-0 bottom-0 z-30 px-2 py-1.5 md:hidden',
-              activeView === 'home' ? 'noesis-mobile-nav--desk' : 'border-t border-border/70 bg-background/95 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] backdrop-blur'
-            )} aria-label="Primary mobile navigation">
-              <div className="grid grid-cols-5 gap-1">
-                {mobilePrimaryNav.map((item) => {
-                  const isActive = activeView === item.view;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleNavChange(item.view)}
-                      aria-label={`Open ${item.label}`}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={cn(
-                        'flex min-h-11 flex-col items-center justify-center rounded-2xl px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        isActive ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-                      )}
-                    >
-                      <item.icon className="size-[18px]" aria-hidden="true" />
-                      <span className="mt-0.5 max-w-full whitespace-nowrap noesis-eyebrow noesis-eyebrow--sm">{item.label}</span>
-                    </button>
-                  );
-                })}
-                <SheetTrigger asChild>
+        </main>
+        {isMobile && (
+          <nav className={cn('noesis-mobile-nav fixed inset-x-0 bottom-0 z-30 px-2 py-1.5 md:hidden',
+            activeView === 'home' ? 'noesis-mobile-nav--desk' : 'border-t bg-background'
+          )} aria-label="Primary mobile navigation">
+            <div className="grid grid-cols-5 gap-1">
+              {mobilePrimaryNav.map((item) => {
+                const isActive = activeView === item.view;
+                return (
                   <button
+                    key={item.id}
                     type="button"
-                    aria-label={activeMobileMorePage ? `More pages, current page: ${activeMobileMorePage.title}` : 'More pages'}
+                    onClick={() => handleNavChange(item.view)}
+                    aria-label={`Open ${item.label}`}
+                    aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-11 flex-col items-center justify-center rounded-[var(--button-radius)] px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      activeMobileMorePage ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                      'flex min-h-11 flex-col items-center justify-center rounded-2xl px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      isActive ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                     )}
                   >
-                    <Menu className="size-[18px]" aria-hidden="true" />
-                    <span className="mt-0.5 noesis-eyebrow noesis-eyebrow--sm">More</span>
+                    <item.icon className="size-[18px]" aria-hidden="true" />
+                    <span className="mt-0.5 max-w-full whitespace-nowrap noesis-eyebrow noesis-eyebrow--sm">{item.label}</span>
                   </button>
-                </SheetTrigger>
-              </div>
-            </nav>
-          )}
-        </main>
+                );
+              })}
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={activeMobileMorePage ? `More pages, current page: ${activeMobileMorePage.title}` : 'More pages'}
+                  className={cn(
+                    'flex min-h-11 flex-col items-center justify-center rounded-[var(--button-radius)] px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    activeMobileMorePage ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  )}
+                >
+                  <Menu className="size-[18px]" aria-hidden="true" />
+                  <span className="mt-0.5 noesis-eyebrow noesis-eyebrow--sm">More</span>
+                </button>
+              </SheetTrigger>
+            </div>
+          </nav>
+        )}
 
         <Dialog open={attentionOpen} onOpenChange={setAttentionOpen}>
           <DialogContent onCloseAutoFocus={(event) => restoreOverlayFocus(attentionOpener, event)} className="max-w-lg rounded-3xl border-border bg-card shadow-2xl">

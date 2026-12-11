@@ -1041,6 +1041,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     <div className="noesis-page noesis-concepts-index" data-noesis-identity="encyclopedia-index">
       <PageHeader
         title="Concepts"
+        mobileActionsInToolbar
         description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
         actions={
           <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 shadow-md shadow-accent/20 rounded-full h-9">
@@ -1051,6 +1052,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New concept" title="New concept"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search concepts, aliases, boundaries..."
         searchLabel="Search concepts"

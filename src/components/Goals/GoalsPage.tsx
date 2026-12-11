@@ -539,7 +539,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
               trailing={<Button onClick={saveGoals} disabled={saving || draft === savedDraftRef.current}><Save className="mr-2 size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
             />
           </>
-        ) : focusedGoalId ? <PageHeader title="Commitment unavailable" description="This commitment may have been removed."
+        ) : focusedGoalId ? <PageHeader keepMobileTitle title="Commitment unavailable" description="This commitment may have been removed."
           actions={<Button variant="outline" onClick={() => onOpenCommitment(null)}>All commitments</Button>} />
         : <PraxisIndexHeader
           method="commitments"

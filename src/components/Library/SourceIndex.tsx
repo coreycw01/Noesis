@@ -500,6 +500,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
     <div className="noesis-page noesis-source-ledger" data-noesis-identity="citation-ledger">
       <PageHeader
         title="Source Index"
+        mobileActionsInToolbar
         description="Browse, cite, and manage every source feeding your thinking."
         meta={
           <span className="noesis-eyebrow text-muted-foreground/60">
@@ -521,6 +522,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" variant="outline" className="size-11" onClick={() => setExportPreviewOpen(true)} aria-label="Export sources" title="Export sources"><Download aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search registry by title, creator, identifiers, concepts..."
         resultCount={filtered.length}
@@ -580,7 +582,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
         </div>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div className="mb-5 hidden flex-wrap items-center gap-2 md:flex">
         <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Quick views:</span>
         {[
           { label: 'Needs cleanup', value: media.filter((item) => sourceMetadataGaps(item).length > 0).length, filter: 'missing_metadata' as CatalogFilter },
