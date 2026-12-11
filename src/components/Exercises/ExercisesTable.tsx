@@ -101,6 +101,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const completionKey = workspacePreferenceKey(workspaceKey, `thought-games:${dayKey}`);
   const games = useMemo(() => buildThoughtGames({ concepts, inquiries, positions, media, links, dayKey }), [concepts, dayKey, inquiries, links, media, positions]);
   const [quickId, setQuickId] = useState<QuickExerciseId | null>(null);
+  const [crucibleOpen, setCrucibleOpen] = useState(false);
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
@@ -115,6 +116,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const [roundRotation, setRoundRotation] = useState<string[]>([]);
   const category = gameType && THOUGHT_GAME_TYPES[gameType];
   const quick = QUICK_EXERCISES.find(game => game.id === quickId);
+  const crucible = showCrucible && crucibleOpen;
   const matchingQuickGames = QUICK_EXERCISES.filter(game => rotation.includes(game.id));
   const rotationPool = matchingQuickGames.length ? matchingQuickGames : QUICK_EXERCISES;
   const matchingRoundTypes = ROUND_TYPES.filter(type => roundRotation.includes(type));
@@ -154,12 +156,12 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   useEffect(() => {
     if (open) roundFocus.current?.focus();
-    else if (quick || category) backButton.current?.focus();
+    else if (quick || category || crucible) backButton.current?.focus();
     else if (returnFocus.current) {
       document.getElementById(returnFocus.current)?.focus();
       returnFocus.current = null;
     }
-  }, [open?.id, quick, category]);
+  }, [open?.id, quick, category, crucible]);
 
   const chooseQuick = (id: QuickExerciseId, opener = `quick-exercise-${id}`) => {
     returnFocus.current = opener;
@@ -221,11 +223,12 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
-      {(quick || category) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); } }}>
+      {(quick || category || crucible) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); setCrucibleOpen(false); } }}>
         <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'The Forge'}
       </Button>}
-      <PageHeader keepMobileTitle title={quick?.title || category?.label || 'The Forge'} description={quick?.hint || category?.hint || 'ThoughtGames for practicing how you think.'} />
-      {quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
+      <PageHeader keepMobileTitle title={crucible ? 'Crucible' : quick?.title || category?.label || NOESIS_PAGE_BY_VIEW.exercises.title} description={crucible ? 'Test the assumptions and support behind a claim.' : quick?.hint || category?.hint || 'ThoughtGames for practicing how you think.'} />
+      {crucible ? <div className="max-w-2xl"><CruciblePicker positions={positions} /></div>
+      : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>
         <ExerciseCard key={open.id} game={open} completed={done.includes(open.id)} onComplete={() => markDone(open.id)}
@@ -260,7 +263,6 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           ) : <p className="text-sm text-muted-foreground">{gameType === 'inquiry' ? 'Add an open inquiry to play.' : gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'Add a position to play.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : <div className="grid gap-3">
-        {showCrucible && <Panel title="Crucible" headingLevel="h2"><CruciblePicker positions={positions} /></Panel>}
         <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">
@@ -269,6 +271,10 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
             <ExerciseShuffle id="exercise-shuffle" label="Games in shuffle" options={QUICK_EXERCISES} selected={rotationPool.map(game => game.id)} onChange={changeRotation} onDeal={dealQuick} />
           </div>
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 [&>li>button]:h-full">
+            {showCrucible && <li><ExerciseChoice id="quick-exercise-crucible" title="Crucible" hint="Stress-test a Position." icon={GAME_ICONS.position} onChoose={() => {
+              returnFocus.current = 'quick-exercise-crucible';
+              setCrucibleOpen(true);
+            }} /></li>}
             {QUICK_EXERCISES.map(game => <li key={game.id}><ExerciseChoice id={`quick-exercise-${game.id}`} title={game.title} hint={game.hint} icon={game.icon} onChoose={() => chooseQuick(game.id)} /></li>)}
           </ul>
         </section> :

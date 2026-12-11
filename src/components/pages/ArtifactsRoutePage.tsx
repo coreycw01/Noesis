@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
+import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
@@ -13,8 +16,10 @@ import {
 } from '@/lib/artifacts';
 import { commitDemoChanges, demoSessionVersion, readDemoSession, subscribeDemoSession } from '@/lib/demo-session';
 import { mergeSourceAnnotationRecords } from '@/lib/collection-integrity';
+import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
 import { allQuestions } from '@/lib/readex';
+import { normalizeSearchText, searchMatches } from '@/lib/search';
 import type { AnnotationRecord, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
 const selectClass = 'min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm';
@@ -23,21 +28,92 @@ const movement = [
   { label: 'Down', dx: 0, dy: 4 }, { label: 'Right', dx: 4, dy: 0 },
 ];
 
+type PickerRecord = ArtifactSource & { concepts: readonly string[]; date?: string; searchText?: readonly (string | undefined)[] };
+
 function artifactSources({ concepts, questions, vault, drafts, practices, media }: {
   concepts: Concept[]; questions: Question[]; vault: VaultEntry[]; drafts: Draft[]; practices: Practice[]; media: Media[];
-}): ArtifactSource[] {
-  const sources: ArtifactSource[] = [
-    ...concepts.map(({ id, name }) => ({ id, title: name, type: 'concept', view: 'concepts' } as const)),
-    ...allQuestions(media, questions).map(({ id, text }) => ({ id, title: text, type: 'inquiry', view: 'questions' } as const)),
-    ...vault.map(({ id, title }) => ({ id, title, type: 'position', view: 'vault' } as const)),
-    ...drafts.map(({ id, title }) => ({ id, title, type: 'work', view: 'writing' } as const)),
-    ...practices.map(({ id, title }) => ({ id, title, type: 'practice', view: 'labs' } as const)),
-    ...media.map(({ id, title }) => ({ id, title, type: 'source', view: 'library' } as const)),
-    ...media.flatMap(({ id: annotationSourceId, annotations }) => (annotations ?? []).map(({ id, text }) => ({
-      id, annotationSourceId, title: text?.slice(0, 100) || 'Annotation', type: 'annotation', view: 'annotations',
+}): PickerRecord[] {
+  const conceptById = new Map(concepts.map(({ id, name }) => [id, name]));
+  const labels = (ids: string[] = [], tags: string[] = []) => [
+    ...ids.flatMap((id) => conceptById.get(id) || []),
+    ...tags,
+  ];
+  return [
+    ...concepts.map(({ id, name, description, aliases, dateUpdated, dateCreated }) => ({ id, title: name, type: 'concept', view: 'concepts', concepts: [name], searchText: [description, ...aliases ?? []], date: dateUpdated || dateCreated } as const)),
+    ...allQuestions(media, questions).map(({ id, text, answer, conceptIds, dateUpdated, dateCreated }) => ({ id, title: text, type: 'inquiry', view: 'questions', concepts: labels(conceptIds), searchText: [answer], date: dateUpdated || dateCreated } as const)),
+    ...vault.map(({ id, title, statement, conceptIds, tags, dateUpdated }) => ({ id, title, type: 'position', view: 'vault', concepts: labels(conceptIds, tags), searchText: [statement], date: dateUpdated } as const)),
+    ...drafts.map(({ id, title, conceptIds, conceptTags, dateUpdated }) => ({ id, title, type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
+    ...practices.map(({ id, title, description, conceptIds, conceptTags, dateUpdated }) => ({ id, title, type: 'practice', view: 'labs', concepts: labels(conceptIds, conceptTags), searchText: [description], date: dateUpdated } as const)),
+    ...media.map(({ id, title, creator, conceptIds, tags, dateUpdated, dateAdded }) => ({ id, title, type: 'source', view: 'library', concepts: labels(conceptIds, tags), searchText: [creator], date: dateUpdated || dateAdded } as const)),
+    ...media.flatMap(({ id: annotationSourceId, title: sourceTitle, annotations }) => (annotations ?? []).map(({ id, text, date, conceptTags }) => ({
+      id, annotationSourceId, title: text?.slice(0, 100) || 'Annotation', type: 'annotation', view: 'annotations', concepts: labels(undefined, conceptTags), searchText: [text, sourceTitle], date,
     } as const))),
   ];
-  return sources.sort((a, b) => a.type.localeCompare(b.type) || a.title.localeCompare(b.title));
+}
+
+function ArtifactRecordPicker({ available, onAdd }: {
+  available: PickerRecord[];
+  onAdd: (record: PickerRecord) => void;
+}) {
+  const group = useId();
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<PickerRecord['type'] | 'all'>('all');
+  const [concept, setConcept] = useState('all');
+  const [order, setOrder] = useState<CollectionOrder>('name');
+  const [candidate, setCandidate] = useState('');
+  const concepts = [...new Map(available.flatMap((record) => record.concepts.map((name) => [normalizeSearchText(name), name] as const))).values()]
+    .filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const matches = available.filter((record) => (kind === 'all' || record.type === kind)
+    && (concept === 'all' || record.concepts.some((name) => normalizeSearchText(name) === normalizeSearchText(concept)))
+    && searchMatches(query, [record.title, artifactRecordKind[record.type], ...record.concepts, ...record.searchText ?? []].map((value) => ({ value }))));
+  const sorted = sortCollection(matches, order, ({ title }) => title, ({ date }) => date);
+  const choice = matches.find((record) => artifactRecordKey(record) === candidate);
+
+  return (
+    <section className="max-w-3xl space-y-2" aria-labelledby={`${group}-heading`}>
+      <h2 id={`${group}-heading`} className="text-sm font-semibold">Collection records</h2>
+      <FilterToolbar search={query} onSearchChange={setQuery} searchLabel="Search Collection records" searchPlaceholder="Search Collection records…"
+        resultCount={matches.length} resultLabel={matches.length === 1 ? 'record' : 'records'}
+        sortControl={<SortPill label="Sort Collection records" value={order} options={COLLECTION_SORT_OPTIONS} onChange={setOrder} />}
+        activeFilters={[
+          ...(kind === 'all' ? [] : [{ id: 'kind', label: artifactRecordKind[kind], onRemove: () => setKind('all') }]),
+          ...(concept === 'all' ? [] : [{ id: 'concept', label: `Concept: ${concept}`, onRemove: () => setConcept('all') }]),
+        ]}
+        clearDisabled={kind === 'all' && concept === 'all'}
+        onClear={() => { setQuery(''); setKind('all'); setConcept('all'); setCandidate(''); }}>
+        <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
+          <SelectTrigger aria-label="Record type" className="h-9 rounded-full bg-card"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All record types</SelectItem>
+            {Object.entries(artifactRecordKind).map(([type, label]) => <SelectItem key={type} value={type}>{label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <ConceptFilterPicker value={concept} options={concepts} onChange={setConcept} label="Filter records by concept" />
+      </FilterToolbar>
+      <fieldset className="min-w-0">
+        <legend className="sr-only">Matching Collection records</legend>
+        {sorted.length ? (
+          <div className="max-h-52 overflow-y-auto overscroll-contain rounded-lg border border-border px-1 py-1">
+            {sorted.map((record) => {
+              const key = artifactRecordKey(record);
+              return (
+                <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted has-[:checked]:bg-muted">
+                  <input type="radio" name={group} className="shrink-0 accent-primary" checked={choice === record} onChange={() => setCandidate(key)} />
+                  <span className="min-w-0 flex-1 break-words text-sm">{record.title}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{artifactRecordKind[record.type]}</span>
+                </label>
+              );
+            })}
+          </div>
+        ) : <p role="status" className="py-2 text-sm text-muted-foreground">{available.length ? 'No records match this search.' : 'There are no more Collection records to add.'}</p>}
+      </fieldset>
+      <Button type="button" variant="secondary" disabled={!choice} onClick={() => {
+        if (!choice) return;
+        onAdd(choice);
+        setCandidate('');
+      }}>Add record</Button>
+    </section>
+  );
 }
 
 export function ArtifactsRoutePage({ uid, demo }: { uid: string; demo: boolean }) {
@@ -83,20 +159,19 @@ function DemoArtifacts({ uid }: { uid: string }) {
 
 function ArtifactEditor({ initial, records, onBack, onSave }: {
   initial: Artifact;
-  records: ReadonlyMap<string, ArtifactSource>;
+  records: ReadonlyMap<string, PickerRecord>;
   onBack: () => void;
   onSave: (artifact: Artifact) => Artifact;
 }) {
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [candidate, setCandidate] = useState('');
   const [selected, setSelected] = useState('');
   const [linkTarget, setLinkTarget] = useState('');
   const [explanation, setExplanation] = useState('');
   const [zoom, setZoom] = useState(1);
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
   const nodes = new Map(draft.nodes.map((node) => [artifactRecordKey(node.record), node]));
-  const available = [...records].filter(([key]) => !nodes.has(key));
+  const available = [...records].filter(([key]) => !nodes.has(key)).map(([, record]) => record);
   const selectedNode = nodes.get(selected);
   const selectedRecord = records.get(selected);
   const existingLinks = new Set(draft.links.map(artifactLinkKey));
@@ -127,21 +202,12 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
       <label className="grid max-w-lg gap-1.5 text-sm font-medium">Artifact name
         <Input value={draft.title} maxLength={ARTIFACT_TITLE_LIMIT} onChange={(event) => edit({ ...draft, title: event.target.value })} />
       </label>
-      <div className="flex max-w-2xl flex-wrap items-end gap-2">
-        <label className="grid min-w-0 flex-1 basis-48 gap-1.5 text-sm font-medium">Collection record
-          <select className={selectClass} value={candidate} onChange={(event) => setCandidate(event.target.value)}>
-            <option value="">Choose a record</option>
-            {available.map(([key, record]) => <option key={key} value={key}>{artifactRecordKind[record.type]} · {record.title}</option>)}
-          </select>
-        </label>
-        <Button variant="secondary" disabled={!candidate || nodes.size >= ARTIFACT_NODE_LIMIT} onClick={() => {
-          const record = records.get(candidate);
-          if (!record || nodes.has(candidate)) return;
+      {nodes.size < ARTIFACT_NODE_LIMIT ? (
+        <ArtifactRecordPicker available={available} onAdd={(record) => {
           edit({ ...draft, nodes: [...draft.nodes, newArtifactNode(record, draft.nodes)] });
-          selectNode(candidate);
-          setCandidate('');
-        }}>Add record</Button>
-      </div>
+          selectNode(artifactRecordKey(record));
+        }} />
+      ) : <p className="text-sm text-muted-foreground">This Artifact has reached its {ARTIFACT_NODE_LIMIT}-record limit.</p>}
 
       {nodes.size > 0 && <>
         <section className="min-w-0 space-y-2" aria-labelledby="artifact-constellation-heading">
