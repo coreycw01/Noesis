@@ -33,6 +33,7 @@ interface NoesisShellProps {
   profile: UserProfile;
   workspaceMode?: string;
   isReviewWorkspace: boolean;
+  showDemoArtifacts: boolean;
   effectiveUid: string;
   canSeedReviewWorkspace: boolean;
   isSeedingReview: boolean;
@@ -54,6 +55,7 @@ export function NoesisShell({
   profile,
   workspaceMode,
   isReviewWorkspace,
+  showDemoArtifacts,
   effectiveUid,
   canSeedReviewWorkspace,
   isSeedingReview,
@@ -83,6 +85,7 @@ export function NoesisShell({
         role: profile.role,
       }}
       workspaceMode={workspaceMode}
+      showDemoArtifacts={showDemoArtifacts}
       loadCommandItems={loadWorkspaceCommandItems}
       onCommandSelect={onOpenCommandItem}
     >

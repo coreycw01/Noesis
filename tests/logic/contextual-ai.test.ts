@@ -18,7 +18,7 @@ test('allows each contextual action only on its intended object and scope', () =
 });
 
 test('uses concise review language for selected context', () => {
-  assert.equal(CONTEXTUAL_AI_LABELS.review_selected_context, 'Review Context');
+  assert.equal(CONTEXTUAL_AI_LABELS.review_selected_context, 'Review the context');
 });
 
 test('a large first position cannot crowd the second out of the comparison budget', () => {
@@ -56,13 +56,29 @@ test('rejects cross-page or overly broad contextual action combinations', () => 
 
 test('exposes only the approved contextual assistance tools', () => {
   assert.deepEqual(Object.keys(CONTEXTUAL_AI_POLICIES).sort(), [
+    'apply_concept',
+    'challenge_the_passage',
     'clarify_concept_boundaries',
+    'clarify_inquiry_question',
+    'clarify_my_interpretation',
+    'compare_inquiry_answers',
     'compare_selected_positions',
+    'compare_source_perspectives',
+    'connect_source_to_my_records',
+    'design_practice_iteration',
+    'evaluate_inquiry_evidence',
+    'examine_my_reaction',
+    'examine_position_exceptions',
+    'examine_position_formation',
+    'examine_practice_motivation',
+    'examine_source_argument',
+    'explore_concept_implications',
     'explore_thought_draft',
     'extract_source_claims',
     'find_position_assumptions',
     'generate_position_counterargument',
     'identify_missing_position_evidence',
+    'identify_practice_obstacles',
     'propose_inquiry_prompts',
     'refine_concept_definition',
     'reflect_on_source',
@@ -73,6 +89,8 @@ test('exposes only the approved contextual assistance tools', () => {
     'synthesize_evolution_period',
     'synthesize_practice_outcome',
     'synthesize_profile_philosophy',
+    'trace_concept_origins',
+    'uncover_annotation_implications',
   ]);
   assert.equal('stress_test_position' in CONTEXTUAL_AI_POLICIES, false);
 });

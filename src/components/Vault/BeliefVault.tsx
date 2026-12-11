@@ -2,12 +2,14 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
-import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -54,6 +56,7 @@ import { EditorialSection, EntityMeta, IntellectualRoleLabel, RevisionEvent } fr
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
+import { cruciblePath } from '@/lib/noesis-routes';
 import { searchMatches } from '@/lib/search';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
@@ -95,6 +98,7 @@ interface BeliefVaultProps {
   onOpenPractice?: (id: string) => void;
   onOpenWork?: (id: string) => void;
   focusedEntryId?: string | null;
+  showCrucible?: boolean;
   onFocusedEntryHandled?: () => void;
   onOpenEntryRoute?: (id: string | null) => void;
 }
@@ -391,7 +395,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
   ];
 }
 
-export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
+export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pullSide, setPullSide] = useState<'for' | 'against' | null>(null);
   const [comparePositionId, setComparePositionId] = useState('');
@@ -1029,7 +1033,8 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const revisionDecisions = [['active', 'Retain'], ['revised', 'Revise'], ['replaced', 'Replace'], ['suspended', 'Suspend'], ['abandoned', 'Retire']] as const;
 
     const tools = (
-        <ToolsBand note="Test this claim or carry it into a linked experiment, work, or inquiry.">
+        <ToolsBand note="Test this claim on your own, or take it to the Forge.">
+          <ForgeLaunchLink type="position" id={selected.id} />
           <Tool label="Stress test" icon={Gauge}>
             <label className="grid gap-1 text-sm font-medium">Test this claim from one angle
               <select aria-label="Stress test prompt" className="min-h-11 w-fit max-w-full rounded-md border border-border bg-background px-2" value={stressStageIndex} onChange={event => setStressStageIndex(Number(event.target.value))}>
@@ -1057,9 +1062,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               <TensionResolutionPanel selected={selected} tensionLinks={tensionLinks} onUpdateEntry={onUpdateEntry} onUpdateLink={onUpdateLink} />
             </Tool>
           )}
-          <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
-            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
-            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
         </ToolsBand>
     );
 
@@ -1276,13 +1278,14 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               }
             }} />}
           trailing={<>
+            {showCrucible && selected.statement?.trim() && <Button asChild variant="outline" size="sm"><Link href={cruciblePath(selected.id)}>Open Crucible</Link></Button>}
             {aiSettings.aiAssistanceEnabled && (
               <Select value={comparePositionId} onValueChange={setComparePositionId}>
                 <SelectTrigger aria-label="Position to compare" className="h-9 w-44 rounded-[var(--button-radius)]"><SelectValue placeholder="Compare with…" /></SelectTrigger>
                 <SelectContent>{safeEntries.filter((entry) => entry.id !== selected.id).map((entry) => <SelectItem key={entry.id} value={entry.id}>{entry.title}</SelectItem>)}</SelectContent>
               </Select>
             )}
-            <ContextualAiPanel key={selected.id} itemHistory={itemAiHistory(selected)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'positions')} actions={['find_position_assumptions', 'generate_position_counterargument', 'identify_missing_position_evidence', 'compare_selected_positions']} buildEnvelope={buildPositionAiEnvelope} onAccept={acceptPositionAiResult} />
+            <ContextualAiPanel key={selected.id} itemHistory={itemAiHistory(selected)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'positions')} actions={['find_position_assumptions', 'generate_position_counterargument', 'examine_position_exceptions', 'identify_missing_position_evidence', 'examine_position_formation', 'compare_selected_positions']} buildEnvelope={buildPositionAiEnvelope} onAccept={acceptPositionAiResult} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild><IconButton label="Position actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -1302,6 +1305,11 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
           primary={['claim', 'grounds', 'revise']} secondary={['tools', 'calibrate']}
           panels={{ claim, tools, grounds: groundsPanel, calibrate: calibration, revise }} />
+        <MakeBand>
+          <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
+            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
+            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
+        </MakeBand>
         <RecordLinkPicker records={linkableRecords.filter(item => !referenceTargets.has(`${item.type}:${item.id}`))}
           description="Add a reference without counting it as support or a challenge."
           onLink={async (record) => {

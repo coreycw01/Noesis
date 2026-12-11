@@ -1,6 +1,8 @@
 export type NoesisView =
   | 'home'
   | 'atlas'
+  | 'artifacts'
+  | 'worlds'
   | 'concepts'
   | 'questions'
   | 'library'
@@ -27,6 +29,11 @@ export interface NoesisRouteState {
   focusedGoalId?: string | null;
   focusedAnnotationSourceId?: string | null;
   focusedAnnotationId?: string | null;
+  cruciblePositionId?: string;
+  /* The Forge opened on one record: "test my understanding" from a Concept,
+     "challenge my reasoning" from an Inquiry, "examine my application" from a
+     Praxis. The record is the context the exercise is built from. */
+  forgeSource?: { type: 'concept' | 'inquiry' | 'practice'; id: string };
 }
 
 export type NoesisRouteTargetType = 'concept' | 'inquiry' | 'source' | 'annotation' | 'position' | 'work' | 'practice';
@@ -78,6 +85,10 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
       return { view: 'home' };
     case 'atlas':
       return { view: 'atlas' };
+    case 'artifacts':
+      return { view: isReviewRoute ? 'artifacts' : 'home' };
+    case 'worlds':
+      return { view: isReviewRoute && parts.length === 2 ? 'worlds' : 'home' };
     case 'concepts':
       return { view: 'concepts', focusedConceptId: maybeId || null };
     case 'inquiries':
@@ -108,8 +119,15 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
       return { view: 'profile' };
     case 'goals':
       return maybeId ? { view: 'goals', focusedGoalId: maybeId } : { view: 'goals' };
-    case 'exercises':
+    case 'exercises': {
+      if (isReviewRoute && maybeId === 'crucible' && maybeChildId) return { view: 'exercises', cruciblePositionId: maybeChildId };
+      const forgeRecordId = decodeRouteId(parts[4]);
+      if (isReviewRoute && maybeId === 'forge' && maybeChildId && forgeRecordId
+        && (maybeChildId === 'concept' || maybeChildId === 'inquiry' || maybeChildId === 'practice')) {
+        return { view: 'exercises', forgeSource: { type: maybeChildId, id: forgeRecordId } };
+      }
       return { view: 'exercises' };
+    }
     case 'settings':
       return { view: 'settings' };
     default:
@@ -135,6 +153,10 @@ export function viewToPath(view: NoesisView, options?: {
       return `${prefix}/home`;
     case 'atlas':
       return `${prefix}/atlas`;
+    case 'artifacts':
+      return '/demo/artifacts';
+    case 'worlds':
+      return '/demo/worlds';
     case 'concepts':
       return options?.conceptId ? `${prefix}/concepts/${encodeURIComponent(options.conceptId)}` : `${prefix}/concepts`;
     case 'questions':
@@ -168,6 +190,14 @@ export function viewToPath(view: NoesisView, options?: {
     default:
       return `${prefix}/home`;
   }
+}
+
+export function cruciblePath(positionId: string) {
+  return `/demo/exercises/crucible/${encodeURIComponent(positionId)}`;
+}
+
+export function forgePath(type: 'concept' | 'inquiry' | 'practice', id: string) {
+  return `/demo/exercises/forge/${type}/${encodeURIComponent(id)}`;
 }
 
 export function getNoesisRouteTarget(routeState: NoesisRouteState): NoesisRouteTarget | null {

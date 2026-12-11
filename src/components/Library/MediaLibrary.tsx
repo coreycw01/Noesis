@@ -600,7 +600,7 @@ export function MediaLibrary({
             <ContextualAiPanel
             key={selected.id}
             itemHistory={selected.aiReviewHistory || []}
-            actions={['summarize_source', 'extract_source_claims', 'propose_inquiry_prompts']}
+            actions={['summarize_source', 'extract_source_claims', 'examine_source_argument', 'compare_source_perspectives', 'connect_source_to_my_records', 'propose_inquiry_prompts']}
             iconOnly
             enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
             showContextBeforeSending={aiSettings?.showContextBeforeSending}

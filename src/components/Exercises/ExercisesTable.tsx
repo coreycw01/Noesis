@@ -6,6 +6,7 @@ import { deriveAtlasRegions } from '@/components/Atlas/atlas-diagnostics';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/components/Exercises/ExerciseGames';
+import { CruciblePicker } from '@/components/Exercises/Crucible';
 import { Button, IconButton } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -30,6 +31,18 @@ import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
 import { readBrowserPreference, workspacePreferenceKey, writeBrowserPreference } from '@/lib/browser-preferences';
 
 const GAME_ICONS = { inquiry: CircleHelp, definition: Lightbulb, position: Flag, source: BookOpen, reasoning: Puzzle };
+
+/* The six things the Forge does, named the way Corey's design conversation
+   names them. Each one opens work that already exists; Discovery has nothing
+   behind it yet and says so rather than pretending. */
+const FORGE_AREAS = [
+  { id: 'recall', title: 'Recall', hint: 'Strengthen knowledge.', opens: 'Define It' },
+  { id: 'reasoning', title: 'Reasoning', hint: 'Develop intellectual skills.', opens: 'Reasoning Lab' },
+  { id: 'crucible', title: 'Crucible', hint: 'Stress-test beliefs.', opens: 'Crucible' },
+  { id: 'discovery', title: 'Discovery', hint: 'Explore unfamiliar ideas.', opens: '' },
+  { id: 'dialectic', title: 'Dialectic', hint: 'Defend and challenge arguments.', opens: 'Test a Position' },
+  { id: 'application', title: 'Application', hint: 'Put understanding into practice.', opens: 'Praxis' },
+] as const;
 const ROUND_TYPES = Object.keys(THOUGHT_GAME_TYPES) as ThoughtGameType[];
 const selectClass = 'min-h-11 w-full min-w-0 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground';
 
@@ -85,13 +98,14 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, onNavigate }: {
+export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, showCrucible, onNavigate }: {
   concepts: Concept[];
   inquiries: Question[];
   positions: VaultEntry[];
   media: Media[];
   practices: Practice[];
   links: PhilosophicalLink[];
+  showCrucible?: boolean;
   onNavigate: (target: { view: NoesisView; targetId?: string | null }) => void;
 }) {
   const dayKey = thoughtGameDayKey();
@@ -99,6 +113,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const completionKey = workspacePreferenceKey(workspaceKey, `thought-games:${dayKey}`);
   const games = useMemo(() => buildThoughtGames({ concepts, inquiries, positions, media, links, dayKey }), [concepts, dayKey, inquiries, links, media, positions]);
   const [quickId, setQuickId] = useState<QuickExerciseId | null>(null);
+  const [crucibleOpen, setCrucibleOpen] = useState(false);
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
@@ -113,6 +128,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const [roundRotation, setRoundRotation] = useState<string[]>([]);
   const category = gameType && THOUGHT_GAME_TYPES[gameType];
   const quick = QUICK_EXERCISES.find(game => game.id === quickId);
+  const crucible = showCrucible && crucibleOpen;
   const matchingQuickGames = QUICK_EXERCISES.filter(game => rotation.includes(game.id));
   const rotationPool = matchingQuickGames.length ? matchingQuickGames : QUICK_EXERCISES;
   const matchingRoundTypes = ROUND_TYPES.filter(type => roundRotation.includes(type));
@@ -152,12 +168,12 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   useEffect(() => {
     if (open) roundFocus.current?.focus();
-    else if (quick || category) backButton.current?.focus();
+    else if (quick || category || crucible) backButton.current?.focus();
     else if (returnFocus.current) {
       document.getElementById(returnFocus.current)?.focus();
       returnFocus.current = null;
     }
-  }, [open?.id, quick, category]);
+  }, [open?.id, quick, category, crucible]);
 
   const chooseQuick = (id: QuickExerciseId, opener = `quick-exercise-${id}`) => {
     returnFocus.current = opener;
@@ -219,11 +235,12 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
-      {(quick || category) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); } }}>
-        <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'All exercises'}
+      {(quick || category || crucible) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); setCrucibleOpen(false); } }}>
+        <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'The Forge'}
       </Button>}
-      <PageHeader keepMobileTitle={Boolean(quick || category)} title={quick?.title || category?.label || 'Exercises'} description={quick?.hint || category?.hint || 'Quick games and card rounds for practicing how you think.'} />
-      {quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
+      <PageHeader keepMobileTitle title={crucible ? 'Crucible' : quick?.title || category?.label || NOESIS_PAGE_BY_VIEW.exercises.title} description={crucible ? 'Test the assumptions and support behind a claim.' : quick?.hint || category?.hint || 'ThoughtGames for practicing how you think.'} />
+      {crucible ? <div className="max-w-2xl"><CruciblePicker positions={positions} /></div>
+      : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>
         <ExerciseCard key={open.id} game={open} completed={done.includes(open.id)} onComplete={() => markDone(open.id)}
@@ -258,6 +275,32 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           ) : <p className="text-sm text-muted-foreground">{gameType === 'inquiry' ? 'Add an open inquiry to play.' : gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'Add a position to play.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : <div className="grid gap-3">
+        <section className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-card p-4" aria-labelledby="forge-areas-heading">
+          <h2 id="forge-areas-heading" className="noesis-eyebrow mb-3 text-muted-foreground">The Forge · shape, strengthen and challenge your mind</h2>
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {FORGE_AREAS.map(area => {
+              const reachable = area.id === 'crucible' ? Boolean(showCrucible) : Boolean(area.opens);
+              return <li key={area.id} className="min-w-0">
+                <button type="button" id={`forge-area-${area.id}`} disabled={!reachable}
+                  className="flex h-full min-h-[76px] w-full flex-col justify-center gap-1 rounded-[var(--radius-panel)] border border-border bg-background p-3 text-left hover:border-tone/65 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  data-tone="exercise"
+                  onClick={() => {
+                    returnFocus.current = `forge-area-${area.id}`;
+                    if (area.id === 'crucible') { setCrucibleOpen(true); return; }
+                    if (area.id === 'application') { onNavigate({ view: 'labs' }); return; }
+                    if (area.id === 'recall') { chooseCategory('definition'); return; }
+                    if (area.id === 'reasoning') { chooseCategory('reasoning'); return; }
+                    if (area.id === 'dialectic') { chooseCategory('position'); }
+                  }}>
+                  <span className="font-semibold leading-snug">{area.title}</span>
+                  <span className="text-sm text-muted-foreground">{area.hint}</span>
+                  <span className="text-xs text-muted-foreground">{reachable ? `Opens ${area.opens}` : 'Not built yet'}</span>
+                </button>
+              </li>;
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">Exercise sources: your own records, and general philosophy.</p>
+        </section>
         <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">
@@ -266,6 +309,10 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
             <ExerciseShuffle id="exercise-shuffle" label="Games in shuffle" options={QUICK_EXERCISES} selected={rotationPool.map(game => game.id)} onChange={changeRotation} onDeal={dealQuick} />
           </div>
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 [&>li>button]:h-full">
+            {showCrucible && <li><ExerciseChoice id="quick-exercise-crucible" title="Crucible" hint="Stress-test a Position." icon={GAME_ICONS.position} onChoose={() => {
+              returnFocus.current = 'quick-exercise-crucible';
+              setCrucibleOpen(true);
+            }} /></li>}
             {QUICK_EXERCISES.map(game => <li key={game.id}><ExerciseChoice id={`quick-exercise-${game.id}`} title={game.title} hint={game.hint} icon={game.icon} onChoose={() => chooseQuick(game.id)} /></li>)}
           </ul>
         </section> :

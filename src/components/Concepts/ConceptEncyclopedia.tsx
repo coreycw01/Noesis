@@ -36,6 +36,8 @@ import { ConceptConnectionsButton } from '@/components/Concepts/ConceptConnectio
 import { CONCEPT_DRAG_TYPE, ConceptBoundaryMap } from '@/components/Concepts/ConceptBoundaryMap';
 import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } from '@/lib/concept-boundary-findings';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordPath, RecordSection } from '@/components/shared/record/RecordPage';
+import { BenchBand, Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
@@ -753,7 +755,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <ContextualAiPanel
               key={concept.id}
               itemHistory={concept.aiReviewHistory || []}
-              actions={['refine_concept_definition', 'clarify_concept_boundaries']}
+              actions={['refine_concept_definition', 'clarify_concept_boundaries', 'explore_concept_implications', 'trace_concept_origins', 'apply_concept']}
               enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
               showContextBeforeSending={aiSettings?.showContextBeforeSending}
               reasoningDepth={aiDepthFor(aiSettings, 'concepts')}
@@ -821,6 +823,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
         {/* ---------- Thinking tools: comparisons you make yourself ---------- */}
         <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains.">
+          <ForgeLaunchLink type="concept" id={concept?.id ?? ''} />
           <Tool label="Compare positions using this concept" icon={Scale} disabled={r.beliefs.length < 2}>
             {/* Tensions & Conflicts */}
             {r.beliefs.length >= 2 && (
