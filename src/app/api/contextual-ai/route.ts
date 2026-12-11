@@ -18,6 +18,8 @@ const actions = [
   'explore_concept_implications', 'trace_concept_origins', 'apply_concept',
   'examine_position_exceptions', 'examine_position_formation',
   'identify_practice_obstacles', 'examine_practice_motivation', 'design_practice_iteration',
+  'examine_source_argument', 'compare_source_perspectives', 'connect_source_to_my_records',
+  'clarify_my_interpretation', 'examine_my_reaction', 'uncover_annotation_implications', 'challenge_the_passage',
 ] as const;
 
 const memoryLine = z.string().trim().min(1).max(4_000);
@@ -79,6 +81,13 @@ const instructions: Record<(typeof actions)[number], string> = {
   identify_practice_obstacles: 'Identify what is actually preventing follow-through, using the recorded logs, missed days, hypothesis and linked position. Distinguish an obstacle in the situation from one in the design of the practice itself. Where the logs are too sparse to tell, say so instead of guessing. Recommend one change that would remove the most friction.',
   examine_practice_motivation: 'Examine what is driving this practice, using the recorded hypothesis, linked position, logs and outcomes. Consider whether the reason is the user\'s own or inherited, whether the stated reason matches the recorded behaviour, and what the practice may be standing in for. Offer this as a reading the user can reject, never as a verdict on their character, and make no clinical claim.',
   design_practice_iteration: 'Propose the next version of this practice from what the logs and outcome actually show. Change one thing: the action, its size, its trigger, or what is observed. State what the revised practice would predict and what observation would count against it. If the recorded evidence suggests the practice should stop rather than continue, say that instead.',
+  examine_source_argument: 'Examine the argument this source actually makes, using only the recorded notes, excerpts and annotations. Separate its central claim from its supporting reasons, name the step the argument depends on most, and say where the recorded material is too thin to judge. Do not evaluate the author, and do not supply evidence the record does not contain.',
+  compare_source_perspectives: 'Compare how this source treats its subject with how the user\'s other recorded sources treat it. Name genuine disagreements about substance rather than differences of wording, note where two sources agree for different reasons, and say which difference matters most for the user\'s open inquiries. Where the linked material does not cover a comparison, say so.',
+  connect_source_to_my_records: 'Connect this source to the user\'s own recorded concepts, inquiries, positions and practices. Name specific records and say what the connection is: support, challenge, refinement, or a question the source raises. Propose at most three connections, each one the user can refuse, and never invent a record that is not in the linked material.',
+  clarify_my_interpretation: 'Help the user say more exactly what they meant in this annotation. Distinguish what the passage states from what the user read into it, name any term doing unacknowledged work, and offer at most two sharper wordings of their own reading. Do not replace their interpretation with your own.',
+  examine_my_reaction: 'Examine what the user\'s reaction to this passage indicates, using only what they recorded. Consider whether the reaction tracks the passage\'s argument or something the passage touched on, and what prior commitment it may reveal. Offer this as a reading the user can reject, never as a verdict on their character, and make no clinical claim.',
+  uncover_annotation_implications: 'Draw out what follows if this annotation is right. Name the consequences for the user\'s recorded concepts, positions and practices, distinguish what follows strictly from what follows only loosely, and name any commitment the user may not have noticed taking on. Where nothing of consequence follows, say that plainly.',
+  challenge_the_passage: 'Challenge the passage itself rather than the user\'s note on it. Identify the strongest objection to what the passage claims, a rival reading of the same material, and what evidence would tell against it. Be fair to the passage\'s best version before objecting, and do not challenge a claim the passage does not make.',
   explore_thought_draft: 'Help the user take one small step with this unsaved thought. Suggest at most two plausible destinations from Inquiry (a question), Position (a stance), Concept (an idea to define), Experiment (a test), or Work (writing to develop). Say why the wording fits each suggestion, then ask one short clarifying question or offer one concrete next step. Do not assume the user endorses a claim, rewrite their thought, or imply that anything was filed or saved.',
 };
 
@@ -110,7 +119,13 @@ const outputFormats: Record<(typeof actions)[number], string> = {
   examine_position_formation: 'Use exactly these Markdown headings when relevant: How it formed, What the record does not say, Origin versus truth.',
   identify_practice_obstacles: 'Use exactly these Markdown headings when relevant: What the logs show, Situation or design, One change that would remove the friction.',
   examine_practice_motivation: 'Use exactly these Markdown headings when relevant: Stated reason, What the record shows, Chosen or inherited, A reading you can reject.',
-  design_practice_iteration: 'Use exactly these Markdown headings when relevant: The one change, What it predicts, What would count against it, Or stop here.',
+  design_practice_iteration: 'Use exactly these Markdown headings when relevant: The one change, What it predicts, What would count against it, Or stop here.',  examine_source_argument: 'Use exactly these Markdown headings when relevant: Central claim, Supporting reasons, The load-bearing step, Not in the record.',
+  compare_source_perspectives: 'Use exactly these Markdown headings when relevant: Real disagreements, Agreement for different reasons, Which difference matters, Not covered.',
+  connect_source_to_my_records: 'Return one short bullet per connection, naming the record and what the connection is. At most three bullets.',
+  clarify_my_interpretation: 'Use exactly these Markdown headings when relevant: What the passage states, What you read into it, Term doing the work, Sharper wording.',
+  examine_my_reaction: 'Use exactly these Markdown headings when relevant: What you recorded, Argument or association, Prior commitment, A reading you can reject.',
+  uncover_annotation_implications: 'Use exactly these Markdown headings when relevant: What follows, Consequences in your records, Strictly versus loosely, Commitment you may not have noticed.',
+  challenge_the_passage: 'Use exactly these Markdown headings when relevant: Its best version, Strongest objection, Rival reading, What would tell against it.',
 };
 
 function buildPrompt(input: z.infer<typeof requestSchema>) {

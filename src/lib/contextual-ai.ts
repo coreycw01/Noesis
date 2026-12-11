@@ -31,7 +31,14 @@ export type ContextualAiAction =
   | 'examine_position_formation'
   | 'identify_practice_obstacles'
   | 'examine_practice_motivation'
-  | 'design_practice_iteration';
+  | 'design_practice_iteration'
+  | 'examine_source_argument'
+  | 'compare_source_perspectives'
+  | 'connect_source_to_my_records'
+  | 'clarify_my_interpretation'
+  | 'examine_my_reaction'
+  | 'uncover_annotation_implications'
+  | 'challenge_the_passage';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -187,6 +194,13 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   identify_practice_obstacles: { mode: 'sections', heading: 'Review the obstacles', guidance: 'Keep the obstacles your own logs show, not the ones that merely sound plausible.', destination: 'the practice’s saved review', itemName: 'section' },
   examine_practice_motivation: { mode: 'sections', heading: 'Review what is driving this', guidance: 'Keep only the readings you recognise. This is understanding, not a verdict on your character.', destination: 'the practice’s saved review', itemName: 'section' },
   design_practice_iteration: { mode: 'sections', heading: 'Review the next iteration', guidance: 'Keep one change you would actually carry out, and discard the rest.', destination: 'the practice’s saved review', itemName: 'section' },
+  examine_source_argument: { mode: 'sections', heading: 'Review the argument', guidance: 'Keep only the reading that is fair to what the source actually argues.', destination: 'the source’s saved review', itemName: 'section' },
+  compare_source_perspectives: { mode: 'sections', heading: 'Review the comparison', guidance: 'Keep comparisons grounded in the records you hold, and drop any that invent a position for someone.', destination: 'the source’s saved review', itemName: 'section' },
+  connect_source_to_my_records: { mode: 'sections', heading: 'Review the connections', guidance: 'Keep the connections you recognise. A resemblance in wording is not a connection in thought.', destination: 'the source’s saved review', itemName: 'section' },
+  clarify_my_interpretation: { mode: 'sections', heading: 'Review your interpretation', guidance: 'Keep only what matches what you took the passage to mean.', destination: 'the annotation’s saved review', itemName: 'section' },
+  examine_my_reaction: { mode: 'sections', heading: 'Review what caught you', guidance: 'Keep the readings you recognise in yourself, and discard the rest.', destination: 'the annotation’s saved review', itemName: 'section' },
+  uncover_annotation_implications: { mode: 'sections', heading: 'Review what follows', guidance: 'Keep only what follows from the passage as recorded, not from a stronger version of it.', destination: 'the annotation’s saved review', itemName: 'section' },
+  challenge_the_passage: { mode: 'sections', heading: 'Review the objection', guidance: 'Keep the objections that are worth answering. The source’s words are not automatically your belief.', destination: 'the annotation’s saved review', itemName: 'section' },
   socratic_inquiry_challenge: { mode: 'sections', heading: 'Review the challenge', guidance: 'Keep and edit each useful section. Approved sections become separate investigation notes on this inquiry.', destination: 'the inquiry’s investigation history', itemName: 'section' },
   find_position_assumptions: { mode: 'list', heading: 'Review each assumption', guidance: 'Keep only assumptions this position truly depends on. Edit their wording before saving.', destination: 'position assumptions', itemName: 'assumption' },
   generate_position_counterargument: { mode: 'list', heading: 'Which challenge carries weight for you?', guidance: 'Choose one, rewrite it in your words, or dismiss them all. Only a challenge you save goes into Grounds.', destination: 'challenges in Grounds', itemName: 'challenge' },
@@ -311,6 +325,13 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   identify_practice_obstacles: 'Identify obstacles',
   examine_practice_motivation: 'Examine motivation',
   design_practice_iteration: 'Design the next iteration',
+  examine_source_argument: 'Examine the argument',
+  compare_source_perspectives: 'Compare perspectives',
+  connect_source_to_my_records: 'Connect to what I know',
+  clarify_my_interpretation: 'Clarify my interpretation',
+  examine_my_reaction: 'Examine my reaction',
+  uncover_annotation_implications: 'Uncover what follows',
+  challenge_the_passage: 'Challenge the passage',
 };
 
 export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[]> = {
@@ -478,6 +499,48 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
     'What would I observe to know it worked?',
     'Is this worth continuing at all?',
   ],
+  examine_source_argument: [
+    'Does the conclusion follow from the premises?',
+    'What is the weakest step in the argument?',
+    'What is being assumed without argument?',
+    'What evidence is offered, and is it enough?',
+  ],
+  compare_source_perspectives: [
+    'How would another thinker answer this?',
+    'Which of my sources disagrees with this one?',
+    'What would the strongest opponent say?',
+    'Where do my sources actually conflict?',
+  ],
+  connect_source_to_my_records: [
+    'Which of my concepts does this bear on?',
+    'Does this support or challenge a position I hold?',
+    'What have I already read that says otherwise?',
+    'What question does this leave me with?',
+  ],
+  clarify_my_interpretation: [
+    'What did I take this to mean?',
+    'Am I reading more into this than it says?',
+    'Which word am I leaning on?',
+    'Could this be read another way?',
+  ],
+  examine_my_reaction: [
+    'Why did this catch me?',
+    'Am I agreeing or recognising something?',
+    'What would I have thought a year ago?',
+    'Is my reaction about the passage or about me?',
+  ],
+  uncover_annotation_implications: [
+    'If this is true, what follows?',
+    'What would I have to give up to accept it?',
+    'Where does this lead if taken seriously?',
+    'What does this rule out?',
+  ],
+  challenge_the_passage: [
+    'What is the strongest objection to this?',
+    'What case would break it?',
+    'What is it ignoring?',
+    'Where is it overreaching?',
+  ],
 };
 
 export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
@@ -492,6 +555,13 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   refine_concept_definition: { targetType: 'concept', scope: 'linked_items' },
   clarify_concept_boundaries: { targetType: 'concept', scope: 'linked_items' },
   socratic_inquiry_challenge: { targetType: 'inquiry', scope: 'linked_items' },
+  examine_source_argument: { targetType: 'source', scope: 'linked_items' },
+  compare_source_perspectives: { targetType: 'source', scope: 'linked_items' },
+  connect_source_to_my_records: { targetType: 'source', scope: 'linked_items' },
+  clarify_my_interpretation: { targetType: 'annotation', scope: 'linked_items' },
+  examine_my_reaction: { targetType: 'annotation', scope: 'linked_items' },
+  uncover_annotation_implications: { targetType: 'annotation', scope: 'linked_items' },
+  challenge_the_passage: { targetType: 'annotation', scope: 'linked_items' },
   clarify_inquiry_question: { targetType: 'inquiry', scope: 'linked_items' },
   evaluate_inquiry_evidence: { targetType: 'inquiry', scope: 'linked_items' },
   compare_inquiry_answers: { targetType: 'inquiry', scope: 'linked_items' },
