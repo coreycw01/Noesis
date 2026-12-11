@@ -73,18 +73,30 @@ function emptyOutcome(collection: NotionCollection): SyncOutcome {
   };
 }
 
-/** Finds a page already carrying this Noesis ID, so nothing is duplicated. */
+/**
+ * Finds a page already carrying this Noesis ID, so nothing is duplicated.
+ *
+ * The filter runs server-side against the real values, but the rows a query
+ * returns carry only the title property under API version 2026-12-01 — every
+ * other property is omitted from the response. The re-check below therefore
+ * reads a freshly retrieved page rather than the query row: against the trimmed
+ * row it would compare `undefined`, fail every time, and this function would
+ * report no match for a page that exists, which is precisely how a duplicate
+ * gets created.
+ */
 async function findExistingPage(
   deps: SyncDependencies,
   dataSourceId: string,
   noesisId: string,
 ): Promise<NotionPage | null> {
-  for await (const page of queryDataSource<NotionPage>(
+  for await (const row of queryDataSource<NotionPage>(
     deps.auth,
     dataSourceId,
     { filter: noesisIdFilter(noesisId, deps.workspaceId) },
     { pageSize: 2, maxPages: 1 },
   )) {
+    const page = await retrievePage(deps.auth, row.id);
+    if (page.archived || page.in_trash) continue;
     // Re-checked on the way back in: a filter is a request, not a guarantee.
     if (readNoesisId(page.properties) === noesisId
       && readWorkspaceId(page.properties) === deps.workspaceId) return page;

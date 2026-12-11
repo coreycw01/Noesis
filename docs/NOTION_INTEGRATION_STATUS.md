@@ -1,6 +1,6 @@
 # Noesis ↔ Notion Integration — Implementation Status
 
-**Date:** December 7, 2026
+**Date:** December 7, 2026 (live sync and inbound import verified)
 **Companion to:** `docs/NOTION_INTEGRATION_AUDIT.md` (step 1 architecture audit)
 
 Per spec §13: nothing below is reported as working unless it was actually run.
@@ -40,21 +40,42 @@ These were confirmed by calling `api.notion.com`, not recalled:
 
 ### Live connection test
 
-`npx tsx scripts/notion-connection-check.ts` was run against the real workspace:
+`npx tsx scripts/notion-connection-check.ts`, run against the real workspace
+after the share was granted:
 
 ```
 Integration : Noesis
 Workspace   : Corey Williams's Space [c92715ba-27de-814f-97db-00039906392e]
-UNREACH concepts   42e715ba-27de-818f-9e7a-000bfc9d7c63
-         Could not find database with ID: … Make sure the relevant pages and
-         databases are shared with your integration "Noesis".
-   (… and the same for inquiries, positions, practices, evolution, attention)
+OK     concepts   42e715ba-27de-818f-9e7a-000bfc9d7c63
+OK     inquiries  42e715ba-27de-81e6-8c19-000b29bc21f9
+OK     positions  42e715ba-27de-8182-9ead-000bc9a609ef
+OK     practices  42e715ba-27de-8116-aefa-000b8f1d166e
+OK     evolution  42e715ba-27de-81cf-ab5c-000b38a11635
+OK     attention  42e715ba-27de-81cd-ba11-000bf822ba5b
+
+Connection OK: every database is reachable and matches the expected schema.
 ```
 
-The token authenticates and resolves the workspace. **No database is shared
-with the integration yet**, so no schema has been validated through Noesis's own
-credentials and no record has been synced. That share is the one remaining
-step, and only the workspace owner can perform it.
+### Live sync test
+
+`npx tsx scripts/notion-live-sync-check.ts` drives the real `syncCollection`
+against `api.notion.com`, then trashes the page it created:
+
+```
+PASS  test 2a · a new record creates exactly one page
+PASS  test 2b · a second pass adopts nothing new and writes nothing
+PASS  test 3 · the push is not read back as a Notion-side change
+PASS  tenancy · the row carries the workspace identifier it was written with
+PASS  test 11 · the quotation survives the round trip byte for byte
+PASS  no conflict was raised for a record only Noesis changed
+PASS  cleanup · the test page was archived
+```
+
+Found by this run: `updatePage` advertised `archived` on the request body,
+which API version 2026-12-01 refuses ("body.archived should be not present").
+The field is `in_trash` on a write, while a read still returns `archived`, so
+`NotionPage` keeps accepting both. The sync engine never deletes, so no
+production path was affected.
 
 ## 3. What was built
 
@@ -142,9 +163,9 @@ tests/logic/notion-sync.test.ts              6
 
 | # | Test | Status |
 |---|---|---|
-| 1 | Existing Notion resources retrievable | **Partial.** Schemas verified out-of-band and all match. Through Noesis's own token: authentication and workspace resolution verified; database retrieval blocked pending the share. |
-| 2 | A concept synchronizes without duplication | **Verified in test** — an existing row carrying the same Noesis ID is adopted, not duplicated, and a second pass over unchanged data writes nothing. Not yet run against live Notion. |
-| 3 | An authorized Notion edit can be retrieved | **Logic verified** (`last_edited_time` vs. the synced marker). Not yet run live. |
+| 1 | Existing Notion resources retrievable | **Verified live.** All six databases retrieved through Noesis's own token and schema-validated. |
+| 2 | A concept synchronizes without duplication | **Verified live.** One page created, and a second pass over unchanged data wrote nothing. Adoption of an existing row is verified in test. |
+| 3 | An authorized Notion edit can be retrieved | **Verified live** for the marker that makes detection possible: the `last_edited_time` recorded by a push matches what Notion reports, so a push is not misread as a Notion edit. A human edit in Notion has not yet been made and pulled. |
 | 4 | A completed inquiry creates a review candidate | **Verified in test** for the maturity path. Wiring from a live inquiry not yet run. |
 | 5 | A contradiction creates a source-linked high-priority review | **Verified in test** for classification, priority and the source/comparison links. The AI comparison pass that produces the input is **not yet built** — see §6. |
 | 6 | A temporary experiment does not alter the profile | **Structurally guaranteed** — the profile is outside the synced collections. No end-to-end run. |
@@ -152,7 +173,7 @@ tests/logic/notion-sync.test.ts              6
 | 8 | Approving an exact proposal commits only that revision and records Evolution | **Verified in test.** |
 | 9 | An AI agent cannot bypass the approval gateway | **Verified in test** for stale, modified and replayed approvals, plus rules denying client writes. |
 | 10 | Concurrent changes and API failures cause no silent data loss | **Verified in test** — both-sides change becomes a conflict with no write; a 503 write is never repeated; one failing record does not abort the pass. |
-| 11 | Original user quotations remain unchanged | **Verified in test** — exact round trip including whitespace, and splitting at the 2000-character limit without altering a character. |
+| 11 | Original user quotations remain unchanged | **Verified live** — a quotation with doubled spaces, an em dash, curly and straight quotes, a blank line and leading indentation came back byte for byte. Splitting at the 2000-character limit is verified in test. |
 | 12 | Credentials never in browser responses or source control | **Verified** — token read in one `server-only` module, no `NEXT_PUBLIC_` prefix, never in a response body, and a test asserts it never appears in a thrown error. |
 
 ## 6. Tenancy
@@ -181,6 +202,93 @@ building the multi-workspace UI, which §10 says not to do unless separately
 authorized. Per-user connections need OAuth rather than an internal token; until
 then the integration is deliberately one account's.
 
+## 6a. Inbound import (Notion → Noesis)
+
+Synchronization ran one way. `syncCollection` iterates records read from
+Firestore, and the only Notion read was a duplicate check filtered to a Noesis
+ID the app already held, so a row **created** in Notion was never enumerated at
+all. It was not broken; it did not exist.
+
+What now exists:
+
+```
+src/lib/notion/import-decision.ts      pure: what an import would create
+src/lib/server/notion/import.ts        discovery and the approved commit
+scripts/notion-live-import-check.ts    live verification
+```
+
+- **Discovery** (`readUnidentifiedRows`, `discoverImportCandidates`) finds rows
+  whose `Noesis ID` is empty and raises one Attention Center item of the new
+  `Import` kind per row. It writes nothing to Firestore records and nothing to
+  Notion. It runs as part of a sync pass (`discover`, on by default).
+- **Approval is the gate.** A row in Notion is a request: anything with write
+  access to the database can create one. `commitApprovedImport` runs only from
+  `PATCH /api/notion/review` when the user approves an `Import` item.
+- **Identity assignment** is what makes the round trip safe. The commit creates
+  the Firestore record, stores the link, then writes the new Noesis ID and
+  Workspace ID back into the row — which turns it into an ordinary linked
+  record that the existing duplicate check finds on every later pass. Firestore
+  is written first on purpose: if the write-back fails, the link already exists,
+  so the next pass finds the page rather than creating a second one.
+- **Only the two identifiers are written back.** Writing the full mapped record
+  would blank the row's `User words`, because import puts the user's text into
+  an investigation note while `mapInquiry` derives `User words` from other
+  fields. The link still stores the hash of what Noesis would push, so the next
+  pass sees no change on either side and leaves both alone.
+- **Only inquiries import.** The other collections hold structure a Notion row
+  does not carry (a position's evidence and challenge lists, an evolution
+  entry's version chain); importing one would mean inventing it.
+- A **Candidate Answers** database was added, related to Inquiries, with
+  Statement, Confidence, Support, Objection and Consequence — matching the
+  `candidateAnswers` fields Noesis already stores. Before it, an assistant had
+  to flatten several answers into one prose property, which no import could
+  take apart again.
+- An imported row never arrives answered: Notion `Reviewed` maps to
+  `comparing_answers`, not `answered`. An assistant marking a row reviewed is
+  not the user concluding an inquiry.
+
+### Live import test
+
+`npx tsx scripts/notion-live-import-check.ts --commit`, against the real row
+created from ChatGPT:
+
+```
+PASS  a row created in Notion is found at all — 1 unidentified row
+PASS  the row produces a pending Import review item, not an import
+PASS  discovery raises one Attention Center item per row
+PASS  a second pass raises nothing new
+PASS  discovery created no Noesis record — approval is the gate
+PASS  the Notion row still carries no Noesis ID after discovery
+PASS  approval imports the row
+PASS  the inquiry exists in Noesis with the question text
+PASS  the candidate answers came across as structured records — 3 of 3
+PASS  the user's own words survived verbatim — "I like all three."
+PASS  a link was stored joining the record to the page
+PASS  the Notion row now carries its Noesis ID
+PASS  approving twice does not create a second record
+PASS  still exactly one Noesis record for this row
+```
+
+Firestore is simulated in that script — this container has no Google Cloud
+credentials — while every Notion call is real. The identifiers it wrote into the
+live row were cleared afterwards, since the record it created existed only in
+the script's memory.
+
+### A defect this found, affecting the outbound path too
+
+Under API version 2026-12-01, `POST /v1/data_sources/{id}/query` returns **only
+the title property**. Every other property is absent from the response; the
+filter still runs server-side on the real values.
+
+`findExistingPage` re-checked `Noesis ID` and `Workspace ID` on query rows, so
+against live Notion it was comparing `undefined` and reporting no match for a
+page that existed — meaning a record whose link had been lost would get a
+**second page** rather than adopting its own. That is the duplicate-prevention
+guarantee of acceptance test 2, and it passed in test only because the fake
+Notion returned properties a query does not return. Both the fake and the code
+are fixed: identity is now re-checked on a retrieved page, and a regression test
+asserts the retrieve happens.
+
 ## 7. Not yet built
 
 - **The AI comparison pass (§7, §9).** `comparison.ts` defines the
@@ -189,9 +297,10 @@ then the integration is deliberately one account's.
   module that takes new Noesis content plus the connected workspace and
   *produces* those `ComparisonResult` values through the Gemini provider, with
   structured output and validation. That is the next substantial piece.
-- **Pull.** A Notion-side edit is detected and raised as a review item rather
-  than written back into Noesis, because the Notion row is a projection and not
-  every property maps home cleanly. Applying an approved pull is not built.
+- **Pull of an edit to a record that already exists.** Importing a *new* row is
+  built and verified (§6a). What is still missing is applying a Notion-side
+  **edit** to an already-linked record: that is detected and raised as a review
+  item, but approving it does not write the change into Noesis.
 - **UI.** No workspace surface yet for the Attention Center queue, sync status,
   or the profile proposal discussion. All of it is API-only today.
 - **Rules tests.** `tests/emulator/firebase-rules.test.ts` has no cases for the

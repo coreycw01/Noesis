@@ -230,7 +230,10 @@ export function createPage(
 export function updatePage(
   auth: NotionAuth,
   pageId: string,
-  body: { properties?: Record<string, unknown>; archived?: boolean },
+  // `in_trash`, not `archived`: API version 2026-12-01 rejects `archived` on a
+  // write ("body.archived should be not present"), though it still returns it
+  // on a read, which is why NotionPage accepts both.
+  body: { properties?: Record<string, unknown>; in_trash?: boolean },
 ) {
   return notionRequest<NotionPage>(auth, `/pages/${pageId}`, { method: 'PATCH', body, isWrite: true });
 }

@@ -30,6 +30,19 @@ const COLLECTION_SPECIFIC: Record<string, Record<string, string>> = {
   evolution: { 'Previous position': 'rich_text', 'Revised position': 'rich_text', 'Decision date': 'date' },
 };
 
+/** Candidate answers to an inquiry, one row each (inbound import). */
+const CANDIDATE_ANSWER_PROPERTIES: Record<string, string> = {
+  Name: 'title',
+  'Noesis ID': 'rich_text',
+  'Workspace ID': 'rich_text',
+  Statement: 'rich_text',
+  Confidence: 'number',
+  Support: 'rich_text',
+  Objection: 'rich_text',
+  Consequence: 'rich_text',
+  Inquiry: 'relation',
+};
+
 /** The Attention Center has its own shape (spec §8). */
 const ATTENTION_PROPERTIES: Record<string, string> = {
   Name: 'title',
@@ -51,12 +64,13 @@ const EXPECTED_OPTIONS: Record<string, string[]> = {
   Endorsement: ['Exploring', 'Testing', 'Endorsed', 'Rejected', 'Deferred'],
   'Review priority': ['Normal', 'High'],
   Priority: ['Normal', 'High'],
-  Kind: ['Maturity', 'Contradiction', 'Extension', 'Profile proposal', 'Qualification'],
+  Kind: ['Maturity', 'Contradiction', 'Extension', 'Profile proposal', 'Qualification', 'Import'],
   Decision: ['Pending', 'Discussing', 'Approved', 'Rejected', 'Deferred'],
 };
 
 export function expectedPropertiesFor(key: NotionDataSourceKey) {
   if (key === 'attention') return ATTENTION_PROPERTIES;
+  if (key === 'candidateAnswers') return CANDIDATE_ANSWER_PROPERTIES;
   return { ...COMMON_PROPERTIES, ...(COLLECTION_SPECIFIC[key] || {}) };
 }
 

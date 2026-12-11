@@ -29,12 +29,20 @@ function fakeNotion(options: { existingRows?: Array<{ id: string; noesisId: stri
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ path, method: init?.method || 'GET', body });
 
+    const text = (content: string) => ({
+      type: 'rich_text',
+      rich_text: content ? [{ type: 'text', text: { content }, plain_text: content }] : [],
+    });
+
     if (path.endsWith('/query')) {
       // The real filter is a compound `and` over Noesis ID and Workspace ID.
+      // The filter runs server-side on the real values, so it is applied here —
+      // but the response carries ONLY the title property, which is what API
+      // version 2026-12-01 actually returns. Anything that needs another
+      // property has to retrieve the page.
       const clauses: Array<{ property: string; rich_text?: { equals: string } }> = body?.filter?.and || [];
       const wantedId = clauses.find((clause) => clause.property === 'Noesis ID')?.rich_text?.equals;
       const wantedWorkspace = clauses.find((clause) => clause.property === 'Workspace ID')?.rich_text?.equals;
-      const text = (content: string) => ({ rich_text: [{ type: 'text', text: { content }, plain_text: content }] });
       const matches = rows
         .filter((row) => row.noesisId === wantedId && (row.workspaceId ?? '') === (wantedWorkspace ?? ''))
         .map((row) => ({
@@ -42,10 +50,7 @@ function fakeNotion(options: { existingRows?: Array<{ id: string; noesisId: stri
           id: row.id,
           last_edited_time: row.edited,
           created_time: row.edited,
-          properties: {
-            'Noesis ID': text(row.noesisId),
-            'Workspace ID': text(row.workspaceId ?? ''),
-          },
+          properties: { Name: { type: 'title', title: [] } },
         }));
       return new Response(JSON.stringify({ object: 'list', results: matches, has_more: false, next_cursor: null }), {
         status: 200, headers: { 'content-type': 'application/json' },
@@ -55,10 +60,15 @@ function fakeNotion(options: { existingRows?: Array<{ id: string; noesisId: stri
     if (path.startsWith('/pages/') && (init?.method || 'GET') === 'GET') {
       const id = path.slice('/pages/'.length);
       const row = rows.find((entry) => entry.id === id);
+      // Retrieving a page returns the full property set, unlike a query.
       return new Response(JSON.stringify({
         object: 'page', id, archived: false, in_trash: false,
         last_edited_time: row?.edited ?? '2026-12-01T00:00:00.000Z',
-        created_time: '2026-12-01T00:00:00.000Z', properties: {},
+        created_time: '2026-12-01T00:00:00.000Z',
+        properties: row ? {
+          'Noesis ID': text(row.noesisId),
+          'Workspace ID': text(row.workspaceId ?? ''),
+        } : {},
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
 
@@ -269,5 +279,32 @@ test('a row carrying another workspace\'s id is never adopted', async () => {
     notion.calls.filter((call) => call.path === '/pages/page-other-tenant').length,
     0,
     'the other workspace\'s page must never be written to',
+  );
+});
+
+test('a query response carries only the title, so adoption must retrieve the page', async () => {
+  const notion = fakeNotion({
+    existingRows: [{ id: 'page-existing', noesisId: 'c1', edited: '2026-12-02T00:00:00.000Z', workspaceId: 'workspace-1' }],
+  });
+  const dependencies = deps({
+    fetchImpl: notion.fetchImpl,
+    readRecords: async () => [{ noesisId: 'c1', fields: fields('Attention', 'A definition.'), updatedAt: '2026-12-05T00:00:00.000Z' }],
+    readLinks: async () => [],
+  });
+
+  await syncCollection(dependencies, 'concepts');
+
+  // The guarantee this protects: API version 2026-12-01 returns only the title
+  // property from a data-source query. If the identity re-check read the query
+  // row instead of a retrieved page it would compare undefined, find no match,
+  // and create a duplicate page for a record that already has one.
+  assert.ok(
+    notion.calls.some((call) => call.path === '/pages/page-existing' && call.method === 'GET'),
+    'adoption must retrieve the candidate page to read its Noesis ID',
+  );
+  assert.equal(
+    notion.calls.filter((call) => call.path === '/pages' && call.method === 'POST').length,
+    0,
+    'a page that already exists must never be duplicated',
   );
 });
