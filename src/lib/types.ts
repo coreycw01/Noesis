@@ -1137,7 +1137,7 @@ export interface WorkspacePreferenceSettings {
   dateUpdated?: string;
 }
 
-export type AiDepthPage = 'library' | 'annotations' | 'concepts' | 'inquiries' | 'positions' | 'praxis' | 'evolution' | 'profile' | 'context-desk';
+export type AiDepthPage = 'library' | 'annotations' | 'concepts' | 'inquiries' | 'positions' | 'praxis' | 'works' | 'evolution' | 'profile' | 'context-desk';
 
 export interface AiSettings {
   id?: string;

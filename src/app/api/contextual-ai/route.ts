@@ -20,12 +20,14 @@ const actions = [
   'identify_practice_obstacles', 'examine_practice_motivation', 'design_practice_iteration',
   'examine_source_argument', 'compare_source_perspectives', 'connect_source_to_my_records',
   'clarify_my_interpretation', 'examine_my_reaction', 'uncover_annotation_implications', 'challenge_the_passage',
+  'test_work_argument', 'find_work_weak_link', 'anticipate_work_objections',
+  'check_work_against_records', 'clarify_work_purpose',
 ] as const;
 
 const memoryLine = z.string().trim().min(1).max(4_000);
 const requestSchema = z.object({
   action: z.enum(actions),
-  targetType: z.enum(['source', 'annotation', 'concept', 'inquiry', 'position', 'practice', 'evolution', 'profile', 'context_desk', 'thought_draft']),
+  targetType: z.enum(['source', 'annotation', 'concept', 'inquiry', 'position', 'practice', 'evolution', 'profile', 'context_desk', 'work', 'thought_draft']),
   targetId: z.string().trim().min(1).max(256),
   scope: z.enum(['current_item', 'linked_items', 'selected_pair', 'selected_period']),
   itemMemory: z.array(memoryLine).min(1).max(20),
@@ -88,6 +90,11 @@ const instructions: Record<(typeof actions)[number], string> = {
   examine_my_reaction: 'Examine what the user\'s reaction to this passage indicates, using only what they recorded. Consider whether the reaction tracks the passage\'s argument or something the passage touched on, and what prior commitment it may reveal. Offer this as a reading the user can reject, never as a verdict on their character, and make no clinical claim.',
   uncover_annotation_implications: 'Draw out what follows if this annotation is right. Name the consequences for the user\'s recorded concepts, positions and practices, distinguish what follows strictly from what follows only loosely, and name any commitment the user may not have noticed taking on. Where nothing of consequence follows, say that plainly.',
   challenge_the_passage: 'Challenge the passage itself rather than the user\'s note on it. Identify the strongest objection to what the passage claims, a rival reading of the same material, and what evidence would tell against it. Be fair to the passage\'s best version before objecting, and do not challenge a claim the passage does not make.',
+  test_work_argument: 'Test whether this work\'s argument holds, using its recorded argument skeleton and body. Check that the supporting claims actually support the central claim, that the conclusion is no stronger than what was argued for, and name the step the whole argument rests on. Point to where the work asserts rather than argues. Do not rewrite the prose or supply new argument for the user.',
+  find_work_weak_link: 'Identify where this work is most vulnerable, using only what it records. Name the single weakest link and say why it is weakest: thin evidence, an unexamined assumption treated as obvious, or an example carrying more weight than it can bear. Be specific about which claim, and do not list every imperfection. Do not rewrite the passage for the user.',
+  anticipate_work_objections: 'Anticipate what a careful, informed reader would push back on. Give the strongest objections in the order a reader would reach them, name any objection the work answers too quickly, and name a rival account the work does not mention. Be fair to the work\'s best version first. Do not answer the objections on the user\'s behalf.',
+  check_work_against_records: 'Compare what this work claims with the user\'s recorded positions, inquiries, concepts and practices. Name where the work claims more than the records support, where it contradicts something recorded, where it quietly settles an open inquiry, and what recorded material it should use and does not. Name specific records, and never invent one that is not in the linked material.',
+  clarify_work_purpose: 'Help the user say what this work is for, using its recorded purpose, category and body. Distinguish working something out from presenting a conclusion, say who the writing appears to address, and name what would make it finished. Offer this as a reading the user can correct, and do not decide the work\'s purpose for them.',
   explore_thought_draft: 'Help the user take one small step with this unsaved thought. Suggest at most two plausible destinations from Inquiry (a question), Position (a stance), Concept (an idea to define), Experiment (a test), or Work (writing to develop). Say why the wording fits each suggestion, then ask one short clarifying question or offer one concrete next step. Do not assume the user endorses a claim, rewrite their thought, or imply that anything was filed or saved.',
 };
 
@@ -125,7 +132,11 @@ const outputFormats: Record<(typeof actions)[number], string> = {
   clarify_my_interpretation: 'Use exactly these Markdown headings when relevant: What the passage states, What you read into it, Term doing the work, Sharper wording.',
   examine_my_reaction: 'Use exactly these Markdown headings when relevant: What you recorded, Argument or association, Prior commitment, A reading you can reject.',
   uncover_annotation_implications: 'Use exactly these Markdown headings when relevant: What follows, Consequences in your records, Strictly versus loosely, Commitment you may not have noticed.',
-  challenge_the_passage: 'Use exactly these Markdown headings when relevant: Its best version, Strongest objection, Rival reading, What would tell against it.',
+  challenge_the_passage: 'Use exactly these Markdown headings when relevant: Its best version, Strongest objection, Rival reading, What would tell against it.',  test_work_argument: 'Use exactly these Markdown headings when relevant: Central claim, Does the support reach it, The load-bearing step, Asserted rather than argued.',
+  find_work_weak_link: 'Use exactly these Markdown headings when relevant: The weakest link, Why it is weakest, What would shore it up.',
+  anticipate_work_objections: 'Use exactly these Markdown headings when relevant: Its best version, Objections in the order a reader meets them, Answered too quickly, Rival account not mentioned.',
+  check_work_against_records: 'Use exactly these Markdown headings when relevant: Claims more than your records support, Contradictions, Settles an open inquiry, Recorded material it should use.',
+  clarify_work_purpose: 'Use exactly these Markdown headings when relevant: What this appears to be for, Working out or presenting, Who it addresses, What would make it finished.',
 };
 
 function buildPrompt(input: z.infer<typeof requestSchema>) {

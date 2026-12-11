@@ -20,6 +20,11 @@ export type ContextualAiAction =
   | 'synthesize_evolution_period'
   | 'synthesize_profile_philosophy'
   | 'review_selected_context'
+  | 'test_work_argument'
+  | 'find_work_weak_link'
+  | 'anticipate_work_objections'
+  | 'check_work_against_records'
+  | 'clarify_work_purpose'
   | 'explore_thought_draft'
   | 'clarify_inquiry_question'
   | 'evaluate_inquiry_evidence'
@@ -55,12 +60,13 @@ export const NOESIS_THINKING_KIND: Record<AiContextEnvelope['targetType'], strin
   evolution: 'Retrospective thinking',
   profile: 'Introspective thinking',
   context_desk: 'Relational thinking',
+  work: 'Expressive thinking',
   thought_draft: 'Exploratory thinking',
 };
 
 export interface AiContextEnvelope {
   action: ContextualAiAction;
-  targetType: 'source' | 'annotation' | 'concept' | 'inquiry' | 'position' | 'practice' | 'evolution' | 'profile' | 'context_desk' | 'thought_draft';
+  targetType: 'source' | 'annotation' | 'concept' | 'inquiry' | 'position' | 'practice' | 'evolution' | 'profile' | 'context_desk' | 'work' | 'thought_draft';
   targetId: string;
   scope: ContextualAiScope;
   itemMemory: string[];
@@ -210,6 +216,11 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   synthesize_evolution_period: { mode: 'sections', heading: 'Review this period of change', guidance: 'Keep only conclusions supported by recorded events. Edit any interpretation that does not match how your thinking changed.', destination: 'the Evolution timeline as a reviewed synthesis', itemName: 'change' },
   synthesize_profile_philosophy: { mode: 'sections', heading: 'Review your philosophy draft', guidance: 'Edit each inference until it is recognizably yours. Only the approved Working statement updates your statement; the complete review remains available on Profile.', destination: 'the Profile philosophy review', itemName: 'section' },
   review_selected_context: { mode: 'sections', heading: 'Review the selected records together', guidance: 'Check every finding against the records you explicitly selected. Keep only useful, supported conclusions.', destination: 'a new user-owned Work', itemName: 'finding' },
+  test_work_argument: { mode: 'sections', heading: 'Review the argument', guidance: 'Keep only the readings that match what the work actually argues.', destination: 'the work’s saved review', itemName: 'section' },
+  find_work_weak_link: { mode: 'sections', heading: 'Review the weak link', guidance: 'Keep only the weaknesses you agree the work has.', destination: 'the work’s saved review', itemName: 'section' },
+  anticipate_work_objections: { mode: 'sections', heading: 'Review the objections', guidance: 'Keep the objections a reader could reasonably raise.', destination: 'the work’s saved review', itemName: 'section' },
+  check_work_against_records: { mode: 'sections', heading: 'Review the comparison', guidance: 'Keep only the mismatches you recognise between the work and your records.', destination: 'the work’s saved review', itemName: 'section' },
+  clarify_work_purpose: { mode: 'sections', heading: 'Review the purpose', guidance: 'Keep the reading of this work’s purpose that is yours.', destination: 'the work’s saved review', itemName: 'section' },
   explore_thought_draft: { mode: 'sections', heading: 'Explore this thought', guidance: 'Consider the suggestion before choosing where this thought belongs.', destination: 'this unsaved thought only', itemName: 'suggestion' },
 };
 
@@ -313,6 +324,11 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   synthesize_evolution_period: 'Synthesize the period',
   synthesize_profile_philosophy: 'Shape my philosophy',
   review_selected_context: 'Review the context',
+  test_work_argument: 'Test the argument',
+  find_work_weak_link: 'Find the weakest link',
+  anticipate_work_objections: 'Anticipate objections',
+  check_work_against_records: 'Check against my records',
+  clarify_work_purpose: 'Clarify what this is for',
   explore_thought_draft: 'Explore a thought',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
@@ -431,6 +447,36 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
     'Which claim has the weakest support?',
     'What perspective is missing from this selection?',
     'What inquiry or test should come next?',
+  ],
+  test_work_argument: [
+    'Do my supporting claims actually support the central claim?',
+    'Which step does the whole argument rest on?',
+    'Is the conclusion stronger than what I argued for?',
+    'Where have I asserted rather than argued?',
+  ],
+  find_work_weak_link: [
+    'Where is this most vulnerable?',
+    'Which claim has the thinnest evidence?',
+    'What am I treating as obvious that is not?',
+    'Which example is doing too much work?',
+  ],
+  anticipate_work_objections: [
+    'What would a careful reader push back on first?',
+    'Which objection have I answered too quickly?',
+    'What rival account have I not mentioned?',
+    'Who would disagree with this and on what grounds?',
+  ],
+  check_work_against_records: [
+    'Does this work claim more than my positions support?',
+    'Am I contradicting something I have recorded?',
+    'Which of my inquiries does this quietly settle?',
+    'What have I recorded that this work should use and does not?',
+  ],
+  clarify_work_purpose: [
+    'What is this work actually for?',
+    'Am I working something out or presenting a conclusion?',
+    'Who is this written for?',
+    'What would make this finished?',
   ],
   explore_thought_draft: [],
   clarify_inquiry_question: [
@@ -581,6 +627,11 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   synthesize_evolution_period: { targetType: 'evolution', scope: 'selected_period' },
   synthesize_profile_philosophy: { targetType: 'profile', scope: 'linked_items' },
   review_selected_context: { targetType: 'context_desk', scope: 'linked_items' },
+  test_work_argument: { targetType: 'work', scope: 'linked_items' },
+  find_work_weak_link: { targetType: 'work', scope: 'linked_items' },
+  anticipate_work_objections: { targetType: 'work', scope: 'linked_items' },
+  check_work_against_records: { targetType: 'work', scope: 'linked_items' },
+  clarify_work_purpose: { targetType: 'work', scope: 'linked_items' },
   explore_thought_draft: { targetType: 'thought_draft', scope: 'current_item' },
 };
 

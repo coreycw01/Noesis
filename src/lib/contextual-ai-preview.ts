@@ -46,5 +46,6 @@ export const contextualPromptCopy: Record<AiContextEnvelope['targetType'], { act
   evolution: { action: 'What kind of change should Noesis examine?', question: 'What do you want to understand about this period?' },
   profile: { action: 'Which view of your philosophy should Noesis take?', question: 'What do you want to understand about the ideas you’ve recorded?' },
   context_desk: { action: 'How should Noesis use the selected records?', question: 'What do you want to understand across these records?' },
+  work: { action: 'What should Noesis test in this work?', question: 'What do you want to understand about what this work argues?' },
   thought_draft: { action: 'How could this thought develop?', question: 'What is one useful next step?' },
 };

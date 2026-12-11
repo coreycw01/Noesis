@@ -56,11 +56,14 @@ test('rejects cross-page or overly broad contextual action combinations', () => 
 
 test('exposes only the approved contextual assistance tools', () => {
   assert.deepEqual(Object.keys(CONTEXTUAL_AI_POLICIES).sort(), [
+    'anticipate_work_objections',
     'apply_concept',
     'challenge_the_passage',
+    'check_work_against_records',
     'clarify_concept_boundaries',
     'clarify_inquiry_question',
     'clarify_my_interpretation',
+    'clarify_work_purpose',
     'compare_inquiry_answers',
     'compare_selected_positions',
     'compare_source_perspectives',
@@ -76,6 +79,7 @@ test('exposes only the approved contextual assistance tools', () => {
     'explore_thought_draft',
     'extract_source_claims',
     'find_position_assumptions',
+    'find_work_weak_link',
     'generate_position_counterargument',
     'identify_missing_position_evidence',
     'identify_practice_obstacles',
@@ -89,6 +93,7 @@ test('exposes only the approved contextual assistance tools', () => {
     'synthesize_evolution_period',
     'synthesize_practice_outcome',
     'synthesize_profile_philosophy',
+    'test_work_argument',
     'trace_concept_origins',
     'uncover_annotation_implications',
   ]);
