@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import { isValidPublicProfileSlug, publicProfileSections } from '@/lib/public-profile';
 import { adminFirestore } from '@/lib/server/firebase-admin';
+import { withoutHiddenProfileRecords } from '@/lib/server/product-sharing';
 import type { PublicProfileSnapshot } from '@/lib/types';
 import type { Metadata } from 'next';
 import '../../public.css';
@@ -16,9 +17,12 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
   if (isValidPublicProfileSlug(slug)) {
     try {
-      const snapshot = await adminFirestore().collection('publicProfiles').doc(slug).get();
+      const db = adminFirestore();
+      const snapshot = await db.collection('publicProfiles').doc(slug).get();
       const data = snapshot.data();
-      if (snapshot.exists && data?.enabled === true) profile = data as PublicProfileSnapshot;
+      if (data?.enabled === true && typeof data.ownerId === 'string') {
+        profile = await withoutHiddenProfileRecords(db, data as PublicProfileSnapshot, data.ownerId);
+      }
     } catch {
       return <PublicState title="Profile could not be loaded" body="Please try this link again in a moment." />;
     }
