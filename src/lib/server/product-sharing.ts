@@ -4,7 +4,7 @@ import sanitizeHtml from 'sanitize-html';
 import type { z } from 'zod';
 import { artifactRecordKey, type Artifact } from '../artifacts';
 import {
-  publicViewport, scopeRegion, type Publication, type PublicPoint, type PublicSelection,
+  publicViewport, scopeRegion, type Publication, type PublicPoint, type PublicProjection, type PublicSelection,
   type VisibleConnection, type VisiblePoint, type shareCommand,
 } from '../product-sharing';
 import { ApiError } from './api-error';
@@ -13,7 +13,6 @@ import type { PublicProfileSnapshot } from '../types';
 
 type Command = z.infer<typeof shareCommand>;
 type Grant = { id: string; token: string; revision: number; publication: Publication; profileSlug: string | null };
-type Projection = { kind: Publication['kind']; title: string; records: VisiblePoint[]; links: VisibleConnection[]; viewport: ReturnType<typeof publicViewport> };
 
 const missingShare = () => new ApiError(404, 'This share is unavailable.', 'share_unavailable');
 const changed = () => new ApiError(409, 'This share changed. Review the current preview before publishing.', 'stale_share');
@@ -63,7 +62,7 @@ async function atlasLinks(transaction: Transaction, db: Firestore, uid: string, 
   });
 }
 
-async function project(transaction: Transaction, db: Firestore, uid: string, publication: Publication): Promise<Projection | null> {
+async function project(transaction: Transaction, db: Firestore, uid: string, publication: Publication): Promise<PublicProjection | null> {
   if (!await activeProfile(transaction, db, uid, profileFor(publication))) return null;
   if (publication.kind === 'artifact') {
     const artifact = (await transaction.get(workspaceCollection(db, uid, 'artifacts').doc(publication.artifactId))).data() as Artifact | undefined;

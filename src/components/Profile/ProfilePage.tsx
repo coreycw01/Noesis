@@ -354,7 +354,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
             {reflectionView === 'open-edges' && <div className="mt-5 grid gap-4 lg:grid-cols-3"><StatusList title={`Open unknowns (${openUnknowns.length})`} items={openUnknowns.slice(0, 5)} onResolve={(item) => onUpdateUnknown({ ...item, status: 'resolved', resolvedAt: new Date().toISOString() })} onOpen={() => onNavigate('questions')} /><TextList title="Unresolved tensions" items={openEdges.tensions} empty="No recorded tension crosses the display threshold." /><TextList title="Positions needing support" items={openEdges.unsupported} empty="No unsupported active position was found." /></div>}
           </SectionCard></TabsContent>
 
-          <TabsContent value="public" className="mt-0"><SectionCard title="Public Profile" description="Publish only the identity details, philosophy signals, and individual records you choose."><div className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
+          <TabsContent value="public" className="mt-0"><SectionCard title="Public Profile" description="Choose what visitors see about you, then share Atlas views and Artifacts individually."><div className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
             <div className="space-y-4"><div className="rounded-xl border border-border bg-background/50 p-4">
               <Field label="Profile URL name"><Input ref={shareSlugInput} value={privacyDraft.shareSlug || ''} onChange={(event) => setPrivacyDraft((previous) => ({ ...previous, shareSlug: event.target.value }))} placeholder="your-public-noesis" aria-invalid={invalidShareSlug || undefined} aria-describedby={shareSlugFeedback} /></Field>
               <p id={shareSlugFeedback} role={invalidShareSlug ? 'alert' : undefined} className={`mt-2 break-all text-xs ${invalidShareSlug ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -375,6 +375,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
                 <Badge variant="outline">{!canPublish ? 'Demo only' : publicSnapshot.enabled ? 'Will be public after saving' : 'Private'}</Badge>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{canPublish ? 'This preview uses your saved identity and philosophy.' : 'Preview choices stay in this workspace. No public page is created.'}</p>
+              {reviewMode && <a href="/preview/public-profile/" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline">Open sample public profile <ExternalLink className="size-3.5" aria-hidden="true" /></a>}
               {publicSnapshot.enabled ? <ProfileSnapshotContent snapshot={publicSnapshot} /> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
               <p className="mt-5 border-t border-border/60 pt-4 text-xs leading-5 text-muted-foreground">Private notes, annotations, unknowns, and pattern feedback are never published.</p>
             </div>

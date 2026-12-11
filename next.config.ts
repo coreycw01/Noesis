@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { publicProfileCacheRule } from './src/lib/public-profile-cache';
+import { publicProfileCacheRule, publicShareCacheRule } from './src/lib/public-profile-cache';
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 const contentSecurityPolicy = [
@@ -79,7 +79,7 @@ const nextConfig: NextConfig = {
     }, {
       source: '/ocr/worker.min.js',
       headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:" }],
-    }, publicProfileCacheRule, {
+    }, publicProfileCacheRule, publicShareCacheRule, {
       source: '/api/contextual-ai',
       headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
     }];

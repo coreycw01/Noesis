@@ -60,6 +60,13 @@ const key = ({ type, id }) => JSON.stringify([type, '', id]);
 const concept = (id) => ({ type: 'concept', id });
 const work = (id) => ({ type: 'work', id });
 const slug = `product-smoke-${suffix}`;
+
+async function publicHtml(path) {
+  const response = await fetch(`${appUrl}${path}`, { signal: AbortSignal.timeout(15_000) });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control') ?? '', /\bno-store\b/);
+  return response.text();
+}
 const server = process.argv.includes('--serve') ? spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', port], {
   env: { ...process.env, NEXT_PUBLIC_FIREBASE_PROJECT_ID: projectId, NOESIS_REQUIRE_APP_CHECK: 'false' }, stdio: 'inherit',
 }) : undefined;
@@ -169,6 +176,16 @@ try {
   assert.equal((await browse(region.token, 200, key(work('essay')))).result.contentHtml, '<p>Published excerpt</p>');
   const listing = (await request(`public/product/?profile=${slug}`, 200)).result;
   assert.deepEqual(listing.map(({ kind }) => kind).sort(), ['artifact', 'atlas']);
+  const profileHtml = await publicHtml(`/p/${slug}/`);
+  assert.match(profileHtml, />Atlas<\/h2>/);
+  assert.match(profileHtml, />Artifacts<\/h2>/);
+  assert.ok(profileHtml.includes(`/share/${atlas.token}/`) && profileHtml.includes(`/share/${artifact.token}/`));
+  assert.ok(!profileHtml.includes(region.token), 'Unlisted region link appeared on the public profile.');
+  const regionHtml = await publicHtml(`/share/${region.token}/`);
+  assert.match(regionHtml, /Scrollable map of published records/);
+  assert.doesNotMatch(regionHtml, /Attention|Unselected|private rationale/);
+  assert.match(await publicHtml(`/share/${region.token}/?record=${encodeURIComponent(key(work('essay')))}`), /Published excerpt/);
+  assert.match(await publicHtml(`/share/${region.token}/?record=${encodeURIComponent(key(concept('attention')))}`), /Shared view unavailable/);
   await user.collection('drafts').doc('essay').update({ status: 'drafting' });
   await browse(artifact.token, 404, key(work('essay')));
   assert.equal((await browse(region.token)).result.links.length, 0);
@@ -178,6 +195,7 @@ try {
   await share({ action: 'revoke', id: atlas.id, expectedRevision: atlas.revision });
   await browse(atlas.token, 404);
   await browse(region.token, 404);
+  assert.match(await publicHtml(`/share/${region.token}/`), /Shared view unavailable/);
   await share({ action: 'revoke', id: artifact.id, expectedRevision: artifactWithExplanation.revision });
   await browse(artifact.token, 404);
   for (const { token, method, values } of [

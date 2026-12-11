@@ -31,6 +31,14 @@ export type PublicSelection = z.infer<typeof selection>;
 export type PublicPoint = PublicSelection & { x: number; y: number; regionId: string | null };
 export type VisiblePoint = PublicPoint & { key: string; title: string; summary: string };
 export type VisibleConnection = { id: string; from: string; to: string; label: string };
+export type PublicProjection = {
+  kind: Publication['kind'];
+  title: string;
+  records: VisiblePoint[];
+  links: VisibleConnection[];
+  viewport: ReturnType<typeof publicViewport>;
+};
+export type PublicRecordDetail = VisiblePoint & { definition?: string; contentHtml?: string };
 
 export function scopeRegion(atlas: PublicPoint[], regionId: string, records: PublicSelection[]) {
   const key = ({ type, id }: PublicSelection) => JSON.stringify([type, id]);
