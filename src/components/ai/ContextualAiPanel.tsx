@@ -9,6 +9,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { useToast } from '@/hooks/use-toast';
 import { requestContextualAi } from '@/lib/contextual-ai-client';
 import { AI_USER_PROMPT_LIMIT, boundedAiContext, CONTEXTUAL_AI_LABELS, CONTEXTUAL_AI_REVIEW, CONTEXTUAL_AI_SUGGESTED_PROMPTS, parseAiReviewItems, serializeAiReviewItems, type AiContextEnvelope, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
@@ -521,21 +522,27 @@ export function ContextualAiPanel({
                   </Button>
                 )}
                 <NoesisAiMark className="size-9 shrink-0" />
-                <div className="min-w-0">
-                  <DialogTitle className="text-lg sm:text-xl">{historyView === 'exchanges' ? 'Assistance history' : showHistory ? 'Applied to item' : result ? 'Context Review' : 'Contextual Assistance'}</DialogTitle>
+                <div className="min-w-0 flex-1">
+                  <DialogTitle className="noesis-detail-title text-xl sm:text-2xl">{historyView === 'exchanges' ? 'Assistance history' : showHistory ? 'Applied to item' : result ? 'Context Review' : 'Contextual Assistance'}</DialogTitle>
                   <DialogDescription className="mt-1 line-clamp-2 text-xs sm:text-sm">
                     {historyView === 'exchanges' ? 'Your questions and the original responses for this item.' : showHistory ? 'AI-assisted material saved to this item.' : result ? CONTEXTUAL_AI_REVIEW[result.action].guidance : hasHistoryAccess ? 'Questions and responses are saved in assistance history. Only what you approve is applied to this item.' : 'Choose a focused action. You can inspect the context before sending it.'}
                   </DialogDescription>
                 </div>
-                <Button type="button" variant="ghost" size="icon" className="ml-auto size-10 shrink-0" aria-label="Close Noesis assistance" onClick={() => changeOpen(false)}>
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
               </div>
-              {itemHistory !== undefined && <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Item assistance views">
-                <Button type="button" size="sm" variant={showHistory ? 'ghost' : 'secondary'} aria-pressed={!showHistory} disabled={!enabled || accepting} onClick={() => setHistoryView('assist')}>Ask</Button>
-                <Button type="button" size="sm" variant={historyView === 'exchanges' ? 'secondary' : 'ghost'} aria-pressed={historyView === 'exchanges'} disabled={loading || accepting} onClick={() => setHistoryView('exchanges')}>Assistance history</Button>
-                <Button type="button" size="sm" variant={historyView === 'applied' ? 'secondary' : 'ghost'} aria-pressed={historyView === 'applied'} disabled={loading || accepting} onClick={() => setHistoryView('applied')}>Applied to item ({itemHistory.length})</Button>
-              </div>}
+              {/* The three readings of this panel are one switch, in the
+                  workspace's own segmented shape, rather than three loose
+                  buttons that each look like an action. */}
+              {itemHistory !== undefined && <WorkspaceTabs
+                className="mt-3"
+                label="Item assistance views"
+                variant="segmented"
+                value={(showHistory ? historyView : 'assist') as 'assist' | 'exchanges' | 'applied'}
+                onChange={setHistoryView}
+                items={[
+                  { id: 'assist', label: 'Ask', disabled: !enabled || accepting },
+                  { id: 'exchanges', label: 'Assistance history', disabled: loading || accepting },
+                  { id: 'applied', label: 'Applied to item', count: itemHistory.length, disabled: loading || accepting },
+                ]} />}
             </DialogHeader>
 
             {!showHistory && staleReviewNotice}
@@ -649,7 +656,10 @@ export function ContextualAiPanel({
                     <p className="border-l-2 border-destructive px-3 py-2 text-sm leading-6 text-muted-foreground" role="status">Select another position in the detail header before running this comparison.</p>
                   )}
 
-                  <div className="sticky bottom-0 space-y-2 bg-background py-3">
+                  {/* The run bar holds the floor of the panel. Without an edge
+                      of its own, whatever scrolls beneath it reads as content
+                      cut off rather than content continuing. */}
+                  <div className="sticky bottom-0 -mx-4 space-y-2 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6">
                     {preview && !preview.isValid && hiddenContext.size > 0 && <p role="status" className="text-sm text-muted-foreground">Include at least one excerpt from each required part before running this action.</p>}
                     {!enabled && <p role="status" className="text-sm text-muted-foreground">AI assistance is off in Settings.</p>}
                     {requestError && <p role="alert" className="break-words text-sm text-destructive">{requestError}</p>}
