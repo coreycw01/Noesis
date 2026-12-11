@@ -912,7 +912,7 @@ export function AnnotationsIndex({
     <ContextualAiPanel
       key={`${editing.source.id}:${editing.id}`}
       itemHistory={savedReviews}
-      actions={['suggest_annotation_effect']}
+      actions={['clarify_my_interpretation', 'examine_my_reaction', 'uncover_annotation_implications', 'challenge_the_passage', 'suggest_annotation_effect']}
       enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
       showContextBeforeSending={aiSettings?.showContextBeforeSending}
       reasoningDepth={aiDepthFor(aiSettings, 'annotations')}

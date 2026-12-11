@@ -90,3 +90,45 @@ export function prepareArtifactSave(artifact: Artifact, now: string): Artifact {
   )) throw new Error('Each connection needs two different records and an explanation.');
   return { ...artifact, title, links, dateCreated: artifact.dateCreated || now, dateUpdated: now };
 }
+
+/* Three arrangements, after the format chips in the design conversation.
+   A layout only moves the records: an Artifact keeps the same records and the
+   same connections whichever arrangement it is wearing. */
+export const ARTIFACT_LAYOUTS = [
+  { id: 'constellation', label: 'Constellation', hint: 'A spiral that opens outward from the centre.' },
+  { id: 'geometric', label: 'Geometric', hint: 'One ring, every record the same distance from the centre.' },
+  { id: 'organic', label: 'Organic', hint: 'A small core with the rest gathered around it.' },
+] as const;
+
+export type ArtifactLayout = (typeof ARTIFACT_LAYOUTS)[number]['id'];
+
+/* Positions are percentages of the canvas, and the record shape allows 10 to
+   90, so every arrangement is pulled back inside that range. */
+export function clampArtifactPosition(x: number, y: number): AtlasMapNodePosition {
+  const inside = (value: number) => Math.round(Math.max(10, Math.min(90, value)) * 10) / 10;
+  return { x: inside(x), y: inside(y) };
+}
+
+export function layoutArtifactNodes(nodes: ArtifactNode[], layout: ArtifactLayout): ArtifactNode[] {
+  if (nodes.length === 0) return nodes;
+  if (nodes.length === 1) return [{ ...nodes[0], position: { x: 50, y: 50 } }];
+  const count = nodes.length;
+  return nodes.map((node, index) => {
+    if (layout === 'geometric') {
+      const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
+      return { ...node, position: clampArtifactPosition(50 + Math.cos(angle) * 38, 50 + Math.sin(angle) * 32) };
+    }
+    if (layout === 'organic') {
+      const core = Math.min(3, Math.ceil(count / 4));
+      const inner = index < core;
+      const place = inner ? index : index - core;
+      const ring = inner ? core : count - core;
+      const angle = (place / ring) * Math.PI * 2 - Math.PI / 2 + (inner ? 0 : 0.45);
+      const radius = inner ? 13 : 30 + (index % 2) * 5;
+      return { ...node, position: clampArtifactPosition(50 + Math.cos(angle) * radius * 1.2, 50 + Math.sin(angle) * radius) };
+    }
+    const angle = index * 2.399963229728653;
+    const radius = 32 * Math.sqrt((index + 0.5) / count);
+    return { ...node, position: clampArtifactPosition(50 + Math.cos(angle) * radius * 1.2, 50 + Math.sin(angle) * radius) };
+  });
+}

@@ -14,6 +14,15 @@ import type { Concept, Practice, VaultEntry } from '@/lib/types';
 
 type ReflectionList = { records: Array<Pick<DemoReflection, 'id' | 'title'>>; next: string | null };
 const field = 'philosophyStatement';
+/* The values exercise from Corey's design conversation: twelve cards, choose
+   the five you most want your life to embody. It is a card sort, not an
+   assessment, and it scores nothing. */
+const MIRROR_VALUES = [
+  'Freedom', 'Security', 'Truth', 'Compassion', 'Achievement', 'Peace',
+  'Connection', 'Curiosity', 'Discipline', 'Authenticity', 'Justice', 'Creativity',
+] as const;
+const VALUE_LIMIT = 5;
+
 const readings = [
   'This reflects how I want to act.',
   'This shows a gap between my belief and my actions.',
@@ -38,6 +47,7 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [values, setValues] = useState<string[]>([]);
   const positionsById = new Map(positions.map((position) => [position.id, position]));
   const observations = practices.flatMap((practice) => {
     const outcome = practice.observedOutcome?.trim() || practice.conclusion?.whatHappened?.trim();
@@ -128,6 +138,29 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
     });
   }
 
+  function saveValues() {
+    void run(async () => {
+      const chosen = MIRROR_VALUES.filter((value) => values.includes(value));
+      const parsed = reflectionInput.safeParse({
+        id: crypto.randomUUID(), expectedRevision: null, title: 'What I want my life to embody',
+        body: `${chosen.join(', ')}.`, references: [],
+      });
+      if (!parsed.success) throw new Error('Choose five values before saving them.');
+      const input = parsed.data;
+      let saved: DemoReflection;
+      if (offline) {
+        const now = new Date().toISOString();
+        saved = { id: input.id, title: input.title, body: input.body, references: input.references, dateCreated: now, dateUpdated: now, recordRevision: 1 };
+        commitDemoChanges(uid, [{ path: `users/${uid}/reflections/${saved.id}`, operation: 'create', data: saved }]);
+      } else {
+        saved = await requestDemoProduct<DemoReflection>('mirror/', { method: 'PUT', body: input });
+      }
+      setList((previous) => ({ ...previous, records: [saved, ...previous.records] }));
+      selectReflection(saved, null);
+      setStatus('Your five values are saved as a private reflection.');
+    });
+  }
+
   function previewChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!reflection) return;
@@ -215,13 +248,38 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
         <h2 className="font-headline text-2xl font-semibold italic">Mirror</h2>
         <Link href="/demo/worlds/" className="inline-flex min-h-11 items-center text-sm underline">Try Worlds</Link>
       </div>
-      <p className="text-sm text-muted-foreground">Look at what you believe alongside what you do. Open a practice to examine the position it puts into action.</p>
+      <p className="max-w-[70ch] text-sm text-muted-foreground">Look at what you believe alongside what you do. Open a practice to examine the position it puts into action.</p>
       {statement?.trim() && (
         <details className="rounded-lg border border-border px-4 py-2">
           <summary className="cursor-pointer py-2 font-medium">Current philosophy statement</summary>
           <p className="pb-3 whitespace-pre-wrap break-words text-sm">{statement}</p>
         </details>
       )}
+      <section className="space-y-3 rounded-2xl border border-border p-4" aria-labelledby="mirror-values-heading">
+        <h3 id="mirror-values-heading" className="font-headline text-xl font-semibold italic">What I value</h3>
+        <p className="text-sm text-muted-foreground">
+          Choose the five values you most want your life to embody. {values.length} of {VALUE_LIMIT} chosen.
+          This is a sort, not a test: nothing here is scored.
+        </p>
+        <ul className="flex flex-wrap gap-2">
+          {MIRROR_VALUES.map((value) => {
+            const held = values.includes(value);
+            return (
+              <li key={value}>
+                <button type="button" aria-pressed={held} disabled={busy || (!held && values.length >= VALUE_LIMIT)}
+                  onClick={() => setValues((current) => held ? current.filter((item) => item !== value) : [...current, value])}
+                  className="min-h-11 rounded-full border border-border px-4 text-sm transition hover:border-foreground/40 disabled:opacity-45 aria-[pressed=true]:border-[hsl(var(--stage-integrate))] aria-[pressed=true]:bg-[hsl(var(--stage-integrate))]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                  {value}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" disabled={busy || values.length !== VALUE_LIMIT} onClick={saveValues}>Save these five</Button>
+          <Button type="button" variant="ghost" disabled={busy || !values.length} onClick={() => setValues([])}>Start over</Button>
+        </div>
+      </section>
       <section className="space-y-3" aria-label="Practice observations">
         {!observations.length && <p className="text-sm text-muted-foreground">A practice with a check-in or an observed outcome and a linked position will appear here.</p>}
         {observations.map(({ practice, position, observation, checkIns }) => (
@@ -258,19 +316,24 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
       {loading && <p role="status" className="text-sm">Opening saved reflections…</p>}
       {list.records.length > 0 && (
         <section className="space-y-2">
-          <h3 className="font-medium">Saved reflections</h3>
-          <ul className="flex flex-wrap gap-2">
+          <h3 className="text-xs uppercase tracking-wide text-muted-foreground">Saved reflections</h3>
+          <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
             {list.records.map((item) => (
-              <li key={item.id}><Button type="button" variant="outline" disabled={busy} aria-current={item.id === reflection?.id} onClick={() => openReflection(item.id)} className="h-auto min-h-11 whitespace-normal break-words text-left">{item.title}</Button></li>
+              <li key={item.id}>
+                <button type="button" disabled={busy} aria-current={item.id === reflection?.id} onClick={() => openReflection(item.id)}
+                  className="w-full rounded-xl border border-border bg-card p-3 text-left text-sm [overflow-wrap:anywhere] transition hover:border-foreground/30 aria-[current=true]:border-[hsl(var(--stage-integrate))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                  {item.title}
+                </button>
+              </li>
             ))}
           </ul>
           {list.next && <Button type="button" variant="outline" disabled={busy} onClick={loadMore}>Load more reflections</Button>}
         </section>
       )}
       {reflection && (
-        <section className="space-y-4 rounded-lg border border-border p-4">
-          <h3 className="break-words font-medium">{reflection.title}</h3>
-          <p className="whitespace-pre-wrap break-words">{reflection.body}</p>
+        <section className="space-y-4 rounded-2xl border border-border p-5">
+          <h3 className="font-headline text-xl font-semibold italic [overflow-wrap:anywhere]">{reflection.title}</h3>
+          <p className="max-w-[70ch] whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{reflection.body}</p>
           {reflection.references.length > 0 && (
             <ul className="space-y-1 text-sm text-muted-foreground" aria-label="Supporting records">
               {reflection.references.map((record, index) => {
@@ -288,17 +351,26 @@ export function MirrorDemo({ uid, offline, concepts, practices, positions, state
             </ul>
           )}
           {proposal ? (
-            <div className="space-y-3">
-              <h4 className="font-medium">Review philosophy statement change</h4>
-              <p className="text-sm font-medium">Current statement</p>
-              <p className="whitespace-pre-wrap break-words">{proposal.currentValue || 'No current statement.'}</p>
-              <p className="text-sm font-medium">Proposed statement</p>
-              <p className="whitespace-pre-wrap break-words">{proposal.proposedValue}</p>
-              <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{proposal.rationale}</p>
+            <div className="space-y-4 border-t border-border pt-4">
+              <h4 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-integrate))]">Review philosophy statement change</h4>
+              {/* The two statements sit side by side, as a revision does on the
+                  timeline, so the change itself is what you approve. */}
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-border p-4">
+                  <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">Now</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{proposal.currentValue || 'No current statement.'}</p>
+                </div>
+                <div className="rounded-xl border border-[hsl(var(--stage-integrate))] p-4">
+                  <p className="mb-2 text-xs uppercase tracking-wide text-[hsl(var(--stage-integrate))]">Proposed</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{proposal.proposedValue}</p>
+                </div>
+              </div>
+              <p className="max-w-[70ch] whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]"><span className="font-medium text-foreground">Your reason: </span>{proposal.rationale}</p>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" disabled={busy} onClick={() => decide('approved')}>Approve profile update</Button>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => decide('rejected')}>Decline proposal</Button>
               </div>
+              <p className="text-xs text-muted-foreground">Nothing reaches the profile until you approve it here, and declining keeps the reflection.</p>
             </div>
           ) : editingProposal ? (
             <form onSubmit={previewChange}>

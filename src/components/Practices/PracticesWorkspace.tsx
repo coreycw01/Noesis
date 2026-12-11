@@ -46,6 +46,7 @@ import { practiceReviewTarget, type PracticeReviewApproval } from '@/lib/practic
 import { FooterSection, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, SuggestionCards, type Suggestion } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Connections } from '@/components/shared/record/RecordParts';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
@@ -942,7 +943,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
       )}
       showContextBeforeSending={aiSettings.showContextBeforeSending}
       reasoningDepth={aiDepthFor(aiSettings, 'praxis')}
-      actions={['synthesize_practice_outcome']}
+      actions={['synthesize_practice_outcome', 'identify_practice_obstacles', 'examine_practice_motivation', 'design_practice_iteration']}
       iconOnly
       actionPromptLabel={`What should Noesis review about this ${noun}?`}
       promptLabel={noun === 'experiment' ? 'What do you want to understand about the prediction or result?' : 'What do you want to understand about this practice or its check-ins?'}
@@ -1170,6 +1171,9 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             </TabsList>
             <RecordLinkPicker records={linkableRecords} disabled={busy || !savedRecord} onLink={onLinkRecord}
               description={`Connect a source, inquiry, position, or work to this ${noun}.`} />
+            {/* Praxis has no thinking-tools band of its own yet, so its Forge
+                exercise sits with the other record-level controls. */}
+            <ForgeLaunchLink type="practice" id={savedRecord?.id ?? ''} />
           </div>
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">

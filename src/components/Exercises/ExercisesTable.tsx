@@ -31,6 +31,18 @@ import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
 import { readBrowserPreference, workspacePreferenceKey, writeBrowserPreference } from '@/lib/browser-preferences';
 
 const GAME_ICONS = { inquiry: CircleHelp, definition: Lightbulb, position: Flag, source: BookOpen, reasoning: Puzzle };
+
+/* The six things the Forge does, named the way Corey's design conversation
+   names them. Each one opens work that already exists; Discovery has nothing
+   behind it yet and says so rather than pretending. */
+const FORGE_AREAS = [
+  { id: 'recall', title: 'Recall', hint: 'Strengthen knowledge.', opens: 'Define It' },
+  { id: 'reasoning', title: 'Reasoning', hint: 'Develop intellectual skills.', opens: 'Reasoning Lab' },
+  { id: 'crucible', title: 'Crucible', hint: 'Stress-test beliefs.', opens: 'Crucible' },
+  { id: 'discovery', title: 'Discovery', hint: 'Explore unfamiliar ideas.', opens: '' },
+  { id: 'dialectic', title: 'Dialectic', hint: 'Defend and challenge arguments.', opens: 'Test a Position' },
+  { id: 'application', title: 'Application', hint: 'Put understanding into practice.', opens: 'Praxis' },
+] as const;
 const ROUND_TYPES = Object.keys(THOUGHT_GAME_TYPES) as ThoughtGameType[];
 const selectClass = 'min-h-11 w-full min-w-0 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground';
 
@@ -263,6 +275,32 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           ) : <p className="text-sm text-muted-foreground">{gameType === 'inquiry' ? 'Add an open inquiry to play.' : gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'Add a position to play.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : <div className="grid gap-3">
+        <section className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-card p-4" aria-labelledby="forge-areas-heading">
+          <h2 id="forge-areas-heading" className="noesis-eyebrow mb-3 text-muted-foreground">The Forge · shape, strengthen and challenge your mind</h2>
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {FORGE_AREAS.map(area => {
+              const reachable = area.id === 'crucible' ? Boolean(showCrucible) : Boolean(area.opens);
+              return <li key={area.id} className="min-w-0">
+                <button type="button" id={`forge-area-${area.id}`} disabled={!reachable}
+                  className="flex h-full min-h-[76px] w-full flex-col justify-center gap-1 rounded-[var(--radius-panel)] border border-border bg-background p-3 text-left hover:border-tone/65 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  data-tone="exercise"
+                  onClick={() => {
+                    returnFocus.current = `forge-area-${area.id}`;
+                    if (area.id === 'crucible') { setCrucibleOpen(true); return; }
+                    if (area.id === 'application') { onNavigate({ view: 'labs' }); return; }
+                    if (area.id === 'recall') { chooseCategory('definition'); return; }
+                    if (area.id === 'reasoning') { chooseCategory('reasoning'); return; }
+                    if (area.id === 'dialectic') { chooseCategory('position'); }
+                  }}>
+                  <span className="font-semibold leading-snug">{area.title}</span>
+                  <span className="text-sm text-muted-foreground">{area.hint}</span>
+                  <span className="text-xs text-muted-foreground">{reachable ? `Opens ${area.opens}` : 'Not built yet'}</span>
+                </button>
+              </li>;
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">Exercise sources: your own records, and general philosophy.</p>
+        </section>
         <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">

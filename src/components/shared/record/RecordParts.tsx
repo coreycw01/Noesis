@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Compass, Hammer, Link2 } from 'lucide-react';
+import { Compass, Hammer, Link2, Sprout } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -15,7 +15,28 @@ import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
  * into the record. BenchBand marks where the writing happens, and where
  * Noesis may be asked in. The split is the point: the page should never
  * leave you guessing which of the two you are in.
+ *
+ * MakeBand is the third: starting a new record from this one. Making an
+ * experiment, a work, an inquiry or a position is not thinking about this
+ * record, it is leaving it for another, so it sits with Link a record at the
+ * foot of the page rather than among the thinking tools.
  */
+export function MakeBand({ children, note = 'Start another record from this one. The new record stays linked to it.' }: { children: React.ReactNode; note?: string }) {
+  const { toggle, body } = useSectionDisclosure('make from this record');
+  return (
+    <section className="noesis-tools" aria-label="Make from this record">
+      <div className="noesis-tools__head">
+        <div className="flex items-center justify-between gap-2">
+          <Eyebrow as="h2"><Sprout className="size-3.5" aria-hidden="true" /> Make from this record</Eyebrow>
+          {toggle}
+        </div>
+        <p>{note}</p>
+      </div>
+      <div {...body}><div className="noesis-tools__row">{children}</div></div>
+    </section>
+  );
+}
+
 export function ToolsBand({ children, note = 'For you, not for Noesis. What you write here is saved to this record.' }: { children: React.ReactNode; note?: string }) {
   const { toggle, body } = useSectionDisclosure('thinking tools');
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { AtlasSharePanel } from '@/components/Atlas/AtlasSharePanel';
 import { ConceptAtlas } from '@/components/Atlas/ConceptAtlas';
 import type {
   AtlasMap,
@@ -32,6 +33,7 @@ export interface AtlasRoutePageProps {
   thinkingEvents: ThinkingEvent[];
   unknowns: Unknown[];
   uid: string;
+  canPublish?: boolean;
   onAddConcept: (data: Partial<Concept>) => void;
   onUpdateConcept: (concept: Concept) => void;
   onCreateLink: (data: Partial<PhilosophicalLink>) => void | Promise<void>;
@@ -64,6 +66,7 @@ export function AtlasRoutePage({
   thinkingEvents,
   unknowns,
   uid,
+  canPublish = false,
   onAddConcept,
   onUpdateConcept,
   onCreateLink,
@@ -77,36 +80,50 @@ export function AtlasRoutePage({
   onNavigate,
 }: AtlasRoutePageProps) {
   return (
-    <ConceptAtlas
-      concepts={concepts}
-      media={media}
-      insights={insights}
-      vault={vault}
-      drafts={drafts}
-      commitments={commitments}
-      practices={practices}
-      questions={questions}
-      timeline={timeline}
-      atlasMaps={atlasMaps}
-      links={links}
-      thinkingEvents={thinkingEvents}
-      unknowns={unknowns}
-      onAddConcept={onAddConcept}
-      onUpdateConcept={onUpdateConcept}
-      onCreateLink={onCreateLink}
-      onUpdateLink={onUpdateLink}
-      onAddAtlasMap={onAddAtlasMap}
-      onUpdateAtlasMap={onUpdateAtlasMap}
-      onMoveAtlasMapNode={onMoveAtlasMapNode}
-      onDeleteAtlasMap={onDeleteAtlasMap}
-      onDeleteLink={onDeleteLink}
-      onInteractLink={onInteractLink}
-      uid={uid}
-      onOpenPosition={(id) => onNavigate('vault', { positionId: id })}
-      onOpenQuestion={(id) => onNavigate('questions', { questionId: id })}
-      onOpenSource={(id) => onNavigate('library', { sourceId: id })}
-      onOpenWriting={() => onNavigate('writing')}
-      onOpenPractices={() => onNavigate('labs')}
-    />
+    <>
+      <ConceptAtlas
+        concepts={concepts}
+        media={media}
+        insights={insights}
+        vault={vault}
+        drafts={drafts}
+        commitments={commitments}
+        practices={practices}
+        questions={questions}
+        timeline={timeline}
+        atlasMaps={atlasMaps}
+        links={links}
+        thinkingEvents={thinkingEvents}
+        unknowns={unknowns}
+        onAddConcept={onAddConcept}
+        onUpdateConcept={onUpdateConcept}
+        onCreateLink={onCreateLink}
+        onUpdateLink={onUpdateLink}
+        onAddAtlasMap={onAddAtlasMap}
+        onUpdateAtlasMap={onUpdateAtlasMap}
+        onMoveAtlasMapNode={onMoveAtlasMapNode}
+        onDeleteAtlasMap={onDeleteAtlasMap}
+        onDeleteLink={onDeleteLink}
+        onInteractLink={onInteractLink}
+        uid={uid}
+        onOpenPosition={(id) => onNavigate('vault', { positionId: id })}
+        onOpenQuestion={(id) => onNavigate('questions', { questionId: id })}
+        onOpenSource={(id) => onNavigate('library', { sourceId: id })}
+        onOpenWriting={() => onNavigate('writing')}
+        onOpenPractices={() => onNavigate('labs')}
+      />
+      <AtlasSharePanel
+        concepts={concepts}
+        media={media}
+        vault={vault}
+        practices={practices}
+        questions={questions}
+        drafts={drafts}
+        links={links}
+        timeline={timeline}
+        thinkingEvents={thinkingEvents}
+        canPublish={canPublish}
+      />
+    </>
   );
 }

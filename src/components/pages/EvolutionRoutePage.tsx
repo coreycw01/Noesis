@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from 'react';
+import { CapsulesPanel, EchoesPanel } from '@/components/Evolution/EvolutionExtras';
 import { EvolutionTimeline } from '@/components/Evolution/EvolutionTimeline';
-import { EvolutionDemo } from '@/components/Evolution/EvolutionDemo';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import type { AiSettings, VaultEntry, Media, ThinkingEvent, ThinkingPattern, TimelineEvent, Unknown } from '@/lib/types';
 
 export interface EvolutionRoutePageProps {
@@ -21,6 +24,15 @@ export interface EvolutionRoutePageProps {
   demo?: { uid: string; offline: boolean };
 }
 
+const EVOLUTION_DESCRIPTION = 'Trace meaningful changes in positions, concepts, inquiries, practices, unknowns, and thinking patterns over time.';
+
+/* Evolution holds three readings of the same history: what was recorded, a
+   past entry chosen to be read again, and a letter waiting for its date.
+   All five tabs sit in the page header's own strip, so there is never a
+   second row of tabs above the title. */
+const extraViews = [{ id: 'echoes', label: 'Echoes' }, { id: 'capsules', label: 'Time Capsules' }] as const;
+const timelineView = { id: 'timeline', label: 'Timeline' };
+
 export function EvolutionRoutePage({
   aiSettings,
   events,
@@ -37,6 +49,29 @@ export function EvolutionRoutePage({
   onOpenPosition,
   demo,
 }: EvolutionRoutePageProps) {
+  const [view, setView] = useState<'timeline' | 'echoes' | 'capsules'>('timeline');
+  if (demo && view !== 'timeline') {
+    return (
+      <div className="noesis-page noesis-evolution-page" data-noesis-identity="chronology">
+        <PageHeader
+          title="Evolution"
+          description={EVOLUTION_DESCRIPTION}
+          tabs={(
+            <WorkspaceTabs
+              value={view}
+              onChange={(next) => setView(next === 'echoes' || next === 'capsules' ? next : 'timeline')}
+              label="Evolution views"
+              variant="segmented"
+              tone="integrate"
+              className="noesis-praxis-methods"
+              items={[timelineView, ...extraViews]}
+            />
+          )}
+        />
+        {view === 'echoes' ? <EchoesPanel {...demo} events={thinkingEvents} /> : <CapsulesPanel {...demo} />}
+      </div>
+    );
+  }
   return (
     <EvolutionTimeline
       aiSettings={aiSettings}
@@ -52,7 +87,8 @@ export function EvolutionRoutePage({
       onSaveSynthesis={onSaveSynthesis}
       positions={positions}
       onOpenPosition={onOpenPosition}
-      demoTools={demo && <EvolutionDemo {...demo} thinkingEvents={thinkingEvents} />}
+      extraViews={demo ? extraViews : undefined}
+      onExtraView={(next) => setView(next === 'capsules' ? 'capsules' : 'echoes')}
     />
   );
 }

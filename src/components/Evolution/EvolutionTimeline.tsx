@@ -40,7 +40,10 @@ interface EvolutionTimelineProps {
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions?: import('@/lib/types').VaultEntry[];
   onOpenPosition?: (id: string) => void;
-  demoTools?: React.ReactNode;
+  /* Evolution's other readings — Echoes and Capsules — ride in the same
+     strip rather than a second row of tabs above the page title. */
+  extraViews?: readonly { id: string; label: string }[];
+  onExtraView?: (id: string) => void;
 }
 type EvolutionFilter =
   | 'all'
@@ -378,7 +381,7 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, demoTools }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, onExtraView }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
   const section = view === 'belief_rivers' ? 'belief_rivers' : view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
@@ -653,19 +656,35 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
         description="Trace meaningful changes in positions, concepts, inquiries, practices, unknowns, and thinking patterns over time."
         tabs={(
           <WorkspaceTabs
-            value={section}
-            onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next); }}
+            value={extraViews?.length ? 'timeline' : section}
+            onChange={(next) => {
+              if (extraViews?.some(({ id }) => id === next)) { onExtraView?.(next); return; }
+              if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView);
+            }}
             label="Evolution views"
             variant="segmented"
             tone="integrate"
             className="noesis-praxis-methods"
-            items={[{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
+            items={extraViews?.length
+              ? [{ id: 'timeline', label: 'Timeline' }, ...extraViews]
+              : [{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
           />
         )}
       />
 
-      {demoTools}
-
+      {/* Belief River and Compare are readings of the same timeline, so they sit
+          inside it rather than beside Echoes and Capsules, which are not. */}
+      {extraViews?.length ? (
+        <div className="mb-4">
+          <WorkspaceTabs
+            value={section}
+            onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView); }}
+            label="Timeline readings"
+            tone="integrate"
+            items={[{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
+          />
+        </div>
+      ) : null}
       {modes.length > 0 && <label className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {section === 'compare' ? 'Comparison' : 'Show'}
         <select value={view} onChange={event => setView(event.target.value as EvolutionView)} className="min-h-10 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground">

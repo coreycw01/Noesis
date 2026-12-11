@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LabeledField } from '@/components/shared/LabeledField';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { Commonwealth } from '@/components/Worlds/Commonwealth';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,6 +26,7 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [world, setWorld] = useState<'commonwealth' | 'scenario'>('commonwealth');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,51 +85,64 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Worlds" description="Explore what could follow from a choice in a fictional situation." />
-      <Card className="max-w-3xl space-y-5 p-5 sm:p-6">
-        <h2 className="font-headline text-2xl">{worldScenario.title}</h2>
-        <p>{worldScenario.situation}</p>
-        <p className="text-sm text-muted-foreground">Values in tension · {worldScenario.values.join(' and ')}</p>
-        <div>
-          <h3 className="font-medium">Assumptions</h3>
-          <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-muted-foreground">
-            {worldScenario.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}
-          </ul>
-        </div>
-        {loading && <p role="status">Opening the scenario…</p>}
-        {loaded && (
-          <form className="space-y-4" onSubmit={saveDecision}>
-            <fieldset disabled={saving} className="space-y-4">
-              <legend className="font-medium">What would you do?</legend>
-              {choices.map(([value, choice]) => (
-                <label key={value} className="flex min-h-11 items-center gap-3">
-                  <input type="radio" name="world-action" value={value} checked={action === value} onChange={() => setAction(value)} required />
-                  <span>{choice.label}</span>
-                </label>
-              ))}
-              {action && (
-                <section aria-live="polite" className="space-y-2 rounded-lg border border-border p-4">
-                  <h3 className="font-medium">Possible consequence</h3>
-                  <p>{worldScenario.actions[action].consequence}</p>
-                </section>
-              )}
-              <LabeledField label="Why would you choose this?">
-                <Textarea value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required />
-              </LabeledField>
-              <Button type="submit">{saving ? 'Saving…' : decision ? 'Update decision' : 'Save decision'}</Button>
-            </fieldset>
-          </form>
-        )}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {decision && (
-          <section className="space-y-2 rounded-lg border border-border p-4" aria-live="polite">
-            <h3 className="font-medium">Saved decision</h3>
-            <p className="text-sm">{decision.result.label}</p>
-            <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{decision.rationale}</p>
-          </section>
-        )}
-        <Link href="/demo/profile/" className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
-      </Card>
+      <PageHeader title="Worlds" description="Change the conditions of a small world and watch what follows." />
+      <WorkspaceTabs value={world} label="Worlds" variant="segmented"
+        onChange={(value) => setWorld(value === 'scenario' ? 'scenario' : 'commonwealth')}
+        items={[{ id: 'commonwealth', label: 'The Commonwealth' }, { id: 'scenario', label: 'Honesty and loyalty' }]} />
+      {world === 'commonwealth' ? <div className="pb-10 pt-4"><Commonwealth /></div> :
+      <div className="grid gap-5 pb-10 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
+        <Card className="space-y-5 p-6">
+          <p className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">A fictional scenario</p>
+          <h2 className="font-headline text-2xl font-semibold italic">{worldScenario.title}</h2>
+          <p className="max-w-[62ch] text-lg leading-relaxed">{worldScenario.situation}</p>
+          <p className="text-sm text-muted-foreground">Values in tension · {worldScenario.values.join(' and ')}</p>
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="text-xs uppercase tracking-wide text-muted-foreground">What you are taking as given</h3>
+            <ul className="ml-5 mt-2 list-disc space-y-1.5 text-sm text-muted-foreground">
+              {worldScenario.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}
+            </ul>
+          </div>
+          {decision && (
+            <section className="space-y-3 rounded-xl border border-[hsl(var(--stage-examine))] p-4" aria-live="polite">
+              <h3 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">Saved decision</h3>
+              <p className="font-medium">{decision.result.label}</p>
+              <p className="max-w-[62ch] whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]"><span className="font-medium text-foreground">Your reasoning: </span>{decision.rationale}</p>
+              <p className="text-xs text-muted-foreground">The scenario is fiction. Nothing here is scored or added to your Positions.</p>
+            </section>
+          )}
+          <Link href="/demo/profile/" className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
+        </Card>
+
+        <Card className="space-y-4 p-6 lg:sticky lg:top-4">
+          {loading && <p role="status">Opening the scenario…</p>}
+          {loaded && (
+            <form className="space-y-4" onSubmit={saveDecision}>
+              <fieldset disabled={saving} className="space-y-3">
+                <legend className="mb-2 font-headline text-xl font-semibold italic">What would you do?</legend>
+                {choices.map(([value, choice]) => (
+                  <label key={value}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border p-4 transition hover:border-foreground/30 has-[:checked]:border-[hsl(var(--stage-examine))] has-[:checked]:bg-muted">
+                    <input type="radio" name="world-action" value={value} checked={action === value} onChange={() => setAction(value)} required className="accent-[hsl(var(--stage-examine))]" />
+                    <span className="text-sm">{choice.label}</span>
+                  </label>
+                ))}
+                {action && (
+                  <section aria-live="polite" className="space-y-2 rounded-xl border border-border bg-muted/40 p-4">
+                    <h3 className="text-xs uppercase tracking-wide text-muted-foreground">One possible consequence</h3>
+                    <p className="text-sm leading-relaxed">{worldScenario.actions[action].consequence}</p>
+                  </section>
+                )}
+                <LabeledField label="Why would you choose this?">
+                  <Textarea rows={5} value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required />
+                </LabeledField>
+                <Button type="submit">{saving ? 'Saving…' : decision ? 'Update decision' : 'Save decision'}</Button>
+                <p className="text-xs text-muted-foreground">Your reasoning is the record. Change your choice to see where another one could lead.</p>
+              </fieldset>
+            </form>
+          )}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </Card>
+      </div>}
     </div>
   );
 }

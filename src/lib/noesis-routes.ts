@@ -30,6 +30,10 @@ export interface NoesisRouteState {
   focusedAnnotationSourceId?: string | null;
   focusedAnnotationId?: string | null;
   cruciblePositionId?: string;
+  /* The Forge opened on one record: "test my understanding" from a Concept,
+     "challenge my reasoning" from an Inquiry, "examine my application" from a
+     Praxis. The record is the context the exercise is built from. */
+  forgeSource?: { type: 'concept' | 'inquiry' | 'practice'; id: string };
 }
 
 export type NoesisRouteTargetType = 'concept' | 'inquiry' | 'source' | 'annotation' | 'position' | 'work' | 'practice';
@@ -115,10 +119,15 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
       return { view: 'profile' };
     case 'goals':
       return maybeId ? { view: 'goals', focusedGoalId: maybeId } : { view: 'goals' };
-    case 'exercises':
-      return isReviewRoute && maybeId === 'crucible' && maybeChildId
-        ? { view: 'exercises', cruciblePositionId: maybeChildId }
-        : { view: 'exercises' };
+    case 'exercises': {
+      if (isReviewRoute && maybeId === 'crucible' && maybeChildId) return { view: 'exercises', cruciblePositionId: maybeChildId };
+      const forgeRecordId = decodeRouteId(parts[4]);
+      if (isReviewRoute && maybeId === 'forge' && maybeChildId && forgeRecordId
+        && (maybeChildId === 'concept' || maybeChildId === 'inquiry' || maybeChildId === 'practice')) {
+        return { view: 'exercises', forgeSource: { type: maybeChildId, id: forgeRecordId } };
+      }
+      return { view: 'exercises' };
+    }
     case 'settings':
       return { view: 'settings' };
     default:
@@ -185,6 +194,10 @@ export function viewToPath(view: NoesisView, options?: {
 
 export function cruciblePath(positionId: string) {
   return `/demo/exercises/crucible/${encodeURIComponent(positionId)}`;
+}
+
+export function forgePath(type: 'concept' | 'inquiry' | 'practice', id: string) {
+  return `/demo/exercises/forge/${type}/${encodeURIComponent(id)}`;
 }
 
 export function getNoesisRouteTarget(routeState: NoesisRouteState): NoesisRouteTarget | null {
