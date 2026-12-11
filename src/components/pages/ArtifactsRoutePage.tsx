@@ -23,6 +23,32 @@ import { normalizeSearchText, searchMatches } from '@/lib/search';
 import type { AnnotationRecord, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
 const selectClass = 'min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm';
+
+/* A record keeps the stage colour of the page it lives on, so a Position is the
+   same rust in a constellation as it is in the Vault. */
+const artifactTone: Record<string, string> = {
+  concept: 'hsl(var(--stage-outline))',
+  inquiry: 'hsl(var(--stage-examine))',
+  position: 'hsl(var(--stage-claim))',
+  practice: 'hsl(var(--stage-act))',
+  work: 'hsl(var(--stage-more))',
+  source: 'hsl(var(--stage-encounter))',
+  annotation: 'hsl(var(--stage-encounter))',
+};
+const toneFor = (type?: string) => artifactTone[type ?? ''] ?? 'hsl(var(--stage-more))';
+
+/* A fixed sky. Deterministic so the stars do not jump between renders, and
+   drawn behind the records rather than generated per node. */
+const sky = Array.from({ length: 54 }, (_, index) => {
+  const across = Math.sin((index + 1) * 12.9898) * 43758.5453;
+  const down = Math.sin((index + 1) * 78.233) * 12543.123;
+  return {
+    x: (across - Math.floor(across)) * 100,
+    y: (down - Math.floor(down)) * 100,
+    r: 0.08 + (index % 5) * 0.05,
+    o: 0.2 + (index % 7) * 0.05,
+  };
+});
 const movement = [
   { label: 'Left', dx: -4, dy: 0 }, { label: 'Up', dx: 0, dy: -4 },
   { label: 'Down', dx: 0, dy: 4 }, { label: 'Right', dx: 4, dy: 0 },
@@ -140,17 +166,43 @@ function DemoArtifacts({ uid }: { uid: string }) {
         commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
         return updated;
       }} /> : (
-        <div className="space-y-4 pb-8">
-          <Button onClick={() => setDraft({ id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' })}>New Artifact</Button>
+        <div className="space-y-5 pb-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => setDraft({ id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' })}>New Artifact</Button>
+            <p className="text-sm text-muted-foreground">Each one is a private composition. Nothing here is shared until you publish it.</p>
+          </div>
           {workspace.artifacts.length ? (
-            <ul aria-label="Saved Artifacts" className="grid gap-3 sm:grid-cols-2">
+            <ul aria-label="Saved Artifacts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {[...workspace.artifacts].sort((a, b) => b.dateUpdated.localeCompare(a.dateUpdated)).map((artifact) => (
-                <li key={artifact.id} className="min-w-0 rounded-lg border border-border bg-card p-3">
-                  <Button variant="ghost" className="h-auto min-h-11 max-w-full whitespace-normal break-words text-left" onClick={() => setDraft(artifact)}>{artifact.title}</Button>
+                <li key={artifact.id} className="min-w-0">
+                  <button type="button" onClick={() => setDraft(artifact)}
+                    className="flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left transition hover:border-foreground/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                    <span className="relative block h-24 overflow-hidden rounded-xl" style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}>
+                      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+                        {artifact.links.map(({ id, from, to }) => {
+                          const a = artifact.nodes.find((node) => artifactRecordKey(node.record) === from)?.position;
+                          const b = artifact.nodes.find((node) => artifactRecordKey(node.record) === to)?.position;
+                          return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="hsl(var(--stage-more))" strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+                        })}
+                        {artifact.nodes.map((node) => (
+                          <circle key={artifactRecordKey(node.record)} cx={node.position.x} cy={node.position.y} r="1.6"
+                            fill={toneFor(node.record.type)} vectorEffect="non-scaling-stroke" />
+                        ))}
+                      </svg>
+                    </span>
+                    <span className="min-w-0 break-words font-medium">{artifact.title || 'Untitled Artifact'}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {artifact.nodes.length} {artifact.nodes.length === 1 ? 'record' : 'records'} · {artifact.links.length} {artifact.links.length === 1 ? 'connection' : 'connections'}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted-foreground">Your saved drafts will appear here.</p>}
+          ) : (
+            <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+              <p className="text-sm text-muted-foreground">No Artifacts yet. Start one, pull in the records that belong together, and say why they connect.</p>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -199,101 +251,128 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
         }}>Save Artifact</Button>
       </div>
       {status && <p role={status.error ? 'alert' : 'status'} className="text-sm">{status.text}</p>}
-      <label className="grid max-w-lg gap-1.5 text-sm font-medium">Artifact name
-        <Input value={draft.title} maxLength={ARTIFACT_TITLE_LIMIT} onChange={(event) => edit({ ...draft, title: event.target.value })} />
-      </label>
-      {nodes.size < ARTIFACT_NODE_LIMIT ? (
-        <ArtifactRecordPicker available={available} onAdd={(record) => {
-          edit({ ...draft, nodes: [...draft.nodes, newArtifactNode(record, draft.nodes)] });
-          selectNode(artifactRecordKey(record));
-        }} />
-      ) : <p className="text-sm text-muted-foreground">This Artifact has reached its {ARTIFACT_NODE_LIMIT}-record limit.</p>}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 space-y-5">
+          <label className="grid gap-1.5 text-sm font-medium">Artifact name
+            <Input value={draft.title} maxLength={ARTIFACT_TITLE_LIMIT} onChange={(event) => edit({ ...draft, title: event.target.value })} />
+          </label>
+          {nodes.size < ARTIFACT_NODE_LIMIT ? (
+            <ArtifactRecordPicker available={available} onAdd={(record) => {
+              edit({ ...draft, nodes: [...draft.nodes, newArtifactNode(record, draft.nodes)] });
+              selectNode(artifactRecordKey(record));
+            }} />
+          ) : <p className="text-sm text-muted-foreground">This Artifact has reached its {ARTIFACT_NODE_LIMIT}-record limit.</p>}
 
-      {nodes.size > 0 && <>
-        <section className="min-w-0 space-y-2" aria-labelledby="artifact-constellation-heading">
+          {nodes.size > 0 && <>
+            <section className="min-w-0 space-y-3 rounded-2xl border border-border p-4" aria-labelledby="artifact-records-heading">
+              <h2 id="artifact-records-heading" className="text-sm font-semibold">In this Artifact</h2>
+              <ul className="space-y-1">
+                {[...nodes].map(([key, node]) => (
+                  <li key={key}>
+                    <button type="button" aria-pressed={key === selected} onClick={() => selectNode(key)}
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted aria-pressed:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: toneFor(node.record.type) }} />
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{labelFor(key)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{artifactRecordKind[node.record.type]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {selectedNode && <>
+                {selectedRecord ? <>
+                  <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode: true })} className="inline-block text-sm underline" onClick={(event) => {
+                    if (draft !== saved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
+                  }}>Open {selectedRecord.title}</Link>
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
+                    {movement.map(({ label, dx, dy }) => (
+                      <Button key={label} variant="outline" size="sm" onClick={() => edit({ ...draft, nodes: draft.nodes.map((node) => node === selectedNode ? moveArtifactNode(node, dx, dy) : node) })}>{label}</Button>
+                    ))}
+                  </div>
+                  <output className="sr-only">{selectedRecord.title} is {Math.round(selectedNode.position.x)}% from the left and {Math.round(selectedNode.position.y)}% from the top.</output>
+                </> : <p className="text-sm text-muted-foreground">This record is no longer available. Remove it from the draft to remove its connections.</p>}
+                <Button variant="ghost" size="sm" onClick={() => { edit(removeArtifactNode(draft, selected)); selectNode(''); }}>Remove selected record</Button>
+              </>}
+            </section>
+
+            <section className="min-w-0 space-y-3 rounded-2xl border border-border p-4" aria-labelledby="artifact-links-heading">
+              <h2 id="artifact-links-heading" className="text-sm font-semibold">Connections</h2>
+              {selectedRecord && targetChoices.length > 0 && draft.links.length < ARTIFACT_LINK_LIMIT && <>
+                <label className="grid gap-1.5 text-sm font-medium">Connect {selectedRecord.title} to
+                  <select className={selectClass} value={linkTarget} onChange={(event) => setLinkTarget(event.target.value)}>
+                    <option value="">Choose a record</option>
+                    {targetChoices.map((key) => <option key={key} value={key}>{labelFor(key)}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">Why they connect
+                  <Textarea value={explanation} rows={3} maxLength={ARTIFACT_EXPLANATION_LIMIT} onChange={(event) => setExplanation(event.target.value)} />
+                </label>
+                <Button variant="secondary" disabled={!linkTarget || !explanation.trim()} onClick={() => {
+                  edit({ ...draft, links: [...draft.links, { id: crypto.randomUUID(), from: selected, to: linkTarget, explanation: explanation.trim() }] });
+                  setLinkTarget('');
+                  setExplanation('');
+                }}>Add connection</Button>
+              </>}
+              {draft.links.length ? <ul className="divide-y divide-border">
+                {draft.links.map(({ id, from, to, explanation }) => (
+                  <li key={id} className="space-y-1.5 break-words py-3 text-sm">
+                    <p className="flex items-center gap-2 font-medium">
+                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: toneFor(nodes.get(from)?.record.type) }} />
+                      <span className="min-w-0">{labelFor(from)}</span>
+                      <span aria-hidden="true" className="text-muted-foreground">↔</span>
+                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: toneFor(nodes.get(to)?.record.type) }} />
+                      <span className="min-w-0">{labelFor(to)}</span>
+                    </p>
+                    <Textarea aria-label={`Explanation for ${labelFor(from)} and ${labelFor(to)}`} rows={2} value={explanation} maxLength={ARTIFACT_EXPLANATION_LIMIT}
+                      onChange={(event) => edit({ ...draft, links: draft.links.map((link) => link.id === id ? { ...link, explanation: event.target.value } : link) })} />
+                    <Button variant="ghost" size="sm" aria-label={`Remove connection between ${labelFor(from)} and ${labelFor(to)}`} onClick={() => edit({ ...draft, links: draft.links.filter((link) => link.id !== id) })}>Remove connection</Button>
+                  </li>
+                ))}
+              </ul> : <p className="text-sm text-muted-foreground">Select a record above, then say what holds it to another one.</p>}
+            </section>
+          </>}
+        </div>
+
+        <section className="min-w-0 space-y-2 lg:sticky lg:top-4" aria-labelledby="artifact-constellation-heading">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id="artifact-constellation-heading" className="mr-auto text-lg font-semibold">Constellation</h2>
+            <h2 id="artifact-constellation-heading" className="mr-auto text-sm font-semibold">Constellation</h2>
             <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(zoom - 0.25)}>Zoom out</Button>
             <Button variant="outline" size="sm" disabled={zoom === 2} onClick={() => setZoom(zoom + 0.25)}>Zoom in</Button>
           </div>
-          <div className="h-72 overflow-auto rounded-lg border border-border bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-96" role="region" aria-label="Scrollable constellation" tabIndex={0}>
-            <div className="relative" style={{ width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
-              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full text-muted-foreground" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <div className="h-[22rem] overflow-auto rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
+            style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}
+            role="region" aria-label="Scrollable constellation" tabIndex={0}>
+            <div className="relative size-full" style={{ width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
+              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+                {sky.map(({ x, y, r, o }, index) => <circle key={index} cx={x} cy={y} r={r} fill="#dfe3f2" opacity={o} />)}
+              </svg>
+              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                 {draft.links.map(({ id, from, to }) => {
                   if (!records.has(from) || !records.has(to)) return null;
                   const a = nodes.get(from)?.position;
                   const b = nodes.get(to)?.position;
-                  return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />;
+                  return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="hsl(var(--stage-more))" strokeOpacity="0.55" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
                 })}
               </svg>
-              {[...nodes].map(([key, { position }]) => records.has(key) && (
-                <Button key={key} title={labelFor(key)} variant={key === selected ? 'default' : 'outline'} aria-pressed={key === selected}
-                  className="absolute h-10 max-w-[19%] -translate-x-1/2 -translate-y-1/2 px-2"
-                  style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={() => selectNode(key)}>
-                  <span className="truncate">{labelFor(key)}</span>
-                </Button>
+              {nodes.size === 0 && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[#9d9aa8]">Records you add appear here. Drag nothing: place them with the arrows beside a selected record.</p>}
+              {[...nodes].map(([key, { position, record }]) => records.has(key) && (
+                <button key={key} type="button" title={labelFor(key)} aria-pressed={key === selected} onClick={() => selectNode(key)}
+                  className="absolute flex min-h-11 w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  style={{ left: `${position.x}%`, top: `${position.y}%` }}>
+                  <span aria-hidden="true" className="size-2.5 rounded-full" style={{
+                    background: toneFor(record.type),
+                    boxShadow: `0 0 0 ${key === selected ? 5 : 3}px color-mix(in srgb, ${toneFor(record.type)} 26%, transparent)`,
+                  }} />
+                  <span className="max-w-[10rem] truncate rounded-md border px-2 py-0.5 text-xs text-[#ece9e2]" style={{
+                    borderColor: key === selected ? toneFor(record.type) : 'transparent',
+                    background: 'rgba(8,8,15,0.74)',
+                  }}>{labelFor(key)}</span>
+                </button>
               ))}
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">A record keeps the colour of the page it lives on.</p>
         </section>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <section className="min-w-0 space-y-3 rounded-lg border border-border p-4" aria-labelledby="artifact-records-heading">
-            <h2 id="artifact-records-heading" className="font-semibold">Selected records</h2>
-            <ul className="space-y-1">
-              {[...nodes].map(([key, node]) => (
-                <li key={key}>
-                  <Button variant="ghost" className="h-auto min-h-11 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]" aria-pressed={key === selected} onClick={() => selectNode(key)}>
-                    {records.has(key) ? `${artifactRecordKind[node.record.type]} · ${labelFor(key)}` : labelFor(key)}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            {selectedNode && <>
-              {selectedRecord ? <>
-                <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode: true })} className="text-sm underline" onClick={(event) => {
-                  if (draft !== saved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
-                }}>Open {selectedRecord.title}</Link>
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
-                  {movement.map(({ label, dx, dy }) => (
-                    <Button key={label} variant="outline" onClick={() => edit({ ...draft, nodes: draft.nodes.map((node) => node === selectedNode ? moveArtifactNode(node, dx, dy) : node) })}>{label}</Button>
-                  ))}
-                </div>
-                <output className="sr-only">{selectedRecord.title} is {Math.round(selectedNode.position.x)}% from the left and {Math.round(selectedNode.position.y)}% from the top.</output>
-              </> : <p className="text-sm text-muted-foreground">This record is no longer available. Remove it from the draft to remove its connections.</p>}
-              <Button variant="ghost" onClick={() => { edit(removeArtifactNode(draft, selected)); selectNode(''); }}>Remove selected record</Button>
-            </>}
-          </section>
-          <section className="min-w-0 space-y-3 rounded-lg border border-border p-4" aria-labelledby="artifact-links-heading">
-            <h2 id="artifact-links-heading" className="font-semibold">Connections</h2>
-            {selectedRecord && targetChoices.length > 0 && draft.links.length < ARTIFACT_LINK_LIMIT && <>
-              <label className="grid gap-1.5 text-sm font-medium">Connect {selectedRecord.title} to
-                <select className={selectClass} value={linkTarget} onChange={(event) => setLinkTarget(event.target.value)}>
-                  <option value="">Choose a record</option>
-                  {targetChoices.map((key) => <option key={key} value={key}>{labelFor(key)}</option>)}
-                </select>
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">Connection explanation
-                <Textarea value={explanation} maxLength={ARTIFACT_EXPLANATION_LIMIT} onChange={(event) => setExplanation(event.target.value)} />
-              </label>
-              <Button variant="secondary" disabled={!linkTarget || !explanation.trim()} onClick={() => {
-                edit({ ...draft, links: [...draft.links, { id: crypto.randomUUID(), from: selected, to: linkTarget, explanation: explanation.trim() }] });
-                setLinkTarget('');
-                setExplanation('');
-              }}>Add connection</Button>
-            </>}
-            {draft.links.length ? <ul className="divide-y divide-border">
-              {draft.links.map(({ id, from, to, explanation }) => (
-                <li key={id} className="space-y-1 break-words py-2 text-sm">
-                  <p className="font-medium">{labelFor(from)} ↔ {labelFor(to)}</p>
-                  <Textarea aria-label={`Explanation for ${labelFor(from)} and ${labelFor(to)}`} rows={2} value={explanation} maxLength={ARTIFACT_EXPLANATION_LIMIT}
-                    onChange={(event) => edit({ ...draft, links: draft.links.map((link) => link.id === id ? { ...link, explanation: event.target.value } : link) })} />
-                  <Button variant="ghost" size="sm" aria-label={`Remove connection between ${labelFor(from)} and ${labelFor(to)}`} onClick={() => edit({ ...draft, links: draft.links.filter((link) => link.id !== id) })}>Remove connection</Button>
-                </li>
-              ))}
-            </ul> : <p className="text-sm text-muted-foreground">Select a record to connect it to another.</p>}
-          </section>
-        </div>
-      </>}
+      </div>
     </div>
   );
 }
