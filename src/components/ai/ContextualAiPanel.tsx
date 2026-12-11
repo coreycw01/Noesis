@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { useToast } from '@/hooks/use-toast';
 import { requestContextualAi } from '@/lib/contextual-ai-client';
-import { AI_USER_PROMPT_LIMIT, boundedAiContext, CONTEXTUAL_AI_LABELS, CONTEXTUAL_AI_REVIEW, CONTEXTUAL_AI_SUGGESTED_PROMPTS, parseAiReviewItems, serializeAiReviewItems, type AiContextEnvelope, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
+import { AI_USER_PROMPT_LIMIT, boundedAiContext, CONTEXTUAL_AI_LABELS, NOESIS_THINKING_KIND, CONTEXTUAL_AI_REVIEW, CONTEXTUAL_AI_SUGGESTED_PROMPTS, parseAiReviewItems, serializeAiReviewItems, type AiContextEnvelope, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
 import { AssistanceHistory, useSaveExchange } from './AssistanceHistory';
@@ -523,6 +523,10 @@ export function ContextualAiPanel({
                 )}
                 <NoesisAiMark className="size-9 shrink-0" />
                 <div className="min-w-0 flex-1">
+                  {/* What kind of intellectual work this collection is for.
+                      The modes below follow from it, rather than from which
+                      page happens to be open. */}
+                  {target && !showHistory && !result && <p className="noesis-eyebrow text-muted-foreground">{NOESIS_THINKING_KIND[target.targetType]}</p>}
                   <DialogTitle className="noesis-detail-title text-xl sm:text-2xl">{historyView === 'exchanges' ? 'Assistance history' : showHistory ? 'Applied to item' : result ? 'Context Review' : 'Contextual Assistance'}</DialogTitle>
                   <DialogDescription className="mt-1 line-clamp-2 text-xs sm:text-sm">
                     {historyView === 'exchanges' ? 'Your questions and the original responses for this item.' : showHistory ? 'AI-assisted material saved to this item.' : result ? CONTEXTUAL_AI_REVIEW[result.action].guidance : hasHistoryAccess ? 'Questions and responses are saved in assistance history. Only what you approve is applied to this item.' : 'Choose a focused action. You can inspect the context before sending it.'}

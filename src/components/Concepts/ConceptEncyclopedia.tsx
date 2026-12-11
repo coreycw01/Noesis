@@ -753,7 +753,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <ContextualAiPanel
               key={concept.id}
               itemHistory={concept.aiReviewHistory || []}
-              actions={['refine_concept_definition', 'clarify_concept_boundaries']}
+              actions={['refine_concept_definition', 'clarify_concept_boundaries', 'explore_concept_implications', 'trace_concept_origins', 'apply_concept']}
               enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
               showContextBeforeSending={aiSettings?.showContextBeforeSending}
               reasoningDepth={aiDepthFor(aiSettings, 'concepts')}

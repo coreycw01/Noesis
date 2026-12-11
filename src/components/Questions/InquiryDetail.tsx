@@ -400,7 +400,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
 
   const trailing = (
     <>
-      <ContextualAiPanel key={question.id} itemHistory={itemAiHistory(question)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'inquiries')} actions={['socratic_inquiry_challenge']} buildEnvelope={buildAiEnvelope} promptLabel="What part of this inquiry should Noesis pressure?" promptPlaceholder="For example: Test whether my working answer actually follows from the evidence." onAccept={(result, content) => onSaveAiReview(question.id, result, content)} />
+      <ContextualAiPanel key={question.id} itemHistory={itemAiHistory(question)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'inquiries')} actions={['clarify_inquiry_question', 'evaluate_inquiry_evidence', 'compare_inquiry_answers', 'socratic_inquiry_challenge']} buildEnvelope={buildAiEnvelope} promptLabel="Which part of this inquiry should we examine?" promptPlaceholder="For example: Test whether my working answer actually follows from the evidence." onAccept={(result, content) => onSaveAiReview(question.id, result, content)} />
       {!question.id.startsWith('open:') && !question.id.startsWith('annotation:') && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><IconButton label="Inquiry actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>

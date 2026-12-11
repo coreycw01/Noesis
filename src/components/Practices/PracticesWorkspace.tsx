@@ -943,7 +943,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
       )}
       showContextBeforeSending={aiSettings.showContextBeforeSending}
       reasoningDepth={aiDepthFor(aiSettings, 'praxis')}
-      actions={['synthesize_practice_outcome']}
+      actions={['synthesize_practice_outcome', 'identify_practice_obstacles', 'examine_practice_motivation', 'design_practice_iteration']}
       iconOnly
       actionPromptLabel={`What should Noesis review about this ${noun}?`}
       promptLabel={noun === 'experiment' ? 'What do you want to understand about the prediction or result?' : 'What do you want to understand about this practice or its check-ins?'}

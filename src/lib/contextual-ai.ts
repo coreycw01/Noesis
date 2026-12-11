@@ -20,7 +20,36 @@ export type ContextualAiAction =
   | 'synthesize_evolution_period'
   | 'synthesize_profile_philosophy'
   | 'review_selected_context'
-  | 'explore_thought_draft';
+  | 'explore_thought_draft'
+  | 'clarify_inquiry_question'
+  | 'evaluate_inquiry_evidence'
+  | 'compare_inquiry_answers'
+  | 'explore_concept_implications'
+  | 'trace_concept_origins'
+  | 'apply_concept'
+  | 'examine_position_exceptions'
+  | 'examine_position_formation'
+  | 'identify_practice_obstacles'
+  | 'examine_practice_motivation'
+  | 'design_practice_iteration';
+
+/* Each collection is for a different kind of intellectual work, and the
+   assistance it offers should follow from that rather than from which page
+   happens to be open. The name is shown above the modes so the purpose of the
+   work is legible before any of them is chosen. A Noesis taxonomy, not a
+   standard psychological one. */
+export const NOESIS_THINKING_KIND: Record<AiContextEnvelope['targetType'], string> = {
+  inquiry: 'Investigative thinking',
+  concept: 'Conceptual thinking',
+  position: 'Evaluative thinking',
+  practice: 'Applied thinking',
+  source: 'Interpretive thinking',
+  annotation: 'Reflective thinking',
+  evolution: 'Retrospective thinking',
+  profile: 'Introspective thinking',
+  context_desk: 'Relational thinking',
+  thought_draft: 'Exploratory thinking',
+};
 
 export interface AiContextEnvelope {
   action: ContextualAiAction;
@@ -147,6 +176,17 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   suggest_annotation_effect: { mode: 'sections', heading: 'Review what this note could change', guidance: 'Keep only the analysis that fits your thinking. The source\'s words are not automatically your belief.', destination: 'the annotation’s Contextual Review', itemName: 'section' },
   refine_concept_definition: { mode: 'single', heading: 'Review the definition', guidance: 'Make the definition precise and recognizably yours before saving.', destination: 'concept definition', itemName: 'definition' },
   clarify_concept_boundaries: { mode: 'sections', heading: 'Review the concept boundary', guidance: 'Edit each section before saving. This review informs your boundary fields but does not silently rewrite them.', destination: 'the concept’s saved Boundary Review', itemName: 'section' },
+  clarify_inquiry_question: { mode: 'sections', heading: 'Review the clarified question', guidance: 'Keep only the readings that match what you are actually asking. Approved sections become investigation notes on this inquiry.', destination: 'the inquiry’s investigation history', itemName: 'section' },
+  evaluate_inquiry_evidence: { mode: 'sections', heading: 'Review the evidence', guidance: 'Keep the readings that hold against what you have recorded. Approved sections become investigation notes on this inquiry.', destination: 'the inquiry’s investigation history', itemName: 'section' },
+  compare_inquiry_answers: { mode: 'sections', heading: 'Review the comparison', guidance: 'Keep the comparisons that are fair to each candidate answer. Approved sections become investigation notes on this inquiry.', destination: 'the inquiry’s investigation history', itemName: 'section' },
+  explore_concept_implications: { mode: 'sections', heading: 'Review the implications', guidance: 'Keep only what genuinely follows from your definition, not from a neighbouring idea.', destination: 'the concept’s saved review', itemName: 'section' },
+  trace_concept_origins: { mode: 'sections', heading: 'Review the lineage', guidance: 'Keep only the lineage your own records support. Unsupported attribution is worse than none.', destination: 'the concept’s saved review', itemName: 'section' },
+  apply_concept: { mode: 'sections', heading: 'Review the uses', guidance: 'Keep the uses you would actually recognise in your own thinking or life.', destination: 'the concept’s saved review', itemName: 'section' },
+  examine_position_exceptions: { mode: 'sections', heading: 'Review the exceptions', guidance: 'Keep the exceptions that would really change what you do, not the merely imaginable ones.', destination: 'the position’s saved review', itemName: 'section' },
+  examine_position_formation: { mode: 'sections', heading: 'Review how this belief formed', guidance: 'Where a belief came from is not whether it is true. Keep only what helps you see the difference.', destination: 'the position’s saved review', itemName: 'section' },
+  identify_practice_obstacles: { mode: 'sections', heading: 'Review the obstacles', guidance: 'Keep the obstacles your own logs show, not the ones that merely sound plausible.', destination: 'the practice’s saved review', itemName: 'section' },
+  examine_practice_motivation: { mode: 'sections', heading: 'Review what is driving this', guidance: 'Keep only the readings you recognise. This is understanding, not a verdict on your character.', destination: 'the practice’s saved review', itemName: 'section' },
+  design_practice_iteration: { mode: 'sections', heading: 'Review the next iteration', guidance: 'Keep one change you would actually carry out, and discard the rest.', destination: 'the practice’s saved review', itemName: 'section' },
   socratic_inquiry_challenge: { mode: 'sections', heading: 'Review the challenge', guidance: 'Keep and edit each useful section. Approved sections become separate investigation notes on this inquiry.', destination: 'the inquiry’s investigation history', itemName: 'section' },
   find_position_assumptions: { mode: 'list', heading: 'Review each assumption', guidance: 'Keep only assumptions this position truly depends on. Edit their wording before saving.', destination: 'position assumptions', itemName: 'assumption' },
   generate_position_counterargument: { mode: 'list', heading: 'Which challenge carries weight for you?', guidance: 'Choose one, rewrite it in your words, or dismiss them all. Only a challenge you save goes into Grounds.', destination: 'challenges in Grounds', itemName: 'challenge' },
@@ -243,23 +283,34 @@ export function profileStatementFromSynthesis(content: string): string | undefin
 }
 
 export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
-  summarize_source: 'Summarize Source',
-  reflect_on_source: 'Reflect on Source',
-  extract_source_claims: 'Extract Claims',
-  propose_inquiry_prompts: 'Propose Inquiry Prompts',
-  suggest_annotation_effect: 'Suggest Effect',
-  refine_concept_definition: 'Refine Definition',
-  clarify_concept_boundaries: 'Clarify Boundaries',
-  socratic_inquiry_challenge: 'Socratic Challenge',
-  find_position_assumptions: 'Find Assumptions',
+  summarize_source: 'Summarize the source',
+  reflect_on_source: 'Reflect on the source',
+  extract_source_claims: 'Extract its claims',
+  propose_inquiry_prompts: 'Propose inquiries',
+  suggest_annotation_effect: 'Suggest an effect',
+  refine_concept_definition: 'Refine the definition',
+  clarify_concept_boundaries: 'Clarify its boundaries',
+  socratic_inquiry_challenge: 'Socratic challenge',
+  find_position_assumptions: 'Find my assumptions',
   generate_position_counterargument: 'Explore challenges to my grounds',
-  identify_missing_position_evidence: 'Identify Missing Evidence',
-  compare_selected_positions: 'Compare Positions',
-  synthesize_practice_outcome: 'Synthesize Outcome',
-  synthesize_evolution_period: 'Synthesize Period',
-  synthesize_profile_philosophy: 'Shape My Philosophy',
-  review_selected_context: 'Review Context',
+  identify_missing_position_evidence: 'Identify missing evidence',
+  compare_selected_positions: 'Compare two positions',
+  synthesize_practice_outcome: 'Synthesize the outcome',
+  synthesize_evolution_period: 'Synthesize the period',
+  synthesize_profile_philosophy: 'Shape my philosophy',
+  review_selected_context: 'Review the context',
   explore_thought_draft: 'Explore a thought',
+  clarify_inquiry_question: 'Clarify the question',
+  evaluate_inquiry_evidence: 'Evaluate the evidence',
+  compare_inquiry_answers: 'Compare candidate answers',
+  explore_concept_implications: 'Explore implications',
+  trace_concept_origins: 'Trace its origins',
+  apply_concept: 'Put it to use',
+  examine_position_exceptions: 'Examine exceptions',
+  examine_position_formation: 'Examine how I came to hold it',
+  identify_practice_obstacles: 'Identify obstacles',
+  examine_practice_motivation: 'Examine motivation',
+  design_practice_iteration: 'Design the next iteration',
 };
 
 export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[]> = {
@@ -361,6 +412,72 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
     'What inquiry or test should come next?',
   ],
   explore_thought_draft: [],
+  clarify_inquiry_question: [
+    'What am I actually asking here?',
+    'Is this one question or several?',
+    'What would count as an answer?',
+    'Which word in this question is doing the most work?',
+  ],
+  evaluate_inquiry_evidence: [
+    'Which evidence distinguishes between my candidate answers?',
+    'What am I treating as evidence that is really an assumption?',
+    'Where is my support thinnest?',
+    'What would I need to observe to settle this?',
+  ],
+  compare_inquiry_answers: [
+    'Where do my candidate answers genuinely conflict?',
+    'Which answer explains the most with the least?',
+    'Do two of these answers collapse into one?',
+    'What does each answer have to assume?',
+  ],
+  explore_concept_implications: [
+    'If this definition holds, what follows?',
+    'What does this concept commit me to?',
+    'Which of my positions depends on this concept?',
+    'What becomes harder to say if I accept this?',
+  ],
+  trace_concept_origins: [
+    'Where did I first meet this idea?',
+    'Which source shaped how I use this word?',
+    'Has my use of it drifted from where it came from?',
+    'Whose definition am I borrowing?',
+  ],
+  apply_concept: [
+    'Where would I recognise this in ordinary life?',
+    'What would it change if I used this deliberately?',
+    'Which practice would put this to work?',
+    'Where have I failed to apply it?',
+  ],
+  examine_position_exceptions: [
+    'When would I not hold this?',
+    'What case would I want to exempt?',
+    'Is the exception a limit or a counterexample?',
+    'How narrow does this have to get before it stops being useful?',
+  ],
+  examine_position_formation: [
+    'How did I come to believe this?',
+    'What was I reacting to when I formed it?',
+    'Would I still arrive here from the evidence alone?',
+    'Is this inherited or examined?',
+  ],
+  identify_practice_obstacles: [
+    'What keeps stopping me?',
+    'Is the obstacle the situation or the plan?',
+    'Which days did this fail, and what did they share?',
+    'What would remove the friction?',
+  ],
+  examine_practice_motivation: [
+    'Why do I want to do this?',
+    'Is this chosen or imposed?',
+    'What am I avoiding by doing it?',
+    'Does the reason still hold?',
+  ],
+  design_practice_iteration: [
+    'What one change would make this work?',
+    'Should this be smaller or more specific?',
+    'What would I observe to know it worked?',
+    'Is this worth continuing at all?',
+  ],
 };
 
 export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
@@ -375,6 +492,17 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   refine_concept_definition: { targetType: 'concept', scope: 'linked_items' },
   clarify_concept_boundaries: { targetType: 'concept', scope: 'linked_items' },
   socratic_inquiry_challenge: { targetType: 'inquiry', scope: 'linked_items' },
+  clarify_inquiry_question: { targetType: 'inquiry', scope: 'linked_items' },
+  evaluate_inquiry_evidence: { targetType: 'inquiry', scope: 'linked_items' },
+  compare_inquiry_answers: { targetType: 'inquiry', scope: 'linked_items' },
+  explore_concept_implications: { targetType: 'concept', scope: 'linked_items' },
+  trace_concept_origins: { targetType: 'concept', scope: 'linked_items' },
+  apply_concept: { targetType: 'concept', scope: 'linked_items' },
+  examine_position_exceptions: { targetType: 'position', scope: 'linked_items' },
+  examine_position_formation: { targetType: 'position', scope: 'linked_items' },
+  identify_practice_obstacles: { targetType: 'practice', scope: 'linked_items' },
+  examine_practice_motivation: { targetType: 'practice', scope: 'linked_items' },
+  design_practice_iteration: { targetType: 'practice', scope: 'linked_items' },
   find_position_assumptions: { targetType: 'position', scope: 'linked_items' },
   generate_position_counterargument: { targetType: 'position', scope: 'linked_items' },
   identify_missing_position_evidence: { targetType: 'position', scope: 'linked_items' },
