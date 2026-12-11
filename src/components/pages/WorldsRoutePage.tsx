@@ -82,12 +82,13 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Worlds" description="Explore a fictional scenario and the possible consequences of your choice." />
+      <PageHeader title="Worlds" description="Explore what could follow from a choice in a fictional situation." />
       <div className="grid gap-5 pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
         <Card className="space-y-5 p-6">
           <p className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">A fictional scenario</p>
           <h2 className="font-headline text-2xl font-semibold italic">{worldScenario.title}</h2>
           <p className="max-w-[62ch] text-lg leading-relaxed">{worldScenario.situation}</p>
+          <p className="text-sm text-muted-foreground">Values in tension · {worldScenario.values.join(' and ')}</p>
           <div className="rounded-xl border border-border p-4">
             <h3 className="text-xs uppercase tracking-wide text-muted-foreground">What you are taking as given</h3>
             <ul className="ml-5 mt-2 list-disc space-y-1.5 text-sm text-muted-foreground">
@@ -96,11 +97,10 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
           </div>
           {decision && (
             <section className="space-y-3 rounded-xl border border-[hsl(var(--stage-examine))] p-4" aria-live="polite">
-              <h3 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">One possible consequence</h3>
+              <h3 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-examine))]">Saved decision</h3>
               <p className="font-medium">{decision.result.label}</p>
-              <p className="max-w-[62ch] leading-relaxed">{decision.result.consequence}</p>
               <p className="max-w-[62ch] whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]"><span className="font-medium text-foreground">Your reasoning: </span>{decision.rationale}</p>
-              <p className="text-xs text-muted-foreground">One of several. The scenario is fiction and nothing here is scored or added to your Positions.</p>
+              <p className="text-xs text-muted-foreground">The scenario is fiction. Nothing here is scored or added to your Positions.</p>
             </section>
           )}
           <Link href="/demo/profile/" className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
@@ -119,11 +119,17 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
                     <span className="text-sm">{choice.label}</span>
                   </label>
                 ))}
+                {action && (
+                  <section aria-live="polite" className="space-y-2 rounded-xl border border-border bg-muted/40 p-4">
+                    <h3 className="text-xs uppercase tracking-wide text-muted-foreground">One possible consequence</h3>
+                    <p className="text-sm leading-relaxed">{worldScenario.actions[action].consequence}</p>
+                  </section>
+                )}
                 <LabeledField label="Why would you choose this?">
                   <Textarea rows={5} value={rationale} onChange={(event) => setRationale(event.target.value)} maxLength={5000} required />
                 </LabeledField>
                 <Button type="submit">{saving ? 'Saving…' : decision ? 'Update decision' : 'Save decision'}</Button>
-                <p className="text-xs text-muted-foreground">Your reasoning is the record. The consequence appears beside the scenario once you save.</p>
+                <p className="text-xs text-muted-foreground">Your reasoning is the record. Change your choice to see where another one could lead.</p>
               </fieldset>
             </form>
           )}

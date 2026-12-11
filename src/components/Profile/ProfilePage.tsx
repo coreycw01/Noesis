@@ -362,7 +362,9 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
           </SectionCard></TabsContent>
 
           <TabsContent value="reflection" className="mt-0 space-y-5">
-          {reviewMode && <MirrorDemo uid={user?.uid ?? REVIEW_WORKSPACE_UID} offline={!user} concepts={concepts} />}
+          {reviewMode && (
+            <MirrorDemo uid={user?.uid ?? REVIEW_WORKSPACE_UID} offline={!user} concepts={concepts} practices={practices} positions={positions} statement={profile.philosophyStatement} />
+          )}
           <SectionCard title="Reflection" description="Evidence-backed observations and unfinished edges, kept separate from your identity.">
             <SegmentedNav value={reflectionView} onChange={(value) => setReflectionView(value as ReflectionView)} items={[["patterns", "Observed patterns"], ["open-edges", "Open edges"]]} label="Reflection sections" />
             {reflectionView === 'patterns' && <div className="mt-5"><div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex flex-wrap items-center gap-2"><Brain className="size-4 text-accent" /><span className="font-medium">{patternEvidence.sufficient ? 'Enough variety for cautious reflection' : 'Limited evidence'}</span><Badge variant="outline">{patternEvidence.count} events</Badge><Badge variant="outline">{patternEvidence.objectFamilies} object types</Badge></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{patternEvidence.range}. These are observations to review, never fixed claims about who you are.</p></div><div className="mt-4 space-y-3">{thinkingPatterns.filter((pattern) => pattern.status !== 'dismissed').map((pattern) => <PatternDisclosure key={pattern.patternId} pattern={pattern} responseDraft={patternResponseDrafts[pattern.patternId] || ''} onDraftChange={(value) => setPatternResponseDrafts((previous) => ({ ...previous, [pattern.patternId]: value }))} onRespond={respondToPattern} />)}{!thinkingPatterns.some((pattern) => pattern.status !== 'dismissed') && <EmptyCopy text="No evidence-backed pattern has crossed the display threshold yet." />}</div></div>}
