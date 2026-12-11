@@ -235,12 +235,11 @@ interface ShellProps {
     role?: string;
   };
   workspaceMode?: string;
-  showDemoArtifacts?: boolean;
   loadCommandItems?: (signal: AbortSignal) => Promise<{ items: CommandPaletteItem[]; cached?: boolean }>;
   onCommandSelect?: (item: CommandPaletteItem) => void;
 }
 
-export function Shell({ children, activeView, pendingPath, onViewChange, onOpenProfile, counts, movement, profile, workspaceMode, showDemoArtifacts, loadCommandItems, onCommandSelect }: ShellProps) {
+export function Shell({ children, activeView, pendingPath, onViewChange, onOpenProfile, counts, movement, profile, workspaceMode, loadCommandItems, onCommandSelect }: ShellProps) {
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
   const navStyle = useNavStyle();
@@ -306,12 +305,13 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
     { id: 'writing', icon: iconForNoesisView('writing'), count: counts.drafts },
     { id: 'context-desk', icon: iconForNoesisView('context-desk') },
     { id: 'exercises', icon: iconForNoesisView('exercises') },
+    { id: 'worlds', icon: iconForNoesisView('worlds') },
     { id: 'labs', icon: iconForNoesisView('labs'), count: counts.practices },
     { id: 'evolution', icon: iconForNoesisView('evolution'), count: counts.timeline },
     { id: 'atlas', icon: iconForNoesisView('atlas') },
-    ...(showDemoArtifacts ? [{ id: 'artifacts', icon: iconForNoesisView('artifacts') }] : []),
+    { id: 'artifacts', icon: iconForNoesisView('artifacts') },
     { id: 'settings', icon: iconForNoesisView('settings') },
-  ], [counts.annotations, counts.concepts, counts.drafts, counts.media, counts.practices, counts.questions, counts.timeline, counts.vault, showDemoArtifacts]);
+  ], [counts.annotations, counts.concepts, counts.drafts, counts.media, counts.practices, counts.questions, counts.timeline, counts.vault]);
 
   useEffect(() => {
     const updateConnectivity = () => setIsOnline(navigator.onLine);

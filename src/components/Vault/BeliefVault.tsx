@@ -3,6 +3,7 @@
 
 import { aiDepthFor } from '@/lib/ai-depth';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
@@ -396,6 +397,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
 }
 
 export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
+  const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pullSide, setPullSide] = useState<'for' | 'against' | null>(null);
   const [comparePositionId, setComparePositionId] = useState('');
@@ -1278,7 +1280,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               }
             }} />}
           trailing={<>
-            {showCrucible && selected.statement?.trim() && <Button asChild variant="outline" size="sm"><Link href={cruciblePath(selected.id)}>Open Crucible</Link></Button>}
+            {showCrucible && selected.statement?.trim() && <Button asChild variant="outline" size="sm"><Link href={cruciblePath(selected.id, reviewMode)}>Open Crucible</Link></Button>}
             {aiSettings.aiAssistanceEnabled && (
               <Select value={comparePositionId} onValueChange={setComparePositionId}>
                 <SelectTrigger aria-label="Position to compare" className="h-9 w-44 rounded-[var(--button-radius)]"><SelectValue placeholder="Compare with…" /></SelectTrigger>

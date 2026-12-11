@@ -86,9 +86,9 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
     case 'atlas':
       return { view: 'atlas' };
     case 'artifacts':
-      return { view: isReviewRoute ? 'artifacts' : 'home' };
+      return { view: 'artifacts' };
     case 'worlds':
-      return { view: isReviewRoute && parts.length === 2 ? 'worlds' : 'home' };
+      return { view: !maybeId ? 'worlds' : 'home' };
     case 'concepts':
       return { view: 'concepts', focusedConceptId: maybeId || null };
     case 'inquiries':
@@ -120,9 +120,9 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
     case 'goals':
       return maybeId ? { view: 'goals', focusedGoalId: maybeId } : { view: 'goals' };
     case 'exercises': {
-      if (isReviewRoute && maybeId === 'crucible' && maybeChildId) return { view: 'exercises', cruciblePositionId: maybeChildId };
-      const forgeRecordId = decodeRouteId(parts[4]);
-      if (isReviewRoute && maybeId === 'forge' && maybeChildId && forgeRecordId
+      if (maybeId === 'crucible' && maybeChildId) return { view: 'exercises', cruciblePositionId: maybeChildId };
+      const forgeRecordId = decodeRouteId(parts[isReviewRoute ? 4 : 3]);
+      if (maybeId === 'forge' && maybeChildId && forgeRecordId
         && (maybeChildId === 'concept' || maybeChildId === 'inquiry' || maybeChildId === 'practice')) {
         return { view: 'exercises', forgeSource: { type: maybeChildId, id: forgeRecordId } };
       }
@@ -154,9 +154,9 @@ export function viewToPath(view: NoesisView, options?: {
     case 'atlas':
       return `${prefix}/atlas`;
     case 'artifacts':
-      return '/demo/artifacts';
+      return `${prefix}/artifacts`;
     case 'worlds':
-      return '/demo/worlds';
+      return `${prefix}/worlds`;
     case 'concepts':
       return options?.conceptId ? `${prefix}/concepts/${encodeURIComponent(options.conceptId)}` : `${prefix}/concepts`;
     case 'questions':
@@ -192,12 +192,12 @@ export function viewToPath(view: NoesisView, options?: {
   }
 }
 
-export function cruciblePath(positionId: string) {
-  return `/demo/exercises/crucible/${encodeURIComponent(positionId)}`;
+export function cruciblePath(positionId: string, reviewMode = false) {
+  return `${viewToPath('exercises', { reviewMode })}/crucible/${encodeURIComponent(positionId)}`;
 }
 
-export function forgePath(type: 'concept' | 'inquiry' | 'practice', id: string) {
-  return `/demo/exercises/forge/${type}/${encodeURIComponent(id)}`;
+export function forgePath(type: 'concept' | 'inquiry' | 'practice', id: string, reviewMode = false) {
+  return `${viewToPath('exercises', { reviewMode })}/forge/${type}/${encodeURIComponent(id)}`;
 }
 
 export function getNoesisRouteTarget(routeState: NoesisRouteState): NoesisRouteTarget | null {

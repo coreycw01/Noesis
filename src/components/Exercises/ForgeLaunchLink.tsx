@@ -17,13 +17,11 @@ const labels = {
   position: 'Challenge my belief',
 } as const;
 
-/* The Forge reached from the record it is about. The contextual round runs in
-   the demo workspace today, so the launcher only appears there rather than
-   sending anyone to a Forge that has lost its context. */
 export function ForgeLaunchLink({ type, id }: { type: ForgeSourceType | 'position'; id: string }) {
   const pathname = usePathname() ?? '';
-  if (!id || !/^\/(demo|review)\//.test(pathname)) return null;
-  const href = type === 'position' ? cruciblePath(id) : forgePath(type, id);
+  if (!id) return null;
+  const reviewMode = /^\/(demo|review)\//.test(pathname);
+  const href = type === 'position' ? cruciblePath(id, reviewMode) : forgePath(type, id, reviewMode);
   return (
     <Button asChild variant="secondary" size="sm">
       <Link href={href}><Hammer className="size-3.5" aria-hidden="true" /> {labels[type]}</Link>

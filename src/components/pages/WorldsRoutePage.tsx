@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { requestDemoProduct, type DemoWorldDecision } from '@/lib/demo-product-client';
 import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
+import { viewToPath } from '@/lib/noesis-routes';
 import { worldDecisionInput } from '@/lib/product-records';
 import { worldScenario } from '@/lib/worlds';
 
@@ -18,7 +19,7 @@ type Action = keyof typeof worldScenario.actions;
 const choices = Object.entries(worldScenario.actions) as Array<[Action, { label: string }]>;
 const decisionId = `demo-${worldScenario.id}`;
 
-export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolean }) {
+export function WorldsRoutePage({ uid, offline, reviewMode }: { uid: string; offline: boolean; reviewMode: boolean }) {
   const [decision, setDecision] = useState<DemoWorldDecision | null>(null);
   const [action, setAction] = useState<Action | ''>('');
   const [rationale, setRationale] = useState('');
@@ -110,7 +111,7 @@ export function WorldsRoutePage({ uid, offline }: { uid: string; offline: boolea
               <p className="text-xs text-muted-foreground">The scenario is fiction. Nothing here is scored or added to your Positions.</p>
             </section>
           )}
-          <Link href="/demo/profile/" className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
+          <Link href={viewToPath('profile', { reviewMode })} className="inline-flex min-h-11 items-center text-sm underline">Back to Profile</Link>
         </Card>
 
         <Card className="space-y-4 p-6 lg:sticky lg:top-4">

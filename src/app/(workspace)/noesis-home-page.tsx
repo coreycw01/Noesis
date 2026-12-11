@@ -3657,7 +3657,6 @@ export function ReadexWorkspace({
       movement={movement}
       profile={profile}
       workspaceMode={workspace.workspaceMode}
-      showDemoArtifacts={isOfflineReviewPreview}
       isReviewWorkspace={isReviewWorkspace}
       effectiveUid={effectiveUid}
       canSeedReviewWorkspace={canSeedReviewWorkspace}

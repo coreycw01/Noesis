@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,13 +15,13 @@ import {
   moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
   type Artifact, type ArtifactLayout, type ArtifactSource,
 } from '@/lib/artifacts';
-import { commitDemoChanges, demoSessionVersion, readDemoSession, subscribeDemoSession } from '@/lib/demo-session';
-import { mergeSourceAnnotationRecords } from '@/lib/collection-integrity';
+import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
+import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
 import { allQuestions } from '@/lib/readex';
 import { normalizeSearchText, searchMatches } from '@/lib/search';
-import type { AnnotationRecord, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
 const selectClass = 'min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm';
 
@@ -148,58 +148,111 @@ function ArtifactRecordPicker({ available, onAdd }: {
   );
 }
 
-export function ArtifactsRoutePage({ uid, demo }: { uid: string; demo: boolean }) {
-  return demo ? <DemoArtifacts uid={uid} /> : (
-    <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" description="Open the local demo to try the Artifact builder." />
-    </div>
-  );
-}
+type EditableArtifact = Artifact & { recordRevision?: number };
+type ArtifactSummary = Pick<Artifact, 'id' | 'title' | 'dateUpdated'> & Partial<Pick<Artifact, 'nodes' | 'links'>>;
+type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
 
-function DemoArtifacts({ uid }: { uid: string }) {
-  useSyncExternalStore(subscribeDemoSession, demoSessionVersion, () => 0);
-  const workspace = readDemoSession(uid);
-  const media = mergeSourceAnnotationRecords(workspace.media, (workspace.annotations ?? []) as AnnotationRecord[]);
-  const records = new Map(artifactSources({ ...workspace, media }).map((record) => [artifactRecordKey(record), record]));
-  const [draft, setDraft] = useState<Artifact | null>(null);
+export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: {
+  uid: string; offline: boolean; reviewMode: boolean;
+} & Parameters<typeof artifactSources>[0]) {
+  const records = new Map(artifactSources(collection).map((record) => [artifactRecordKey(record), record]));
+  const [draft, setDraft] = useState<EditableArtifact | null>(null);
+  const [page, setPage] = useState<ArtifactPage>(() => ({ records: offline ? readDemoSession(uid).artifacts : [], next: null }));
+  const [loading, setLoading] = useState(!offline);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (offline) return;
+    const controller = new AbortController();
+    void requestDemoProduct<ArtifactPage>('artifacts/', { signal: controller.signal }).then((result) => {
+      if (!controller.signal.aborted) setPage(result);
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to load Artifacts.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [offline]);
+
+  async function open(id: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const artifact = offline ? readDemoSession(uid).artifacts.find((item) => item.id === id)
+        : await requestDemoProduct<EditableArtifact>(`artifacts/?id=${encodeURIComponent(id)}`);
+      if (!artifact) throw new Error('This Artifact is unavailable.');
+      setDraft(artifact);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to open this Artifact.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadMore() {
+    if (!page.next) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await requestDemoProduct<ArtifactPage>(`artifacts/?after=${encodeURIComponent(page.next)}`);
+      setPage((current) => ({ records: [...current.records, ...result.records.filter(({ id }) => !current.records.some((item) => item.id === id))], next: result.next }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to load more Artifacts.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(artifact: EditableArtifact) {
+    let updated: EditableArtifact;
+    if (offline) {
+      updated = prepareArtifactSave(artifact, new Date().toISOString());
+      const path = `users/${uid}/artifacts/${artifact.id}`;
+      commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
+    } else {
+      const { id, title, nodes, links, recordRevision } = artifact;
+      updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
+        method: 'PUT', body: { id, title, nodes, links, expectedRevision: recordRevision ?? null },
+      });
+    }
+    setPage((current) => ({ ...current, records: [updated, ...current.records.filter(({ id }) => id !== updated.id)] }));
+    return updated;
+  }
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" keepMobileTitle description="Compose a private constellation from your demo records." />
-      {draft ? <ArtifactEditor key={draft.id} initial={draft} records={records} onBack={() => setDraft(null)} onSave={(artifact) => {
-        const path = `users/${uid}/artifacts/${artifact.id}`;
-        const updated = prepareArtifactSave(artifact, new Date().toISOString());
-        commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
-        return updated;
-      }} /> : (
+      <PageHeader title="Artifacts" keepMobileTitle description="Compose a private constellation from your Collection records." />
+      {draft ? <ArtifactEditor key={draft.id} initial={draft} records={records} reviewMode={reviewMode} onBack={() => setDraft(null)} onSave={save} /> : (
         <div className="space-y-5 pb-10">
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => setDraft({ id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' })}>New Artifact</Button>
+            <Button disabled={busy || loading} onClick={() => { setError(''); setDraft({ id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }); }}>New Artifact</Button>
             <p className="text-sm text-muted-foreground">Each one is a private composition. Nothing here is shared until you publish it.</p>
           </div>
-          {workspace.artifacts.length ? (
+          {error && <p role="alert">{error}</p>}
+          {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
             <ul aria-label="Saved Artifacts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {[...workspace.artifacts].sort((a, b) => b.dateUpdated.localeCompare(a.dateUpdated)).map((artifact) => (
+              {[...page.records].sort((a, b) => b.dateUpdated.localeCompare(a.dateUpdated)).map((artifact) => (
                 <li key={artifact.id} className="min-w-0">
-                  <button type="button" onClick={() => setDraft(artifact)}
+                  <button type="button" disabled={busy} onClick={() => void open(artifact.id)}
                     className="flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left transition hover:border-foreground/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
                     <span className="relative block h-24 overflow-hidden rounded-xl" style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}>
                       <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-                        {artifact.links.map(({ id, from, to }) => {
-                          const a = artifact.nodes.find((node) => artifactRecordKey(node.record) === from)?.position;
-                          const b = artifact.nodes.find((node) => artifactRecordKey(node.record) === to)?.position;
+                        {artifact.links?.map(({ id, from, to }) => {
+                          const a = artifact.nodes?.find((node) => artifactRecordKey(node.record) === from)?.position;
+                          const b = artifact.nodes?.find((node) => artifactRecordKey(node.record) === to)?.position;
                           return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
                         })}
-                        {artifact.nodes.map((node) => (
+                        {artifact.nodes?.map((node) => (
                           <circle key={artifactRecordKey(node.record)} cx={node.position.x} cy={node.position.y} r="1.6"
                             fill={starlight} vectorEffect="non-scaling-stroke" />
                         ))}
                       </svg>
                     </span>
                     <span className="min-w-0 break-words font-medium">{artifact.title || 'Untitled Artifact'}</span>
-                    <span className="text-xs text-muted-foreground">
+                    {artifact.nodes && artifact.links && <span className="text-xs text-muted-foreground">
                       {artifact.nodes.length} {artifact.nodes.length === 1 ? 'record' : 'records'} · {artifact.links.length} {artifact.links.length === 1 ? 'connection' : 'connections'}
-                    </span>
+                    </span>}
                   </button>
                 </li>
               ))}
@@ -209,20 +262,23 @@ function DemoArtifacts({ uid }: { uid: string }) {
               <p className="text-sm text-muted-foreground">No Artifacts yet. Start one, pull in the records that belong together, and say why they connect.</p>
             </div>
           )}
+          {page.next && <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}
         </div>
       )}
     </div>
   );
 }
 
-function ArtifactEditor({ initial, records, onBack, onSave }: {
-  initial: Artifact;
+function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
+  initial: EditableArtifact;
   records: ReadonlyMap<string, PickerRecord>;
+  reviewMode: boolean;
   onBack: () => void;
-  onSave: (artifact: Artifact) => Artifact;
+  onSave: (artifact: EditableArtifact) => Promise<EditableArtifact>;
 }) {
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
+  const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState('');
   const [linkTarget, setLinkTarget] = useState('');
   const [explanation, setExplanation] = useState('');
@@ -239,25 +295,28 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
   const targetChoices = [...nodes.keys()].filter((key) => key !== selected && records.has(key)
     && !existingLinks.has(artifactLinkKey({ from: selected, to: key })));
   const labelFor = (key: string) => records.get(key)?.title || `Unavailable ${artifactRecordKind[nodes.get(key)!.record.type]}`;
-  const edit = (next: Artifact) => { setDraft(next); setStatus(undefined); };
+  const edit = (next: EditableArtifact) => { if (!saving) { setDraft(next); setStatus(undefined); } };
   const selectNode = (key: string) => { setSelected(key); setLinkTarget(''); setExplanation(''); };
 
   return (
     <div className="space-y-5 pb-10">
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => {
+        <Button variant="outline" disabled={saving} onClick={() => {
           if (draft === saved || window.confirm('Close this Artifact and discard unsaved changes?')) onBack();
         }}>Back to Artifacts</Button>
-        <Button onClick={() => {
+        <Button disabled={saving} onClick={async () => {
+          setSaving(true);
           try {
-            const artifact = onSave(draft);
+            const artifact = await onSave(draft);
             setDraft(artifact);
             setSaved(artifact);
             setStatus({ text: 'Artifact saved.' });
           } catch (error) {
             setStatus({ text: error instanceof Error ? error.message : 'Unable to save this Artifact.', error: true });
+          } finally {
+            setSaving(false);
           }
-        }}>Save Artifact</Button>
+        }}>{saving ? 'Saving…' : 'Save Artifact'}</Button>
       </div>
       {status && <p role={status.error ? 'alert' : 'status'} className="text-sm">{status.text}</p>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start">
@@ -289,7 +348,7 @@ function ArtifactEditor({ initial, records, onBack, onSave }: {
               </ul>
               {selectedNode && <>
                 {selectedRecord ? <>
-                  <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode: true })} className="inline-block text-sm underline" onClick={(event) => {
+                  <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode })} className="inline-block text-sm underline" onClick={(event) => {
                     if (draft !== saved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
                   }}>Open {selectedRecord.title}</Link>
                   <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>

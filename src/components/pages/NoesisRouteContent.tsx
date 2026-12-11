@@ -344,9 +344,9 @@ export function NoesisRouteContent({
   }, [openedSignature, workspaceKey]);
   switch (activeView) {
     case 'artifacts':
-      return <ArtifactsRoutePage uid={effectiveUid} demo={isOfflineReviewPreview} />;
+      return <ArtifactsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} concepts={concepts} questions={questions} vault={vault} drafts={drafts} practices={practices} media={media} />;
     case 'worlds':
-      return <WorldsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} />;
+      return <WorldsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} />;
     case 'home':
       return (
         <HomeRoutePage
@@ -483,10 +483,10 @@ export function NoesisRouteContent({
     case 'source-index':
       return <SourceIndexRoutePage media={media} vault={vault} drafts={drafts} practices={practices} questions={questions} onNavigate={navigateToView} />;
     case 'exercises':
-      if (isOfflineReviewPreview && cruciblePositionId) {
-        return <Crucible key={cruciblePositionId} uid={effectiveUid} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
+      if (cruciblePositionId) {
+        return <Crucible key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
       }
-      if (isOfflineReviewPreview && forgeSource) {
+      if (forgeSource) {
         const held = forgeSource.type === 'concept' ? concepts.find(({ id }) => id === forgeSource.id)?.name
           : forgeSource.type === 'inquiry' ? questions.find(({ id }) => id === forgeSource.id)?.text
           : practices.find(({ id }) => id === forgeSource.id)?.title;
@@ -495,7 +495,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible={isOfflineReviewPreview} onNavigate={(target) => {
+      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible onNavigate={(target) => {
         const id = target.targetId || null;
         navigateToView(target.view, { conceptId: target.view === 'concepts' ? id : null, questionId: target.view === 'questions' ? id : null, positionId: target.view === 'vault' ? id : null, sourceId: target.view === 'library' ? id : null, practiceId: target.view === 'labs' ? id : null });
       }} />;
@@ -555,7 +555,7 @@ export function NoesisRouteContent({
           onUpdateQuestion={updateQuestion}
           onUpdateLink={updatePhilosophicalLink}
           focusedEntryId={focusedPositionId}
-          showCrucible={isOfflineReviewPreview}
+          showCrucible
           onNavigate={navigateToView}
         />
       );
@@ -589,7 +589,7 @@ export function NoesisRouteContent({
         />
       );
     case 'evolution':
-      return <EvolutionRoutePage aiSettings={aiSettings} events={timeline} media={media} thinkingEvents={thinkingEvents} thinkingEventsHasMore={thinkingEventsHasMore} loadMoreThinkingEvents={loadMoreThinkingEvents} historyLoadingOlder={historyLoadingOlder} historyOlderError={historyOlderError} unknowns={unknowns} thinkingPatterns={thinkingPatterns} onSaveSynthesis={addTimelineEvent} positions={vault} onOpenPosition={(id) => navigateToView('vault', { positionId: id })} demo={isReviewWorkspace ? { uid: effectiveUid, offline: isOfflineReviewPreview } : undefined} />;
+      return <EvolutionRoutePage aiSettings={aiSettings} events={timeline} media={media} thinkingEvents={thinkingEvents} thinkingEventsHasMore={thinkingEventsHasMore} loadMoreThinkingEvents={loadMoreThinkingEvents} historyLoadingOlder={historyLoadingOlder} historyOlderError={historyOlderError} unknowns={unknowns} thinkingPatterns={thinkingPatterns} onSaveSynthesis={addTimelineEvent} positions={vault} onOpenPosition={(id) => navigateToView('vault', { positionId: id })} productWorkspace={{ uid: effectiveUid, offline: isOfflineReviewPreview }} />;
     case 'labs':
       return <PracticesRoutePage renderCommitments={onOpenPraxis => <GoalsRoutePage
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}

@@ -107,7 +107,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
   },
   {
     view: 'artifacts',
-    route: '/demo/artifacts',
+    route: '/artifacts',
     title: 'Artifacts',
     purpose: 'Compose constellations from selected Collection records.',
     section: 'Survey',
@@ -116,7 +116,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
   },
   {
     view: 'worlds',
-    route: '/demo/worlds',
+    route: '/worlds',
     title: 'Worlds',
     purpose: 'Explore the possible consequences of a choice in a fictional scenario.',
     section: 'Examine',
@@ -259,7 +259,7 @@ export const NOESIS_PAGE_BY_VIEW = NOESIS_PAGE_DEFINITIONS.reduce((acc, page) =>
 export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDataKey[]> = {
   home: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'thinkingEvents', 'unknowns', 'goal', 'goalPreferences', 'aiSettings'],
   atlas: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'atlasMaps', 'links', 'thinkingEvents', 'unknowns'],
-  artifacts: [],
+  artifacts: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices'],
   worlds: [],
   concepts: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'links', 'aiSettings'],
   questions: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings'],

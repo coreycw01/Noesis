@@ -21,7 +21,7 @@ export interface EvolutionRoutePageProps {
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions: VaultEntry[];
   onOpenPosition: (id: string) => void;
-  demo?: { uid: string; offline: boolean };
+  productWorkspace: { uid: string; offline: boolean };
 }
 
 const EVOLUTION_DESCRIPTION = 'Trace meaningful changes in positions, concepts, inquiries, practices, unknowns, and thinking patterns over time.';
@@ -47,10 +47,10 @@ export function EvolutionRoutePage({
   onSaveSynthesis,
   positions,
   onOpenPosition,
-  demo,
+  productWorkspace,
 }: EvolutionRoutePageProps) {
   const [view, setView] = useState<'timeline' | 'echoes' | 'capsules'>('timeline');
-  if (demo && view !== 'timeline') {
+  if (view !== 'timeline') {
     return (
       <div className="noesis-page noesis-evolution-page" data-noesis-identity="chronology">
         <PageHeader
@@ -68,7 +68,7 @@ export function EvolutionRoutePage({
             />
           )}
         />
-        {view === 'echoes' ? <EchoesPanel {...demo} events={thinkingEvents} /> : <CapsulesPanel {...demo} />}
+        {view === 'echoes' ? <EchoesPanel {...productWorkspace} events={thinkingEvents} /> : <CapsulesPanel {...productWorkspace} />}
       </div>
     );
   }
@@ -87,7 +87,7 @@ export function EvolutionRoutePage({
       onSaveSynthesis={onSaveSynthesis}
       positions={positions}
       onOpenPosition={onOpenPosition}
-      extraViews={demo ? extraViews : undefined}
+      extraViews={extraViews}
       onExtraView={(next) => setView(next === 'capsules' ? 'capsules' : 'echoes')}
     />
   );
