@@ -40,6 +40,7 @@ interface EvolutionTimelineProps {
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions?: import('@/lib/types').VaultEntry[];
   onOpenPosition?: (id: string) => void;
+  demoTools?: React.ReactNode;
 }
 type EvolutionFilter =
   | 'all'
@@ -377,7 +378,7 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, demoTools }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
   const section = view === 'belief_rivers' ? 'belief_rivers' : view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
@@ -662,6 +663,8 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           />
         )}
       />
+
+      {demoTools}
 
       {modes.length > 0 && <label className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {section === 'compare' ? 'Comparison' : 'Show'}

@@ -1,7 +1,7 @@
 import type { buildDemoWorkspace } from './demo-workspace';
 import type { Artifact } from './artifacts';
 import type { CrucibleSession } from './crucible';
-import type { DemoReflection, DemoWorldDecision } from './demo-product-client';
+import type { DemoCapsule, DemoEcho, DemoReflection, DemoWorldDecision } from './demo-product-client';
 import type { ProfileProposal, ProfileRevisionRecord } from './notion/profile-proposal';
 import type { AiSettings } from './types';
 import type { ExportRecord } from './workspace-export';
@@ -17,6 +17,8 @@ type Workspace = ReturnType<typeof buildDemoWorkspace> & {
   crucibleSessions: CrucibleSession[];
   reflections: DemoReflection[];
   worldDecisions: DemoWorldDecision[];
+  echoes: DemoEcho[];
+  timeCapsules: DemoCapsule[];
   profileProposals: ProfileProposal[];
   profileRevisions: ProfileRevisionRecord[];
   userIdentity?: RecordData;
@@ -79,6 +81,7 @@ export function applyDemoOverrides(base: DemoBase, overrides: Overrides): Worksp
   const next = {
     workRevisions: [], practiceLogs: [], positionVersions: [], aiProvenance: [],
     artifacts: [], crucibleSessions: [], reflections: [], worldDecisions: [], profileProposals: [], profileRevisions: [],
+    echoes: [], timeCapsules: [],
     annotations: base.media.flatMap((source) => (source.annotations || []).map((annotation) => ({ ...annotation, sourceId: source.id }))),
     ...base,
   } as Workspace & Record<string, any>;

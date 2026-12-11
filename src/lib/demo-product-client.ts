@@ -1,10 +1,12 @@
 import type { z } from 'zod';
-import type { reflectionInput, worldDecisionInput } from './product-records';
+import type { capsuleInput, echoInput, reflectionInput, worldDecisionInput } from './product-records';
 import type { worldScenario } from './worlds';
 
-type SavedRecord = { id: string; recordRevision: number; dateCreated: string; dateUpdated: string };
+export type SavedRecord = { id: string; recordRevision: number; dateCreated: string; dateUpdated: string };
 
 export type DemoReflection = Omit<z.infer<typeof reflectionInput>, 'expectedRevision'> & SavedRecord;
+export type DemoEcho = Omit<z.infer<typeof echoInput>, 'expectedRevision'> & SavedRecord & { occurredAt: string; summary: string };
+export type DemoCapsule = Omit<z.infer<typeof capsuleInput>, 'expectedRevision'> & SavedRecord;
 export type DemoWorldDecision = Omit<z.infer<typeof worldDecisionInput>, 'expectedRevision'> & SavedRecord & {
   scenarioId: typeof worldScenario.id;
   result: { label: string; consequence: string };

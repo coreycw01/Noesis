@@ -1,6 +1,7 @@
 "use client";
 
 import { EvolutionTimeline } from '@/components/Evolution/EvolutionTimeline';
+import { EvolutionDemo } from '@/components/Evolution/EvolutionDemo';
 import type { AiSettings, VaultEntry, Media, ThinkingEvent, ThinkingPattern, TimelineEvent, Unknown } from '@/lib/types';
 
 export interface EvolutionRoutePageProps {
@@ -17,6 +18,7 @@ export interface EvolutionRoutePageProps {
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions: VaultEntry[];
   onOpenPosition: (id: string) => void;
+  demo?: { uid: string; offline: boolean };
 }
 
 export function EvolutionRoutePage({
@@ -33,6 +35,7 @@ export function EvolutionRoutePage({
   onSaveSynthesis,
   positions,
   onOpenPosition,
+  demo,
 }: EvolutionRoutePageProps) {
   return (
     <EvolutionTimeline
@@ -49,6 +52,7 @@ export function EvolutionRoutePage({
       onSaveSynthesis={onSaveSynthesis}
       positions={positions}
       onOpenPosition={onOpenPosition}
+      demoTools={demo && <EvolutionDemo {...demo} thinkingEvents={thinkingEvents} />}
     />
   );
 }
