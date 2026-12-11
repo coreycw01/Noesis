@@ -2,6 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
@@ -54,6 +55,7 @@ import { EditorialSection, EntityMeta, IntellectualRoleLabel, RevisionEvent } fr
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
+import { cruciblePath } from '@/lib/noesis-routes';
 import { searchMatches } from '@/lib/search';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
@@ -95,6 +97,7 @@ interface BeliefVaultProps {
   onOpenPractice?: (id: string) => void;
   onOpenWork?: (id: string) => void;
   focusedEntryId?: string | null;
+  showCrucible?: boolean;
   onFocusedEntryHandled?: () => void;
   onOpenEntryRoute?: (id: string | null) => void;
 }
@@ -391,7 +394,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
   ];
 }
 
-export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
+export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pullSide, setPullSide] = useState<'for' | 'against' | null>(null);
   const [comparePositionId, setComparePositionId] = useState('');
@@ -1276,6 +1279,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               }
             }} />}
           trailing={<>
+            {showCrucible && selected.statement?.trim() && <Button asChild variant="outline" size="sm"><Link href={cruciblePath(selected.id)}>Open Crucible</Link></Button>}
             {aiSettings.aiAssistanceEnabled && (
               <Select value={comparePositionId} onValueChange={setComparePositionId}>
                 <SelectTrigger aria-label="Position to compare" className="h-9 w-44 rounded-[var(--button-radius)]"><SelectValue placeholder="Compare with…" /></SelectTrigger>

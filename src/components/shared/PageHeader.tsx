@@ -27,7 +27,7 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
   const { view } = parseNoesisRoute(pathname);
   const PageIcon = iconForNoesisView(view);
   const section = ({
-    home: '', atlas: 'Map', concepts: 'Vocabulary', questions: 'Investigation', library: 'Source collection',
+    home: '', atlas: 'Map', artifacts: 'Composition', concepts: 'Vocabulary', questions: 'Investigation', library: 'Source collection',
     'source-index': 'Research index', annotations: 'Marginalia', vault: 'Argument', writing: 'Studio',
     'context-desk': 'Synthesis', labs: 'Ideas in practice', evolution: 'History', profile: 'Portrait',
     goals: 'Commitment', exercises: 'Thinking practice', settings: 'System',

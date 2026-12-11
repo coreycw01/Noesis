@@ -1,4 +1,6 @@
 import type { buildDemoWorkspace } from './demo-workspace';
+import type { Artifact } from './artifacts';
+import type { CrucibleSession } from './crucible';
 import type { AiSettings } from './types';
 import type { ExportRecord } from './workspace-export';
 
@@ -9,6 +11,8 @@ type Workspace = ReturnType<typeof buildDemoWorkspace> & {
   annotations?: RecordData[];
   practiceLogs?: RecordData[];
   positionVersions?: RecordData[];
+  artifacts: Artifact[];
+  crucibleSessions: CrucibleSession[];
   userIdentity?: RecordData;
 };
 type RecordData = Record<string, any>;
@@ -62,10 +66,13 @@ function readOverrides(uid: string): Overrides {
   } catch { return {}; }
 }
 
-export function applyDemoOverrides(base: Workspace, overrides: Overrides): Workspace {
+type DemoBase = ReturnType<typeof buildDemoWorkspace>;
+
+export function applyDemoOverrides(base: DemoBase, overrides: Overrides): Workspace {
   // Revision documents are written atomically with works but have no seeded rows.
   const next = {
     workRevisions: [], practiceLogs: [], positionVersions: [], aiProvenance: [],
+    artifacts: [], crucibleSessions: [],
     annotations: base.media.flatMap((source) => (source.annotations || []).map((annotation) => ({ ...annotation, sourceId: source.id }))),
     ...base,
   } as Workspace & Record<string, any>;
@@ -111,7 +118,7 @@ function mergeDemoSet(previous: RecordData | undefined, patch: RecordData = {}):
   return next;
 }
 
-export function applyDemoChanges(base: Workspace, overrides: Overrides, uid: string, changes: DemoChange[]): Overrides {
+export function applyDemoChanges(base: DemoBase, overrides: Overrides, uid: string, changes: DemoChange[]): Overrides {
   const next = { ...overrides };
   const workspace = applyDemoOverrides(base, {}) as Workspace & Record<string, any>;
   const indexes = new Map<string, Map<string, RecordData>>();

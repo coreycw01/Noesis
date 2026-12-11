@@ -6,6 +6,7 @@ import { deriveAtlasRegions } from '@/components/Atlas/atlas-diagnostics';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/components/Exercises/ExerciseGames';
+import { CruciblePicker } from '@/components/Exercises/Crucible';
 import { Button, IconButton } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -85,13 +86,14 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, onNavigate }: {
+export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, showCrucible, onNavigate }: {
   concepts: Concept[];
   inquiries: Question[];
   positions: VaultEntry[];
   media: Media[];
   practices: Practice[];
   links: PhilosophicalLink[];
+  showCrucible?: boolean;
   onNavigate: (target: { view: NoesisView; targetId?: string | null }) => void;
 }) {
   const dayKey = thoughtGameDayKey();
@@ -220,9 +222,9 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
       {(quick || category) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); } }}>
-        <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'All exercises'}
+        <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'The Forge'}
       </Button>}
-      <PageHeader keepMobileTitle={Boolean(quick || category)} title={quick?.title || category?.label || 'Exercises'} description={quick?.hint || category?.hint || 'Quick games and card rounds for practicing how you think.'} />
+      <PageHeader keepMobileTitle title={quick?.title || category?.label || 'The Forge'} description={quick?.hint || category?.hint || 'ThoughtGames for practicing how you think.'} />
       {quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>
@@ -258,6 +260,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           ) : <p className="text-sm text-muted-foreground">{gameType === 'inquiry' ? 'Add an open inquiry to play.' : gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'Add a position to play.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : <div className="grid gap-3">
+        {showCrucible && <Panel title="Crucible" headingLevel="h2"><CruciblePicker positions={positions} /></Panel>}
         <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">

@@ -212,6 +212,7 @@ export const PRAXIS_METHOD_ICONS = {
 export const NOESIS_VIEW_ICON_KEYS = {
   home: 'home',
   atlas: 'atlas',
+  artifacts: 'connection',
   concepts: 'concept',
   questions: 'inquiry',
   library: 'library',

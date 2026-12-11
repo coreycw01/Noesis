@@ -6,7 +6,7 @@ import type { RefObject } from 'react';
 import type { SettingsDraftCache } from '@/components/Settings/SettingsPage';
 import dynamic from 'next/dynamic';
 import { useContext, useEffect } from 'react';
-import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
+import { NoesisWorkspaceKeyContext, useNoesisRoute } from '@/lib/noesis-route-context';
 import { recordRecentlyOpened } from '@/lib/recently-opened';
 import type {
   AccountSettings,
@@ -55,11 +55,13 @@ import { allQuestions } from '@/lib/readex';
 
 const HomeRoutePage = dynamic(() => import('./HomeRoutePage').then((module) => module.HomeRoutePage));
 const AtlasRoutePage = dynamic(() => import('./AtlasRoutePage').then((module) => module.AtlasRoutePage), { ssr: false });
+const ArtifactsRoutePage = dynamic(() => import('./ArtifactsRoutePage').then((module) => module.ArtifactsRoutePage), { ssr: false });
 const ConceptsRoutePage = dynamic(() => import('./ConceptsRoutePage').then((module) => module.ConceptsRoutePage));
 const LibraryRoutePage = dynamic(() => import('./LibraryRoutePage').then((module) => module.LibraryRoutePage));
 const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then((module) => module.SourceIndexRoutePage));
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
+const Crucible = dynamic(() => import('@/components/Exercises/Crucible').then((module) => module.Crucible), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
 const ProfileRoutePage = dynamic(() => import('./ProfileRoutePage').then((module) => module.ProfileRoutePage));
 const InquiriesRoutePage = dynamic(() => import('./InquiriesRoutePage').then((module) => module.InquiriesRoutePage));
@@ -320,6 +322,7 @@ export function NoesisRouteContent({
 }: NoesisRouteContentProps) {
   const canonicalInquiries = allQuestions(media, questions);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
+  const { routeState: { cruciblePositionId } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
     if (focusedConceptId) return { type: 'concept' as const, id: focusedConceptId, label: concepts.find((item) => item.id === focusedConceptId)?.name };
@@ -338,6 +341,8 @@ export function NoesisRouteContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openedSignature, workspaceKey]);
   switch (activeView) {
+    case 'artifacts':
+      return <ArtifactsRoutePage uid={effectiveUid} demo={isOfflineReviewPreview} />;
     case 'home':
       return (
         <HomeRoutePage
@@ -473,7 +478,10 @@ export function NoesisRouteContent({
     case 'source-index':
       return <SourceIndexRoutePage media={media} vault={vault} drafts={drafts} practices={practices} questions={questions} onNavigate={navigateToView} />;
     case 'exercises':
-      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} onNavigate={(target) => {
+      if (isOfflineReviewPreview && cruciblePositionId) {
+        return <Crucible key={cruciblePositionId} uid={effectiveUid} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
+      }
+      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible={isOfflineReviewPreview} onNavigate={(target) => {
         const id = target.targetId || null;
         navigateToView(target.view, { conceptId: target.view === 'concepts' ? id : null, questionId: target.view === 'questions' ? id : null, positionId: target.view === 'vault' ? id : null, sourceId: target.view === 'library' ? id : null, practiceId: target.view === 'labs' ? id : null });
       }} />;
@@ -533,6 +541,7 @@ export function NoesisRouteContent({
           onUpdateQuestion={updateQuestion}
           onUpdateLink={updatePhilosophicalLink}
           focusedEntryId={focusedPositionId}
+          showCrucible={isOfflineReviewPreview}
           onNavigate={navigateToView}
         />
       );

@@ -1,6 +1,7 @@
 export type NoesisView =
   | 'home'
   | 'atlas'
+  | 'artifacts'
   | 'concepts'
   | 'questions'
   | 'library'
@@ -27,6 +28,7 @@ export interface NoesisRouteState {
   focusedGoalId?: string | null;
   focusedAnnotationSourceId?: string | null;
   focusedAnnotationId?: string | null;
+  cruciblePositionId?: string;
 }
 
 export type NoesisRouteTargetType = 'concept' | 'inquiry' | 'source' | 'annotation' | 'position' | 'work' | 'practice';
@@ -78,6 +80,8 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
       return { view: 'home' };
     case 'atlas':
       return { view: 'atlas' };
+    case 'artifacts':
+      return { view: isReviewRoute ? 'artifacts' : 'home' };
     case 'concepts':
       return { view: 'concepts', focusedConceptId: maybeId || null };
     case 'inquiries':
@@ -109,7 +113,9 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
     case 'goals':
       return maybeId ? { view: 'goals', focusedGoalId: maybeId } : { view: 'goals' };
     case 'exercises':
-      return { view: 'exercises' };
+      return isReviewRoute && maybeId === 'crucible' && maybeChildId
+        ? { view: 'exercises', cruciblePositionId: maybeChildId }
+        : { view: 'exercises' };
     case 'settings':
       return { view: 'settings' };
     default:
@@ -135,6 +141,8 @@ export function viewToPath(view: NoesisView, options?: {
       return `${prefix}/home`;
     case 'atlas':
       return `${prefix}/atlas`;
+    case 'artifacts':
+      return '/demo/artifacts';
     case 'concepts':
       return options?.conceptId ? `${prefix}/concepts/${encodeURIComponent(options.conceptId)}` : `${prefix}/concepts`;
     case 'questions':
@@ -168,6 +176,10 @@ export function viewToPath(view: NoesisView, options?: {
     default:
       return `${prefix}/home`;
   }
+}
+
+export function cruciblePath(positionId: string) {
+  return `/demo/exercises/crucible/${encodeURIComponent(positionId)}`;
 }
 
 export function getNoesisRouteTarget(routeState: NoesisRouteState): NoesisRouteTarget | null {
