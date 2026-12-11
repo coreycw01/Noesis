@@ -70,6 +70,10 @@ import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { AiCreationHistory } from '@/components/ai/AiCreationHistory';
 import { contextDeskWorkTarget } from '@/lib/context-desk-work';
 import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
+import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
+import { aiDepthFor } from '@/lib/ai-depth';
+import { appendAiHistoryEntry } from '@/lib/contextual-ai';
+import type { AiSettings } from '@/lib/types';
 import { PageSettingsControl, PageViewControls } from './PageViewControls';
 import { isStructuredWorkStyle, StructuredWorkSurface, workToolLabel, type StructuredWorkStyle } from './StructuredWorkSurface';
 import type { Annotation, Concept, DocumentPageSettings, DocumentPageSize, DocumentPaperColor, DocumentPaperPattern, DocumentSettings, DocumentViewMode, Draft, DraftStatus, DraftType, DrawingDocumentState, DrawingStroke, DrawingTool, ExternalDocProvider, Media, Question, UserPreferences, VaultEntry, WorkDocumentPage, WorkMark, WorkTemplateData, WorkToolSection, WritingStyle } from '@/lib/types';
@@ -119,6 +123,7 @@ interface AtelierProps {
   questions: Question[];
   concepts: Concept[];
   writingDefaults: UserPreferences['writingDefaults'];
+  aiSettings?: AiSettings;
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
   onUpdateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
   onDeleteDraft: (id: string) => void;
@@ -395,7 +400,7 @@ function workStatusLabel(draft: Draft) {
   return 'In progress';
 }
 
-export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
+export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, aiSettings, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
   const [localActiveId, setActiveId] = useState<string | null>(null);
   const activeId = onOpenDraftRoute ? focusedDraftId : localActiveId;
   const [filter, setFilter] = useState<WorkFilter>('all');
@@ -1438,6 +1443,48 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               />
               <div className="flex shrink-0 items-center justify-end gap-1 border-l border-border/30 pl-2 sm:gap-2">
                 <ContextDeskFiling recordKey={`work:${active.id}`} />
+                <ContextualAiPanel
+                  key={active.id}
+                  itemHistory={active.aiReviewHistory || []}
+                  actions={['test_work_argument', 'find_work_weak_link', 'anticipate_work_objections', 'check_work_against_records', 'clarify_work_purpose']}
+                  iconOnly
+                  enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
+                  showContextBeforeSending={aiSettings?.showContextBeforeSending}
+                  reasoningDepth={aiDepthFor(aiSettings, 'works')}
+                  promptLabel="What do you want to understand about what this work argues?"
+                  promptPlaceholder="For example: Does my support actually reach the conclusion?"
+                  buildEnvelope={(action) => ({
+                    action,
+                    targetType: 'work',
+                    targetId: active.id,
+                    scope: 'linked_items',
+                    itemMemory: [
+                      `Work: ${active.title || `Untitled ${activeTypeLabel}`}`,
+                      `Kind: ${activeTypeLabel}${active.workCategory ? ` (${active.workCategory})` : ''}`,
+                      `Status: ${active.status}`,
+                      `Purpose: ${active.workPurpose || 'Not recorded.'}${active.purposeNote ? ` — ${active.purposeNote}` : ''}`,
+                      `Central claim: ${active.argumentSkeleton?.centralClaim || 'Not recorded.'}`,
+                      `Supporting claims: ${(active.argumentSkeleton?.supportingClaims || []).join('; ') || 'Not recorded.'}`,
+                      `Evidence: ${(active.argumentSkeleton?.evidence || []).join('; ') || 'Not recorded.'}`,
+                      `Objections recorded: ${(active.argumentSkeleton?.objections || []).join('; ') || 'None recorded.'}`,
+                      `Responses recorded: ${(active.argumentSkeleton?.responses || []).join('; ') || 'None recorded.'}`,
+                      `Implications: ${(active.argumentSkeleton?.implications || []).join('; ') || 'Not recorded.'}`,
+                      `Conclusion: ${active.argumentSkeleton?.conclusion || 'Not recorded.'}`,
+                      `Body: ${(active.body || '').slice(0, 6000) || 'Empty.'}`,
+                    ],
+                    linkedMemory: [
+                      ...activePositions.slice(0, 6).map((entry) => `Position (${entry.confidence}% confidence): ${entry.statement || entry.title}`),
+                      ...activeInquiries.slice(0, 6).map((question) => `Inquiry: ${question.text}`),
+                      ...activeSources.slice(0, 6).map((item) => `Source: ${item.title}${item.creator ? ` by ${item.creator}` : ''}`),
+                      ...(workConcepts.length ? [`Concepts: ${workConcepts.join(', ')}`] : []),
+                    ],
+                  })}
+                  onAccept={async (result, text) => {
+                    if (!await saveActive({ aiReviewHistory: appendAiHistoryEntry(active.aiReviewHistory, result, text) })) {
+                      throw new Error('Could not save this review.');
+                    }
+                  }}
+                />
                 {isDocumentSurface && <Button type="button" variant="ghost" size="icon" className="size-9" aria-label={writingFocus ? 'Leave writing focus' : 'Enter writing focus'} aria-pressed={writingFocus} title={writingFocus ? 'Leave writing focus' : 'Writing focus'} onClick={() => setWritingFocus((value) => !value)}><Focus className="size-4" /></Button>}
                 {showExternalDocControls && <Button variant="outline" size="sm" onClick={openDocDialog} className="hidden lg:inline-flex"><Link2 className="mr-2 size-4" />{active.externalDoc ? 'Open' : 'Connect'}</Button>}
                 <div role="status" className="sr-only items-center gap-2 rounded-[var(--button-radius)] border border-border/30 bg-muted/10 px-3 py-1.5 sm:not-sr-only sm:flex">
