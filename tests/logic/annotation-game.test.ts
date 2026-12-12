@@ -12,7 +12,7 @@ const position: VaultEntry = {
 };
 
 function source(id: string, annotations: Annotation[]): Media {
-  return { id, title: id, dateAdded: '', type: 'book', creator: '', status: 'Finished', tags: ['Inherited label'], annotations };
+  return { id, title: id, dateAdded: '', type: 'book', creator: '', status: 'Finished', tags: ['Inherited label'], capture: { sessions: [] }, annotations };
 }
 
 test('deals saved, eligible annotations without inheriting source tags or conflating duplicate legacy IDs', () => {
