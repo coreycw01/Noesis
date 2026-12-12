@@ -117,6 +117,7 @@ import {
   type NoesisRouteTarget,
   type NoesisView,
 } from '@/lib/noesis-routes';
+import { annotationGameCards, annotationGameLinkId, prepareAnnotationGameMove, type AnnotationGameApproval } from '@/lib/annotation-game';
 import { commitWorkspaceMutation, WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
@@ -1821,6 +1822,15 @@ export function ReadexWorkspace({
     if (!source) return Promise.reject(new Error('The annotation source is no longer available.'));
     const previous = (source.annotations || []).find((item) => item.id === annotation.id) || null;
     if (!previous) return Promise.reject(new Error('The annotation is no longer available.'));
+    return commitAnnotationEdit(source, previous, annotation);
+  };
+
+  const commitAnnotationEdit = (
+    source: Media, previous: Annotation, annotation: Annotation,
+    options: Pick<Parameters<typeof commitWorkspaceMutation>[0], 'createIfMissing' | 'requireUnchangedRecords'> = {},
+  ) => {
+    const sourceId = source.id;
+    const mediaRef = doc(refs.media, sourceId);
     const annotations = (source.annotations || []).map((item) => item.id === annotation.id ? annotation : item);
     const nextSource = { ...source, annotations: boundedNestedAnnotations(annotations), dateUpdated: today() };
     return commitAndReport({
@@ -1828,6 +1838,7 @@ export function ReadexWorkspace({
       ref: mediaRef as any,
       operation: 'update',
       data: nextSource,
+      ...options,
       requireUnchanged: { ref: mediaRef, field: 'dateUpdated', value: source.dateUpdated },
       thinkingEvents: acceptedAiEvents('annotation', annotation.id, previous?.aiReviewHistory, annotation.aiReviewHistory),
       thinkingEvent: {
@@ -3051,9 +3062,11 @@ export function ReadexWorkspace({
     }, { operation: 'update', data: { id, ...data } });
   };
 
-  const addPhilosophicalLink = (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string; rethrow?: boolean }) => {
-    if (!data.fromType || !data.fromId || !data.toType || !data.toId || !data.type) return;
-    const linkRef = doc(refs.links);
+  const preparePhilosophicalLink = (
+    linkRef: ReturnType<typeof doc>,
+    data: Pick<PhilosophicalLink, 'fromType' | 'fromId' | 'toType' | 'toId' | 'type'> & Partial<PhilosophicalLink>,
+    creationMethod = 'philosophical_link_create',
+  ) => {
     const atlasMeta = scoreAtlasLink({
       fromType: data.fromType,
       fromId: data.fromId,
@@ -3083,31 +3096,55 @@ export function ReadexWorkspace({
       dateCreated: today(),
       dateUpdated: today(),
     };
-    return commitAndReport({
-      db,
-      ref: linkRef as any,
-      operation: 'set',
-      data: payload,
-      thinkingEvent: {
-        collection: refs.thinkingEvents as any,
-        userId: effectiveUid,
-        eventType: payload.type === 'contradicts' ? 'contradiction_detected' : 'link_created',
-        entityType: 'link',
-        entityId: payload.id,
-        after: payload,
-        relatedEntityIds: {
-          conceptIds: [payload.fromType === 'concept' ? payload.fromId : '', payload.toType === 'concept' ? payload.toId : ''].filter(Boolean),
-          inquiryIds: [payload.fromType === 'inquiry' ? payload.fromId : '', payload.toType === 'inquiry' ? payload.toId : ''].filter(Boolean),
-          positionIds: [payload.fromType === 'position' ? payload.fromId : '', payload.toType === 'position' ? payload.toId : ''].filter(Boolean),
-          linkIds: [payload.id],
-        },
-        summary: `${payload.type.replace(/_/g, ' ')} link created between ${payload.fromLabel || payload.fromId} and ${payload.toLabel || payload.toId}`,
-        origin: payload.createdFrom === 'manual' ? 'user' : payload.createdFrom === 'suggestion' ? 'ai' : 'system',
-        importance: payload.type === 'contradicts' ? 'high' : 'medium',
-        metadata: { method: options?.creationMethod || 'philosophical_link_create', relationshipType: payload.type, sourceId: payload.fromId, targetId: payload.toId },
-        sourceActionId: makeActionId(),
+    const thinkingEvent: WriteThinkingEventInput = {
+      collection: refs.thinkingEvents as any,
+      userId: effectiveUid,
+      eventType: payload.type === 'contradicts' ? 'contradiction_detected' : 'link_created',
+      entityType: 'link',
+      entityId: payload.id,
+      after: payload,
+      relatedEntityIds: {
+        conceptIds: [payload.fromType === 'concept' ? payload.fromId : '', payload.toType === 'concept' ? payload.toId : ''].filter(Boolean),
+        inquiryIds: [payload.fromType === 'inquiry' ? payload.fromId : '', payload.toType === 'inquiry' ? payload.toId : ''].filter(Boolean),
+        positionIds: [payload.fromType === 'position' ? payload.fromId : '', payload.toType === 'position' ? payload.toId : ''].filter(Boolean),
+        linkIds: [payload.id],
       },
-    }, { operation: 'create', data: payload, rethrow: options?.rethrow });
+      summary: `${payload.type.replace(/_/g, ' ')} link created between ${payload.fromLabel || payload.fromId} and ${payload.toLabel || payload.toId}`,
+      origin: payload.createdFrom === 'manual' ? 'user' : payload.createdFrom === 'suggestion' ? 'ai' : 'system',
+      importance: payload.type === 'contradicts' ? 'high' : 'medium',
+      metadata: { method: creationMethod, relationshipType: payload.type, sourceId: payload.fromId, targetId: payload.toId },
+      sourceActionId: makeActionId(),
+    };
+    return { ref: linkRef, data: payload, thinkingEvent };
+  };
+
+  const addPhilosophicalLink = (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string; rethrow?: boolean }) => {
+    const { fromType, fromId, toType, toId, type } = data;
+    if (!fromType || !fromId || !toType || !toId || !type) return;
+    const mutation = preparePhilosophicalLink(doc(refs.links), { ...data, fromType, fromId, toType, toId, type }, options?.creationMethod);
+    return commitAndReport({ db, operation: 'set', ...mutation }, { operation: 'create', data: mutation.data, rethrow: options?.rethrow });
+  };
+
+  const saveAnnotationGameApproval = async (approval: AnnotationGameApproval) => {
+    const { sourceId, annotationId, passage, move } = approval;
+    const linkId = move.kind === 'tag' ? null : await annotationGameLinkId(approval);
+    const demo = isOfflineReviewPreview ? readDemoSession(effectiveUid) : null;
+    const current = demo ? { ...demo, media: mergeSourceAnnotationRecords(demo.media, demo.annotations as AnnotationRecord[]) } : { media, concepts, vault, links };
+    const card = annotationGameCards(current.media).find(item => item.id === annotationId && item.source.id === sourceId);
+    if (!card || card.text !== passage) throw new Error('This annotation changed. Open another annotation and try again.');
+    const { source, ...annotation } = card;
+    const isTag = move.kind === 'tag';
+    const target = (isTag ? current.concepts : current.vault).find(item => item.id === move.targetId);
+    if (!target) throw new Error('This record is no longer available.');
+    const change = prepareAnnotationGameMove(annotation, move, target, current.links);
+    if (!change) return;
+    const candidate = change.link && linkId
+      ? preparePhilosophicalLink(doc(refs.links, linkId), change.link, 'thought_games_annotation')
+      : null;
+    await commitAnnotationEdit(source, annotation, change.annotation, {
+      createIfMissing: candidate ? [candidate] : [],
+      requireUnchangedRecords: [{ ref: doc(isTag ? refs.concepts : refs.vault, target.id), field: 'dateUpdated', value: target.dateUpdated }],
+    });
   };
 
   const addAtlasQuickLink = (data: Partial<PhilosophicalLink>) => addPhilosophicalLink(data, { creationMethod: 'atlas_quick_link', rethrow: true });
@@ -3598,6 +3635,7 @@ export function ReadexWorkspace({
         attachSourcePhoto={attachSourcePhoto}
         deleteMedia={deleteMedia}
         updateAnnotation={updateAnnotation}
+        saveAnnotationGameApproval={saveAnnotationGameApproval}
         deleteAnnotation={deleteAnnotation}
         createIdea={createIdea}
         addPhilosophicalLink={addPhilosophicalLink}
