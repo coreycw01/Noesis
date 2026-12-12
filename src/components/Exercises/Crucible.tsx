@@ -81,8 +81,7 @@ export function Crucible({ uid, offline, reviewMode, positionId, position }: { u
     <div className="noesis-page noesis-gutter">
       <PageHeader title="Crucible" keepMobileTitle description="Test the assumptions and support behind a claim." />
       <div className="flex flex-wrap gap-2 pb-4">
-        <Button variant="outline" asChild><Link href={viewToPath('exercises', { reviewMode })}>Back to The Forge</Link></Button>
-        {position && <Button variant="outline" asChild><Link href={viewToPath('vault', { reviewMode, positionId })}>Back to Position</Link></Button>}
+        <Button variant="outline" asChild><Link href={viewToPath('exercises', { reviewMode })}>Back to ThoughtGames</Link></Button>
       </div>
       {error ? <p role="alert">{error}</p> : loading ? <p role="status">Opening Crucible…</p> : prior || position?.statement?.trim()
         ? <CrucibleSessionEditor uid={uid} offline={offline} position={position} prior={prior} />

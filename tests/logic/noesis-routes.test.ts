@@ -41,7 +41,7 @@ test('Product tool links stay within the signed-in or demo workspace', () => {
     assert.deepEqual(parseNoesisRoute(concept), { view: 'exercises', forgeSource: { type: 'concept', id: 'concept with spaces' } });
   }
   assert.deepEqual(parseNoesisRoute('/exercises'), { view: 'exercises' });
-  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'The Forge');
+  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'ThoughtGames');
 });
 
 test('commitment detail links round-trip in signed-in and demo workspaces', () => {
