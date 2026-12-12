@@ -105,7 +105,7 @@ type ConceptListField = 'aliases' | 'opposedTo' | 'notSameAs' | 'examples' | 'co
    itself, the tools you use on it, and where it stands. */
 const CONCEPT_STOPS = [
   { id: 'con-define', label: 'Definition' },
-  { id: 'con-tools', label: 'Thinking tools' },
+  { id: 'con-tools', label: 'Thinking tools', expandable: false },
   { id: 'con-boundary', label: 'Boundary' },
   { id: 'con-relations', label: 'Relations' },
   { id: 'con-stands', label: 'Where it stands' },
@@ -813,7 +813,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         <NextMove text={conceptGuide} />
         {/* One instrument with the stops every other record page has: the
             thing itself, the tools you use on it, and where it stands. */}
-        <InstrumentWorkbench label="Concept workbench" layout="rows"
+        <InstrumentWorkbench label="Concept workbench" layout="rows" layoutId="concept"
           note="Where you write the concept out, test it against examples, and see where it stands."
           stops={CONCEPT_STOPS} defaultValue="con-define" primary={['con-define', 'con-boundary', 'con-relations']} secondary={['con-tools', 'con-stands']}
           panels={{

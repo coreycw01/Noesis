@@ -1302,10 +1302,10 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
 
         <ItemWorkspace key={selected.id} history={history}>
         <NextMove text={guide} />
-        <InstrumentWorkbench key={selected.id} label="Position workbench" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
+        <InstrumentWorkbench key={selected.id} label="Position workbench" layoutId="position" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
           value={workbenchTab?.positionId === selected.id ? workbenchTab.tab : 'claim'}
           onValueChange={tab => setWorkbenchTab({ positionId: selected.id, tab })}
-          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
+          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools', expandable: false }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
           primary={['claim', 'grounds', 'revise']} secondary={['tools', 'calibrate']}
           panels={{ claim, tools, grounds: groundsPanel, calibrate: calibration, revise }} />
         <MakeBand>
