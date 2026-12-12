@@ -1,5 +1,6 @@
-import type { Concept, Media, PhilosophicalLink, Question, VaultEntry } from '@/lib/types';
+import type { Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
+import { seededShuffle } from '@/lib/exercise-games';
 
 export type ThoughtGameKind =
   | 'statement_type'
@@ -13,6 +14,7 @@ export type ThoughtGameKind =
   | 'boundary_sort'
   | 'whose_words'
   | 'question_assumption'
+  | 'action_tradeoff'
   | 'not_same_as'
   | 'odd_one_out'
   | 'bridge'
@@ -47,6 +49,7 @@ export const THOUGHT_GAME_KIND_LABELS: Record<ThoughtGameKind, string> = {
   boundary_sort: 'Boundary Sort',
   whose_words: 'Whose Words?',
   question_assumption: 'Question the Question',
+  action_tradeoff: 'What Would You Do?',
   not_same_as: 'Not the Same As',
   odd_one_out: 'Odd One Out',
   bridge: 'Bridge',
@@ -59,11 +62,12 @@ export const THOUGHT_GAME_KIND_LABELS: Record<ThoughtGameKind, string> = {
 };
 
 export const THOUGHT_GAME_TYPES = {
+  action: { label: 'What Would You Do?', hint: 'Make one decision under a constraint, then weigh the tradeoff.', kinds: ['action_tradeoff'] },
   inquiry: { label: 'Question the Question', hint: 'Rewrite an inquiry so it leaves more than one possibility open.', kinds: ['question_assumption'] },
   definition: { label: 'Define It', hint: 'Recall definitions and test their boundaries.', kinds: ['define_it', 'boundary_sort', 'counterexample', 'not_same_as', 'odd_one_out', 'bridge'] },
-  position: { label: 'Test a Position', hint: 'Examine the evidence and assumptions behind a view.', kinds: ['confidence_calibration', 'assumption_hunt', 'steelman', 'tension_test', 'why_chain'] },
+  position: { label: 'Test a Position', hint: 'Examine the evidence and assumptions behind a view.', kinds: ['confidence_calibration', 'assumption_hunt', 'steelman', 'tension_test', 'why_chain', 'statement_type'] },
   source: { label: 'Source Detective', hint: 'Recall what a source said and where an idea came from.', kinds: ['source_recall', 'whose_words', 'who_argued_it'] },
-  reasoning: { label: 'Reasoning Lab', hint: 'Try a logic puzzle or explore a thought experiment.', kinds: ['valid_or_not', 'fallacy_spotter', 'bias_check', 'statement_type', 'thought_experiment'] },
+  reasoning: { label: 'Reasoning Lab', hint: 'Try a logic puzzle or explore a thought experiment.', kinds: ['valid_or_not', 'fallacy_spotter', 'bias_check', 'thought_experiment'] },
 } satisfies Record<string, { label: string; hint: string; kinds: ThoughtGameKind[] }>;
 
 export type ThoughtGameType = keyof typeof THOUGHT_GAME_TYPES;
@@ -81,6 +85,7 @@ export const THOUGHT_GAME_KIND_HINTS: Record<ThoughtGameKind, string> = {
   boundary_sort: 'Inside the concept or outside it?',
   whose_words: 'Your words or a source\u2019s?',
   question_assumption: 'Spot what the wording takes for granted.',
+  action_tradeoff: 'Make one decision under a constraint.',
   not_same_as: 'Name the neighbour and the difference.',
   odd_one_out: 'Which concept doesn\u2019t belong?',
   bridge: 'Connect two distant concepts.',
@@ -104,7 +109,7 @@ export interface ThoughtGame {
   reveal: string;
   savedNotes?: string[];
   sourceLabel: string;
-  /** The record this exercise is about. An empty targetId opens the page itself. */
+  /** The record this exercise is about. General cards have no record ID. */
   target: { view: NoesisView; targetId: string };
 }
 
@@ -123,11 +128,11 @@ const GENERAL_DECK: GeneralCard[] = [
   { kind: 'valid_or_not', title: 'Does the conclusion follow?', prompt: 'All commitments require effort. Writing daily requires effort. So writing daily is a commitment.', options: ['Valid', 'Invalid: undistributed middle'], answer: 'Invalid: undistributed middle', reveal: 'Plenty of things need effort without being commitments. Sharing a property does not make two things the same kind.', then: 'concepts' },
   { kind: 'valid_or_not', title: 'Does the conclusion follow?', prompt: 'If I practise daily, I improve. I improved. So I practised daily.', options: ['Valid', 'Invalid: affirming the consequent'], answer: 'Invalid: affirming the consequent', reveal: 'Improvement could have another cause. Only the reverse inference (no improvement, so no daily practice) is valid.', then: 'labs' },
   { kind: 'valid_or_not', title: 'Does the conclusion follow?', prompt: 'If attention is trained by tools, then changing tools changes attention. Attention is trained by tools. So changing tools changes attention.', options: ['Valid (modus ponens)', 'Invalid'], answer: 'Valid (modus ponens)', reveal: 'The form is valid. Whether it is sound depends on the first premise, which is where your evidence belongs.', then: 'vault' },
-  { kind: 'bias_check', title: 'Which bias is at work?', prompt: 'You notice every article saying phones ruin attention, and skim past the ones that don\u2019t.', options: ['Anchoring', 'Confirmation bias', 'Sunk cost', 'Dunning\u2013Kruger'], answer: 'Confirmation bias', reveal: 'Seeking what agrees with you is the quiet way confidence outruns evidence. The calibration gauge on a position shows that gap.', then: 'vault' },
+  { kind: 'bias_check', title: 'Which bias is at work?', prompt: 'You notice every article saying phones ruin attention, and skim past the ones that don\u2019t.', options: ['Anchoring', 'Confirmation bias', 'Sunk cost', 'Dunning\u2013Kruger'], answer: 'Confirmation bias', reveal: 'Seeking what agrees with you is the quiet way confidence outruns evidence. Try naming one piece of evidence that would lower your confidence.', then: 'vault' },
   { kind: 'bias_check', title: 'Which bias is at work?', prompt: 'You keep a practice you no longer believe in because you have already done it for 90 days.', options: ['Sunk cost', 'Availability', 'Halo effect', 'Hindsight bias'], answer: 'Sunk cost', reveal: 'The 90 days are spent either way. The question is whether the next day is worth it.', then: 'labs' },
-  { kind: 'bias_check', title: 'Which bias is at work?', prompt: 'After a position turns out wrong, you feel you \u201cknew it all along\u201d.', options: ['Hindsight bias', 'Optimism bias', 'Framing effect', 'Status quo bias'], answer: 'Hindsight bias', reveal: 'Your Evolution history records what you actually believed at the time, which is the cure for this one.', then: 'evolution' },
-  { kind: 'thought_experiment', title: 'Ship of Theseus', prompt: 'Every plank of a ship is replaced over the years. Is it the same ship? Are you the same person who held your positions a year ago?', reveal: 'Your Evolution page is one answer: identity through change is what a version history records.', then: 'evolution' },
-  { kind: 'thought_experiment', title: 'The experience machine', prompt: 'A machine could give you any experience you want, indistinguishable from reality, for life. Would you plug in? What does your answer say about what you value?', reveal: 'Nozick used this to argue we value doing and being, not only feeling. If your answer surprised you, it may belong in a position.', then: 'vault' },
+  { kind: 'bias_check', title: 'Which bias is at work?', prompt: 'After a position turns out wrong, you feel you \u201cknew it all along\u201d.', options: ['Hindsight bias', 'Optimism bias', 'Framing effect', 'Status quo bias'], answer: 'Hindsight bias', reveal: 'A prediction written before the outcome gives you something to check your memory against.', then: 'evolution' },
+  { kind: 'thought_experiment', title: 'Ship of Theseus', prompt: 'Every plank of a ship is replaced over the years. Is it the same ship? Are you the same person who held your positions a year ago?', reveal: 'One answer is continuity through change. What kind of continuity would count for you?', then: 'evolution' },
+  { kind: 'thought_experiment', title: 'The experience machine', prompt: 'A machine could give you any experience you want, indistinguishable from reality, for life. Would you plug in? What does your answer say about what you value?', reveal: 'Nozick used this to argue we value doing and being, not only feeling. Which part of that distinction mattered most to your answer?', then: 'vault' },
   { kind: 'thought_experiment', title: 'The veil of ignorance', prompt: 'Design the rules of a society without knowing who you will be in it. What rule would you insist on first?', reveal: 'Rawls\u2019 device for fairness. The rule you reached for first often shows a value you have not yet stated.', then: 'vault' },
 ];
 
@@ -136,6 +141,7 @@ interface ThoughtGameContext {
   inquiries: Question[];
   positions: VaultEntry[];
   media: Media[];
+  practices?: Practice[];
   links: PhilosophicalLink[];
   dayKey?: string;
 }
@@ -164,9 +170,9 @@ function choiceOptions(answer: string, alternatives: string[], seed: string, siz
   return rotate([answer, ...distractors], `${seed}:options`);
 }
 
-export function buildInquiryExercise(inquiry: Question): ThoughtGame {
+export function buildInquiryExercise(inquiry: Pick<Question, 'id' | 'text' | 'assumptions'>): ThoughtGame {
   return {
-    id: `question-assumption:${inquiry.id}`,
+    id: `question-assumption:${inquiry.id || 'example'}`,
     kind: 'question_assumption',
     label: 'Question the Question',
     title: 'Does this question take anything for granted?',
@@ -190,7 +196,7 @@ function buildDefinitionCard(concept: Concept, concepts: Concept[], dayKey: stri
     prompt: concept.description,
     options: alternatives.length ? choiceOptions(concept.name, alternatives, `${dayKey}:${concept.id}`) : undefined,
     answer: alternatives.length ? concept.name : undefined,
-    reveal: `This is your current definition of ${concept.name}. Open the concept if the wording no longer fits how you use it.`,
+    reveal: `This is your current definition of ${concept.name}. Does the wording still fit how you use it?`,
     sourceLabel: concept.name,
     target: { view: 'concepts', targetId: concept.id },
   };
@@ -201,9 +207,48 @@ export function buildDefinitionRound(concepts: Concept[], dayKey: string, region
   return rotate(eligible, `${dayKey}:definitions`).slice(0, 5).map(concept => buildDefinitionCard(concept, concepts, dayKey));
 }
 
-export function buildThoughtGames({ concepts, inquiries, positions, media, links, dayKey = new Date().toISOString().slice(0, 10) }: ThoughtGameContext) {
+export function buildThoughtGames({ concepts, inquiries, positions, media, practices = [], links, dayKey = new Date().toISOString().slice(0, 10) }: ThoughtGameContext) {
   const games: ThoughtGame[] = [];
+  const actionPractices = practices.filter(practice => practice.status !== 'abandoned' && (practice.action?.trim() || practice.description.trim() || practice.title.trim()));
+  const action = rotate(actionPractices, dayKey)[0];
+  const actionText = action && (action.action?.trim() || action.description.trim() || action.title.trim());
+  games.push({
+    id: `action-tradeoff:${action?.id || 'example'}`,
+    kind: 'action_tradeoff',
+    label: THOUGHT_GAME_KIND_LABELS.action_tradeoff,
+    title: action ? 'The two-minute choice' : 'Speak now or wait?',
+    instruction: 'Choose one response. Before you turn the card, ask what your choice protects and what it costs.',
+    prompt: actionText
+      ? `You meant to try this action: ${actionText} You have two minutes and someone has just asked for your help. What do you do?`
+      : 'During a group discussion, someone is cut off. You have one chance to respond before the group moves on. What do you do?',
+    options: action
+      ? ['Take one small step now', 'Give the two minutes to the other person']
+      : ['Ask the group to let them finish', 'Check in with them privately afterward'],
+    reveal: action
+      ? 'A small step keeps the intention in view, but may postpone help someone needs now. Helping now can build trust, but the original intention may get lost. What would you need to know about the urgency of either choice?'
+      : 'Speaking up can give them the floor, but may put them on the spot. Checking in privately gives them control over how to respond, but the discussion has already moved on. What would change your choice?',
+    sourceLabel: action?.title?.trim() || 'Example scenario',
+    target: { view: 'labs', targetId: action?.id || '' },
+  });
+
+  if (!inquiries.some(inquiry => !['resolved', 'archived', 'abandoned'].includes(inquiry.status))) {
+    games.push(buildInquiryExercise({ id: '', text: 'Why do interruptions always ruin a conversation?' }));
+  }
+
   const activePositions = positions.filter((position) => !['abandoned', 'rejected'].includes(position.status));
+  if (!activePositions.length) {
+    games.push({
+      id: 'steelman:example',
+      kind: 'steelman',
+      label: THOUGHT_GAME_KIND_LABELS.steelman,
+      title: 'Give the other side its best argument.',
+      instruction: 'Write one reason a thoughtful person might disagree.',
+      prompt: 'Everyone on a team should answer messages as soon as they see them.',
+      reveal: 'An immediate reply can help someone who is blocked. A shared response window protects focus and still tells people when they can expect an answer. When would you make an exception?',
+      sourceLabel: 'Example claim',
+      target: { view: 'vault', targetId: '' },
+    });
+  }
   const definedConcepts = concepts.filter((concept) => concept.name.trim() && concept.description.trim());
   const reflectedSources = media.filter((source) => (
     source.capture?.after?.coreArgument
@@ -316,7 +361,7 @@ export function buildThoughtGames({ concepts, inquiries, positions, media, links
       instruction: 'Judge the relationship before revealing the link currently recorded in Noesis.',
       prompt: `${left.statement || left.title}\n\n${right.statement || right.title}`,
       options: ['Contradict', 'Challenge', 'Refine', 'Can coexist', 'Need more context'],
-      reveal: `The current recorded relationship is “${link.type.replace(/_/g, ' ')}.” That record is not automatically correct; open the Position if your judgment has changed.`,
+      reveal: `The current recorded relationship is “${link.type.replace(/_/g, ' ')}.” What evidence would make you describe that relationship differently?`,
       sourceLabel: `${left.title} / ${right.title}`,
       target: { view: 'vault', targetId: left.id },
     });
@@ -483,6 +528,16 @@ export function buildThoughtGames({ concepts, inquiries, positions, media, links
     ...media.map((item) => item.id),
   ].sort().join(':');
   return rotate(games, `${dayKey}:${workspaceSeed}`);
+}
+
+/** Deal one card for each collection with something playable. */
+export function buildMixedRound(games: ThoughtGame[], seed: string): ThoughtGame[] {
+  const types = ['position', 'action', 'inquiry', 'definition', 'source'] as const;
+  const cards = types.flatMap(type => {
+    const kinds: readonly ThoughtGameKind[] = THOUGHT_GAME_TYPES[type].kinds;
+    return seededShuffle(games.filter(game => kinds.includes(game.kind)), type + ':' + seed).slice(0, 1);
+  });
+  return seededShuffle(cards, 'mixed:' + seed);
 }
 
 export function thoughtGameDayKey(date = new Date()) {

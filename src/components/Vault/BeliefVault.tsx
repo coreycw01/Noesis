@@ -11,7 +11,6 @@ import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
 import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
-import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -1036,9 +1035,8 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const revisionDecisions = [['active', 'Retain'], ['revised', 'Revise'], ['replaced', 'Replace'], ['suspended', 'Suspend'], ['abandoned', 'Retire']] as const;
 
     const tools = (
-        <ToolsBand note="Test this claim on your own, or take it to the Forge.">
-          <ForgeLaunchLink type="position" id={selected.id} />
-          <Tool label="Stress test" icon={Gauge}>
+        <ToolsBand note="Check the scope and reasoning of this claim.">
+          <Tool label="Test one angle" icon={Gauge}>
             <label className="grid gap-1 text-sm font-medium">Test this claim from one angle
               <select aria-label="Stress test prompt" className="min-h-11 w-fit max-w-full rounded-md border border-border bg-background px-2" value={stressStageIndex} onChange={event => setStressStageIndex(Number(event.target.value))}>
                 {stressStages.map((stage, index) => <option key={stage.field} value={index}>{stage.title}</option>)}
@@ -1085,6 +1083,11 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{selected.description}</p>
               {linkedSources.length === 1 && <Button type="button" variant="link" size="sm" className="px-0" onClick={() => previewSource(linkedSources[0])}>Open source</Button>}
             </div>
+          )}
+          {showCrucible && selected.statement?.trim() && (
+            <Button asChild variant="secondary" className="mt-4">
+              <Link href={cruciblePath(selected.id, reviewMode)}>Stress-test this claim in Crucible</Link>
+            </Button>
           )}
           {!formation.fullyFormed && <p className="mt-3 text-sm text-muted-foreground">Still missing: {formation.missing.join(', ')}.</p>}
         </RecordSection>
@@ -1281,7 +1284,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               }
             }} />}
           trailing={<>
-            {showCrucible && selected.statement?.trim() && <Button asChild variant="outline" size="sm"><Link href={cruciblePath(selected.id, reviewMode)}>Open Crucible</Link></Button>}
             {aiSettings.aiAssistanceEnabled && (
               <Select value={comparePositionId} onValueChange={setComparePositionId}>
                 <SelectTrigger aria-label="Position to compare" className="h-9 w-44 rounded-[var(--button-radius)]"><SelectValue placeholder="Compare with…" /></SelectTrigger>

@@ -61,7 +61,7 @@ export function ForgeContext({ uid, demo, type, id, title, onBack }: {
 
   return (
     <div className="noesis-page noesis-gutter space-y-4 pb-10">
-      <Button type="button" variant="ghost" className="min-h-11" onClick={onBack}>Back to the Forge</Button>
+      <Button type="button" variant="ghost" className="min-h-11" onClick={onBack}>Back to Thinking Room</Button>
       <PageHeader keepMobileTitle title={headings[type].title} description={headings[type].hint} />
       <p className="rounded-xl border border-border bg-card p-4 text-sm">
         <span className="noesis-eyebrow block pb-1 text-muted-foreground">Working from</span>
