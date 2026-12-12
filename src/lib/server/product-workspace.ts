@@ -215,6 +215,10 @@ export async function listProduct(db: Firestore, uid: string, area: ProductArea,
     if (area === 'echoes') return { ...common, eventId: data.eventId, summary: data.summary, occurredAt: data.occurredAt };
     if (area === 'capsules') return { ...common, title: data.title, revisitDate: data.revisitDate, timeZone: data.timeZone, ready: capsuleReady(data.revisitDate, data.timeZone, new Date()) };
     if (area === 'worlds') return { ...common, scenarioId: data.scenarioId, action: data.action };
+    /* An Artifact is drawn from its own records: its sigil cannot be struck
+       without them, so the shelf of Artifacts carries them. Both are bounded
+       by ARTIFACT_NODE_LIMIT and ARTIFACT_LINK_LIMIT. */
+    if (area === 'artifacts') return { ...common, title: data.title, nodes: data.nodes ?? [], links: data.links ?? [] };
     return { ...common, title: data.title };
   });
   return { records, next: docs.length > 25 ? docs[24].id : null };

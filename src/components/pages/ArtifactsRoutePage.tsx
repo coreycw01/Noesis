@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
+import { ArtifactSigilFigure, PLATE_INK } from '@/components/Artifacts/ArtifactSigil';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,6 +17,10 @@ import {
   moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
   type Artifact, type ArtifactLayout, type ArtifactSource,
 } from '@/lib/artifacts';
+import { artifactSigil } from '@/lib/artifact-sigil';
+import {
+  ARTIFACT_LINE_KEY, ARTIFACT_PIN_KEY, readArtifactLines, readArtifactPins, sortArtifactsByPin, toggleArtifactPin,
+} from '@/lib/artifact-pins';
 import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
@@ -156,11 +162,37 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
   uid: string; offline: boolean; reviewMode: boolean;
 } & Parameters<typeof artifactSources>[0]) {
   const records = new Map(artifactSources(collection).map((record) => [artifactRecordKey(record), record]));
-  const [draft, setDraft] = useState<EditableArtifact | null>(null);
+  const [opened, setOpened] = useState<{ artifact: EditableArtifact; editing: boolean } | null>(null);
+  const [pins, setPins] = useState<readonly string[]>([]);
+  const [line, setLine] = useState<Record<string, boolean>>({});
   const [page, setPage] = useState<ArtifactPage>(() => ({ records: offline ? readDemoSession(uid).artifacts : [], next: null }));
   const [loading, setLoading] = useState(!offline);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    try {
+      setPins(readArtifactPins(window.localStorage.getItem(ARTIFACT_PIN_KEY)));
+      setLine(readArtifactLines(window.localStorage.getItem(ARTIFACT_LINE_KEY)));
+    } catch { /* Optional per-device preferences. */ }
+  }, []);
+
+  function pin(id: string) {
+    setPins((current) => {
+      const next = toggleArtifactPin(current, id);
+      try { window.localStorage.setItem(ARTIFACT_PIN_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
+      return next;
+    });
+  }
+
+  function chooseLine(id: string, organic: boolean | undefined) {
+    setLine((current) => {
+      const next = { ...current };
+      if (organic === undefined) delete next[id]; else next[id] = organic;
+      try { window.localStorage.setItem(ARTIFACT_LINE_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (offline) return;
@@ -175,14 +207,14 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     return () => controller.abort();
   }, [offline]);
 
-  async function open(id: string) {
+  async function open(id: string, editing = false) {
     setBusy(true);
     setError('');
     try {
       const artifact = offline ? readDemoSession(uid).artifacts.find((item) => item.id === id)
         : await requestDemoProduct<EditableArtifact>(`artifacts/?id=${encodeURIComponent(id)}`);
       if (!artifact) throw new Error('This Artifact is unavailable.');
-      setDraft(artifact);
+      setOpened({ artifact, editing });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to open this Artifact.');
     } finally {
@@ -223,43 +255,40 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
   return (
     <div className="noesis-page noesis-gutter">
       <PageHeader title="Artifacts" keepMobileTitle description="Compose a private constellation from your Collection records." />
-      {draft ? <ArtifactEditor key={draft.id} initial={draft} records={records} reviewMode={reviewMode} onBack={() => setDraft(null)} onSave={save} /> : (
+      {opened?.editing ? (
+        <ArtifactEditor key={opened.artifact.id} initial={opened.artifact} records={records} reviewMode={reviewMode}
+          onBack={() => setOpened(null)} onSave={save} />
+      ) : opened ? (
+        <ArtifactPlateView key={opened.artifact.id} artifact={opened.artifact} records={records} reviewMode={reviewMode}
+          pinned={pins.includes(opened.artifact.id)}
+          organic={line[opened.artifact.id]}
+          onOrganicChange={(organic) => chooseLine(opened.artifact.id, organic)}
+          onTogglePin={() => pin(opened.artifact.id)}
+          onBack={() => setOpened(null)}
+          onEdit={() => setOpened({ ...opened, editing: true })} />
+      ) : (
         <div className="space-y-5 pb-10">
           <div className="flex flex-wrap items-center gap-3">
-            <Button disabled={busy || loading} onClick={() => { setError(''); setDraft({ id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }); }}>New Artifact</Button>
-            <p className="text-sm text-muted-foreground">Each one is a private composition. Nothing here is shared until you publish it.</p>
+            <Button disabled={busy || loading} onClick={() => {
+              setError('');
+              setOpened({ artifact: { id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
+            }}>New Artifact</Button>
+            <p className="text-sm text-muted-foreground">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
           </div>
           {error && <p role="alert">{error}</p>}
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
-            <ul aria-label="Saved Artifacts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {[...page.records].sort((a, b) => b.dateUpdated.localeCompare(a.dateUpdated)).map((artifact) => (
+            <ul aria-label="Saved Artifacts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {sortArtifactsByPin(page.records, pins).map((artifact) => (
                 <li key={artifact.id} className="min-w-0">
-                  <button type="button" disabled={busy} onClick={() => void open(artifact.id)}
-                    className="flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left transition hover:border-foreground/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-                    <span className="relative block h-24 overflow-hidden rounded-xl" style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}>
-                      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-                        {artifact.links?.map(({ id, from, to }) => {
-                          const a = artifact.nodes?.find((node) => artifactRecordKey(node.record) === from)?.position;
-                          const b = artifact.nodes?.find((node) => artifactRecordKey(node.record) === to)?.position;
-                          return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
-                        })}
-                        {artifact.nodes?.map((node) => (
-                          <circle key={artifactRecordKey(node.record)} cx={node.position.x} cy={node.position.y} r="1.6"
-                            fill={starlight} vectorEffect="non-scaling-stroke" />
-                        ))}
-                      </svg>
-                    </span>
-                    <span className="min-w-0 break-words font-medium">{artifact.title || 'Untitled Artifact'}</span>
-                    {artifact.nodes && artifact.links && <span className="text-xs text-muted-foreground">
-                      {artifact.nodes.length} {artifact.nodes.length === 1 ? 'record' : 'records'} · {artifact.links.length} {artifact.links.length === 1 ? 'connection' : 'connections'}
-                    </span>}
-                  </button>
+                  <ArtifactPin artifact={artifact} disabled={busy} pinned={pins.includes(artifact.id)}
+                    sigil={artifactSigil(artifact, { organic: line[artifact.id] })}
+                    onOpen={() => void open(artifact.id)} onTogglePin={() => pin(artifact.id)} />
                 </li>
               ))}
             </ul>
           ) : (
             <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-              <p className="text-sm text-muted-foreground">No Artifacts yet. Start one, pull in the records that belong together, and say why they connect.</p>
+              <p className="text-sm text-muted-foreground">No Artifacts yet. Start one, pull in the records that belong together, and say why they connect. The sigil is struck from what you put in it.</p>
             </div>
           )}
           {page.next && <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}
@@ -287,6 +316,7 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
   const [dragging, setDragging] = useState('');
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
   const canvas = useRef<HTMLDivElement>(null);
+  const sigil = artifactSigil(draft);
   const nodes = new Map(draft.nodes.map((node) => [artifactRecordKey(node.record), node]));
   const available = [...records].filter(([key]) => !nodes.has(key)).map(([, record]) => record);
   const selectedNode = nodes.get(selected);
@@ -417,6 +447,18 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
               <span className="text-xs text-muted-foreground">Arranging moves records, never what they are.</span>
             </div>
           )}
+          {/* The object the workbench is making. It gains a star, a ring and a
+              turn of the line with every record, so the sigil is visibly
+              struck rather than generated at the end. */}
+          <div className="flex items-center gap-4 rounded-2xl p-3" style={{ background: PLATE_INK.card, border: `1px solid ${PLATE_INK.rule}` }}>
+            <svg viewBox={`0 0 ${sigil.box} ${sigil.box}`} aria-hidden="true" className="size-24 shrink-0">
+              <ArtifactSigilFigure sigil={sigil} />
+            </svg>
+            <div className="min-w-0 space-y-1">
+              <p className="noesis-eyebrow" style={{ color: PLATE_INK.eyebrow }}>The sigil so far</p>
+              <p className="text-xs" style={{ color: PLATE_INK.body }}>{sigil.reading}</p>
+            </div>
+          </div>
           <div className="h-[22rem] overflow-auto rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
             style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}
             role="region" aria-label="Scrollable constellation" tabIndex={0}>
