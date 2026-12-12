@@ -104,6 +104,7 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
         focusedAnnotationId: maybeChildId || null,
       };
     case 'positions':
+      if (maybeId && maybeChildId === 'crucible') return { view: 'vault', focusedPositionId: maybeId, cruciblePositionId: maybeId };
       return { view: 'vault', focusedPositionId: maybeId || null };
     case 'works':
       return { view: 'writing', focusedWorkId: maybeId || null };
@@ -120,7 +121,7 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
     case 'goals':
       return maybeId ? { view: 'goals', focusedGoalId: maybeId } : { view: 'goals' };
     case 'exercises': {
-      if (maybeId === 'crucible' && maybeChildId) return { view: 'exercises', cruciblePositionId: maybeChildId };
+      if (maybeId === 'crucible' && maybeChildId) return { view: 'vault', focusedPositionId: maybeChildId, cruciblePositionId: maybeChildId };
       const forgeRecordId = decodeRouteId(parts[isReviewRoute ? 4 : 3]);
       if (maybeId === 'forge' && maybeChildId && forgeRecordId
         && (maybeChildId === 'concept' || maybeChildId === 'inquiry' || maybeChildId === 'practice')) {
@@ -193,7 +194,7 @@ export function viewToPath(view: NoesisView, options?: {
 }
 
 export function cruciblePath(positionId: string, reviewMode = false) {
-  return `${viewToPath('exercises', { reviewMode })}/crucible/${encodeURIComponent(positionId)}`;
+  return `${viewToPath('vault', { reviewMode, positionId })}/crucible`;
 }
 
 export function forgePath(type: 'concept' | 'inquiry' | 'practice', id: string, reviewMode = false) {

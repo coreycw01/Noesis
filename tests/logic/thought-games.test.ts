@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildDefinitionRound, buildInquiryExercise, buildThoughtGames, THOUGHT_GAME_TYPES, THOUGHT_GAME_KIND_LABELS, thoughtGameFamily } from '../../src/lib/thought-games';
+import { buildDefinitionRound, buildInquiryExercise, buildMixedRound, buildThoughtGames, THOUGHT_GAME_TYPES, THOUGHT_GAME_KIND_LABELS, thoughtGameFamily } from '../../src/lib/thought-games';
 import type { Concept, Media, Practice, VaultEntry } from '../../src/lib/types';
 
 const concept = (id: string, name: string, description: string): Concept => ({
@@ -187,4 +187,19 @@ test('action rounds use a saved action when available and fall back to a standal
   assert.equal(round?.target.targetId, practice.id);
   const abandoned = buildThoughtGames({ ...context, practices: [{ ...practice, status: 'abandoned' }] });
   assert.equal(abandoned.find(game => game.kind === kind)?.id, fallback.id);
+});
+
+test('mixed rounds deal one card per playable subject', () => {
+  const context = {
+    dayKey: '2026-12-12', concepts: [concept('care', 'Care', 'Showing attention to the needs of someone else.')],
+    inquiries: [], positions: [], media: [source], links: [],
+  };
+  const games = buildThoughtGames(context);
+  const cards = buildMixedRound(games, context.dayKey);
+  assert.deepEqual(cards, buildMixedRound(games, context.dayKey));
+  for (const type of ['position', 'action', 'inquiry', 'definition', 'source'] as const) {
+    const kinds: readonly string[] = THOUGHT_GAME_TYPES[type].kinds;
+    assert.equal(cards.filter(card => kinds.includes(card.kind)).length, 1);
+  }
+  assert.deepEqual(buildMixedRound([], context.dayKey), []);
 });

@@ -1,23 +1,23 @@
 "use client";
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Flag, Hammer, Lightbulb, Puzzle, RotateCcw, Settings2, Shuffle, Sprout, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Flag, Lightbulb, Puzzle, RotateCcw, Settings2, Shuffle, Sprout, type LucideIcon } from 'lucide-react';
 import { deriveAtlasRegions } from '@/components/Atlas/atlas-diagnostics';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/components/Exercises/ExerciseGames';
 import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
 import type { AnnotationGameApproval } from '@/lib/annotation-game';
-import { CruciblePicker } from '@/components/Exercises/Crucible';
 import { Button, IconButton } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import {
   buildThoughtGames,
+  buildMixedRound,
   buildDefinitionRound,
   buildInquiryExercise,
   THOUGHT_GAME_KIND_LABELS,
@@ -34,10 +34,11 @@ import { readBrowserPreference, workspacePreferenceKey, writeBrowserPreference }
 const GAME_ICONS = { inquiry: CircleHelp, definition: Lightbulb, position: Flag, source: BookOpen, reasoning: Puzzle, action: Sprout };
 
 const FORGE_SUBJECTS = {
+  mixed: { title: 'Mixed', hint: 'Play across collections.', icon: Shuffle, tone: 'exercise', quick: ['sort'], rounds: [] },
   beliefs: { title: 'Beliefs', hint: 'Test a claim or find its strongest objection.', icon: Flag, tone: 'position', quick: ['chain', 'odd'], rounds: ['position'] },
   actions: { title: 'Actions', hint: 'Make a choice and weigh what it costs.', icon: Sprout, tone: 'practice', quick: [], rounds: ['action'] },
   questions: { title: 'Questions', hint: 'Find hidden assumptions and ask a more open question.', icon: CircleHelp, tone: 'inquiry', quick: [], rounds: ['inquiry', 'reasoning'] },
-  concepts: { title: 'Concepts', hint: 'Recall meanings and tell neighboring ideas apart.', icon: Lightbulb, tone: 'concept', quick: ['match', 'blanks', 'sort'], rounds: ['definition'] },
+  concepts: { title: 'Concepts', hint: 'Recall meanings and tell neighboring ideas apart.', icon: Lightbulb, tone: 'concept', quick: ['match', 'blanks'], rounds: ['definition'] },
   sources: { title: 'Sources', hint: 'Trace an idea back to where you found it.', icon: BookOpen, tone: 'source', quick: [], rounds: ['source'] },
 } satisfies Record<string, { title: string; hint: string; icon: LucideIcon; tone: string; quick: QuickExerciseId[]; rounds: ThoughtGameType[] }>;
 
@@ -96,14 +97,14 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, showCrucible, saveAnnotationGameApproval }: {
+export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, drafts, saveAnnotationGameApproval }: {
   concepts: Concept[];
   inquiries: Question[];
   positions: VaultEntry[];
   media: Media[];
   practices: Practice[];
   links: PhilosophicalLink[];
-  showCrucible?: boolean;
+  drafts: Draft[];
   saveAnnotationGameApproval: (approval: AnnotationGameApproval) => Promise<void>;
 }) {
   const dayKey = thoughtGameDayKey();
@@ -113,7 +114,6 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const [subjectId, setSubjectId] = useState<ForgeSubject | null>(null);
   const [quickId, setQuickId] = useState<QuickExerciseId | null>(null);
   const [annotationOpen, setAnnotationOpen] = useState(false);
-  const [crucibleOpen, setCrucibleOpen] = useState(false);
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
@@ -128,7 +128,6 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const [roundRotation, setRoundRotation] = useState<string[]>([]);
   const category = gameType && THOUGHT_GAME_TYPES[gameType];
   const quick = QUICK_EXERCISES.find(game => game.id === quickId);
-  const crucible = showCrucible && crucibleOpen;
   const subject = subjectId && FORGE_SUBJECTS[subjectId];
   const hasAnnotationGame = subjectId === 'sources';
   const subjectQuickIds: readonly QuickExerciseId[] = subject ? subject.quick : [];
@@ -176,14 +175,14 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   useEffect(() => {
     if (openedCardId) roundFocus.current?.focus();
-    else if (quick || category || crucible || annotationOpen) backButton.current?.focus();
+    else if (quick || category || annotationOpen) backButton.current?.focus();
     else {
       const opener = returnFocus.current && document.getElementById(returnFocus.current);
       if (opener) opener.focus();
       else if (subject) backButton.current?.focus();
       returnFocus.current = null;
     }
-  }, [openedCardId, quick, category, crucible, annotationOpen, subject]);
+  }, [openedCardId, quick, category, annotationOpen, subject]);
 
   const chooseQuick = (id: QuickExerciseId, opener = `quick-exercise-${id}`) => {
     returnFocus.current = opener;
@@ -238,7 +237,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
     return defaultCardsByKind.get(selectedKind) ?? [];
   }, [selectedKind, gameType, chosenInquiry, concepts, dayKey, region, defaultCardsByKind]);
   const start = () => { setRound(previewCards); setRoundIndex(0); };
-  const backToSubject = () => { setGameType(null); setQuickId(null); setCrucibleOpen(false); setAnnotationOpen(false); };
+  const backToSubject = () => { setGameType(null); setQuickId(null); setAnnotationOpen(false); };
   const backToForge = () => {
     returnFocus.current = `forge-subject-${subjectId}`;
     setSubjectId(null);
@@ -248,13 +247,12 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
-      {subject && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={open ? leaveRound : (quick || category || crucible || annotationOpen) ? backToSubject : backToForge}>
-        <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : (quick || category || crucible || annotationOpen) ? subject.title : 'The Forge'}
+      {subject && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={open ? leaveRound : (quick || category || annotationOpen) ? backToSubject : backToForge}>
+        <ArrowLeft className="size-4" aria-hidden="true" />{open ? category ? 'Round setup' : 'Back to Mixed' : (quick || category || annotationOpen) ? subject.title : 'The Forge'}
       </Button>}
-      <PageHeader keepMobileTitle title={annotationOpen ? ANNOTATION_GAME_TITLE : crucible ? 'Crucible' : quick?.title || category?.label || (subject && subject.title) || NOESIS_PAGE_BY_VIEW.exercises.title} description={annotationOpen ? 'Find one useful connection for an annotation you saved.' : crucible ? 'Test the assumptions and support behind a claim.' : quick?.hint || category?.hint || (subject && subject.hint) || 'Short games about what you believe, ask, and do.'} />
+      <PageHeader keepMobileTitle title={annotationOpen ? ANNOTATION_GAME_TITLE : open && !category ? 'Mixed round' : quick?.title || category?.label || (subject && subject.title) || NOESIS_PAGE_BY_VIEW.exercises.title} description={annotationOpen ? 'Find one useful connection for an annotation you saved.' : open && !category ? 'One card from each available subject.' : quick?.hint || category?.hint || (subject && subject.hint) || 'Short games about what you believe, ask, and do.'} />
       {annotationOpen ? <div className="max-w-2xl"><AnnotationGame media={media} concepts={concepts} positions={positions} links={links} onApprove={saveAnnotationGameApproval} /></div>
-      : crucible ? <div className="max-w-2xl"><CruciblePicker positions={positions} /></div>
-      : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
+      : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} media={media} drafts={drafts} seed={dayKey} />
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>
         <ExerciseCard key={open.id} game={open} completed={done.includes(open.id)} onComplete={() => markDone(open.id)}
@@ -312,21 +310,22 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           </ul>
         </section>
       ) : <div className="grid gap-3">
-        {(quickGames.length > 0 || hasAnnotationGame) && <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
+        {subjectId !== 'mixed' && (quickGames.length > 0 || hasAnnotationGame) && <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />}
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">
           <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-2">
             <h2 id="quick-exercises-heading" className="font-headline text-xl font-semibold">Quick games</h2>
-            {quickGames.length > 0 && <ExerciseShuffle id="exercise-shuffle" label="Games in shuffle" options={quickGames} selected={rotationPool.map(game => game.id)} onChange={changeRotation} onDeal={dealQuick} />}
+            {quickGames.length > 1 && <ExerciseShuffle id="exercise-shuffle" label="Games in shuffle" options={quickGames} selected={rotationPool.map(game => game.id)} onChange={changeRotation} onDeal={dealQuick} />}
           </div>
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 [&>li>button]:h-full">
             {hasAnnotationGame && <li><ExerciseChoice id="annotation-game" title={ANNOTATION_GAME_TITLE} hint="Link a saved annotation to a concept or claim." icon={BookOpen} onChoose={() => {
               returnFocus.current = 'annotation-game';
               setAnnotationOpen(true);
             }} /></li>}
-            {subjectId === 'beliefs' && showCrucible && <li><ExerciseChoice id="quick-exercise-crucible" title="Crucible" hint="Stress-test a claim." icon={Hammer} onChoose={() => {
-              returnFocus.current = 'quick-exercise-crucible';
-              setCrucibleOpen(true);
+            {subjectId === 'mixed' && <li><ExerciseChoice id="mixed-round" title="Play a mixed round" hint="Deal a card from each available subject." icon={Shuffle} onChoose={() => {
+              returnFocus.current = 'mixed-round';
+              setRound(buildMixedRound(games, dayKey));
+              setRoundIndex(0);
             }} /></li>}
             {quickGames.map(game => <li key={game.id}><ExerciseChoice id={`quick-exercise-${game.id}`} title={game.title} hint={game.hint} icon={game.icon} onChoose={() => chooseQuick(game.id)} /></li>)}
           </ul>

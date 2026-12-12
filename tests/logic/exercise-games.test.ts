@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildBlanks, buildChain, buildMatch, buildOdd, buildSort, seededShuffle } from '../../src/lib/exercise-games';
+import { buildBlanks, buildChain, buildCollectionGuess, buildMatch, buildOdd, buildSort, seededShuffle } from '../../src/lib/exercise-games';
 import type { Concept, Media, Practice, Question, VaultEntry } from '../../src/lib/types';
 
 const concept = (id: string, name: string, description: string): Concept => ({
@@ -77,4 +77,18 @@ test('spot the objection uses the challenge the position itself recorded', () =>
   assert.equal(spec!.cards.length, 3);
   assert.equal(spec!.cards.filter((card) => card.against).length, 1);
   assert.equal(spec!.cards.find((card) => card.id === spec!.againstId)!.text, 'Some focus failures persist in good conditions');
+});
+
+test('Guess the Collection uses saved records where available and labeled examples for gaps', () => {
+  const media: Media[] = [{
+    id: 's1', title: 'A Book of Attention', creator: 'A Writer', dateAdded: '', type: 'book', status: 'Finished',
+    tags: [], capture: { sessions: [] },
+    annotations: [{ id: 'a1', type: 'highlight', text: 'A saved line from the book.', date: '' }],
+  }];
+  const cards = buildCollectionGuess({ concepts, media, inquiries: [], positions: [], practices: [], drafts: [] }, 'day');
+  assert.equal(new Set(cards.map(card => card.collection)).size, 7);
+  assert.equal(cards.find(card => card.collection === 'Annotations')?.text, media[0].annotations[0].text);
+  assert.equal(cards.find(card => card.collection === 'Positions')?.example, true);
+  assert.equal(cards.find(card => card.collection === 'Concepts')?.example, undefined);
+  assert.equal(cards.find(card => card.collection === 'Sources')?.text, 'A Book of Attention by A Writer');
 });

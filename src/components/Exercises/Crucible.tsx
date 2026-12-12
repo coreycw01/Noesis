@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { collection } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -12,7 +11,7 @@ import { commitDemoChanges, readDemoSession, type DemoChange } from '@/lib/demo-
 import { requestDemoProduct, type SavedRecord } from '@/lib/demo-product-client';
 import { CRUCIBLE_INPUT_LIMIT, CRUCIBLE_PROMPTS, crucibleMatchesPosition, prepareCrucibleRevision, startCrucible, type CrucibleSession } from '@/lib/crucible';
 import { makeThinkingEventPayload } from '@/lib/thinkingEvents/writeThinkingEvent';
-import { cruciblePath, viewToPath } from '@/lib/noesis-routes';
+import { viewToPath } from '@/lib/noesis-routes';
 import type { VaultEntry } from '@/lib/types';
 
 const outcomeMessage = {
@@ -21,26 +20,6 @@ const outcomeMessage = {
   unresolved: 'Reflection saved as unresolved.',
 };
 type StoredSession = CrucibleSession & Partial<SavedRecord>;
-
-export function CruciblePicker({ positions }: { positions: VaultEntry[] }) {
-  const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
-  const eligible = positions.filter((position) => position.statement?.trim());
-  const [positionId, setPositionId] = useState('');
-  if (!eligible.length) return <p className="text-sm text-muted-foreground">Add a claim to a Position to start Crucible.</p>;
-  return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="grid min-w-0 flex-1 basis-56 gap-1.5 text-sm font-medium">Position to test
-        <select className="min-h-11 w-full rounded-md border border-input bg-background px-2" value={positionId} onChange={(event) => setPositionId(event.target.value)}>
-          <option value="">Choose a Position</option>
-          {eligible.map(({ id, title }) => <option value={id} key={id}>{title}</option>)}
-        </select>
-      </label>
-      {eligible.some(({ id }) => id === positionId)
-        ? <Button asChild><Link href={cruciblePath(positionId, reviewMode)}>Open Crucible</Link></Button>
-        : <Button disabled>Open Crucible</Button>}
-    </div>
-  );
-}
 
 export function Crucible({ uid, offline, reviewMode, positionId, position }: { uid: string; offline: boolean; reviewMode: boolean; positionId: string; position?: VaultEntry }) {
   const [prior, setPrior] = useState<StoredSession | null>(() => offline
@@ -81,7 +60,7 @@ export function Crucible({ uid, offline, reviewMode, positionId, position }: { u
     <div className="noesis-page noesis-gutter">
       <PageHeader title="Crucible" keepMobileTitle description="Test the assumptions and support behind a claim." />
       <div className="flex flex-wrap gap-2 pb-4">
-        <Button variant="outline" asChild><Link href={viewToPath('exercises', { reviewMode })}>Back to ThoughtGames</Link></Button>
+        <Button variant="outline" asChild><Link href={viewToPath('vault', { reviewMode, positionId: position ? positionId : null })}>{position ? 'Back to Claim' : 'Back to Positions'}</Link></Button>
       </div>
       {error ? <p role="alert">{error}</p> : loading ? <p role="status">Opening Crucible…</p> : prior || position?.statement?.trim()
         ? <CrucibleSessionEditor uid={uid} offline={offline} position={position} prior={prior} />
