@@ -46,6 +46,7 @@ import { Eyebrow } from '@/components/ui/eyebrow';
 import { Pill, PillRow } from '@/components/ui/pill';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConceptBoundaryBench } from '@/components/Concepts/ConceptBoundaryBench';
+import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
@@ -109,6 +110,11 @@ const CONCEPT_STOPS = [
   { id: 'con-boundary', label: 'Boundary' },
   { id: 'con-relations', label: 'Relations' },
   { id: 'con-stands', label: 'Where it stands' },
+];
+
+const BOUNDARY_VIEWS = [
+  { id: 'map' as const, label: 'Map', hint: 'Sort cases into fits, not sure, and doesn\u2019t fit.' },
+  { id: 'bench' as const, label: 'Test bench', hint: 'One case at a time: does the definition decide it?' },
 ];
 
 const RELATION_FIELDS: ConceptListField[] = ['aliases', 'notSameAs', 'opposedTo'];
@@ -307,6 +313,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const [definitionDraft, setDefinitionDraft] = useState('');
   const definitionInput = React.useRef<HTMLTextAreaElement>(null);
   const [shelfQuery, setShelfQuery] = useState('');
+  const [boundaryView, setBoundaryView] = useState<'map' | 'bench'>('map');
   const [dropField, setDropField] = useState<ConceptListField | null>(null);
   const [conceptListDrafts, setConceptListDrafts] = useState<Record<ConceptListField, string>>({
     aliases: '',
@@ -916,10 +923,22 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             </ToolsBand>
             </>),
             'con-boundary': (<>
-            <RecordSection id="con-boundary" title="Boundary" description="Try examples to see where your definition fits and where it breaks down." here={conceptHereId === 'con-boundary'}>
-            {concept
+            <RecordSection id="con-boundary" title="Boundary"
+            description={boundaryView === 'map'
+            ? 'Try examples to see where your definition fits and where it breaks down.'
+            : 'One case at a time, put to the definition you actually wrote.'}
+            here={conceptHereId === 'con-boundary'}>
+            {concept ? <>
+            <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="How to work the boundary">
+            {BOUNDARY_VIEWS.map(view => (
+            <Button key={view.id} type="button" size="sm" variant={boundaryView === view.id ? 'secondary' : 'ghost'}
+            aria-pressed={boundaryView === view.id} onClick={() => setBoundaryView(view.id)} title={view.hint}>{view.label}</Button>
+            ))}
+            </div>
+            {boundaryView === 'map'
             ? <ConceptBoundaryBench key={concept.id} concept={concept} onSave={onUpdateConcept} onReviewDefinition={reviewDefinition} />
-            : <SectionEmpty title="Save the concept first." hint="The boundary bench opens once the concept exists." />}
+            : <ConceptTestBench key={`bench-${concept.id}`} concept={concept} onSave={onUpdateConcept} />}
+            </> : <SectionEmpty title="Save the concept first." hint="The boundary bench opens once the concept exists." />}
             </RecordSection>
             </>),
             'con-relations': (<>

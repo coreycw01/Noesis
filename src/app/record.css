@@ -421,3 +421,59 @@
   .noesis-record__whence { flex-wrap: wrap; gap: var(--space-2); }
   .noesis-detail-label--inline { padding-left: var(--space-2); }
 }
+
+/* The test bench: a definition on trial, one case at a time.
+   Deliberately not a panel grid — the stage is a single column so the eye
+   lands on the case, with the verdicts as a bar beneath it. */
+.noesis-test-bench { display: grid; gap: var(--space-4); min-width: 0; }
+.noesis-test-bench__head { display: grid; gap: var(--space-1); }
+.noesis-test-bench__definition {
+  font-family: var(--font-headline, inherit);
+  font-size: 1.0625rem; line-height: 1.5;
+  padding-left: var(--space-3);
+  border-left: 2px solid hsl(var(--primary) / 0.5);
+}
+.noesis-test-bench__progress { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__stage {
+  display: grid; gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  border-top: 1px solid hsl(var(--border));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.noesis-test-bench__case { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+.noesis-test-bench__text {
+  font-family: var(--font-headline, inherit);
+  font-size: 1.375rem; line-height: 1.35; font-weight: 600;
+  max-width: 34rem; overflow-wrap: anywhere;
+}
+.noesis-test-bench__ask { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__verdicts { display: grid; gap: var(--space-2); }
+@media (min-width: 48rem) {
+  .noesis-test-bench__verdicts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.noesis-test-bench__verdict {
+  display: grid; gap: 2px; min-height: 3.5rem;
+  padding: var(--space-3); border-radius: 10px; text-align: left;
+  border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+  cursor: pointer;
+}
+.noesis-test-bench__verdict:hover:not(:disabled) { border-color: hsl(var(--primary) / 0.6); }
+.noesis-test-bench__verdict:disabled { opacity: 0.6; cursor: default; }
+.noesis-test-bench__verdict:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-test-bench__verdict[data-verdict="undecided"] { border-style: dashed; }
+.noesis-test-bench__verdict-label { font-size: 0.875rem; font-weight: 600; }
+.noesis-test-bench__verdict-hint { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__clause { display: grid; gap: var(--space-2); }
+.noesis-test-bench__walk { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.noesis-test-bench__empty { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__add { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.noesis-test-bench__gaps { display: grid; gap: var(--space-2); }
+.noesis-test-bench__gaps ul { display: grid; gap: var(--space-1); }
+.noesis-test-bench__gaps button {
+  display: grid; gap: 2px; width: 100%; min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3); text-align: left; border-radius: 8px;
+  border-left: 2px dashed hsl(var(--border)); cursor: pointer;
+}
+.noesis-test-bench__gaps button:hover:not(:disabled) { background: hsl(var(--muted)); }
+.noesis-test-bench__gap-clause { font-size: 0.875rem; }
+.noesis-test-bench__gap-case { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
