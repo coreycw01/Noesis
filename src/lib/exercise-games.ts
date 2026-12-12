@@ -1,4 +1,4 @@
-import type { Concept, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
 /**
  * The material for the five exercises, drawn from the person's own records.
@@ -66,13 +66,6 @@ export function buildBlanks(concepts: Concept[], seed: string): BlankSpec | null
 export type StatementKind = 'claim' | 'question' | 'definition' | 'action';
 export interface SortCard { id: string; text: string; kind: StatementKind; from: string }
 
-export const SORT_BINS: Array<{ kind: StatementKind; label: string; hint: string; tone: 'position' | 'inquiry' | 'concept' | 'practice' }> = [
-  { kind: 'claim', label: 'A claim', hint: 'Something you hold', tone: 'position' },
-  { kind: 'question', label: 'A question', hint: 'Something open', tone: 'inquiry' },
-  { kind: 'definition', label: 'A definition', hint: 'What a word means', tone: 'concept' },
-  { kind: 'action', label: 'An action', hint: 'Something you do', tone: 'practice' },
-];
-
 /**
  * Sort by kind. Each card came from a place in the workspace that already
  * knows its kind, so the answer is recorded, not guessed.
@@ -88,6 +81,62 @@ export function buildSort(concepts: Concept[], inquiries: Question[], positions:
     ...take(practices, 'action', (item) => item.action || item.title, 'Practices', (item) => item.id),
   ];
   return seededShuffle(cards, `sort:${seed}`);
+}
+
+export const GUESS_COLLECTIONS = {
+  Concepts: 'A term and what it means.',
+  Positions: 'A claim you hold and can test.',
+  Inquiries: 'An open question you want to investigate.',
+  Practices: 'An action or experiment you can try.',
+  Sources: 'A book, article, talk, or other material you consult.',
+  Annotations: 'A passage or note saved within a source.',
+  Works: 'Something you are making, such as a draft or recording.',
+} as const;
+
+export type GuessCollection = keyof typeof GUESS_COLLECTIONS;
+const collectionByKind: Record<StatementKind, GuessCollection> = {
+  definition: 'Concepts', claim: 'Positions', question: 'Inquiries', action: 'Practices',
+};
+const collectionExamples: Record<GuessCollection, string> = {
+  Concepts: 'Intellectual humility means recognizing the limits of what you know.',
+  Positions: 'Public disagreements improve when people can change their minds without losing face.',
+  Inquiries: 'When does a shared rule make a group fairer?',
+  Practices: 'Before replying to a disagreement, ask one question to check what the other person meant.',
+  Sources: 'A recorded interview with a mediator about how communities handle disagreements.',
+  Annotations: 'Highlighted on page 18: people who feel heard are more willing to reconsider.',
+  Works: 'Draft opening for a personal essay about the first time I changed my mind in public.',
+};
+
+type GuessRecord = { id: string; text: string; collection: GuessCollection; example?: boolean };
+
+export function buildCollectionGuess(
+  { concepts, inquiries, positions, practices, media, drafts }: {
+    concepts: Concept[]; inquiries: Question[]; positions: VaultEntry[]; practices: Practice[]; media: Media[]; drafts: Draft[];
+  },
+  seed: string,
+): GuessRecord[] {
+  const cards: GuessRecord[] = buildSort(concepts, inquiries, positions, practices, seed, 1)
+    .map(({ id, text, kind }) => ({ id, text, collection: collectionByKind[kind] }));
+
+  const add = (collection: GuessCollection, entries: { id: string; text: string }[]) => {
+    const record = seededShuffle(entries.filter(entry => entry.text.trim()), collection + seed)[0];
+    if (record) cards.push({ id: collection + ':' + record.id, text: record.text.trim(), collection });
+  };
+  add('Sources', media.map(source => ({
+    id: source.id, text: [source.title, source.creator].filter(Boolean).join(' by '),
+  })));
+  add('Annotations', media.flatMap(source => (source.annotations || [])
+    .filter(annotation => !['archived', 'dismissed', 'reference_only'].includes(annotation.philosophyStatus || ''))
+    .map(annotation => ({ id: JSON.stringify([source.id, annotation.id]), text: annotation.text }))));
+  add('Works', drafts.filter(draft => !['archived', 'abandoned'].includes(draft.status))
+    .map(draft => ({ id: draft.id, text: draft.title || draft.body?.trim().slice(0, 180) || '' })));
+
+  for (const collection of Object.keys(GUESS_COLLECTIONS) as GuessCollection[]) {
+    if (!cards.some(card => card.collection === collection)) {
+      cards.push({ id: collection + ':example', text: collectionExamples[collection], collection, example: true });
+    }
+  }
+  return seededShuffle(cards, 'collections:' + seed);
 }
 
 export interface ChainStep { id: string; text: string; role: 'ground' | 'claim' }

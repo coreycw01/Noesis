@@ -34,14 +34,16 @@ test('Product tool links stay within the signed-in or demo workspace', () => {
       assert.deepEqual(parseNoesisRoute(path), { view });
     }
     const position = cruciblePath('position with spaces', reviewMode);
-    assert.equal(position, `${prefix}/exercises/crucible/position%20with%20spaces`);
-    assert.deepEqual(parseNoesisRoute(position), { view: 'exercises', cruciblePositionId: 'position with spaces' });
+    assert.equal(position, `${prefix}/positions/position%20with%20spaces/crucible`);
+    const claimTool = { view: 'vault', focusedPositionId: 'position with spaces', cruciblePositionId: 'position with spaces' };
+    assert.deepEqual(parseNoesisRoute(position), claimTool);
+    assert.deepEqual(parseNoesisRoute(`${prefix}/exercises/crucible/position%20with%20spaces`), claimTool);
     const concept = forgePath('concept', 'concept with spaces', reviewMode);
     assert.equal(concept, `${prefix}/exercises/forge/concept/concept%20with%20spaces`);
     assert.deepEqual(parseNoesisRoute(concept), { view: 'exercises', forgeSource: { type: 'concept', id: 'concept with spaces' } });
   }
   assert.deepEqual(parseNoesisRoute('/exercises'), { view: 'exercises' });
-  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'ThoughtGames');
+  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'Thinking Room');
 });
 
 test('commitment detail links round-trip in signed-in and demo workspaces', () => {

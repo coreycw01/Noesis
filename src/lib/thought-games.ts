@@ -1,5 +1,6 @@
 import type { Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
+import { seededShuffle } from '@/lib/exercise-games';
 
 export type ThoughtGameKind =
   | 'statement_type'
@@ -527,6 +528,16 @@ export function buildThoughtGames({ concepts, inquiries, positions, media, pract
     ...media.map((item) => item.id),
   ].sort().join(':');
   return rotate(games, `${dayKey}:${workspaceSeed}`);
+}
+
+/** Deal one card for each collection with something playable. */
+export function buildMixedRound(games: ThoughtGame[], seed: string): ThoughtGame[] {
+  const types = ['position', 'action', 'inquiry', 'definition', 'source'] as const;
+  const cards = types.flatMap(type => {
+    const kinds: readonly ThoughtGameKind[] = THOUGHT_GAME_TYPES[type].kinds;
+    return seededShuffle(games.filter(game => kinds.includes(game.kind)), type + ':' + seed).slice(0, 1);
+  });
+  return seededShuffle(cards, 'mixed:' + seed);
 }
 
 export function thoughtGameDayKey(date = new Date()) {
