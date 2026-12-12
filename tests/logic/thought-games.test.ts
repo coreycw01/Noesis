@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDefinitionRound, buildInquiryExercise, buildThoughtGames, THOUGHT_GAME_TYPES, THOUGHT_GAME_KIND_LABELS, thoughtGameFamily } from '../../src/lib/thought-games';
-import type { Concept, Media, VaultEntry } from '../../src/lib/types';
+import type { Concept, Media, Practice, VaultEntry } from '../../src/lib/types';
 
 const concept = (id: string, name: string, description: string): Concept => ({
   id,
@@ -68,7 +68,7 @@ test('builds stable daily exercises from the user workspace', () => {
   });
 });
 
-test('keeps every exercise tied to a real item and never emits a mutation', () => {
+test('keeps record exercises tied to real items and never emits a mutation', () => {
   const games = buildThoughtGames({
     dayKey: '2026-10-29',
     concepts: [
@@ -84,7 +84,7 @@ test('keeps every exercise tied to a real item and never emits a mutation', () =
 
   assert.ok(games.length >= 4);
   games.forEach((game) => {
-    if (thoughtGameFamily(game.kind) === 'records') assert.ok(game.target.targetId, game.id);
+    if (!game.id.endsWith(':example') && thoughtGameFamily(game.kind) === 'records') assert.ok(game.target.targetId, game.id);
     assert.ok(game.target.view);
     assert.equal('mutation' in game, false);
   });
@@ -116,15 +116,15 @@ test('new exercise kinds come only from what the user recorded', () => {
 
 test('the general-knowledge deck works from an empty workspace, one card per kind', () => {
   const games = buildThoughtGames({ dayKey: '2026-10-29', concepts: [], inquiries: [], positions: [], media: [], links: [] });
-  const kinds = games.map((game) => game.kind).sort();
+  const kinds = games.filter(game => thoughtGameFamily(game.kind) === 'general').map(game => game.kind).sort();
   assert.deepEqual(kinds, ['bias_check', 'fallacy_spotter', 'thought_experiment', 'valid_or_not', 'who_argued_it']);
-  games.forEach((game) => { if (game.options) assert.ok(game.answer && game.options.includes(game.answer), game.id); });
+  games.forEach((game) => { if (game.options && game.answer) assert.ok(game.options.includes(game.answer), game.id); });
 });
 
-test('five exercise types each contain distinct round kinds', () => {
+test('six exercise types each contain distinct round kinds', () => {
   const types = Object.values(THOUGHT_GAME_TYPES);
   const kinds = types.flatMap(type => type.kinds);
-  assert.equal(types.length, 5);
+  assert.equal(types.length, 6);
   assert.deepEqual(kinds.sort(), Object.keys(THOUGHT_GAME_KIND_LABELS).sort());
 });
 
@@ -166,4 +166,25 @@ test('calibration shows saved arguments without counting source links as support
   assert.match(card.reveal, /Recorded challenge: One exception/);
   assert.doesNotMatch(card.reveal, /support/i);
   assert.equal(card.answer, undefined);
+});
+
+test('action rounds use a saved action when available and fall back to a standalone dilemma', () => {
+  const context = { concepts: [], inquiries: [], positions: [], media: [], links: [], dayKey: '2026-10-29' };
+  const kind = THOUGHT_GAME_TYPES.action.kinds[0];
+  const fallback = buildThoughtGames(context).find(game => game.kind === kind);
+  assert.ok(fallback);
+  assert.equal(fallback.target.targetId, '');
+  assert.equal(fallback.options?.length, 2);
+  assert.equal(fallback.answer, undefined);
+
+  const practice: Practice = {
+    id: 'pause', title: 'Pause before replying', description: '', action: 'Ask a clarifying question.',
+    type: 'decision_rule', status: 'active', durationDays: 10, startDate: '', endDate: '',
+    conceptTags: [], sourceIds: [], questionIds: [], positionIds: [], draftIds: [], notes: '', dateCreated: '', dateUpdated: '',
+  };
+  const round = buildThoughtGames({ ...context, practices: [practice] }).find(game => game.kind === kind);
+  assert.ok(round?.prompt.includes(practice.action!));
+  assert.equal(round?.target.targetId, practice.id);
+  const abandoned = buildThoughtGames({ ...context, practices: [{ ...practice, status: 'abandoned' }] });
+  assert.equal(abandoned.find(game => game.kind === kind)?.id, fallback.id);
 });

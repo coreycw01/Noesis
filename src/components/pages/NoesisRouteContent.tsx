@@ -495,10 +495,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible onNavigate={(target) => {
-        const id = target.targetId || null;
-        navigateToView(target.view, { conceptId: target.view === 'concepts' ? id : null, questionId: target.view === 'questions' ? id : null, positionId: target.view === 'vault' ? id : null, sourceId: target.view === 'library' ? id : null, practiceId: target.view === 'labs' ? id : null });
-      }} />;
+      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible />;
     case 'goals':
       return <GoalsRoutePage goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media} positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal} onSaveCheckIn={saveGoalCheckIn} focusedGoalId={focusedGoalId} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={(method) => {
         try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }

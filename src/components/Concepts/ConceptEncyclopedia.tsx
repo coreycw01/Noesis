@@ -35,7 +35,7 @@ import { ConceptConnectionStrip, conceptConnectionCounts } from '@/components/Co
 import { ConceptConnectionsButton } from '@/components/Concepts/ConceptConnectionsButton';
 import { CONCEPT_DRAG_TYPE, ConceptBoundaryMap } from '@/components/Concepts/ConceptBoundaryMap';
 import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } from '@/lib/concept-boundary-findings';
-import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordPath, RecordSection } from '@/components/shared/record/RecordPage';
+import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordSection } from '@/components/shared/record/RecordPage';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
@@ -738,15 +738,6 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       previewSource(annotation.source, `This ${annotation.type} annotation mentions or is tagged with ${selectedName}.`);
     };
 
-    const caseCount = (concept?.examples || []).length + (concept?.edgeCases || []).length + (concept?.counterexamples || []).length;
-    const relationCount = (concept?.aliases || []).length + (concept?.notSameAs || []).length + (concept?.opposedTo || []).length;
-    let conceptHereId: string; let conceptGuide: string;
-    if (!concept?.description?.trim()) { conceptHereId = 'con-define'; conceptGuide = 'Write a working definition, even a rough one.'; }
-    else if (caseCount < 2) { conceptHereId = 'con-boundary'; conceptGuide = 'Test your definition with an example or two.'; }
-    else if (!(concept.edgeCases || []).length) { conceptHereId = 'con-boundary'; conceptGuide = 'Try an example where you are not sure the definition fits.'; }
-    else if (!relationCount) { conceptHereId = 'con-relations'; conceptGuide = 'Relate it to a neighbouring concept.'; }
-    else { conceptHereId = 'con-stands'; conceptGuide = diagnosis.suggestedNextAction; }
-
     return (
       <RecordPage tone="outline" identity="encyclopedia-entry" className="noesis-concept-entry">
         <RecordHeader backLabel="Concepts" onBack={back} view="concepts" kind="Concept" status={concept?.philosophyStatus} title={selectedName}
@@ -816,9 +807,6 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             .map(event => ({ id: event.id, date: event.date, title: event.eventType.replace(/_/g, ' '), text: event.reason })),
           ...(concept?.dateCreated ? [{ id: 'created', date: concept.dateCreated, title: 'Concept created' }] : []),
         ]} empty="No changes recorded for this concept yet." />}>
-
-        <RecordPath label="Where you are with this concept" hereId={conceptHereId} guide={conceptGuide}
-          stops={[{ id: 'con-define', label: 'Definition' }, { id: 'con-boundary', label: 'Boundary' }, { id: 'con-relations', label: 'Relations' }, { id: 'con-stands', label: 'Where it stands' }]} />
 
         {/* ---------- Thinking tools: comparisons you make yourself ---------- */}
         <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains.">
@@ -900,95 +888,97 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
         <WorkbenchRegion note="Where you write the concept out, and where Noesis can read over your shoulder if you ask it to.">
 
-        <RecordSection id="con-boundary" title="Boundary" description="Try examples to see where your definition fits and where it breaks down." here={conceptHereId === 'con-boundary'}>
-          {concept
-            ? <ConceptBoundaryBench key={concept.id} concept={concept} onSave={onUpdateConcept} onReviewDefinition={reviewDefinition} />
-            : <SectionEmpty title="Save the concept first." hint="The boundary bench opens once the concept exists." />}
-        </RecordSection>
+          <RecordSection id="con-boundary" title="Test examples" description="See where your definition fits and where it breaks down.">
+            {concept
+              ? <ConceptBoundaryBench key={concept.id} concept={concept} onSave={onUpdateConcept} onReviewDefinition={reviewDefinition} />
+              : <SectionEmpty title="Save the concept first." hint="The boundary bench opens once the concept exists." />}
+          </RecordSection>
 
-        <RecordSection id="con-relations" title="Relations" description="How this concept sits beside its neighbours: the same as, near but not it, against it." here={conceptHereId === 'con-relations'}>
-          <div className="noesis-concept-shelf">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Eyebrow size="sm">Your concepts · drag one into a box below</Eyebrow>
-              <Input value={shelfQuery} onChange={(event) => setShelfQuery(event.target.value)} placeholder="Find a concept" aria-label="Find a concept to relate" className="h-8 w-44 text-xs" />
-            </div>
-            <div className="noesis-concept-shelf__list" role="list">
-              {shelfConcepts.map((name) => (
-                <span key={name} role="listitem" draggable onDragStart={(event) => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'copy'; }} className="noesis-concept-shelf__chip" title={`Drag “${name}” into Same as, Not the same as, or Opposed to`}>{name}</span>
-              ))}
-              {!shelfConcepts.length && <span className="text-xs italic text-muted-foreground">No other concepts match.</span>}
-            </div>
-          </div>
-          <datalist id={`concept-names-${concept?.id || 'new'}`}>
-            {otherConceptNames.map((name) => <option key={name} value={name} />)}
-          </datalist>
-          <div className="mt-3 grid gap-3 lg:grid-cols-3">
-            {conceptLanguageSections.filter((section) => RELATION_FIELDS.includes(section.field)).map((section) => {
-              const values = concept?.[section.field] || [];
-              return (
-                <div
-                  key={section.field}
-                  data-tone={RELATION_TONES[section.field]}
-                  data-drop-active={dropField === section.field || undefined}
-                  onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDropField(section.field); }}
-                  onDragLeave={() => setDropField((current) => current === section.field ? null : current)}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setDropField(null);
-                    const name = event.dataTransfer.getData('text/plain').trim();
-                    if (!name || !concept || (concept[section.field] || []).some((item) => item.toLowerCase() === name.toLowerCase())) return;
-                    updateConceptListField(section.field, [...(concept[section.field] || []), name]);
-                    toast({ title: 'Relation added', description: `${name} was added to ${section.title.toLowerCase()} for ${selectedName}.` });
-                  }}
-                  className="noesis-concept-zone noesis-concept-zone--relation noesis-panel noesis-panel--tight"
-                >
-                  <div className="mb-2">
-                    <Eyebrow size="sm" tone={RELATION_TONES[section.field] as 'ok'} className="noesis-concept-zone__title">{section.title}</Eyebrow>
-                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{section.prompt}</p>
-                  </div>
-                  {values.length
-                    ? <PillRow className="mb-3">{values.map((value) => <Pill key={value} tone={RELATION_TONES[section.field] as 'ok'} onRemove={() => removeConceptListItem(section.field, value)} removeLabel={`Remove ${value}`}>{value}</Pill>)}</PillRow>
-                    : <p className="mb-3 text-xs italic text-muted-foreground">No entries yet.</p>}
-                  <div className="noesis-add">
-                    <Input
-                      value={conceptListDrafts[section.field]}
-                      onChange={(event) => setConceptListDrafts((prev) => ({ ...prev, [section.field]: event.target.value }))}
-                      onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addConceptListItem(section.field); } }}
-                      placeholder={section.placeholder}
-                      aria-label={section.title}
-                      list={`concept-names-${concept?.id || 'new'}`}
-                      className="h-8 text-xs"
-                    />
-                    <Button type="button" variant="outline" size="sm" onClick={() => addConceptListItem(section.field)} disabled={!concept || !conceptListDrafts[section.field].trim()}>Add</Button>
-                  </div>
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <RecordSection id="con-relations" title="Related concepts" description="How this concept sits beside its neighbours: the same as, near but not it, against it.">
+              <div className="noesis-concept-shelf">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Eyebrow size="sm">Your concepts · drag one into a box below</Eyebrow>
+                  <Input value={shelfQuery} onChange={(event) => setShelfQuery(event.target.value)} placeholder="Find a concept" aria-label="Find a concept to relate" className="h-8 w-44 text-xs" />
                 </div>
-              );
-            })}
-          </div>
-        </RecordSection>
+                <div className="noesis-concept-shelf__list" role="list">
+                  {shelfConcepts.map((name) => (
+                    <span key={name} role="listitem" draggable onDragStart={(event) => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'copy'; }} className="noesis-concept-shelf__chip" title={`Drag “${name}” into Same as, Not the same as, or Opposed to`}>{name}</span>
+                  ))}
+                  {!shelfConcepts.length && <span className="text-xs italic text-muted-foreground">No other concepts match.</span>}
+                </div>
+              </div>
+              <datalist id={`concept-names-${concept?.id || 'new'}`}>
+                {otherConceptNames.map((name) => <option key={name} value={name} />)}
+              </datalist>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {conceptLanguageSections.filter((section) => RELATION_FIELDS.includes(section.field)).map((section) => {
+                  const values = concept?.[section.field] || [];
+                  return (
+                    <div
+                      key={section.field}
+                      data-tone={RELATION_TONES[section.field]}
+                      data-drop-active={dropField === section.field || undefined}
+                      onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDropField(section.field); }}
+                      onDragLeave={() => setDropField((current) => current === section.field ? null : current)}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        setDropField(null);
+                        const name = event.dataTransfer.getData('text/plain').trim();
+                        if (!name || !concept || (concept[section.field] || []).some((item) => item.toLowerCase() === name.toLowerCase())) return;
+                        updateConceptListField(section.field, [...(concept[section.field] || []), name]);
+                        toast({ title: 'Relation added', description: `${name} was added to ${section.title.toLowerCase()} for ${selectedName}.` });
+                      }}
+                      className="noesis-concept-zone noesis-concept-zone--relation noesis-panel noesis-panel--tight"
+                    >
+                      <div className="mb-2">
+                        <Eyebrow size="sm" tone={RELATION_TONES[section.field] as 'ok'} className="noesis-concept-zone__title">{section.title}</Eyebrow>
+                        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{section.prompt}</p>
+                      </div>
+                      {values.length
+                        ? <PillRow className="mb-3">{values.map((value) => <Pill key={value} tone={RELATION_TONES[section.field] as 'ok'} onRemove={() => removeConceptListItem(section.field, value)} removeLabel={`Remove ${value}`}>{value}</Pill>)}</PillRow>
+                        : <p className="mb-3 text-xs italic text-muted-foreground">No entries yet.</p>}
+                      <div className="noesis-add">
+                        <Input
+                          value={conceptListDrafts[section.field]}
+                          onChange={(event) => setConceptListDrafts((prev) => ({ ...prev, [section.field]: event.target.value }))}
+                          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addConceptListItem(section.field); } }}
+                          placeholder={section.placeholder}
+                          aria-label={section.title}
+                          list={`concept-names-${concept?.id || 'new'}`}
+                          className="h-8 text-xs"
+                        />
+                        <Button type="button" variant="outline" size="sm" onClick={() => addConceptListItem(section.field)} disabled={!concept || !conceptListDrafts[section.field].trim()}>Add</Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </RecordSection>
 
-        <RecordSection id="con-stands" title="Where it stands" description="An overview of the definition, linked material, and activity. Links alone do not establish support or contradiction." here={conceptHereId === 'con-stands'}>
-          <ConceptDiagnosisBars diagnosis={diagnosis} />
-          <p className="mt-3 font-body text-sm italic text-muted-foreground">{diagnosis.why}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Badge tone={diagnosis.level === 'integrated' || diagnosis.level === 'strong' ? 'ok' : diagnosis.level === 'developing' ? 'caution' : 'neutral'}>{diagnosis.level}</Badge>
-            {diagnosis.evolving && <Eyebrow size="sm" tone="stage">Recently changed</Eyebrow>}
+            <RecordSection id="con-stands" title="Review notes" description="An overview of the definition, linked material, and activity. Links alone do not establish support or contradiction.">
+              <ConceptDiagnosisBars diagnosis={diagnosis} />
+              <p className="mt-3 font-body text-sm italic text-muted-foreground">{diagnosis.why}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Badge tone={diagnosis.level === 'integrated' || diagnosis.level === 'strong' ? 'ok' : diagnosis.level === 'developing' ? 'caution' : 'neutral'}>{diagnosis.level}</Badge>
+                {diagnosis.evolving && <Eyebrow size="sm" tone="stage">Recently changed</Eyebrow>}
+              </div>
+              {diagnosis.growthAreas.length > 0 && (
+                <div className="mt-4">
+                  <Eyebrow as="h3">What would raise it</Eyebrow>
+                  <ul className="mt-1.5 grid gap-1.5">
+                    {diagnosis.growthAreas.map((area) => <li key={area} className="flex items-start gap-2 text-sm"><span className="mt-0.5 shrink-0 text-tone">→</span>{area}</li>)}
+                  </ul>
+                </div>
+              )}
+              {diagnosis.areasToReview.length > 0 && (
+                <div className="mt-4">
+                  <Eyebrow as="h3">Areas to review</Eyebrow>
+                  <PillRow className="mt-1.5">{diagnosis.areasToReview.map((area) => <Badge key={area}>{area}</Badge>)}</PillRow>
+                </div>
+              )}
+            </RecordSection>
           </div>
-          {diagnosis.growthAreas.length > 0 && (
-            <div className="mt-4">
-              <Eyebrow as="h3">What would raise it</Eyebrow>
-              <ul className="mt-1.5 grid gap-1.5">
-                {diagnosis.growthAreas.map((area) => <li key={area} className="flex items-start gap-2 text-sm"><span className="mt-0.5 shrink-0 text-tone">→</span>{area}</li>)}
-              </ul>
-            </div>
-          )}
-          {diagnosis.areasToReview.length > 0 && (
-            <div className="mt-4">
-              <Eyebrow as="h3">Areas to review</Eyebrow>
-              <PillRow className="mt-1.5">{diagnosis.areasToReview.map((area) => <Badge key={area}>{area}</Badge>)}</PillRow>
-            </div>
-          )}
-        </RecordSection>
         </WorkbenchRegion>
 
           <RecordFooter>

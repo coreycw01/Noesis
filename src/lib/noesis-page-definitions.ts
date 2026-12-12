@@ -234,7 +234,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
   {
     view: 'exercises',
     route: '/exercises',
-    title: 'The Forge',
+    title: 'ThoughtGames',
     purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
     section: 'Implement',
     signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
