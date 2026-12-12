@@ -2,6 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1486,7 +1487,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       {viewMode === 'table' ? (
         <PositionsTable entries={filteredEntries} diagnostics={positionDiagnostics} links={links} practices={practices} onOpen={openEntry} />
       ) : (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className={COLLECTION_GRID}>
         {filteredEntries.map((entry) => {
           const diagnostic = positionDiagnostics.get(entry.id) || diagnosePosition(entry, links, practices);
           const statement = distinctPositionStatement(entry.title, entry.statement || entry.description || '');

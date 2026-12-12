@@ -2,6 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Flag, Footprints, Lightbulb, MinusCircle, PlusCircle, ExternalLink, GitBranch, Highlighter, Layers3, MoreHorizontal, Pencil, Plus, Quote, Trash2 , X } from 'lucide-react';
@@ -1298,7 +1299,7 @@ export function AnnotationsIndex({
         </section>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className={COLLECTION_GRID}>
         {viewMode !== 'table' && filtered.map((annotation) => {
           const selectedEffect = selectedEffectForAnnotation(annotation);
           const relatedInquiry = linkedInquiriesFor(annotation)[0];

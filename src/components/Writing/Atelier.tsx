@@ -1,6 +1,7 @@
 "use client";
 
 import { workspaceScrollBehavior } from '@/lib/appearance';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 
 import './work-tool-window.css';
 
@@ -2047,7 +2048,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className={COLLECTION_GRID}>
         {visibleDrafts.map((draft) => (
           (() => {
             const hasActiveInquiry = (draft.questionIds || []).some((questionId) => {

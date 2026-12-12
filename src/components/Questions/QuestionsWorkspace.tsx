@@ -2,6 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, HelpCircle, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -384,7 +385,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className={COLLECTION_GRID}>
         {viewMode !== 'table' && filtered.map((question) => {
           const sources = media.filter(m => inquirySourceIds(question).includes(m.id));
           const nextStep = inquiryCardNextStep(question);
