@@ -749,7 +749,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       {header}
       <ItemWorkspace key={question.id} history={history}>
       <NextMove text={guide} />
-      <InstrumentWorkbench label="Inquiry workbench" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
+      <InstrumentWorkbench label="Inquiry workbench" layoutId="inquiry" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
         primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-conclude']}
         panels={{
           'inq-weigh': <><section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">

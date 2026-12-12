@@ -2,6 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1303,10 +1304,10 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
 
         <ItemWorkspace key={selected.id} history={history}>
         <NextMove text={guide} />
-        <InstrumentWorkbench key={selected.id} label="Position workbench" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
+        <InstrumentWorkbench key={selected.id} label="Position workbench" layoutId="position" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
           value={workbenchTab?.positionId === selected.id ? workbenchTab.tab : 'claim'}
           onValueChange={tab => setWorkbenchTab({ positionId: selected.id, tab })}
-          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
+          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools', expandable: false }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
           primary={['claim', 'grounds', 'revise']} secondary={['tools', 'calibrate']}
           panels={{ claim, tools, grounds: groundsPanel, calibrate: calibration, revise }} />
         <MakeBand>
@@ -1488,7 +1489,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       {viewMode === 'table' ? (
         <PositionsTable entries={filteredEntries} diagnostics={positionDiagnostics} links={links} practices={practices} onOpen={openEntry} />
       ) : (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className={COLLECTION_GRID}>
         {filteredEntries.map((entry) => {
           const diagnostic = positionDiagnostics.get(entry.id) || diagnosePosition(entry, links, practices);
           const statement = distinctPositionStatement(entry.title, entry.statement || entry.description || '');

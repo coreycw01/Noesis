@@ -124,7 +124,6 @@
 .noesis-ember-lg { width: 84px; height: 84px; flex: none; border-radius: 50%; }
 .noesis-confbox { display: flex; align-items: center; gap: var(--space-4); }
 .noesis-confbox__big { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-size: var(--text-display); line-height: 1; }
-.noesis-instrument-board__column { display: grid; min-width: 0; align-content: start; gap: var(--space-4); }
 .noesis-instrument-panel { min-width: 0; margin-top: 0; }
 .noesis-instrument-panel > .noesis-step { margin-top: 0; }
 .noesis-instrument-panel > .noesis-tools,
@@ -161,25 +160,34 @@
   .noesis-instrument-tabs { background: hsl(var(--background)); }
   .noesis-instrument-board[data-layout="rows"] .noesis-instrument-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .noesis-instrument-panel[data-state="inactive"] { display: none; }
+  /* A phone shows one panel at a time, so a width is nothing to it: a folded
+     panel opens rather than standing on its edge. */
+  .noesis-instrument-rail { display: none; }
+  .noesis-instrument-panel[data-width="narrow"] > .noesis-instrument-panel__body[hidden] { display: block; }
 }
+.noesis-workbench-arrange-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.noesis-instrument-arrange { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); }
+.noesis-instrument-board[data-editing] .noesis-instrument-panel { outline: 1px dashed hsl(var(--border)); outline-offset: var(--space-2); border-radius: var(--radius-panel); }
 @media (min-width: 1024px) {
-  .noesis-instrument-board { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: var(--space-4); }
-  .noesis-instrument-board[data-layout="rows"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .noesis-instrument-board[data-layout="rows"] > .noesis-instrument-panel:last-child:nth-child(even) { grid-column: 1 / -1; }
+  /* The board is a run of panels rather than two fixed columns, because the
+     order and the width of each one belong to the person now. A normal panel
+     takes a share of the row, a wide one takes the row, and a folded one
+     stands on its edge so its neighbour gets the room. */
+  .noesis-instrument-board { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+  .noesis-workbench-head { flex: 1 1 100%; }
+  .noesis-instrument-panel { flex: 1 1 30rem; }
+  .noesis-instrument-panel[data-width="wide"] { flex: 1 1 100%; }
+  .noesis-instrument-panel[data-width="narrow"] { flex: 0 0 auto; width: 3rem; align-self: stretch; }
   .noesis-instrument-tabs { display: none; }
-  /* The side column runs about half the height of the main one, so scrolling
-     a long record left several hundred pixels of nothing beside it. It rides
-     along instead: the instrument and the tools stay in view while the record
-     moves past them, which is what the column is for. It scrolls on its own
-     when it is taller than the screen, and never traps the page. */
-  .noesis-instrument-board > .noesis-instrument-board__column:last-child {
-    position: sticky;
-    top: calc(var(--page-top, 1rem) + env(safe-area-inset-top, 0px));
-    max-height: calc(100dvh - var(--page-top, 1rem) - var(--space-5));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+  .noesis-instrument-rail {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+    width: 3rem; min-height: 12rem; height: 100%; padding: var(--space-3) 0;
+    border: var(--hair); border-radius: var(--radius-panel); background: hsl(var(--card));
+    color: hsl(var(--muted-foreground)); cursor: pointer;
   }
+  .noesis-instrument-rail span { writing-mode: vertical-rl; text-orientation: mixed; font-size: var(--text-sm); }
+  .noesis-instrument-rail:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground) / .3); }
+  .noesis-instrument-rail:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 }
 .noesis-ba { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .noesis-ba > div { border: var(--hair); border-radius: var(--radius-md); padding: 10px 12px; }
@@ -338,7 +346,11 @@
 .noesis-tools__head { display: grid; gap: 4px; margin-bottom: var(--space-3); }
 .noesis-tools__head .noesis-eyebrow { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: hsl(var(--tone)); }
 .noesis-tools__head p { margin: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
-.noesis-tools__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Open the thinking tools and each one takes its own row: a tool is a thing
+   you choose deliberately, not a chip in a wrapped line of chips. */
+.noesis-tools__row { display: grid; gap: var(--space-2); justify-items: stretch; }
+.noesis-tools__row > .noesis-tool > summary { display: block; }
+.noesis-tools__row > .noesis-tool > summary > * { width: 100%; justify-content: flex-start; }
 .noesis-tool { flex: 0 1 auto; min-width: 0; }
 .noesis-tool > summary { list-style: none; cursor: pointer; }
 .noesis-tool > summary::-webkit-details-marker { display: none; }
@@ -409,3 +421,59 @@
   .noesis-record__whence { flex-wrap: wrap; gap: var(--space-2); }
   .noesis-detail-label--inline { padding-left: var(--space-2); }
 }
+
+/* The test bench: a definition on trial, one case at a time.
+   Deliberately not a panel grid — the stage is a single column so the eye
+   lands on the case, with the verdicts as a bar beneath it. */
+.noesis-test-bench { display: grid; gap: var(--space-4); min-width: 0; }
+.noesis-test-bench__head { display: grid; gap: var(--space-1); }
+.noesis-test-bench__definition {
+  font-family: var(--font-headline, inherit);
+  font-size: 1.0625rem; line-height: 1.5;
+  padding-left: var(--space-3);
+  border-left: 2px solid hsl(var(--primary) / 0.5);
+}
+.noesis-test-bench__progress { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__stage {
+  display: grid; gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  border-top: 1px solid hsl(var(--border));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.noesis-test-bench__case { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+.noesis-test-bench__text {
+  font-family: var(--font-headline, inherit);
+  font-size: 1.375rem; line-height: 1.35; font-weight: 600;
+  max-width: 34rem; overflow-wrap: anywhere;
+}
+.noesis-test-bench__ask { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__verdicts { display: grid; gap: var(--space-2); }
+@media (min-width: 48rem) {
+  .noesis-test-bench__verdicts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.noesis-test-bench__verdict {
+  display: grid; gap: 2px; min-height: 3.5rem;
+  padding: var(--space-3); border-radius: 10px; text-align: left;
+  border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+  cursor: pointer;
+}
+.noesis-test-bench__verdict:hover:not(:disabled) { border-color: hsl(var(--primary) / 0.6); }
+.noesis-test-bench__verdict:disabled { opacity: 0.6; cursor: default; }
+.noesis-test-bench__verdict:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-test-bench__verdict[data-verdict="undecided"] { border-style: dashed; }
+.noesis-test-bench__verdict-label { font-size: 0.875rem; font-weight: 600; }
+.noesis-test-bench__verdict-hint { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__clause { display: grid; gap: var(--space-2); }
+.noesis-test-bench__walk { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.noesis-test-bench__empty { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__add { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.noesis-test-bench__gaps { display: grid; gap: var(--space-2); }
+.noesis-test-bench__gaps ul { display: grid; gap: var(--space-1); }
+.noesis-test-bench__gaps button {
+  display: grid; gap: 2px; width: 100%; min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3); text-align: left; border-radius: 8px;
+  border-left: 2px dashed hsl(var(--border)); cursor: pointer;
+}
+.noesis-test-bench__gaps button:hover:not(:disabled) { background: hsl(var(--muted)); }
+.noesis-test-bench__gap-clause { font-size: 0.875rem; }
+.noesis-test-bench__gap-case { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }

@@ -1,12 +1,31 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, Shuffle, SlidersHorizontal, Square } from 'lucide-react';
+import { Button, IconButton } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WorkbenchMarker } from '@/components/shared/record/WorkbenchMarker';
+import {
+  defaultWorkbenchLayout, isDefaultWorkbenchLayout, moveWorkbenchPanel, readWorkbenchLayouts,
+  reconcileWorkbenchLayout, resetWorkbenchLayout, setWorkbenchWidth, shuffleWorkbenchLayout,
+  workbenchWidth, WORKBENCH_LAYOUT_KEY, type WorkbenchLayout, type WorkbenchWidth,
+} from '@/lib/workbench-layout';
 
-type WorkbenchStop = { id: string; label: string };
+type WorkbenchStop = {
+  id: string;
+  label: string;
+  /* A panel that gains nothing from the whole width — the thinking tools are
+     a list of buttons — keeps the fold and skips the widening. */
+  expandable?: boolean;
+};
 
-export function InstrumentWorkbench({ label, note, stops, primary, secondary, panels, value, onValueChange, defaultValue, layout = 'columns' }: {
+const WIDTHS: { id: WorkbenchWidth; label: string; icon: typeof Square }[] = [
+  { id: 'narrow', label: 'Fold to a rail', icon: Minimize2 },
+  { id: 'normal', label: 'Normal width', icon: Square },
+  { id: 'wide', label: 'Give it the whole width', icon: Maximize2 },
+];
+
+export function InstrumentWorkbench({ label, note, stops, primary, secondary, panels, value, onValueChange, defaultValue, layout: boardLayout = 'columns', layoutId }: {
   label: string;
   /** One line about this instrument, shown on the workbench marker. */
   note?: ReactNode;
@@ -18,30 +37,92 @@ export function InstrumentWorkbench({ label, note, stops, primary, secondary, pa
   onValueChange?: (value: string) => void;
   defaultValue?: string;
   layout?: 'columns' | 'rows';
+  /** Which workbench this is, so an arrangement is remembered per collection. */
+  layoutId?: string;
 }) {
-  const panel = (id: string) => (
-    <TabsContent key={id} className="noesis-instrument-panel" value={id} forceMount>{panels[id]}</TabsContent>
-  );
-  const column = (ids: readonly string[]) => (
-    <div className="noesis-instrument-board__column">
-      {ids.map(panel)}
-    </div>
-  );
+  const base = defaultWorkbenchLayout(primary, secondary);
+  const [arranged, setArranged] = useState<WorkbenchLayout | null>(null);
+  const [editing, setEditing] = useState(false);
+  const held = arranged ?? base;
+  const order = reconcileWorkbenchLayout(held, stops.map((stop) => stop.id)).order;
+  const fixed = stops.filter((stop) => stop.expandable === false).map((stop) => stop.id);
+
+  useEffect(() => {
+    if (!layoutId) return;
+    try {
+      const saved = readWorkbenchLayouts(window.localStorage.getItem(WORKBENCH_LAYOUT_KEY))[layoutId];
+      if (saved) setArranged(saved);
+    } catch { /* Optional per-device arrangement. */ }
+  }, [layoutId]);
+
+  function arrange(next: WorkbenchLayout) {
+    setArranged(next);
+    if (!layoutId) return;
+    try {
+      const all = readWorkbenchLayouts(window.localStorage.getItem(WORKBENCH_LAYOUT_KEY));
+      window.localStorage.setItem(WORKBENCH_LAYOUT_KEY, JSON.stringify({ ...all, [layoutId]: next }));
+    } catch { /* Optional per-device arrangement. */ }
+  }
+
+  const stopFor = (id: string) => stops.find((stop) => stop.id === id);
+
+  const panel = (id: string, index: number) => {
+    const stop = stopFor(id);
+    const width = stop?.expandable === false ? 'normal' : workbenchWidth(held, id);
+    const folded = width === 'narrow';
+    return (
+      <TabsContent key={id} className="noesis-instrument-panel" value={id} data-width={width} forceMount>
+        {folded && (
+          <button type="button" className="noesis-instrument-rail" onClick={() => arrange(setWorkbenchWidth(held, id, 'normal'))}
+            aria-label={`Unfold ${stop?.label ?? id}`} aria-expanded={false}>
+            <span>{stop?.label ?? id}</span>
+          </button>
+        )}
+        <div hidden={folded} className="noesis-instrument-panel__body">{panels[id]}</div>
+        {editing && (
+          <div className="noesis-instrument-arrange" role="group" aria-label={`Arrange ${stop?.label ?? id}`}>
+            <IconButton label={`Move ${stop?.label ?? id} earlier`} variant="outline" size="sm" disabled={index === 0}
+              onClick={() => arrange(moveWorkbenchPanel(held, id, -1))}><ChevronUp className="size-4" /></IconButton>
+            <IconButton label={`Move ${stop?.label ?? id} later`} variant="outline" size="sm" disabled={index === order.length - 1}
+              onClick={() => arrange(moveWorkbenchPanel(held, id, 1))}><ChevronDown className="size-4" /></IconButton>
+            {stop?.expandable === false
+              ? <span className="text-xs text-muted-foreground">Folds, but keeps its width.</span>
+              : WIDTHS.map(({ id: choice, label: name, icon: Icon }) => (
+                <IconButton key={choice} label={`${name}: ${stop?.label ?? id}`} size="sm"
+                  variant={width === choice ? 'secondary' : 'outline'} aria-pressed={width === choice}
+                  onClick={() => arrange(setWorkbenchWidth(held, id, choice))}><Icon className="size-4" /></IconButton>
+              ))}
+          </div>
+        )}
+      </TabsContent>
+    );
+  };
 
   return (
-    <Tabs value={value} onValueChange={onValueChange} defaultValue={defaultValue} className="noesis-instrument-board noesis-workbench-region" data-layout={layout}>
+    <Tabs value={value} onValueChange={onValueChange} defaultValue={defaultValue}
+      className="noesis-instrument-board noesis-workbench-region" data-layout={boardLayout} data-editing={editing || undefined}>
       {/* The marker and the stop tabs stick as one block, so a phone never
           has two separate rows pinned to the top of the instrument. */}
       <div className="noesis-workbench-head">
         <WorkbenchMarker note={note} />
+        {layoutId && (
+          <div className="noesis-workbench-arrange-bar">
+            <Button type="button" variant={editing ? 'secondary' : 'ghost'} size="sm" aria-pressed={editing}
+              onClick={() => setEditing(!editing)}><SlidersHorizontal className="size-3.5" /> Edit layout</Button>
+            {editing && <>
+              <Button type="button" variant="outline" size="sm"
+                onClick={() => arrange(shuffleWorkbenchLayout(held, Math.random, { fixed }))}><Shuffle className="size-3.5" /> Rearrange</Button>
+              <Button type="button" variant="ghost" size="sm" disabled={isDefaultWorkbenchLayout(held, primary, secondary)}
+                onClick={() => arrange(resetWorkbenchLayout(primary, secondary))}>Reset</Button>
+              <span className="text-xs text-muted-foreground">Yours, on this device. Rearrange until you like it.</span>
+            </>}
+          </div>
+        )}
         <TabsList aria-label={label} className="noesis-instrument-tabs">
-          {stops.map(stop => <TabsTrigger key={stop.id} value={stop.id}>{stop.label}</TabsTrigger>)}
+          {order.map((id) => <TabsTrigger key={id} value={id}>{stopFor(id)?.label ?? id}</TabsTrigger>)}
         </TabsList>
       </div>
-      {layout === 'rows'
-        ? Array.from({ length: Math.max(primary.length, secondary.length) }, (_, index) =>
-            [primary[index], secondary[index]].filter(Boolean).map(panel))
-        : <>{column(primary)}{column(secondary)}</>}
+      {order.map(panel)}
     </Tabs>
   );
 }
