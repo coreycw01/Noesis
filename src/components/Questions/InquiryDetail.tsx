@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, Swords, Trash2, X } from 'lucide-react';
+import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, Sprout, Swords, Trash2, X } from 'lucide-react';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +20,8 @@ import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { DeskFindings } from '@/components/ai/DeskFindings';
-import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InquiryScale, answerWeight, inquiryLead, letter } from '@/components/Questions/InquiryScale';
 import { InquirySounding } from '@/components/Questions/InquirySounding';
@@ -54,6 +55,7 @@ interface PullRecord { key: string; text: string; origin: string; source: PullSo
 
 const STOPS = [
   { id: 'inq-answers', label: 'Answers' },
+  { id: 'inq-tools', label: 'Thinking tools', expandable: false },
   { id: 'inq-weigh', label: 'Weigh' },
   { id: 'inq-frame', label: 'Frame' },
   { id: 'inq-conclude', label: 'Conclude' },
@@ -401,17 +403,14 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
   const trailing = (
     <>
       <ContextualAiPanel key={question.id} itemHistory={itemAiHistory(question)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'inquiries')} actions={['clarify_inquiry_question', 'evaluate_inquiry_evidence', 'compare_inquiry_answers', 'socratic_inquiry_challenge']} buildEnvelope={buildAiEnvelope} promptLabel="Which part of this inquiry should we examine?" promptPlaceholder="For example: Test whether my working answer actually follows from the evidence." onAccept={(result, content) => onSaveAiReview(question.id, result, content)} />
-      {!question.id.startsWith('open:') && !question.id.startsWith('annotation:') && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><IconButton label="Inquiry actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setEditingQuestion(true)}><Pencil className="mr-2 size-4" /> Edit the question</DropdownMenuItem>
-            <DropdownMenuItem onSelect={editFrame}><Pencil className="mr-2 size-4" /> {frameFilled ? 'Edit framing notes' : 'Add framing notes'}</DropdownMenuItem>
-            {closed && <DropdownMenuItem onSelect={() => void onUpdateQuestion({ ...question, status: 'reopened', dateUpdated: today() })}>Reopen inquiry</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete inquiry</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      <RecordMenu label="Inquiry actions">
+        {!question.id.startsWith('open:') && !question.id.startsWith('annotation:') ? <>
+          <DropdownMenuItem onSelect={() => setEditingQuestion(true)}><Pencil className="mr-2 size-4" /> Edit the question</DropdownMenuItem>
+          <DropdownMenuItem onSelect={editFrame}><Pencil className="mr-2 size-4" /> {frameFilled ? 'Edit framing notes' : 'Add framing notes'}</DropdownMenuItem>
+          {closed && <DropdownMenuItem onSelect={() => void onUpdateQuestion({ ...question, status: 'reopened', dateUpdated: today() })}>Reopen inquiry</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete inquiry</DropdownMenuItem>
+        </> : null}
+      </RecordMenu>
     </>
   );
 
@@ -450,34 +449,9 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     </>
   );
 
-  const tools = (
-      <ToolsBand note="For you, not for Noesis. These tools do not use AI.">
-        <ForgeLaunchLink type="inquiry" id={question.id} />
-        <Tool label="What would change my mind" icon={Scale} tone="inquiry">
-          <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
-          <Dictation label="Dictate what would change your mind">
-            <Textarea value={changeMind} onChange={(event) => setChangeMind(event.target.value)} placeholder="One observation, result, or argument that would move you" className="min-h-[72px]" aria-label="What would change your mind" maxLength={600} />
-          </Dictation>
-          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !changeMind.trim()} onClick={() => void saveChangeMind()}>Save to this inquiry</Button>
-        </Tool>
-        <Tool label="Steelman another answer" icon={Swords} tone="inquiry" disabled={answers.length < 2}>
-          <p className="noesis-fold__hint">Write the strongest case for an answer you do not hold. It is saved as support on that answer, so the scale feels it.</p>
-          <div className="noesis-fieldrow">
-            <label><span>Answer</span><select value={steelmanId} onChange={(event) => setSteelmanId(event.target.value)} aria-label="Answer to steelman">
-              <option value="">Choose an answer</option>
-              {answers.map((answer, index) => <option key={answer.id} value={answer.id}>{letter(index)} · {answer.statement.slice(0, 48)}</option>)}
-            </select></label>
-          </div>
-          <Dictation label="Dictate the strongest case">
-            <Textarea value={steelman} onChange={(event) => setSteelman(event.target.value)} placeholder="The best case for that answer, stated fairly" className="min-h-[72px]" aria-label="The strongest case for that answer" maxLength={600} />
-          </Dictation>
-          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !steelman.trim() || !steelmanId} onClick={() => void saveSteelman()}>Add as support</Button>
-        </Tool>
-      </ToolsBand>
-  );
-
   const makers = (
-      <MakeBand>
+      <Tool label="Make from this record" icon={Sprout}>
+        <div className="noesis-tools__row" data-pills>
         <Tool label="Design an experiment" icon={FlaskConical} tone="practice">
           <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); void draftPractice(experimentBasis); }}>
             {experimentBasis && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><strong className="text-foreground">Starting evidence:</strong> {experimentBasis}</p>}
@@ -512,7 +486,40 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
             </div>
           )}
         </Tool>
-      </MakeBand>
+        </div>
+      </Tool>
+  );
+
+  const tools = (
+      <ToolsBand note="For you, not for Noesis. These tools do not use AI." make={makers}
+        about={[
+          { label: 'Open in the Forge', text: 'Takes this inquiry to the Forge, where the exercises are built around a question.' },
+          { label: 'What would change my mind', text: 'Names the observation that would move you off the answer you lean to. Saved to the inquiry.' },
+          { label: 'Steelman another answer', text: 'The strongest case for an answer you do not hold, added as support so the scale feels it.' },
+          { label: 'Make from this record', text: 'Starts an experiment, a work or a position from this inquiry, linked back to it.' },
+        ]}>
+        <ForgeLaunchLink type="inquiry" id={question.id} />
+        <Tool label="What would change my mind" icon={Scale} tone="inquiry">
+          <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
+          <Dictation label="Dictate what would change your mind">
+            <Textarea value={changeMind} onChange={(event) => setChangeMind(event.target.value)} placeholder="One observation, result, or argument that would move you" className="min-h-[72px]" aria-label="What would change your mind" maxLength={600} />
+          </Dictation>
+          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !changeMind.trim()} onClick={() => void saveChangeMind()}>Save to this inquiry</Button>
+        </Tool>
+        <Tool label="Steelman another answer" icon={Swords} tone="inquiry" disabled={answers.length < 2}>
+          <p className="noesis-fold__hint">Write the strongest case for an answer you do not hold. It is saved as support on that answer, so the scale feels it.</p>
+          <div className="noesis-fieldrow">
+            <label><span>Answer</span><select value={steelmanId} onChange={(event) => setSteelmanId(event.target.value)} aria-label="Answer to steelman">
+              <option value="">Choose an answer</option>
+              {answers.map((answer, index) => <option key={answer.id} value={answer.id}>{letter(index)} · {answer.statement.slice(0, 48)}</option>)}
+            </select></label>
+          </div>
+          <Dictation label="Dictate the strongest case">
+            <Textarea value={steelman} onChange={(event) => setSteelman(event.target.value)} placeholder="The best case for that answer, stated fairly" className="min-h-[72px]" aria-label="The strongest case for that answer" maxLength={600} />
+          </Dictation>
+          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !steelman.trim() || !steelmanId} onClick={() => void saveSteelman()}>Add as support</Button>
+        </Tool>
+      </ToolsBand>
   );
 
   const frame = (
@@ -597,6 +604,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
               </Row>
             )) : <SectionEmpty title="No evidence yet." hint="Pull something from your workspace, or write what you have found." />}
 
+            <div className="noesis-evidence-add">
             <details className="noesis-fold" open={pullOpen} onToggle={(event) => setPullOpen((event.target as HTMLDetailsElement).open)}>
               <summary><Button asChild variant="secondary" size="sm"><span>⇣ Pull from your workspace · {pullRecords.length}</span></Button></summary>
               <div className="noesis-fold__body">
@@ -642,6 +650,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
                 </div>
               </Dictation>
             </details>
+            </div>
       </RecordSection>
   );
 
@@ -750,7 +759,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       <ItemWorkspace key={question.id} history={history}>
       <NextMove text={guide} />
       <InstrumentWorkbench label="Inquiry workbench" layoutId="inquiry" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
-        primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-conclude']}
+        primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-tools', 'inq-conclude']}
         panels={{
           'inq-weigh': <><section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
             <div className="flex items-center justify-between gap-2">
@@ -760,14 +769,14 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
             <InquiryScale answers={answers} evidence={evidence} />
           </section>{weighing}</>,
           'inq-answers': candidates,
+          'inq-tools': tools,
           'inq-frame': frame,
           'inq-conclude': <div className="noesis-inquiry-side">
-            {tools}{conclusion}
+            {conclusion}
             <InquirySounding question={question} onOpen={id => {
               setMobileStop(id);
               window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
             }} />
-            {makers}
             <InquiryRecordLinkPicker key={question.id} question={question} drafts={availableDrafts} practices={availablePractices} saving={saving} onLink={link} />
           </div>,
         }} />

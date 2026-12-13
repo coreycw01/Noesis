@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, Maximize2, Minimize2, Shuffle, SlidersHorizontal, Square } from 'lucide-react';
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, Shuffle, Square } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useRecordChrome } from '@/components/shared/record/RecordChrome';
 import { WorkbenchMarker } from '@/components/shared/record/WorkbenchMarker';
 import {
   defaultWorkbenchLayout, isDefaultWorkbenchLayout, moveWorkbenchPanel, readWorkbenchLayouts,
@@ -42,7 +43,19 @@ export function InstrumentWorkbench({ label, note, stops, primary, secondary, pa
 }) {
   const base = defaultWorkbenchLayout(primary, secondary);
   const [arranged, setArranged] = useState<WorkbenchLayout | null>(null);
-  const [editing, setEditing] = useState(false);
+  // Layout editing is driven from the record's own menu, so it costs no row
+  // above the workbench; the local state is only the fallback for a workbench
+  // mounted outside a record page.
+  const [localEditing, setLocalEditing] = useState(false);
+  const chrome = useRecordChrome();
+  const editing = chrome ? chrome.editingLayout : localEditing;
+  const setEditing = chrome ? chrome.setEditingLayout : setLocalEditing;
+  const registerLayout = chrome?.setHasLayout;
+  useEffect(() => {
+    if (!layoutId || !registerLayout) return;
+    registerLayout(true);
+    return () => registerLayout(false);
+  }, [layoutId, registerLayout]);
   const held = arranged ?? base;
   const order = reconcileWorkbenchLayout(held, stops.map((stop) => stop.id)).order;
   const fixed = stops.filter((stop) => stop.expandable === false).map((stop) => stop.id);
@@ -105,19 +118,16 @@ export function InstrumentWorkbench({ label, note, stops, primary, secondary, pa
           has two separate rows pinned to the top of the instrument. */}
       <div className="noesis-workbench-head">
         <WorkbenchMarker note={note} />
-        {layoutId && (
+        {layoutId && (editing ? (
           <div className="noesis-workbench-arrange-bar">
-            <Button type="button" variant={editing ? 'secondary' : 'ghost'} size="sm" aria-pressed={editing}
-              onClick={() => setEditing(!editing)}><SlidersHorizontal className="size-3.5" /> Edit layout</Button>
-            {editing && <>
-              <Button type="button" variant="outline" size="sm"
-                onClick={() => arrange(shuffleWorkbenchLayout(held, Math.random, { fixed }))}><Shuffle className="size-3.5" /> Rearrange</Button>
-              <Button type="button" variant="ghost" size="sm" disabled={isDefaultWorkbenchLayout(held, primary, secondary)}
-                onClick={() => arrange(resetWorkbenchLayout(primary, secondary))}>Reset</Button>
-              <span className="text-xs text-muted-foreground">Yours, on this device. Rearrange until you like it.</span>
-            </>}
+            <Button type="button" variant="outline" size="sm"
+              onClick={() => arrange(shuffleWorkbenchLayout(held, Math.random, { fixed }))}><Shuffle className="size-3.5" /> Rearrange</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={isDefaultWorkbenchLayout(held, primary, secondary)}
+              onClick={() => arrange(resetWorkbenchLayout(primary, secondary))}>Reset</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>Done</Button>
+            <span className="text-xs text-muted-foreground">Yours, on this device. Rearrange until you like it.</span>
           </div>
-        )}
+        ) : null)}
         <TabsList aria-label={label} className="noesis-instrument-tabs">
           {order.map((id) => <TabsTrigger key={id} value={id}>{stopFor(id)?.label ?? id}</TabsTrigger>)}
         </TabsList>

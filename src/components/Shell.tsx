@@ -878,32 +878,6 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
 
         {isMobile && (
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <header className="noesis-mobile-header fixed inset-x-0 top-0 z-30 flex items-center gap-2 border-b border-border/70 bg-background px-3 md:hidden">
-              {mobileDrawer && (
-                <SheetTrigger asChild><Button
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                  aria-label="Open navigation"
-                >
-                  <Menu className="size-4" />
-                </Button></SheetTrigger>
-              )}
-              <span className="min-w-0 flex-1 truncate font-headline text-lg font-semibold italic leading-tight text-foreground">
-                  {activePage.title}
-                </span>
-              <WorkspaceSyncIndicator state={isOnline ? syncState : 'error'} compact offline={!isOnline} />
-              <Button
-                variant="outline"
-                size="icon"
-                data-noesis-find
-                onClick={(event) => openCommand('find', event.currentTarget)}
-                className="size-9 rounded-full border-border/60 bg-card shadow-sm"
-                aria-label="Find in Noesis"
-              >
-                <Search className="size-4" />
-              </Button>
-            </header>
               {mobileDrawer && (
                 <SheetContent side="left" aria-describedby={undefined} className="noesis-sidebar w-[280px] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
                   <SheetTitle className="sr-only">Navigation</SheetTitle>
@@ -989,7 +963,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none fixed left-1/2 top-[calc(var(--mobile-header-height)+.25rem+env(safe-area-inset-top))] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-lg transition-opacity"
+              className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+.75rem)] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-lg transition-opacity"
               style={{ opacity: Math.min(1, Math.max(0.35, pullDistance / 64)) }}
             >
               <LoaderCircle className={cn('size-4 text-accent', isRefreshing && 'animate-spin')} aria-hidden="true" />

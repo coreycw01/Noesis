@@ -96,11 +96,19 @@
   --brand-mark-dark: 262 100% 86%;
   /* The Atlas night sky its canvas paints. */
   --canvas-sky: 213 42% 12%;
+  /* The Atlas ground. The map is land read from above, not a sky, so its
+     canvas is lit from the horizon up rather than scattered with stars. */
+  --canvas-ground-near: 120 17% 93%;
+  --canvas-ground-mid: 173 15% 89%;
+  --canvas-ground-far: 176 16% 84%;
   --hair: 1px solid hsl(var(--border));
   --hair-dashed: 1.5px dashed hsl(var(--border));
 }
 
 .dark, :root.dark[data-theme], .dark[data-theme] {
+  --canvas-ground-near: 193 45% 11%;
+  --canvas-ground-mid: 206 49% 8%;
+  --canvas-ground-far: 208 48% 5%;
   --ok: 122 38% 60%;
   --caution: 48 80% 62%;
   --problem: 4 70% 64%;

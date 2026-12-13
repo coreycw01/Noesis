@@ -11,6 +11,7 @@ import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -1035,7 +1036,20 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const revisionDecisions = [['active', 'Retain'], ['revised', 'Revise'], ['replaced', 'Replace'], ['suspended', 'Suspend'], ['abandoned', 'Retire']] as const;
 
     const tools = (
-        <ToolsBand compact note="">
+        <ToolsBand note="Check the scope and reasoning of this claim."
+          launch={showCrucible && (selected.statement?.trim()
+            ? <Button asChild variant="secondary" size="sm" className="min-h-9 rounded-full"><Link href={cruciblePath(selected.id, reviewMode)}><Hammer aria-hidden="true" /> Crucible</Link></Button>
+            : <Button type="button" variant="secondary" size="sm" className="min-h-9 rounded-full" disabled title="Save a claim to open Crucible."><Hammer aria-hidden="true" /> Crucible</Button>)}
+          make={<PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
+            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
+            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />}
+          about={[
+            { label: 'Crucible', text: 'Takes the claim to its own page and puts it through five heats, one question at a time.' },
+            { label: 'Test one angle', text: 'One stress question at a time. What you write is saved to Grounds or Calibrate.' },
+            { label: 'Scope check', text: 'Narrows the claim until it says only what you can hold: who, when, and under what conditions.' },
+            { label: 'Tensions', text: 'The positions this one pulls against, and a place to say how you resolve each.' },
+            { label: 'Make from this record', text: 'Starts an inquiry, a practice or a work from this position, linked back to it.' },
+          ]}>
           <Tool label="Test one angle" icon={Gauge}>
             <label className="grid gap-1 text-sm font-medium">Test this claim from one angle
               <select aria-label="Stress test prompt" className="min-h-11 w-fit max-w-full rounded-md border border-border bg-background px-2" value={stressStageIndex} onChange={event => setStressStageIndex(Number(event.target.value))}>
@@ -1286,25 +1300,12 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               </Select>
             )}
             <ContextualAiPanel key={selected.id} itemHistory={itemAiHistory(selected)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'positions')} actions={['find_position_assumptions', 'generate_position_counterargument', 'examine_position_exceptions', 'identify_missing_position_evidence', 'examine_position_formation', 'compare_selected_positions']} buildEnvelope={buildPositionAiEnvelope} onAccept={acceptPositionAiResult} />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><IconButton label="Position actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => openEditor(selected)}><Pencil className="mr-2 size-4" /> Edit position</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDeleteTarget(selected)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete position</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <RecordMenu label="Position actions">
+              <DropdownMenuItem onSelect={() => openEditor(selected)}><Pencil className="mr-2 size-4" /> Edit position</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDeleteTarget(selected)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete position</DropdownMenuItem>
+            </RecordMenu>
           </>}>
           <PromotedAnnotationOrigins origins={selected.annotationOrigins} />
-          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Position shortcuts">
-            {showCrucible && (selected.statement?.trim()
-              ? <Button asChild variant="secondary" size="sm" className="min-h-9 rounded-full">
-                  <Link href={cruciblePath(selected.id, reviewMode)}><Hammer aria-hidden="true" /> Crucible</Link>
-                </Button>
-              : <Button type="button" variant="secondary" size="sm" className="min-h-9 rounded-full" disabled title="Save a claim to open Crucible."><Hammer aria-hidden="true" /> Crucible</Button>)}
-            <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
-              onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
-              onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
-          </div>
         </RecordHeader>
 
         <ItemWorkspace key={selected.id} history={history}>

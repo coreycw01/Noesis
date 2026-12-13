@@ -1,3 +1,4 @@
+import type { Artifact } from './artifacts';
 import { noesisGuide } from './noesis-guide';
 import {
   DEFAULT_GOAL_PREFERENCE_SETTINGS,
@@ -50,6 +51,7 @@ export { REVIEW_ACCOUNT_EMAIL, REVIEW_FEATURE_FLAGS, REVIEW_WORKSPACE_UID } from
 export const DEMO_SEED_VERSION = 2;
 
 type DemoWorkspaceData = {
+  artifacts: Artifact[];
   profile: UserProfile;
   preferences: UserPreferences;
   goal: GoalSettings;
@@ -1418,7 +1420,50 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   thinkingMetrics.positionsStressTested = thinkingEvents.filter((item) => item.eventType === 'stress_test_answered' || item.eventType === 'stress_test_generated').length;
   thinkingMetrics.lastComputedAt = iso(26);
 
+  // Three Artifacts, so the sky is not an empty room in the demo workspace.
+  // Every node points at a record that exists above; the sigils are struck
+  // from those records, not drawn by hand.
+  const artifacts: Artifact[] = [
+    {
+      id: 'art_action_first', title: 'Action before explanation',
+      nodes: [
+        { record: { type: 'position', id: 'v_identity_action' }, position: { x: 50, y: 14 } },
+        { record: { type: 'concept', id: 'c_identity' }, position: { x: 18, y: 54 } },
+        { record: { type: 'inquiry', id: 'q_narrative_distort' }, position: { x: 82, y: 54 } },
+        { record: { type: 'practice', id: 'p_failure_log' }, position: { x: 50, y: 86 } },
+      ],
+      links: [
+        { id: 'l_af_1', from: 'v_identity_action', to: 'c_identity', explanation: 'The claim is about what this concept rests on.' },
+        { id: 'l_af_2', from: 'q_narrative_distort', to: 'v_identity_action', explanation: 'The open question is the strongest case against the claim.' },
+      ],
+      dateCreated: iso(18), dateUpdated: iso(24),
+    },
+    {
+      id: 'art_attention_discipline', title: 'What attention costs',
+      nodes: [
+        { record: { type: 'concept', id: 'c_attention' }, position: { x: 30, y: 26 } },
+        { record: { type: 'practice', id: 'p_attention_fast' }, position: { x: 72, y: 38 } },
+        { record: { type: 'practice', id: 'p_deep_reading_block' }, position: { x: 50, y: 76 } },
+      ],
+      links: [
+        { id: 'l_ad_1', from: 'c_attention', to: 'p_attention_fast', explanation: 'The practice is where the concept gets tested.' },
+      ],
+      dateCreated: iso(20), dateUpdated: iso(25),
+    },
+    {
+      id: 'art_held_lightly', title: 'Held lightly',
+      nodes: [
+        { record: { type: 'practice', id: 'p_belief_challenge' }, position: { x: 26, y: 30 } },
+        { record: { type: 'practice', id: 'p_community_feedback' }, position: { x: 74, y: 30 } },
+        { record: { type: 'practice', id: 'p_solitude_walk' }, position: { x: 50, y: 74 } },
+      ],
+      links: [],
+      dateCreated: iso(22), dateUpdated: iso(26),
+    },
+  ];
+
   return {
+    artifacts: artifacts.map((item) => withDemoSeed(item)),
     profile: withDemoSeed(profile),
     preferences: withDemoSeed(preferences),
     goal: withDemoSeed(goal),

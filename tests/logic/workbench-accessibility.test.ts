@@ -34,7 +34,9 @@ test('a row workbench reads left to right before moving to the next row', () => 
     panels: Object.fromEntries(ids.map(id => [id, createElement('div', { 'data-test-panel': id })])),
   }));
   assert.match(html, /data-layout="rows"/);
-  assert.deepEqual([...html.matchAll(/data-test-panel="([^"]+)"/g)].map(match => match[1]), ids);
+  // Primary panels first, in their own order, then the secondary ones.
+  assert.deepEqual([...html.matchAll(/data-test-panel="([^"]+)"/g)].map(match => match[1]),
+    ['claim', 'grounds', 'trace', 'tools', 'calibrate', 'revise']);
   assert.equal((html.match(/aria-selected="true"/g) || []).length, 1);
 });
 

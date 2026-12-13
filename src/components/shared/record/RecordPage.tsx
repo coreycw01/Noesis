@@ -9,6 +9,7 @@ import { DetailLabel } from '@/components/shared/PageHeader';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useSectionDisclosure } from '@/components/shared/SectionDisclosure';
+import { RecordChrome } from '@/components/shared/record/RecordChrome';
 
 export { RecordFooter, FooterSection, NextMove } from '@/components/shared/RecordDetail';
 
@@ -21,7 +22,7 @@ type StageTone = 'encounter' | 'outline' | 'examine' | 'claim' | 'act' | 'integr
 export function RecordPage({ tone, identity, className, children }: { tone: StageTone; identity?: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn('noesis-record noesis-gutter flex-1 w-full overflow-y-auto pb-8 pt-[var(--page-top)] font-body', className)} data-noesis-scroll-region data-noesis-identity={identity} data-stage-tone={tone}>
-      {children}
+      <RecordChrome>{children}</RecordChrome>
     </div>
   );
 }
