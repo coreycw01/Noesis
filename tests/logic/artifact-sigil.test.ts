@@ -5,7 +5,7 @@ import {
 } from '../../src/lib/artifact-sigil';
 import { readArtifactLines, readArtifactPins, sortArtifactsByPin, toggleArtifactPin } from '../../src/lib/artifact-pins';
 import type { ArtifactNode, ArtifactRecord } from '../../src/lib/artifacts';
-import { artifactRecordKey } from '../../src/lib/artifacts';
+import { ARTIFACT_NODE_LIMIT, artifactRecordKey, balanceCrescentNodes, prepareArtifactSave } from '../../src/lib/artifacts';
 
 const node = (type: ArtifactRecord['type'], id: string): ArtifactNode => ({
   record: { type, id }, position: { x: 50, y: 50 },
@@ -138,4 +138,32 @@ test('pins are kept per device, survive bad stored values, and sort pinned first
   assert.deepEqual(sortArtifactsByPin(artifacts, []).map(({ id }) => id), ['new', 'old', 'pinned']);
   assert.deepEqual(readArtifactLines('{"a":true,"b":"yes"}'), { a: true });
   assert.deepEqual(readArtifactLines('[]'), {});
+});
+
+test('balanced crescents keep one point per record with even spacing through the record limit', () => {
+  const kinds: ArtifactRecord['type'][] = ['concept', 'practice', 'inquiry'];
+  for (let count = 1; count <= ARTIFACT_NODE_LIMIT; count += 1) {
+    const nodes = Array.from({ length: count }, (_, index) => node(kinds[index % kinds.length], String(index)));
+    const artifact = { id: 'crescent-a', title: 'Attention', crescentMode: 'balanced' as const, nodes };
+    const sigil = artifactSigil(artifact);
+    assert.equal(sigil.stars.length, count);
+    assert.match(sigil.figure, /^M.+ A.+ Q.+ Z$/);
+    assert.equal(new Set(sigil.stars.map(({ x, y }) => [x, y].join(','))).size, count);
+    const gaps = sigil.stars.slice(1).map(({ x, y }, index) =>
+      Math.hypot(x - sigil.stars[index].x, y - sigil.stars[index].y));
+    if (gaps.length) assert.ok(Math.max(...gaps) - Math.min(...gaps) < 0.5);
+    assert.deepEqual(artifactSigil({ ...artifact, title: 'Renamed' }).stars, sigil.stars);
+    assert.notEqual(artifactSigil({ ...artifact, id: 'crescent-b' }).figure, sigil.figure);
+  }
+});
+
+test('saving a crescent balances automatic placement and preserves freeform placement', () => {
+  const nodes = [node('concept', 'a'), { ...node('position', 'b'), position: { x: 30, y: 47 } }];
+  const artifact = { id: 'crescent-a', title: 'Attention', nodes, links: [], dateCreated: '', dateUpdated: '' };
+  const balanced = prepareArtifactSave({ ...artifact, crescentMode: 'balanced' }, 'now');
+  assert.deepEqual(balanced.nodes, balanceCrescentNodes(artifact.id, nodes));
+  const freeform = prepareArtifactSave({ ...artifact, crescentMode: 'freeform' }, 'now');
+  assert.deepEqual(freeform.nodes, nodes);
+  assert.equal(artifactSigil(freeform).stars[1].x, 66);
+  assert.equal(artifactSigil(artifact).crescent, false);
 });

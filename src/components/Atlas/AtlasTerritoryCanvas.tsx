@@ -1,6 +1,7 @@
 "use client";
 
 import { placeAtlasRegions, seeded } from './atlas-region-placement';
+import { TerritoryMapControls } from './TerritoryMapControls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Concept, Draft, GoalItem, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { AtlasRegionViewModel } from './atlas-diagnostics';
@@ -8,7 +9,7 @@ import { conceptKey } from '@/lib/readex';
 import { cssColor } from '@/lib/css-color';
 import { conceptBoundaryMarks, type BoundaryKind } from '@/lib/concept-boundary-findings';
 import { NOESIS_GLYPH_PARTS, type NoesisGlyphKey } from '@/lib/noesis-icons';
-import { Crosshair, Info, Maximize, Minimize } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { cn } from '@/lib/utils';
@@ -1254,21 +1255,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
   return (
     <div className={cn("noesis-territory", fullScreen && "noesis-territory--fullscreen")}>
       <canvas ref={canvasRef} className="noesis-territory__canvas" aria-label="Atlas map. Scroll or pinch to zoom anywhere, drag to pan, select a region, concept, landmark, or boundary." />
-      <div className="noesis-territory__levels" role="group" aria-label="Zoom to a reading distance">
-        {LEVELS.map(([name], index) => (
-          <button key={name} type="button" aria-current={level === index} onClick={() => goLevel(index)}><i />{name}</button>
-        ))}
-      </div>
-      <div className="noesis-territory__zoom" role="group" aria-label="Map controls">
-        <button type="button" aria-label="Zoom out" onClick={() => zoom(0.7)}>−</button>
-        <button type="button" aria-label="Zoom in" onClick={() => zoom(1.4)}>+</button>
-        <button type="button" className="grid place-items-center" aria-label="Recentre the map on your islands" onClick={recentre}>
-          <Crosshair size={16} aria-hidden="true" />
-        </button>
-        {onToggleFullScreen && <button type="button" className="grid place-items-center" aria-label={fullScreen ? 'Exit full screen map' : 'Open full screen map'} aria-pressed={!!fullScreen} onClick={onToggleFullScreen}>
-          {fullScreen ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
-        </button>}
-      </div>
+      <TerritoryMapControls names={LEVELS.map(([name]) => name)} level={level} goLevel={goLevel} zoom={zoom}
+        recentre={recentre} recentreLabel="Recentre the map on your islands" fullScreen={fullScreen} onToggleFullScreen={onToggleFullScreen} />
       <aside className="noesis-territory__panel" aria-label="Selection" data-open={sheetOpen ? 'true' : 'false'}>
         {/* On a phone the panel is a sheet: it stays out of the map until it is
             asked for, and opens on its own when something is selected. */}

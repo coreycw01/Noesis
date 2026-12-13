@@ -23,7 +23,7 @@ export function ArtifactSigilFigure({ sigil, selected, dimUnselected = false }: 
           stroke={sigil.tone} strokeOpacity={opacity} strokeWidth={width} strokeDasharray={dash} />
       ))}
       {sigil.spokes && <path d={sigil.spokes} fill="none" stroke={sigil.tone} strokeOpacity={0.3} strokeWidth={1} />}
-      {sigil.figure && <path d={sigil.figure} fill="none" stroke={sigil.tone} strokeOpacity={0.85}
+      {sigil.figure && <path d={sigil.figure} fill={sigil.crescent ? sigil.tone : 'none'} fillOpacity={0.16} stroke={sigil.tone} strokeOpacity={0.85}
         strokeWidth={sigil.strokeWidth} strokeLinejoin="round" strokeLinecap="round" />}
       {sigil.chords.map(({ id, from, to, d }) => (
         <path key={id} d={d} fill="none" stroke={sigil.secondTone}

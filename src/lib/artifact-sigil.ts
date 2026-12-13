@@ -1,5 +1,5 @@
 import type { NoesisRouteTargetType } from './noesis-routes';
-import { artifactRecordKey, artifactRecordKind, type Artifact, type ArtifactNode, type ArtifactRecord } from './artifacts';
+import { artifactCrescent, balanceCrescentNodes, artifactRecordKey, artifactRecordKind, type Artifact, type ArtifactNode, type ArtifactRecord } from './artifacts';
 
 /* An Artifact, once it is finished, is a struck object: a pin, a sigil, a
    crest. This file is the whole of how one is drawn.
@@ -175,6 +175,7 @@ export interface ArtifactSigil {
   suggestsOrganic: boolean;
   strokeWidth: number;
   figure: string;
+  crescent: boolean;
   spokes: string;
   chords: ArtifactSigilChord[];
   rings: ArtifactSigilRing[];
@@ -197,13 +198,17 @@ export interface ArtifactSigilOptions {
   base?: SigilBase;
 }
 
-type SigilSource = Pick<Artifact, 'title'> & {
+type SigilSource = Pick<Artifact, 'title'> & Partial<Pick<Artifact, 'id' | 'crescentMode'>> & {
   nodes?: readonly ArtifactNode[];
   links?: readonly { id: string; from: string; to: string }[];
 };
 
 export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptions = {}): ArtifactSigil {
-  const nodes = artifact.nodes ?? [];
+  const crescent = Boolean(artifact.crescentMode);
+  const identity = artifact.id ?? artifact.title;
+  const nodes = artifact.crescentMode === 'balanced'
+    ? balanceCrescentNodes(identity, artifact.nodes ?? [])
+    : artifact.nodes ?? [];
   const links = artifact.links ?? [];
   const title = artifact.title.trim() || 'Untitled Artifact';
   const seed = sigilSeed(title);
@@ -219,9 +224,9 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
   const distinct = ranked.length;
 
   const suggestsOrganic = sigilSuggestsOrganic(kinds);
-  const organic = options.organic ?? suggestsOrganic;
+  const organic = options.organic ?? (!crescent && suggestsOrganic);
   const count = nodes.length;
-  const strokeWidth = organic ? Number((4.4 + Math.min(count, 8) * 0.22).toFixed(2)) : 1;
+  const strokeWidth = crescent ? (organic ? 2.8 : 1.7) : organic ? Number((4.4 + Math.min(count, 8) * 0.22).toFixed(2)) : 1;
   const radius = base === 'spiral' ? 76 : 72;
 
   /* RULE 01 · one star per record, set on the base shape and turned by the
@@ -233,14 +238,15 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
       : onBase(base, ((index / count) + (turn / 360)) % 1, radius);
     const kind = node.record.type;
     const starRadius = Number((3 + (tally.get(kind) ?? 1) * 0.45).toFixed(2));
-    const x = Number((CENTRE + spot.x).toFixed(1));
-    const y = Number((CENTRE + spot.y).toFixed(1));
-    const mark = starMark(kind, x, y, starRadius);
+    const scalePosition = (value: number) => value * SIGIL_BOX / 100;
+    const x = crescent ? scalePosition(node.position.x) : Number((CENTRE + spot.x).toFixed(1));
+    const y = crescent ? scalePosition(node.position.y) : Number((CENTRE + spot.y).toFixed(1));
+    const mark = starMark(kind, x, y, crescent ? Math.min(4.8, starRadius) : starRadius);
     const tone = SIGIL_TONES[kind];
     return {
       key: artifactRecordKey(node.record),
       record: node.record,
-      kind, x, y, radius: starRadius, d: mark.d,
+      kind, x, y, radius: crescent ? Math.min(4.8, starRadius) : starRadius, d: mark.d,
       fill: mark.filled ? tone : 'none',
       stroke: mark.filled ? 'none' : tone,
     };
@@ -268,7 +274,13 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
   };
 
   let figure = '';
-  if (order.length > 1) {
+  if (crescent) {
+    const { point, radius: shellRadius, sweep, inner } = artifactCrescent(identity);
+    const coordinate = ({ x, y }: { x: number; y: number }) => `${(x * SIGIL_BOX / 100).toFixed(2)} ${(y * SIGIL_BOX / 100).toFixed(2)}`;
+    const r = (shellRadius * SIGIL_BOX / 100).toFixed(2);
+    const start = coordinate(point(0));
+    figure = `M${start} A${r} ${r} 0 0 ${sweep} ${coordinate(point(1))} Q${coordinate(inner)} ${start} Z`;
+  } else if (order.length > 1) {
     if (organic) {
       figure = order.map((star, index) => index === 0 ? `M${point(star)}` : bowed(order[index - 1], star)).join(' ');
       if (order.length > 2) figure += ` ${bowed(order[order.length - 1], order[0])}`;
@@ -278,7 +290,7 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
     }
   }
 
-  const spokes = distinct > 1 && count > 1
+  const spokes = !crescent && distinct > 1 && count > 1
     ? stars.map((star) => `M${CENTRE} ${CENTRE} L${point(star)}`).join(' ')
     : '';
 
@@ -295,7 +307,7 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
 
   /* RULE 06 · the rings. */
   const rings: ArtifactSigilRing[] = [];
-  for (let index = 0; index < Math.max(distinct, 1); index += 1) {
+  for (let index = 0; index < (crescent ? 1 : Math.max(distinct, 1)); index += 1) {
     rings.push({ r: 104 - index * 7, opacity: Number((0.5 - index * 0.07).toFixed(2)), width: 1 });
   }
   if (options.shared) rings.unshift({ r: 108, opacity: 0.85, width: 1.4 });
@@ -310,7 +322,12 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
     return `${total} ${total === 1 ? artifactRecordKind[kind] : SIGIL_PLURALS[kind]}`;
   }).join(' · ');
 
-  const reading = count === 0
+  const reading = crescent
+    ? count === 0 ? 'Add a Collection record to place the first point.'
+      : artifact.crescentMode === 'balanced'
+        ? 'Records are spaced evenly along the crescent. Each kind of record has its own mark.'
+        : 'Move points freely to shape the constellation. Each kind of record keeps its own mark.'
+    : count === 0
     ? 'Nothing in it yet. Add a record and its star appears; the figure grows with every one.'
     : [
       `${count} ${count === 1 ? 'star, for the one record' : 'stars, one per record'}${count > 1 ? `, set on ${SIGIL_BASE_READING[base]}` : ''}.`,
@@ -334,8 +351,8 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
     tone: dominant ? SIGIL_TONES[dominant] : SIGIL_GOLD,
     secondTone: second ? SIGIL_TONES[second] : SIGIL_GOLD,
     base, organic, suggestsOrganic, strokeWidth,
-    figure, spokes, chords, rings, stars,
-    core: dominant ? SIGIL_CORES[dominant] : '',
+    crescent, figure, spokes, chords, rings, stars,
+    core: dominant && !crescent ? SIGIL_CORES[dominant] : '',
     coreTransform: `translate(${coreOffset.toFixed(1)} ${coreOffset.toFixed(1)}) scale(${coreScale.toFixed(2)})`,
     dominant,
     kinds: ranked,

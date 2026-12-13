@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
+  ARTIFACT_CRESCENT_MODES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
 } from './artifacts';
 import { CRUCIBLE_INPUT_LIMIT } from './crucible';
 import { PROTECTED_PROFILE_FIELDS } from './notion/profile-proposal';
@@ -23,6 +23,7 @@ export type CollectionReference = z.infer<typeof collectionReference>;
 export const artifactInput = z.object({
   ...identity,
   title: text(ARTIFACT_TITLE_LIMIT),
+  crescentMode: z.enum(ARTIFACT_CRESCENT_MODES).optional(),
   nodes: z.array(z.object({
     record: collectionReference,
     position: z.object({ x: z.number().min(10).max(90), y: z.number().min(10).max(90) }).strict(),

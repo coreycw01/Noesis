@@ -16,9 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import {
   ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LAYOUTS, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
-  artifactLinkKey, artifactRecordKey, artifactRecordKind, clampArtifactPosition, layoutArtifactNodes,
+  artifactLinkKey, artifactRecordKey, artifactRecordKind, balanceCrescentNodes, clampArtifactPosition, layoutArtifactNodes,
   moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
-  type Artifact, type ArtifactLayout, type ArtifactSource,
+  type Artifact, type ArtifactCrescentMode, type ArtifactLayout, type ArtifactSource,
 } from '@/lib/artifacts';
 import { artifactSigil } from '@/lib/artifact-sigil';
 import {
@@ -250,9 +250,9 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       const path = `users/${uid}/artifacts/${artifact.id}`;
       commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
     } else {
-      const { id, title, nodes, links, recordRevision } = artifact;
+      const { id, title, nodes, links, crescentMode, recordRevision } = artifact;
       updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
-        method: 'PUT', body: { id, title, nodes, links, expectedRevision: recordRevision ?? null },
+        method: 'PUT', body: { id, title, nodes, links, ...(crescentMode ? { crescentMode } : {}), expectedRevision: recordRevision ?? null },
       });
     }
     setPage((current) => ({ ...current, records: [updated, ...current.records.filter(({ id }) => id !== updated.id)] }));
@@ -261,7 +261,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" keepMobileTitle description="Compose a private constellation from your Collection records." />
+      <PageHeader title="Artifacts" keepMobileTitle description="Explore and create private sigils from your Collection records." />
       {opened?.editing ? (
         <ArtifactEditor key={opened.artifact.id} initial={opened.artifact} records={records} reviewMode={reviewMode}
           onBack={() => setOpened(null)} onSave={save} />
@@ -278,18 +278,18 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
           <div className="noesis-sky__head">
             <Button disabled={busy || loading} onClick={() => {
               setError('');
-              setOpened({ artifact: { id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
+              setOpened({ artifact: { id: crypto.randomUUID(), title: '', crescentMode: 'balanced', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
             }}>New Artifact</Button>
             <WorkspaceTabs value={view} onChange={(next) => setView(next === 'shelf' ? 'shelf' : 'sky')}
               label="How to see your Artifacts" variant="segmented"
-              items={[{ id: 'sky', label: 'Sky' }, { id: 'shelf', label: 'Shelf' }]} />
+              items={[{ id: 'sky', label: 'Map' }, { id: 'shelf', label: 'Shelf' }]} />
             <Button asChild variant="outline" size="sm"><Link href="/evolution"><History className="size-4" aria-hidden="true" /> Evolution</Link></Button>
             <p className="noesis-sky__note">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
           </div>
           {error && <p role="alert">{error}</p>}
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
             view === 'sky' ? (
-              <ArtifactSky disabled={busy} onOpen={(id) => void open(id)}
+              <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} onOpen={(id) => void open(id)}
                 artifacts={sortArtifactsByPin(page.records, pins).map((artifact) => ({
                   id: artifact.id,
                   title: artifact.title,
@@ -346,7 +346,15 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
   const targetChoices = [...nodes.keys()].filter((key) => key !== selected && records.has(key)
     && !existingLinks.has(artifactLinkKey({ from: selected, to: key })));
   const labelFor = (key: string) => records.get(key)?.title || `Unavailable ${artifactRecordKind[nodes.get(key)!.record.type]}`;
-  const edit = (next: EditableArtifact) => { if (!saving) { setDraft(next); setStatus(undefined); } };
+  const edit = (next: EditableArtifact) => {
+    if (saving) return;
+    setDraft(next.crescentMode === 'balanced' ? { ...next, nodes: balanceCrescentNodes(next.id, next.nodes) } : next);
+    setStatus(undefined);
+  };
+  const chooseCrescent = (crescentMode: ArtifactCrescentMode) => {
+    const nextNodes = draft.crescentMode ? draft.nodes : balanceCrescentNodes(draft.id, draft.nodes);
+    edit({ ...draft, crescentMode, nodes: nextNodes });
+  };
   const selectNode = (key: string) => { setSelected(key); setLinkTarget(''); setExplanation(''); };
 
   return (
@@ -402,11 +410,11 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
                   <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode })} className="inline-block text-sm underline" onClick={(event) => {
                     if (draft !== saved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
                   }}>Open {selectedRecord.title}</Link>
-                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
+                  {draft.crescentMode !== 'balanced' && <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
                     {movement.map(({ label, dx, dy }) => (
                       <Button key={label} variant="outline" size="sm" onClick={() => edit({ ...draft, nodes: draft.nodes.map((node) => node === selectedNode ? moveArtifactNode(node, dx, dy) : node) })}>{label}</Button>
                     ))}
-                  </div>
+                  </div>}
                   <output className="sr-only">{selectedRecord.title} is {Math.round(selectedNode.position.x)}% from the left and {Math.round(selectedNode.position.y)}% from the top.</output>
                 </> : <p className="text-sm text-muted-foreground">This record is no longer available. Remove it from the draft to remove its connections.</p>}
                 <Button variant="ghost" size="sm" onClick={() => { edit(removeArtifactNode(draft, selected)); selectNode(''); }}>Remove selected record</Button>
@@ -458,7 +466,14 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
             <Button variant="outline" size="sm" disabled={zoom === 2} onClick={() => setZoom(zoom + 0.25)}>Zoom in</Button>
             <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(1)}>Reset view</Button>
           </div>
-          {nodes.size > 1 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Crescent layout">
+            <Button size="sm" variant={draft.crescentMode === 'balanced' ? 'secondary' : 'outline'}
+              disabled={saving} aria-pressed={draft.crescentMode === 'balanced'} onClick={() => chooseCrescent('balanced')}>Balanced crescent</Button>
+            <Button size="sm" variant={draft.crescentMode === 'freeform' ? 'secondary' : 'outline'}
+              disabled={saving} aria-pressed={draft.crescentMode === 'freeform'} onClick={() => chooseCrescent('freeform')}>Freeform crescent</Button>
+            {!draft.crescentMode && <span className="text-xs text-muted-foreground">Using the original sigil.</span>}
+          </div>
+          {!draft.crescentMode && nodes.size > 1 && (
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Arrange this Artifact">
               {ARTIFACT_LAYOUTS.map(({ id, label, hint }) => (
                 <Button key={id} size="sm" title={hint} aria-pressed={layout === id}
@@ -483,29 +498,34 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
           <div className="h-[22rem] overflow-auto rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
             style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}
             role="region" aria-label="Scrollable constellation" tabIndex={0}>
-            <div ref={canvas} className="relative size-full" style={{ width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
+            <div ref={canvas} className={draft.crescentMode ? 'relative mx-auto aspect-square' : 'relative size-full'}
+              style={draft.crescentMode ? { width: `min(${zoom * 100}%, ${32 * zoom}rem)` } : { width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
               <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
                 {sky.map(({ x, y, r, o }, index) => <circle key={index} cx={x} cy={y} r={r} fill="#dfe3f2" opacity={o} />)}
               </svg>
-              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              {draft.crescentMode ? (
+                <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${sigil.box} ${sigil.box}`}>
+                  <ArtifactSigilFigure sigil={sigil} selected={selected} />
+                </svg>
+              ) : <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                 {draft.links.map(({ id, from, to }) => {
                   if (!records.has(from) || !records.has(to)) return null;
                   const a = nodes.get(from)?.position;
                   const b = nodes.get(to)?.position;
                   return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
                 })}
-              </svg>
-              {nodes.size === 0 && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[#9d9aa8]">Records you add appear here. Drag nothing: place them with the arrows beside a selected record.</p>}
+              </svg>}
+              {nodes.size === 0 && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[#9d9aa8]">Records you add appear here.</p>}
               {[...nodes].map(([key, { position, record }]) => records.has(key) && (
                 <button key={key} type="button" title={labelFor(key)} aria-pressed={key === selected} onClick={() => selectNode(key)}
                   onPointerDown={(event) => {
-                    if (event.button !== 0) return;
+                    if (event.button !== 0 || saving || draft.crescentMode === 'balanced') return;
                     event.currentTarget.setPointerCapture(event.pointerId);
                     setDragging(key);
                     selectNode(key);
                   }}
                   onPointerMove={(event) => {
-                    if (dragging !== key || !canvas.current) return;
+                    if (dragging !== key || !canvas.current || saving || draft.crescentMode === 'balanced') return;
                     const bounds = canvas.current.getBoundingClientRect();
                     if (!bounds.width || !bounds.height) return;
                     const next = clampArtifactPosition(
@@ -521,13 +541,13 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
                   }}
                   onPointerUp={() => setDragging('')}
                   onPointerCancel={() => setDragging('')}
-                  className={`absolute flex min-h-11 w-max -translate-x-1/2 -translate-y-1/2 touch-none select-none flex-col items-center gap-1 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${dragging === key ? 'cursor-grabbing' : 'cursor-grab'}`}
+                  className={`group absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${draft.crescentMode ? 'size-6' : 'size-9'} ${draft.crescentMode === 'balanced' ? 'cursor-pointer' : 'touch-none select-none cursor-grab'} ${dragging === key || key === selected ? 'z-10' : ''}`}
                   style={{ left: `${position.x}%`, top: `${position.y}%` }}>
-                  <span aria-hidden="true" className="size-2.5 rounded-full" style={{
+                  {!draft.crescentMode && <span aria-hidden="true" className="size-2.5 rounded-full" style={{
                     background: starlight,
                     boxShadow: `0 0 0 ${key === selected ? 5 : 3}px color-mix(in srgb, ${starlight} 26%, transparent)`,
-                  }} />
-                  <span className="max-w-[10rem] truncate rounded-md border px-2 py-0.5 text-xs text-[#ece9e2]" style={{
+                  }} />}
+                  <span className={`pointer-events-none absolute top-full w-max max-w-[10rem] truncate rounded-md border px-2 py-0.5 text-xs text-[#ece9e2] ${draft.crescentMode && key !== selected ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}`} style={{
                     borderColor: key === selected ? starlight : 'transparent',
                     background: 'rgba(8,8,15,0.74)',
                   }}>{labelFor(key)}</span>
