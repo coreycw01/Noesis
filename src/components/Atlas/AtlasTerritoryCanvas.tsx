@@ -7,7 +7,7 @@ import { conceptKey } from '@/lib/readex';
 import { cssColor } from '@/lib/css-color';
 import { conceptBoundaryMarks, type BoundaryKind } from '@/lib/concept-boundary-findings';
 import { NOESIS_GLYPH_PARTS, type NoesisGlyphKey } from '@/lib/noesis-icons';
-import { Info, Maximize, Minimize } from 'lucide-react';
+import { Crosshair, Info, Maximize, Minimize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { cn } from '@/lib/utils';
@@ -58,7 +58,8 @@ export type AtlasCanvasSelection =
   | { kind: 'region'; region: MapRegion; index: number }
   | { kind: 'concept'; concept: WorldConcept }
   | { kind: 'record'; record: WorldRecord; conceptName: string }
-  | { kind: 'boundary'; boundary: WorldBoundary; conceptName: string };
+  | { kind: 'boundary'; boundary: WorldBoundary; conceptName: string }
+  | { kind: 'link'; link: PhilosophicalLink; from: WorldConcept; to: WorldConcept };
 
 /** Three reading distances. Zoom runs smoothly between and past them. */
 /**
@@ -114,6 +115,72 @@ const LINK_TONE = (type: string) => /contradicts|challenges|weakens|questions/.t
   : /supports|strengthens|coheres/.test(type) ? '--stage-act'
     : /defines|refines|exemplifies/.test(type) ? '--stage-encounter'
       : /tested_by|expressed_in/.test(type) ? '--stage-integrate' : '--stage-examine';
+
+const LINK_PHRASE: Record<string, [string, string]> = {
+  supports: ['supports', 'is supported by'],
+  strengthens: ['strengthens', 'is strengthened by'],
+  coheres: ['coheres with', 'coheres with'],
+  challenges: ['challenges', 'is challenged by'],
+  weakens: ['weakens', 'is weakened by'],
+  contradicts: ['contradicts', 'is contradicted by'],
+  defines: ['defines', 'is defined by'],
+  refines: ['refines', 'is refined by'],
+  exemplifies: ['is an example of', 'is exemplified by'],
+  explains: ['explains', 'is explained by'],
+  explained_by: ['is explained by', 'explains'],
+  depends_on: ['depends on', 'is depended on by'],
+  derived_from: ['is derived from', 'is the source of'],
+  questions: ['questions', 'is questioned by'],
+  expands: ['expands', 'is expanded by'],
+  replaces: ['replaces', 'is replaced by'],
+  tested_by: ['is tested by', 'tests'],
+  expressed_in: ['is expressed in', 'expresses'],
+  changed_by: ['was changed by', 'changed'],
+  inspired_by: ['was inspired by', 'inspired'],
+  references: ['references', 'is referenced by'],
+  relates: ['relates to', 'relates to'],
+};
+/** How a link reads from one end of it: outward, or looking back. */
+export function linkPhrase(type: string, outward: boolean) {
+  const pair = LINK_PHRASE[type];
+  if (pair) return outward ? pair[0] : pair[1];
+  const plain = type.replace(/_/g, ' ');
+  return outward ? plain : `${plain} (from the other end)`;
+}
+
+/* The key draws each mark rather than naming it, so the word and the thing on
+   the canvas can be matched by eye. These are small, plain versions of what
+   the painter draws — same shape, no wobble. */
+function KeyGlyph({ mark }: { mark: string }) {
+  const stroke = 'currentColor';
+  const common = { width: 22, height: 22, viewBox: '0 0 22 22', 'aria-hidden': true as const, className: 'shrink-0' };
+  switch (mark) {
+    case 'Coast':
+      return <svg {...common}><path d="M3 11a8 6 0 1 0 16 0 8 6 0 1 0-16 0" fill="none" stroke={stroke} strokeWidth="1.3" /></svg>;
+    case 'Island':
+      return <svg {...common}><ellipse cx="11" cy="11" rx="8" ry="5.5" fill={stroke} opacity=".22" /><ellipse cx="11" cy="11" rx="8" ry="5.5" fill="none" stroke={stroke} strokeWidth="1.2" /></svg>;
+    case 'Contours':
+      return <svg {...common}><ellipse cx="11" cy="11" rx="8" ry="5.5" fill="none" stroke={stroke} strokeWidth="1" opacity=".5" /><ellipse cx="11" cy="11" rx="5.4" ry="3.7" fill="none" stroke={stroke} strokeWidth="1" opacity=".75" /><ellipse cx="11" cy="11" rx="2.8" ry="1.9" fill="none" stroke={stroke} strokeWidth="1" /></svg>;
+    case 'Route':
+      return <svg {...common}><path d="M2 15q9-11 18-8" fill="none" stroke={stroke} strokeWidth="1.4" strokeDasharray="4 3" /></svg>;
+    case 'Flag':
+      return <svg {...common}><path d="M7 19V4" fill="none" stroke={stroke} strokeWidth="1.4" /><path d="M7.6 4.6 16 8l-8.4 3.4Z" fill={stroke} /></svg>;
+    case 'Fog':
+      return <svg {...common}><path d="M3 9h16M5 13h12M7 17h8" fill="none" stroke={stroke} strokeWidth="1.5" opacity=".55" strokeLinecap="round" /></svg>;
+    case 'Book':
+      return <svg {...common}><path d="M4 5h6v13H4zM12 5h6v13h-6z" fill="none" stroke={stroke} strokeWidth="1.3" /></svg>;
+    case 'Sheet':
+      return <svg {...common}><path d="M6 3h7l3 3v13H6z" fill="none" stroke={stroke} strokeWidth="1.3" /><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4" stroke={stroke} strokeWidth="1" /></svg>;
+    case 'Target':
+      return <svg {...common}><circle cx="11" cy="11" r="7" fill="none" stroke={stroke} strokeWidth="1.2" /><circle cx="11" cy="11" r="2.4" fill={stroke} /><path d="M11 1v4M11 17v4M1 11h4M17 11h4" stroke={stroke} strokeWidth="1" /></svg>;
+    case 'Ink trail':
+      return <svg {...common}><path d="M3 17q4-5 8-3t8-8" fill="none" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" /></svg>;
+    case 'Boat':
+      return <svg {...common}><path d="M3 14h16l-3 4H6Z" fill={stroke} opacity=".3" /><path d="M3 14h16l-3 4H6Z" fill="none" stroke={stroke} strokeWidth="1.2" /><path d="M11 13V3l6 10Z" fill="none" stroke={stroke} strokeWidth="1.2" /></svg>;
+    default:
+      return <svg {...common} />;
+  }
+}
 
 const time = (value?: string) => { const parsed = Date.parse(value || ''); return Number.isFinite(parsed) ? parsed : 0; };
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
@@ -471,7 +538,12 @@ export function buildAtlasWorld({ regions, concepts, positions, inquiries, sourc
     const sorted = order.map((id) => members.find((concept) => concept.id === id)!).filter(Boolean);
     const radii = sorted.map(radiusOf);
     const shape = regionSettlement(region.id, radii);
-    const reach = Math.max(210, ...shape.map((point, slot) => Math.hypot(point.dx, point.dy) + radii[slot])) + 70;
+    // An island is drawn wider than its radius (the land is 1.2x with a wobble,
+    // and its water ring wider still), so a region's reach is measured from the
+    // water's edge. Measuring from the bare radius understated every region and
+    // let neighbouring regions run into each other when zoomed out.
+    const reach = Math.max(210, ...shape.map((point, slot) =>
+      Math.hypot(point.dx, point.dy) + radii[slot] * ISLAND_WATER_REACH)) + 70;
     return { members: sorted, radii, shape, reach };
   });
 
@@ -479,11 +551,20 @@ export function buildAtlasWorld({ regions, concepts, positions, inquiries, sourc
   const columns = Math.max(1, Math.ceil(Math.sqrt(allRegions.length * 1.6)));
   const rows = Math.ceil(allRegions.length / columns);
   const jitter = (seed: number) => Math.sin(seed * 12.9898) * 43758.5453 % 1;
+  /* Two regions sitting side by side each take `span` from their centre, so
+     the grid has to step by at least 2 × span before any breathing room. The
+     rows used to step 1.85 × span, which is less than the two regions need,
+     and that is what crowded the far view. The offsets and jitter that keep
+     the grid from reading as a grid are now a fraction of the room left over,
+     so they can never close the gap again. */
+  const stepX = span * 2.5;
+  const stepY = span * 2.3;
+  const room = Math.min(stepX, stepY) - span * 2;
   const regionCenters = allRegions.map((_, index) => {
     if (allRegions.length === 1) return { wx: 0, wy: 0 };
     const column = index % columns; const row = Math.floor(index / columns);
-    const wx = (column - (columns - 1) / 2) * span * 2.25 + (row % 2 ? span * 0.34 : -span * 0.34) + jitter(index + 1) * 78;
-    const wy = (row - (rows - 1) / 2) * span * 1.85 + jitter(index + 7) * 70;
+    const wx = (column - (columns - 1) / 2) * stepX + (row % 2 ? room * 0.3 : -room * 0.3) + jitter(index + 1) * room * 0.14;
+    const wy = (row - (rows - 1) / 2) * stepY + jitter(index + 7) * room * 0.12;
     return { wx, wy };
   });
 
@@ -777,6 +858,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       const regionVisible = (index: number) => visibleConcepts.some((concept) => concept.region === index);
       const selected = selectionRef.current;
       const selectedId = selected?.kind === 'concept' ? selected.concept.id : null;
+      const selectedLinkId = selected?.kind === 'link' ? selected.link.id : null;
 
       // ---------- the land each region's islands sit on ----------
       // Far out this coastline IS the region — there is nothing else drawn at
@@ -855,7 +937,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
           const a = conceptById.get(link.fromId)!; const b = conceptById.get(link.toId)!;
           if (!seen(a.born) || !seen(b.born)) return;
           const [x1, y1] = toScreen(a.wx, a.wy); const [x2, y2] = toScreen(b.wx, b.wy);
-          const focused = selectedId && (a.id === selectedId || b.id === selectedId);
+          const focused = (selectedLinkId && link.id === selectedLinkId)
+            || Boolean(selectedId && (a.id === selectedId || b.id === selectedId));
           if (selectedId && !focused && recordA > 0.4) return;
           ctx.globalAlpha = islandA * (focused ? 1 : 0.75);
           ctx.strokeStyle = alpha(css(LINK_TONE(link.type)), focused ? 0.95 : selectedId ? 0.18 : 0.5);
@@ -1020,6 +1103,30 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       const [x, y] = toScreen(boundary.wx, boundary.wy);
       return Math.hypot(x - mx, y - my) < 16;
     }) : undefined;
+    /* A route between two islands is a curve, so it is hit by walking the same
+       curve the painter draws and taking the nearest sample. Without this a
+       link could be seen but never asked about. */
+    const hitLink = (mx: number, my: number) => {
+      const v = view.current;
+      if (v.k < 0.3) return undefined;
+      let nearest: PhilosophicalLink | undefined;
+      let best = 14;
+      for (const link of conceptLinks) {
+        const a = conceptById.get(link.fromId); const b = conceptById.get(link.toId);
+        if (!a || !b || !seen(a.born) || !seen(b.born)) continue;
+        const [x1, y1] = toScreen(a.wx, a.wy); const [x2, y2] = toScreen(b.wx, b.wy);
+        const bend = link.type === 'contradicts' ? 0 : -26 * Math.min(v.k, 2);
+        const cx = (x1 + x2) / 2; const cy = (y1 + y2) / 2 + bend;
+        for (let i = 0; i <= 24; i += 1) {
+          const t = i / 24; const u = 1 - t;
+          const x = u * u * x1 + 2 * u * t * cx + t * t * x2;
+          const y = u * u * y1 + 2 * u * t * cy + t * t * y2;
+          const gap = Math.hypot(x - mx, y - my);
+          if (gap < best) { best = gap; nearest = link; }
+        }
+      }
+      return nearest;
+    };
     const down = (event: PointerEvent) => { canvas.setPointerCapture(event.pointerId); pointers.set(event.pointerId, [event.clientX, event.clientY]); moved = false; };
     const hitRegion = (mx: number, my: number) => {
       const v = view.current;
@@ -1038,7 +1145,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       const r = canvas.getBoundingClientRect();
       if (!pointers.has(event.pointerId)) {
         const mx = event.clientX - r.left; const my = event.clientY - r.top;
-        canvas.style.cursor = hitRecord(mx, my) || hitBoundary(mx, my) || hitConcept(mx, my) || hitRegion(mx, my) >= 0 ? 'pointer' : 'grab';
+        canvas.style.cursor = hitRecord(mx, my) || hitBoundary(mx, my) || hitConcept(mx, my) || hitLink(mx, my) || hitRegion(mx, my) >= 0 ? 'pointer' : 'grab';
         return;
       }
       const previous = pointers.get(event.pointerId)!; pointers.set(event.pointerId, [event.clientX, event.clientY]);
@@ -1061,8 +1168,14 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
             // records level: the map should not leap past what was asked for.
             if (v.k < 1.4) { v.tx = concept.wx; v.ty = concept.wy; v.tk = 1.8; }
           } else {
-            const index = hitRegion(mx, my);
-            if (index >= 0) setSelection({ kind: 'region', region: world.regions[index], index });
+            const link = hitLink(mx, my);
+            const from = link ? conceptById.get(link.fromId) : undefined;
+            const to = link ? conceptById.get(link.toId) : undefined;
+            if (link && from && to) setSelection({ kind: 'link', link, from, to });
+            else {
+              const index = hitRegion(mx, my);
+              if (index >= 0) setSelection({ kind: 'region', region: world.regions[index], index });
+            }
           }
         }
       }
@@ -1111,10 +1224,39 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
     }
   };
   const zoom = (factor: number) => { const v = view.current; v.tk = Math.max(0.04, Math.min(9, v.tk * factor)); };
+  /* Recentre: the middle of everything you have, at the whole-world distance.
+     Panning far enough out leaves open water in every direction with no way
+     back; this is the way back. */
+  const recentre = () => {
+    const v = view.current;
+    if (!world.concepts.length) { v.tx = 0; v.ty = 0; v.tk = LEVELS[0][1]; return; }
+    const xs = world.concepts.map((concept) => concept.wx);
+    const ys = world.concepts.map((concept) => concept.wy);
+    v.tk = LEVELS[0][1];
+    v.tx = (Math.min(...xs) + Math.max(...xs)) / 2
+      + (canvasRef.current && canvasRef.current.clientWidth >= 760 ? 330 / (2 * LEVELS[0][1]) : 0);
+    v.ty = (Math.min(...ys) + Math.max(...ys)) / 2;
+  };
   const regionDetail = selection?.kind === 'region' ? regions.find(region => region.id === selection.region.id) : undefined;
   const regionConcepts = selection?.kind === 'region' ? world.concepts.filter((concept) => concept.region === selection.index && (!asOf || !concept.born || concept.born <= asOf + 86_399_999)) : [];
   const openConcept = (concept: WorldConcept) => { setSelection({ kind: 'concept', concept }); const v = view.current; v.tx = concept.wx; v.ty = concept.wy; v.tk = 1.8; };
   const selectedBoundaries = selection?.kind === 'concept' ? world.boundaries.filter((boundary) => boundary.conceptId === selection.concept.id) : [];
+  /* The routes drawn out of the selected island, written out: what it is
+     joined to and in what way. Reading a dashed line off the canvas told you
+     a connection existed and nothing else. */
+  const conceptIndex = new Map(world.concepts.map((concept) => [concept.id, concept]));
+  const selectedLinks = selection?.kind === 'concept'
+    ? (links || []).flatMap((link) => {
+      if (link.fromType !== 'concept' || link.toType !== 'concept') return [];
+      const outward = link.fromId === selection.concept.id;
+      const otherId = outward ? link.toId : link.fromId;
+      if (!outward && link.toId !== selection.concept.id) return [];
+      const other = conceptIndex.get(otherId);
+      const self = conceptIndex.get(selection.concept.id);
+      if (!other || !self) return [];
+      return [{ link, other, outward, from: outward ? self : other, to: outward ? other : self }];
+    })
+    : [];
 
   return (
     <div className={cn("noesis-territory", fullScreen && "noesis-territory--fullscreen")}>
@@ -1124,9 +1266,12 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
           <button key={name} type="button" aria-current={level === index} onClick={() => goLevel(index)}><i />{name}</button>
         ))}
       </div>
-      <div className="noesis-territory__zoom">
+      <div className="noesis-territory__zoom" role="group" aria-label="Map controls">
         <button type="button" aria-label="Zoom out" onClick={() => zoom(0.7)}>−</button>
         <button type="button" aria-label="Zoom in" onClick={() => zoom(1.4)}>+</button>
+        <button type="button" className="grid place-items-center" aria-label="Recentre the map on your islands" onClick={recentre}>
+          <Crosshair size={16} aria-hidden="true" />
+        </button>
         {onToggleFullScreen && <button type="button" className="grid place-items-center" aria-label={fullScreen ? 'Exit full screen map' : 'Open full screen map'} aria-pressed={!!fullScreen} onClick={onToggleFullScreen}>
           {fullScreen ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
         </button>}
@@ -1139,7 +1284,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
             : selection?.kind === 'region' ? selection.region.name
               : selection?.kind === 'record' ? selection.record.label
                 : selection?.kind === 'boundary' ? selection.boundary.text
-                  : 'Map key'}</span>
+                  : selection?.kind === 'link' ? `${selection.from.name} ${linkPhrase(selection.link.type, true)} ${selection.to.name}`
+                    : 'Map key'}</span>
           <i aria-hidden="true">{sheetOpen ? '▾' : '▴'}</i>
         </button>
         {selection?.kind === 'region' && (
@@ -1165,6 +1311,28 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
               {regionDetail && <Button size="sm" variant="ghost" onClick={() => onOpenRegion?.(regionDetail.id)}>Region details</Button>}
             </div>
             <div className="flex flex-wrap gap-1.5">{regionConcepts.map((concept) => <Pill key={concept.id} tone="concept" onClick={() => openConcept(concept)}>{concept.name}</Pill>)}</div>
+          </div>
+        )}
+        {selection?.kind === 'link' && (
+          <div className="noesis-territory__card">
+            <div className="flex items-center justify-between gap-2">
+              <span className="noesis-territory__eyebrow" style={{ color: `hsl(var(${LINK_TONE(selection.link.type)}))` }}>Connection</span>
+              <Button variant="ghost" size="sm" onClick={() => setSelection(null)}>Close</Button>
+            </div>
+            <h2>{selection.from.name}</h2>
+            <p style={{ color: `hsl(var(${LINK_TONE(selection.link.type)}))` }}>{linkPhrase(selection.link.type, true)} <strong>{selection.to.name}</strong></p>
+            {selection.link.note
+              ? <p className="break-words italic">{selection.link.note}</p>
+              : <p>No explanation was written for this connection.</p>}
+            <p className="text-xs">
+              {selection.link.createdFrom === 'manual' ? 'You made this connection.'
+                : selection.link.createdFrom === 'suggestion' ? 'Suggested by Noesis, and kept.'
+                  : 'Made by Noesis from your records.'}
+            </p>
+            <div className="flex flex-wrap gap-2 pb-2">
+              <Button size="sm" variant="outline" onClick={() => setSelection({ kind: 'concept', concept: selection.from })}>Open {selection.from.name}</Button>
+              <Button size="sm" variant="outline" onClick={() => setSelection({ kind: 'concept', concept: selection.to })}>Open {selection.to.name}</Button>
+            </div>
           </div>
         )}
         {selection?.kind === 'concept' && (
@@ -1202,6 +1370,20 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
                 </div>
               );
             })()}
+            {selectedLinks.length > 0 && (
+              <div className="grid gap-1.5">
+                <span className="noesis-territory__eyebrow">Connections · {selectedLinks.length}</span>
+                {selectedLinks.map(({ link, other, outward, from, to }) => (
+                  <button key={link.id} type="button" className="text-left text-xs leading-5 underline-offset-2 hover:underline"
+                    onClick={() => setSelection({ kind: 'link', link, from, to })}>
+                    <i aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
+                      style={{ background: `hsl(var(${LINK_TONE(link.type)}))` }} />
+                    <span style={{ color: `hsl(var(${LINK_TONE(link.type)}))` }}>{linkPhrase(link.type, outward)}</span>
+                    {' '}{other.name}
+                  </button>
+                ))}
+              </div>
+            )}
             {selectedBoundaries.length > 0 && (
               <div className="grid gap-1.5">
                 <span className="noesis-territory__eyebrow">Boundaries · {selectedBoundaries.length}</span>
@@ -1266,7 +1448,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
                   ['Coast', 'a region, seen from above. The bigger the coastline, the more concepts have settled in it'],
                   ['Island', 'a concept up close. It grows with the records, notes and links resting on it, so a worked concept is a bigger island than an untouched one'],
                   ['Contours', 'one line per doubling of what rests on the concept — they crowd toward a summit on the ones carrying the most'],
-                  ['Roads', 'a link you made between two concepts, drawn only where one exists'],
+                  ['Route', 'a dashed line between two islands, coloured by what the connection does. There is one only where you have linked two concepts, so a map with no links has none. Press one to read it.'],
                   ['Flag', 'a position — the same planted flag the Positions tab wears'],
                   ['Fog', 'an open inquiry lying over the ground; it thins with a working answer and clears when resolved'],
                   ['Book', 'a source, from the Library tab'],
@@ -1275,7 +1457,10 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
                   ['Ink trail', 'an annotation, from the Annotations tab'],
                   ['Boat', 'a boundary: what this concept is not'],
                 ].map(([name, text]) => (
-                  <span key={name} className="flex gap-2"><b className="w-20 shrink-0 font-mono text-label uppercase tracking-wider">{name}</b><span>{text}</span></span>
+                  <span key={name} className="flex items-start gap-2">
+                    <KeyGlyph mark={name} />
+                    <span><b className="font-mono text-label uppercase tracking-wider">{name}</b> — {text}</span>
+                  </span>
                 ))}
               </div>
               <span className="noesis-territory__eyebrow mt-4 block">Link colours</span>

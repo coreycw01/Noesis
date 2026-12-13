@@ -1,7 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import type { PublicProjection, Publication } from '@/lib/product-sharing';
@@ -156,15 +158,20 @@ export function AtlasSharePanel({ concepts, media, vault, practices, questions, 
   ].join(' ');
   const mark = (state: 'on' | 'part' | 'off') => state === 'on' ? '✓' : state === 'part' ? '–' : '';
 
+  /* Sharing is something you do occasionally, so it is a button by the Atlas's
+     own controls and a dialog when pressed — not a card the width of the page
+     parked under the map, which is what it was. */
   return (
-    <section className="noesis-gutter pb-10" aria-labelledby="atlas-share-heading">
-      <details className="rounded-2xl border border-border bg-card">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-3 px-5 py-4">
-          <h2 id="atlas-share-heading" className="font-headline text-xl font-semibold italic">Share this Atlas</h2>
-          <span className="text-sm text-muted-foreground">{included.length} of {total} records</span>
-        </summary>
-
-        <div className="grid gap-5 border-t border-border p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm"><Share2 className="size-4" aria-hidden="true" /> Share</Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[85dvh] max-w-4xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Share this Atlas</DialogTitle>
+          <DialogDescription>{included.length} of {total} records chosen.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2 pb-1">
               <p className="mr-auto text-sm text-muted-foreground">Choose the records visitors can see.</p>
@@ -236,7 +243,7 @@ export function AtlasSharePanel({ concepts, media, vault, practices, questions, 
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
         </div>
-      </details>
-    </section>
+      </DialogContent>
+    </Dialog>
   );
 }

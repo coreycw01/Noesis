@@ -9,7 +9,7 @@ test('workspace utility pages use the chosen accent without changing collection 
   }
   assert.equal(noesisPageTone('concepts', NOESIS_PAGE_BY_VIEW.concepts.section), 'outline');
   assert.equal(noesisPageTone('vault', NOESIS_PAGE_BY_VIEW.vault.section), 'claim');
-  // Works sits in Perspective with Atlas and Evolution. That section held the
+  // Works sits in Express with Atlas and Evolution. That section held the
   // Review violet ('integrate') when this test was written, which left a Work
   // record blue and the page it lives on violet. The section is blue now; the
   // violet stays with Review.
@@ -72,7 +72,7 @@ test('Implement is the user-facing stage for lived action; the page is named Pra
 
 test('the ribbon shows plain thinking steps without changing section keys or routes', () => {
   assert.deepEqual([...NOESIS_NAV_SECTIONS], ['Today', 'Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey', 'More']);
-  assert.deepEqual(NOESIS_LOOP_STAGES.map(stage => NOESIS_LOOP_LABELS[stage]), ['Encounter', 'Define', 'Question', 'Claim', 'Action', 'Perspective']);
+  assert.deepEqual(NOESIS_LOOP_STAGES.map(stage => NOESIS_LOOP_LABELS[stage]), ['Encounter', 'Define', 'Question', 'Claim', 'Enact', 'Express']);
   assert.equal(NOESIS_PAGE_BY_VIEW.library.section, 'Notice');
   assert.equal(NOESIS_PAGE_BY_VIEW.concepts.section, 'Outline');
   assert.equal(NOESIS_PAGE_BY_VIEW.questions.section, 'Examine');

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { PraxisCardGroup, PraxisIndexHeader } from '@/components/Practices/PraxisIndex';
 import { CommitmentGauge } from '@/components/Practices/CommitmentGauge';
@@ -31,6 +32,7 @@ import { commitmentDueToday, commitmentPlanReadings, commitmentPositionFocusPatc
 import { preserveSavedGoalCheckIns, type SaveGoalCheckIn, type SaveGoalPlan } from '@/lib/goal-persistence';
 import { AUTOMATIC_COMMITMENT_KINDS, deriveGoalProgress, goalCategories, goalCategoryChange, goalItems, goalMeasureLabel, questKindForGoal, supportsAutomaticCommitment } from '@/lib/goal-progress';
 import { NOESIS_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
+import { UnsavedBar } from '@/components/shared/UnsavedBar';
 
 const QUEST_KIND_OPTIONS: Array<{ value: IntellectualGoalKind; label: string; description: string }> = [
   { value: 'consumption', label: 'Consumption', description: 'Complete and reflect on sources.' },
@@ -60,6 +62,8 @@ interface GoalsPageProps {
   focusedGoalId: string | null;
   onOpenCommitment: (goalId: string | null) => void;
   onOpenPraxis: (method: 'practices' | 'experiments') => void;
+  /** Rendered as the Commitments tab of Praxis rather than as its own route. */
+  withinPraxis?: boolean;
 }
 
 
@@ -172,7 +176,7 @@ function defaultQuestMilestones(item: GoalItem, type?: GoalType) {
   ];
 }
 
-export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, positions, works, practices, profile, onSaveGoal, onSaveCheckIn, focusedGoalId, onOpenCommitment, onOpenPraxis }: GoalsPageProps) {
+export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, positions, works, practices, profile, onSaveGoal, onSaveCheckIn, focusedGoalId, onOpenCommitment, onOpenPraxis, withinPraxis }: GoalsPageProps) {
   const localDay = useLocalDay();
   const dayAnchor = useMemo(() => new Date(`${localDay}T12:00:00`), [localDay]);
   const [draft, setDraft] = useState<GoalSettings>(goal);
@@ -523,7 +527,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
   const sortControl = <SortPill label="Sort commitments" value={commitmentOrder} onChange={setCommitmentOrder} options={[{ value: 'manual', label: 'Default order' }, ...COLLECTION_SORT_OPTIONS]} />;
 
   return (
-    <div className="noesis-page noesis-praxis-scroll noesis-commitments-page" data-noesis-scroll-region data-noesis-identity="commitment-ledger" data-stage-tone={focusedGoal ? 'act' : undefined}>
+    <div className={cn('noesis-page noesis-praxis-scroll noesis-commitments-page', withinPraxis && 'noesis-page--still')} data-noesis-scroll-region data-noesis-identity="commitment-ledger" data-stage-tone={focusedGoal ? 'act' : undefined}>
       <div className="noesis-page-inner">
         {focusedGoal ? (
           <>
@@ -553,6 +557,8 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
           }}
           secondary={draft !== savedDraftRef.current && <Button variant="outline" onClick={saveGoals} disabled={saving}><Save className="size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
         />}
+        {/* The same save, brought to wherever the editing is. */}
+        <UnsavedBar dirty={draft !== savedDraftRef.current} saving={saving} onSave={saveGoals} />
         {saveError && (
           <div className="mb-4 flex flex-wrap items-center gap-3 border border-destructive/50 p-3">
             <p role="alert" className="flex-1 text-sm text-destructive">{saveError}</p>

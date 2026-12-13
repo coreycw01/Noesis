@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { FlaskConical, Sprout } from 'lucide-react';
+import { FlaskConical, GitBranch } from 'lucide-react';
 import { Tool } from '@/components/shared/record/RecordParts';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -60,7 +60,7 @@ export function PositionHandoffs({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="min-h-9 rounded-full"><Sprout aria-hidden="true" /> Make from this record</Button>
+        <Button variant="outline" size="sm" className="noesis-make min-h-9 rounded-full"><GitBranch aria-hidden="true" /> Make from this record</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto">
         <DialogHeader>

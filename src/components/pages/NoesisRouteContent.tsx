@@ -63,6 +63,7 @@ const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
 const Crucible = dynamic(() => import('@/components/Exercises/Crucible').then((module) => module.Crucible), { ssr: false });
+const CrucibleIndex = dynamic(() => import('@/components/Exercises/CrucibleIndex').then((module) => module.CrucibleIndex), { ssr: false });
 const ForgeContext = dynamic(() => import('@/components/Exercises/ForgeContext').then((module) => module.ForgeContext), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
 const ProfileRoutePage = dynamic(() => import('./ProfileRoutePage').then((module) => module.ProfileRoutePage));
@@ -328,7 +329,7 @@ export function NoesisRouteContent({
 }: NoesisRouteContentProps) {
   const canonicalInquiries = allQuestions(media, questions);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
-  const { routeState: { cruciblePositionId, forgeSource } } = useNoesisRoute();
+  const { routeState: { cruciblePositionId, crucibleIndex, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
     if (focusedConceptId) return { type: 'concept' as const, id: focusedConceptId, label: concepts.find((item) => item.id === focusedConceptId)?.name };
@@ -529,6 +530,11 @@ export function NoesisRouteContent({
         />
       );
     case 'vault':
+      if (crucibleIndex) {
+        return <CrucibleIndex entries={vault} reviewMode={isReviewWorkspace} onStartClaim={async (statement) => await addVaultEntry({
+          title: statement.slice(0, 80), statement, description: '', status: 'draft', confidence: 50,
+        })} />;
+      }
       if (cruciblePositionId) {
         return <Crucible key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
       }
@@ -595,7 +601,7 @@ export function NoesisRouteContent({
       return <PracticesRoutePage renderCommitments={onOpenPraxis => <GoalsRoutePage
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
         positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
-        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis}
+        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis} withinPraxis
       />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={focusedPracticeId} onNavigate={navigateToView} />;
     case 'settings':
       return (

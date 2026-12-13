@@ -84,7 +84,7 @@ export function InstrumentWorkbench({ label, note, stops, primary, secondary, pa
     const width = stop?.expandable === false ? 'normal' : workbenchWidth(held, id);
     const folded = width === 'narrow';
     return (
-      <TabsContent key={id} className="noesis-instrument-panel" value={id} data-width={width} forceMount>
+      <TabsContent key={id} className="noesis-instrument-panel" value={id} data-stop={id} data-width={width} forceMount>
         {folded && (
           <button type="button" className="noesis-instrument-rail" onClick={() => arrange(setWorkbenchWidth(held, id, 'normal'))}
             aria-label={`Unfold ${stop?.label ?? id}`} aria-expanded={false}>
@@ -135,4 +135,16 @@ export function InstrumentWorkbench({ label, note, stops, primary, secondary, pa
       {order.map(panel)}
     </Tabs>
   );
+}
+
+/* Where the next move is asking you to go. The guide names a stop; this takes
+   you to that panel on the same page rather than leaving you to find it. On a
+   phone the board shows one panel at a time, so the stop is selected first. */
+export function goToWorkbenchPanel(id: string, select?: (id: string) => void) {
+  select?.(id);
+  window.requestAnimationFrame(() => {
+    const panel = document.querySelector<HTMLElement>(`.noesis-instrument-panel[data-stop="${CSS.escape(id)}"]`)
+      ?? document.getElementById(id);
+    panel?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 }

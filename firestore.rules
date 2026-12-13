@@ -82,7 +82,8 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'id', 'ownerId', 'shareSlug', 'enabled', 'displayName', 'avatarUrl',
           'bio', 'philosophyName', 'philosophyNameStatus', 'philosophyStatement',
-          'currentSeason', 'themes', 'concepts', 'positions', 'works', 'practices',
+          'currentSeason', 'themes', 'themeAccent', 'themeHeading', 'concepts',
+          'positions', 'works', 'practices',
           'sources', 'beliefHistory', 'updatedAt'
         ])
         && data.id == slug
@@ -96,6 +97,8 @@ service cloud.firestore {
         && validStringField(data, 'philosophyStatement', 5000)
         && validStringField(data, 'currentSeason', 300)
         && validStringField(data, 'updatedAt', 100)
+        && validStringField(data, 'themeAccent', 40)
+        && validStringField(data, 'themeHeading', 40)
         && validListField(data, 'themes', 12)
         && validListField(data, 'concepts', 12)
         && validListField(data, 'positions', 12)

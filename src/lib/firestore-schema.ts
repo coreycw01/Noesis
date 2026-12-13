@@ -230,6 +230,8 @@ export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacySettings = {
   publicPhilosophyEnabled: true,
   publicSeasonEnabled: true,
   publicThemesEnabled: true,
+  publicThemeAccent: 'violet',
+  publicThemeHeading: 'editorial',
   publicConceptsEnabled: false,
   publicPositionsEnabled: false,
   publicWorksEnabled: false,

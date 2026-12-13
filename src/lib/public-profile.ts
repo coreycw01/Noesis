@@ -2,6 +2,7 @@ import type { Concept, Draft, Media, Practice, ProfilePrivacySettings, PublicPro
 import { DRAFT_LABELS, MEDIA_LABELS, PRACTICE_LABELS } from './readex';
 import type { NoesisIconKey } from './noesis-icons';
 import { thinkingHistoryDate } from './evolution-history';
+import { publicProfileAccent, publicProfileHeading } from './public-profile-theme';
 
 export const PUBLIC_PROFILE_SECTION_LIMIT = 12;
 
@@ -17,6 +18,8 @@ export function publicSnapshotMatchesChoices(snapshot: PublicProfileSnapshot, pr
     items.length <= PUBLIC_PROFILE_SECTION_LIMIT && (!items.length || (enabled
       && new Set(items.map(({ id }) => id)).size === items.length
       && items.every(({ id }) => ids?.includes(id))));
+  if (snapshot.themeAccent !== publicProfileAccent(privacy.publicThemeAccent)) return false;
+  if (snapshot.themeHeading !== publicProfileHeading(privacy.publicThemeHeading)) return false;
   return (privacy.publicAvatarEnabled === true || !snapshot.avatarUrl)
     && (privacy.publicBioEnabled !== false || !snapshot.bio)
     && (privacy.publicPhilosophyEnabled !== false || !(snapshot.philosophyName || snapshot.philosophyStatement || snapshot.philosophyNameStatus))
@@ -87,6 +90,11 @@ export function buildPublicProfileSnapshot(privacy: ProfilePrivacySettings, prof
     currentSeason: '', themes: [], concepts: [], positions: [], works: [], practices: [], sources: [], beliefHistory: [],
   };
   if (!snapshot.enabled) return { ...snapshot, displayName: 'Untitled Thinker' };
+
+  // The look is the owner's, so it travels with the snapshot rather than
+  // being read from whatever theme the visitor happens to be using.
+  snapshot.themeAccent = publicProfileAccent(privacy.publicThemeAccent);
+  snapshot.themeHeading = publicProfileHeading(privacy.publicThemeHeading);
 
   const avatarUrl = profile.avatarUrl || profile.photoURL;
   if (privacy.publicAvatarEnabled === true && avatarUrl) snapshot.avatarUrl = avatarUrl;

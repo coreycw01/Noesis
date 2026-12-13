@@ -1048,6 +1048,8 @@ export interface ProfilePrivacySettings {
   publicPhilosophyEnabled?: boolean;
   publicSeasonEnabled?: boolean;
   publicThemesEnabled?: boolean;
+  publicThemeAccent?: string;
+  publicThemeHeading?: string;
   publicConceptsEnabled: boolean;
   publicPositionsEnabled: boolean;
   publicWorksEnabled: boolean;
@@ -1081,6 +1083,8 @@ export interface PublicProfileSnapshot {
   philosophyStatement?: string;
   currentSeason: string;
   themes: string[];
+  themeAccent?: string;
+  themeHeading?: string;
   concepts: Array<{ id: string; name: string; description?: string }>;
   positions: Array<{ id: string; statement: string; confidence: number }>;
   works: Array<{ id: string; title: string; type: DraftType }>;

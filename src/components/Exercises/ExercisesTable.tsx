@@ -261,7 +261,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
       {subject && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={open ? leaveRound : (quick || category || annotationOpen || fieldGame) ? backToSubject : backToForge}>
-        <ArrowLeft className="size-4" aria-hidden="true" />{open ? category ? 'Round setup' : 'Back to Mixed' : (quick || category || annotationOpen || fieldGame) ? subject.title : 'The Forge'}
+        <ArrowLeft className="size-4" aria-hidden="true" />{open ? category ? 'Round setup' : 'Back to Mixed' : (quick || category || annotationOpen || fieldGame) ? subject.title : 'All subjects'}
       </Button>}
       <PageHeader keepMobileTitle title={fieldGame ? FIELD_GAMES[fieldGame].title : annotationOpen ? ANNOTATION_GAME_TITLE : open && !category ? 'Mixed round' : quick?.title || category?.label || (subject && subject.title) || NOESIS_PAGE_BY_VIEW.exercises.title} description={fieldGame ? FIELD_GAMES[fieldGame].hint : annotationOpen ? 'Find one useful connection for an annotation you saved.' : open && !category ? 'One card from each available subject.' : quick?.hint || category?.hint || (subject && subject.hint) || 'Short games about what you believe, ask, and do.'} />
       {fieldGame ? <div className="max-w-2xl"><FieldGameRound key={fieldGame} game={fieldGame} workspace={{ concepts, positions, media, drafts, practices }} onApprove={saveFieldGameApproval} /></div>
@@ -300,29 +300,30 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : !subject ? (
-        <section className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-card p-4" aria-labelledby="forge-subjects-heading">
-          <h2 id="forge-subjects-heading" className="font-headline text-xl font-semibold">The Forge</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Choose what you want to work on.</p>
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {(Object.keys(FORGE_SUBJECTS) as ForgeSubject[]).map(id => {
-              const { title, hint, icon: Icon, tone } = FORGE_SUBJECTS[id];
-              return <li key={id} className="min-w-0">
-                <button type="button" id={`forge-subject-${id}`}
-                  className="group flex h-full min-h-[84px] w-full items-center gap-3 rounded-[var(--radius-panel)] border border-border bg-background p-3 text-left hover:border-tone/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                  data-tone={tone}
-                  onClick={() => { setSubjectId(id); setShelf(FORGE_SUBJECTS[id].quick.length || fieldGamesBySubject[id]?.length || id === 'sources' ? 'games' : 'rounds'); }}>
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-tone/40 bg-tone/10 text-tone">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-snug">{title}</span>
-                    <span className="block text-sm text-muted-foreground">{hint}</span>
-                  </span>
-                </button>
-              </li>;
-            })}
-          </ul>
-        </section>
+        /* The subjects were a grid of cards, which made choosing one feel like
+           reading a list of settings. They are marks on a dial now: Mixed in
+           the middle, everything else around it, each one its own circle. The
+           Forge name and its card are gone — the Forge is the set of exercises
+           a record or collection opens, not this whole room. */
+        <ul className="noesis-dial" aria-label="Choose what you want to work on">
+          {(Object.keys(FORGE_SUBJECTS) as ForgeSubject[]).map(id => {
+            const { title, hint, icon: Icon, tone } = FORGE_SUBJECTS[id];
+            const around = (Object.keys(FORGE_SUBJECTS) as ForgeSubject[]).filter((key): key is ForgeSubject => key !== 'mixed');
+            const slot = around.indexOf(id);
+            const angle = (slot / around.length) * Math.PI * 2 - Math.PI / 2;
+            const style = id === 'mixed'
+              ? undefined
+              : { left: `${50 + Math.cos(angle) * 37}%`, top: `${50 + Math.sin(angle) * 37}%` };
+            return <li key={id} className={id === 'mixed' ? 'noesis-dial__hub' : 'noesis-dial__mark'} style={style}>
+              <button type="button" id={`forge-subject-${id}`} data-tone={tone} title={hint}
+                className="noesis-dial__button focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => { setSubjectId(id); setShelf(FORGE_SUBJECTS[id].quick.length || fieldGamesBySubject[id]?.length || id === 'sources' ? 'games' : 'rounds'); }}>
+                <span className="noesis-dial__ring"><Icon aria-hidden="true" /></span>
+                <span className="noesis-dial__name">{title}</span>
+              </button>
+            </li>;
+          })}
+        </ul>
       ) : <div className="grid gap-3">
         {roundTypes.length > 0 && (quickGames.length > 0 || hasAnnotationGame || fieldGames.length > 0) && <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />}

@@ -1440,7 +1440,7 @@ const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string
   { key: 'examine', stage: 'Examine', pages: 'Inquiries' },
   { key: 'claim', stage: 'Stand', pages: 'Positions' },
   { key: 'act', stage: 'Implement', pages: 'Practices, Thinking Room, Commitments' },
-  { key: 'integrate', stage: 'Perspective', pages: 'Works, Atlas, Evolution' },
+  { key: 'integrate', stage: 'Express', pages: 'Works, Atlas, Evolution' },
   { key: 'more', stage: 'More', pages: 'Profile, Settings, Context Desk' },
 ];
 

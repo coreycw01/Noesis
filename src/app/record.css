@@ -23,8 +23,11 @@
 .noesis-workbench-region { min-width: 0; }
 /* The head is a row of its own: on a wide screen the board is two columns,
    and the marker must not take one of their cells. */
-.noesis-workbench-head { grid-column: 1 / -1; position: sticky; top: var(--noesis-path-h, 0px); z-index: 6; display: grid; gap: var(--space-2); padding-top: var(--space-2); background: hsl(var(--background)); }
-.noesis-workbench-marker { position: sticky; top: var(--noesis-path-h, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-5) 0 var(--space-3); padding: var(--space-2) 0; background: hsl(var(--background)); border-bottom: var(--hair); pointer-events: none; }
+/* The marker names the workbench where the workbench starts. It used to stick
+   to the top of the viewport and ride down the page, which kept a line of
+   chrome in front of the panel being read for no gain. */
+.noesis-workbench-head { grid-column: 1 / -1; display: grid; gap: var(--space-2); padding-top: var(--space-2); background: hsl(var(--background)); }
+.noesis-workbench-marker { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-5) 0 var(--space-3); padding: var(--space-2) 0; background: hsl(var(--background)); border-bottom: var(--hair); pointer-events: none; }
 .noesis-workbench-head > .noesis-workbench-marker { position: static; margin: 0; padding: 0; border-bottom: 0; background: none; }
 .noesis-workbench-marker__label { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: hsl(var(--tone)); }
 .noesis-workbench-marker__note { margin: 0; min-width: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
@@ -173,11 +176,16 @@
      order and the width of each one belong to the person now. A normal panel
      takes a share of the row, a wide one takes the row, and a folded one
      stands on its edge so its neighbour gets the room. */
-  .noesis-instrument-board { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
-  .noesis-workbench-head { flex: 1 1 100%; }
-  .noesis-instrument-panel { flex: 1 1 30rem; }
-  .noesis-instrument-panel[data-width="wide"] { flex: 1 1 100%; }
-  .noesis-instrument-panel[data-width="narrow"] { flex: 0 0 auto; width: 3rem; align-self: stretch; }
+  /* Two columns that FILL. A wrapping flex row put each panel on a row with
+     its neighbour and then left the rest of that row blank under the shorter
+     of the two, so every board had a column of dead space beside a tall panel.
+     Columns flow panel after panel down one column and on to the next, which
+     leaves no gap; a panel given the whole width spans both. */
+  .noesis-instrument-board { display: block; columns: 2; column-gap: var(--space-4); }
+  .noesis-workbench-head { column-span: all; }
+  .noesis-instrument-panel { break-inside: avoid; margin-bottom: var(--space-4); }
+  .noesis-instrument-panel[data-width="wide"] { column-span: all; }
+  .noesis-instrument-panel[data-width="narrow"] { width: 3rem; }
   .noesis-instrument-tabs { display: none; }
   .noesis-instrument-rail {
     display: flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -751,3 +759,150 @@
 .noesis-evidence-add { display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .noesis-evidence-add > details[open] { grid-column: 1 / -1; }
 @media (max-width: 480px) { .noesis-evidence-add { grid-template-columns: minmax(0, 1fr); } }
+
+/* Making a new record from this one is the same act whatever page you are on,
+   so it wears one ink that belongs to no collection: silver, which sits beside
+   every stage tone without pretending to be one of them. */
+.noesis-make > summary > *,
+button.noesis-make,
+a.noesis-make { color: hsl(var(--make-ink)); border-color: hsl(var(--make-ink) / .5); }
+.noesis-make > summary > *:hover,
+button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(var(--make-ink) / .12); }
+
+/* The sky itself: artifacts hang in it rather than sitting in rows. Each one
+   is placed in its own cell of an invisible grid and jittered inside it, so
+   they never overlap and the field never reads as a table. */
+.noesis-sky__field { position: relative; width: 100%; height: clamp(22rem, 58vh, 40rem); }
+.noesis-sky__star {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; gap: var(--space-1);
+  padding: var(--space-2); border: 0; background: none; border-radius: var(--radius-lg, 14px);
+  transition: filter .18s ease, transform .18s ease;
+}
+.noesis-sky__star:hover:not(:disabled) { filter: brightness(1.25); transform: translate(-50%, -50%) scale(1.04); }
+.noesis-sky__star:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-sky__name {
+  font-family: "Playfair Display", Georgia, serif; font-style: italic;
+  font-size: var(--text-sm); text-align: center; max-width: 11rem; overflow-wrap: anywhere;
+}
+@media (max-width: 640px) { .noesis-sky__field { height: clamp(26rem, 70vh, 34rem); } }
+
+/* The Thinking Room's dial: Mixed at the centre, every other subject a mark
+   around it. A circle you press, not a card you read. */
+.noesis-dial {
+  position: relative; list-style: none; margin: 0 auto; padding: 0;
+  width: min(100%, 34rem); aspect-ratio: 1;
+}
+.noesis-dial__hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.noesis-dial__mark { position: absolute; transform: translate(-50%, -50%); }
+.noesis-dial__button {
+  display: grid; justify-items: center; gap: var(--space-2);
+  border: 0; background: none; padding: var(--space-1); cursor: pointer;
+}
+.noesis-dial__ring {
+  display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%;
+  border: 1px solid hsl(var(--tone) / .45); background: hsl(var(--tone) / .1); color: hsl(var(--tone));
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.noesis-dial__ring svg { width: 1.75rem; height: 1.75rem; }
+.noesis-dial__hub .noesis-dial__ring { width: 6.5rem; height: 6.5rem; border-width: 2px; background: hsl(var(--tone) / .16); }
+.noesis-dial__hub .noesis-dial__ring svg { width: 2.5rem; height: 2.5rem; }
+.noesis-dial__button:hover .noesis-dial__ring { background: hsl(var(--tone) / .22); border-color: hsl(var(--tone)); transform: scale(1.06); }
+.noesis-dial__name { font-size: var(--text-sm); font-weight: 600; color: hsl(var(--foreground)); }
+@media (max-width: 480px) {
+  .noesis-dial { width: min(100%, 20rem); }
+  .noesis-dial__ring { width: 3.5rem; height: 3.5rem; }
+  .noesis-dial__ring svg { width: 1.35rem; height: 1.35rem; }
+  .noesis-dial__hub .noesis-dial__ring { width: 5rem; height: 5rem; }
+  .noesis-dial__name { font-size: var(--text-xs); }
+}
+
+/* A stop echoed on another stop, for the phone only. The workbench shows one
+   panel at a time under 768px, which separated writing an answer from seeing
+   how it stands; the desktop board shows both at once, so the echo would be a
+   duplicate there. */
+.noesis-stop-echo { margin-bottom: var(--space-4); }
+@media (min-width: 768px) { .noesis-stop-echo { display: none; } }
+
+/* The judgment slips answer the pointer. They sat still under the hand, which
+   made a card you can open read like a card you can only read. */
+.noesis-today-desk__slip {
+  transition: transform var(--motion-quick, 160ms) var(--ease-noesis, ease),
+              border-color var(--motion-quick, 160ms) var(--ease-noesis, ease),
+              box-shadow var(--motion-quick, 160ms) var(--ease-noesis, ease);
+}
+.noesis-today-desk__slip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -18px hsl(0 0% 0% / .8);
+}
+.noesis-today-desk__slip:active { transform: translateY(0); }
+.noesis-today-desk__slip svg:last-of-type { transition: transform var(--motion-quick, 160ms) var(--ease-noesis, ease); }
+.noesis-today-desk__slip:hover svg:last-of-type { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .noesis-today-desk__slip,
+  .noesis-today-desk__slip svg:last-of-type { transition: none; }
+  .noesis-today-desk__slip:hover { transform: none; }
+  .noesis-today-desk__slip:hover svg:last-of-type { transform: none; }
+}
+
+/* The phone's navigation bar. Ask Noesis is raised out of the row, because a
+   workspace-wide reading is a different kind of act from going to a page, and
+   on a phone it had nowhere to be at all. */
+.noesis-mobile-nav__row { display: flex; align-items: flex-end; gap: 2px; }
+.noesis-mobile-nav__slot { flex: 1 1 0; min-width: 0; font-size: var(--text-label-sm); }
+.noesis-mobile-nav__ask {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 2px;
+  padding-bottom: 1px;
+  color: hsl(var(--revise));
+  background: none;
+  border: 0;
+}
+.noesis-mobile-nav__ask-disc {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-top: -1.1rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--revise) / .6);
+  background: radial-gradient(circle at 50% 35%, hsl(var(--revise) / .28), hsl(var(--card)) 72%);
+  box-shadow: 0 6px 18px -8px hsl(var(--revise) / .7), 0 0 0 4px hsl(var(--background));
+}
+.noesis-mobile-nav__ask[aria-current="page"] .noesis-mobile-nav__ask-disc {
+  border-color: hsl(var(--revise));
+  background: radial-gradient(circle at 50% 35%, hsl(var(--revise) / .45), hsl(var(--card)) 72%);
+}
+
+/* The unsaved bar. It clears the phone's navigation bar and the desktop dock,
+   so it never covers the thing it is asking about. */
+.noesis-unsaved {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  transform: translateX(-50%);
+  border-radius: var(--radius-pill);
+  border: 1px solid hsl(var(--accent) / .45);
+  background: hsl(var(--card) / .96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 16px 36px -20px hsl(0 0% 0% / .85);
+  animation: noesis-settle var(--motion-quick) var(--ease-noesis) both;
+}
+.noesis-unsaved__label {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: var(--text-label-sm);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+}
+@media (min-width: 768px) { .noesis-unsaved { bottom: calc(env(safe-area-inset-bottom) + 6.5rem); } }

@@ -1,13 +1,15 @@
 "use client";
 
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { Info, type LucideIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_BY_VIEW, noesisPageTone } from '@/lib/noesis-page-definitions';
 import { parseNoesisRoute, type NoesisRouteTargetType, type NoesisView } from '@/lib/noesis-routes';
 import { RecentlyOpenedStrip } from '@/components/shared/RecentlyOpenedStrip';
+import { IconButton } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface PageHeaderProps {
   title: string;
@@ -58,6 +60,22 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
           {stage && <><span className="noesis-route-label__section">{stage}</span><span className="noesis-route-label__divider" aria-hidden="true" /></>}
           {section}
         </span>}
+        {/* What this page is for, in one place on every page. Each page used
+            to explain itself in its own way or not at all — a legend here, a
+            paragraph there — so the same question had a different answer
+            depending on where you asked it. */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <IconButton label={`What ${NOESIS_PAGE_BY_VIEW[view].title} is for`} variant="ghost" className="size-7 shrink-0 text-muted-foreground">
+              <Info className="size-4" />
+            </IconButton>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-80 space-y-2 text-sm leading-6">
+            <p className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{NOESIS_PAGE_BY_VIEW[view].title}</p>
+            <p>{NOESIS_PAGE_BY_VIEW[view].purpose}</p>
+            <p className="text-muted-foreground">{NOESIS_PAGE_BY_VIEW[view].signatureExperience}</p>
+          </PopoverContent>
+        </Popover>
       </div>
       <p className="noesis-page-description mt-2 max-w-3xl text-sm leading-6 md:text-base md:leading-7">{description}</p>
       {meta && <div className="noesis-page-header__meta">{meta}</div>}

@@ -304,9 +304,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
     { id: 'vault', icon: iconForNoesisView('vault'), count: counts.vault },
     { id: 'writing', icon: iconForNoesisView('writing'), count: counts.drafts },
     { id: 'context-desk', icon: iconForNoesisView('context-desk') },
+    { id: 'labs', icon: iconForNoesisView('labs'), count: counts.practices },
     { id: 'exercises', icon: iconForNoesisView('exercises') },
     { id: 'worlds', icon: iconForNoesisView('worlds') },
-    { id: 'labs', icon: iconForNoesisView('labs'), count: counts.practices },
     { id: 'evolution', icon: iconForNoesisView('evolution'), count: counts.timeline },
     { id: 'atlas', icon: iconForNoesisView('atlas') },
     { id: 'artifacts', icon: iconForNoesisView('artifacts') },
@@ -998,10 +998,14 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
           <nav className={cn('noesis-mobile-nav fixed inset-x-0 bottom-0 z-30 px-2 py-1.5 md:hidden',
             activeView === 'home' ? 'noesis-mobile-nav--desk' : 'border-t bg-background'
           )} aria-label="Primary mobile navigation">
-            <div className="grid grid-cols-5 gap-1">
-              {mobilePrimaryNav.map((item) => {
+            {/* Six slots, with Ask Noesis raised in the middle. It used to have
+                no place on a phone at all — it lived on the desktop dock and in
+                each record's own header — so the one thing that reads a whole
+                workspace was the one thing a phone could not reach. */}
+            <div className="noesis-mobile-nav__row">
+              {mobilePrimaryNav.map((item, index) => {
                 const isActive = activeView === item.view;
-                return (
+                const slot = (
                   <button
                     key={item.id}
                     type="button"
@@ -1009,13 +1013,29 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                     aria-label={`Open ${item.label}`}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-11 flex-col items-center justify-center rounded-2xl px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'noesis-mobile-nav__slot flex min-h-11 flex-col items-center justify-center rounded-2xl px-0.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       isActive ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                     )}
                   >
-                    <item.icon className="size-[18px]" aria-hidden="true" />
-                    <span className="mt-0.5 max-w-full whitespace-nowrap noesis-eyebrow noesis-eyebrow--sm">{item.label}</span>
+                    <item.icon className="size-[19px]" aria-hidden="true" />
+                    <span className="mt-0.5 max-w-full truncate noesis-eyebrow noesis-eyebrow--sm">{item.label}</span>
                   </button>
+                );
+                if (index !== 1) return slot;
+                return (
+                  <React.Fragment key={item.id}>
+                    {slot}
+                    <button
+                      type="button"
+                      onClick={() => handleNavChange('context-desk')}
+                      aria-label="Open Noesis AI"
+                      aria-current={activeView === 'context-desk' ? 'page' : undefined}
+                      className="noesis-mobile-nav__ask"
+                    >
+                      <span className="noesis-mobile-nav__ask-disc"><NoesisAiMark className="size-6" /></span>
+                      <span className="noesis-eyebrow noesis-eyebrow--sm">Ask</span>
+                    </button>
+                  </React.Fragment>
                 );
               })}
               <SheetTrigger asChild>
@@ -1023,11 +1043,11 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                   type="button"
                   aria-label={activeMobileMorePage ? `More pages, current page: ${activeMobileMorePage.title}` : 'More pages'}
                   className={cn(
-                    'flex min-h-11 flex-col items-center justify-center rounded-[var(--button-radius)] px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'noesis-mobile-nav__slot flex min-h-11 flex-col items-center justify-center rounded-2xl px-0.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     activeMobileMorePage ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                   )}
                 >
-                  <Menu className="size-[18px]" aria-hidden="true" />
+                  <Menu className="size-[19px]" aria-hidden="true" />
                   <span className="mt-0.5 noesis-eyebrow noesis-eyebrow--sm">More</span>
                 </button>
               </SheetTrigger>

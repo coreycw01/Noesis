@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Compass, Info, Link2, Sprout } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -105,16 +106,16 @@ export function ToolsBand({ children, launch, make, about, note = 'For you, not 
 }
 
 /** One tool: a button that opens in place, so the page never changes under you. */
-export function Tool({ label, icon: Icon, disabled, tone, children }: { label: string; icon?: React.ComponentType<{ className?: string }>; disabled?: boolean; tone?: BadgeTone; children: React.ReactNode }) {
+export function Tool({ label, icon: Icon, disabled, tone, className, children }: { label: string; icon?: React.ComponentType<{ className?: string }>; disabled?: boolean; tone?: BadgeTone; className?: string; children: React.ReactNode }) {
   return (
-    <details className="noesis-tool">
+    <details className={['noesis-tool', className].filter(Boolean).join(' ')}>
       <summary><Button asChild variant="secondary" size="sm" disabled={disabled} tone={tone}><span>{Icon && <Icon className="size-3.5" aria-hidden="true" />} {label}</span></Button></summary>
       <div className="noesis-fold__body">{children}</div>
     </details>
   );
 }
 
-export interface ConnectionItem { id: string; label: string; meta?: string; manuallyLinked?: boolean; onOpen?: () => void }
+export interface ConnectionItem { id: string; label: string; meta?: string; manuallyLinked?: boolean; onOpen?: () => void; href?: string }
 export interface ConnectionGroup { type: string; tone: BadgeTone; items: ConnectionItem[]; empty?: string; action?: React.ReactNode }
 
 /**
@@ -154,7 +155,9 @@ export function Connections({ groups }: { groups: ConnectionGroup[] }) {
                 <ul>
                   {shown.items.map((item) => (
                     <li key={item.id}>
-                      {item.onOpen
+                      {item.href
+                        ? <Button variant="link" size="sm" asChild><Link href={item.href} onClick={() => setOpen(null)}>{item.label}</Link></Button>
+                        : item.onOpen
                         ? <Button variant="link" size="sm" onClick={() => { setOpen(null); item.onOpen!(); }}>{item.label}</Button>
                         : <span>{item.label}</span>}
                       {item.meta && <small>{item.meta}</small>}
