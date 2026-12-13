@@ -14,7 +14,7 @@ export interface AnnotationGameApproval {
 
 export const annotationPassageKey = (sourceId: string, annotationId: string) => JSON.stringify([sourceId, annotationId]);
 
-export function annotationConceptTags(annotation: Annotation) {
+export function annotationConceptTags(annotation: Pick<Annotation, 'conceptTags'>) {
   return (annotation.conceptTags || []).filter(tag => tag.trim() && conceptLabelKey(tag) !== conceptLabelKey(UNSORTED_CONCEPT));
 }
 

@@ -118,6 +118,7 @@ import {
   type NoesisView,
 } from '@/lib/noesis-routes';
 import { annotationGameCards, annotationGameLinkId, prepareAnnotationGameMove, type AnnotationGameApproval } from '@/lib/annotation-game';
+import { appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
 import { commitWorkspaceMutation, WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
@@ -3147,6 +3148,67 @@ export function ReadexWorkspace({
     });
   };
 
+  const saveFieldGameApproval = async (approval: FieldGameApproval) => {
+    const demo = isOfflineReviewPreview ? readDemoSession(effectiveUid) : null;
+    const current = demo ? { ...demo, media: mergeSourceAnnotationRecords(demo.media, demo.annotations as AnnotationRecord[]) }
+      : { media, concepts, vault, practices, drafts };
+    const card = buildFieldGameCards(approval.game, { ...current, positions: current.vault }).find(item => item.key === approval.key);
+    if (!card || fieldGameBaseline(card) !== approval.baseline) throw new Error('This record changed. Reopen it in the game and review it again.');
+
+    const text = approval.text.trim();
+    const note = approval.note.trim();
+    if (text.length > 1000 || note.length > 1000) throw new Error('Keep each answer under 1,000 characters.');
+    const needsConcept = isTagGame(approval.game) || approval.boundary === 'distinction';
+    const target = needsConcept ? current.concepts.find(item => item.id === approval.targetId) : undefined;
+    if (needsConcept && (!target || target.name !== approval.targetLabel)) throw new Error('The selected concept changed. Choose it again.');
+    const requireUnchangedRecords = target ? [{ ref: doc(refs.concepts, target.id), field: 'dateUpdated', value: target.dateUpdated }] : [];
+
+    if (approval.game === 'savedReason' || approval.game === 'annotationTag') {
+      const source = current.media.find(item => item.id === card.sourceId);
+      const annotation = source?.annotations?.find(item => item.id === card.id);
+      if (!source || !annotation) throw new Error('This annotation is no longer available.');
+      const conceptTags = target ? appendExistingConceptTag(annotation.conceptTags, target) : null;
+      if (approval.game === 'savedReason' ? !text || text === annotation.savedReason?.trim() : !conceptTags) throw new Error('Choose a new change to save.');
+      const next = approval.game === 'savedReason' ? { ...annotation, savedReason: text } : {
+        ...annotation, conceptTags: conceptTags!,
+        philosophyStatus: !annotation.philosophyStatus || annotation.philosophyStatus === 'raw' ? 'connected' as const : annotation.philosophyStatus,
+      };
+      await commitAnnotationEdit(source, annotation, next, { requireUnchangedRecords });
+      return;
+    }
+
+    const save = async (ref: Parameters<typeof commitWorkspaceMutation>[0]['ref'], data: Record<string, unknown>) => {
+      await commitAndReport({
+        db, ref, operation: 'update', data: { ...data, dateUpdated: today() },
+        requireUnchanged: { ref, field: 'dateUpdated', value: card.revision },
+        requireUnchangedRecords,
+      }, { rethrow: true });
+    };
+    if (approval.game === 'boundary') {
+      const concept = current.concepts.find(item => item.id === card.id);
+      if (!concept || !note) throw new Error('Explain why you drew this boundary.');
+      const patch = prepareBoundaryGame(concept, approval, target);
+      if (!patch) throw new Error('That boundary is already recorded. Try a different case.');
+      await save(doc(refs.concepts, card.id), patch);
+      return;
+    }
+    if (approval.game === 'reconsider' || approval.game === 'alternative') {
+      if (!text || text === card.current?.trim()) throw new Error('Write a new answer to save.');
+      if (approval.game === 'reconsider') await save(doc(refs.vault, card.id), { falsification: text });
+      else {
+        const practice = current.practices.find(item => item.id === card.id);
+        const conclusion = practice?.conclusion;
+        await save(doc(refs.practices, card.id), { alternativeExplanation: text, ...(conclusion && { conclusion: { ...conclusion, alternativeExplanation: text } }) });
+      }
+      return;
+    }
+    const conceptTags = target && appendExistingConceptTag(card.tags, target);
+    if (!conceptTags) throw new Error('Choose a new concept tag to save.');
+    await save(doc(approval.game === 'workTag' ? refs.drafts : refs.practices, card.id), {
+      conceptTags, conceptIds: conceptIdsForLabels(conceptTags, current.concepts),
+    });
+  };
+
   const addAtlasQuickLink = (data: Partial<PhilosophicalLink>) => addPhilosophicalLink(data, { creationMethod: 'atlas_quick_link', rethrow: true });
 
   const updatePhilosophicalLink = (link: PhilosophicalLink) => {
@@ -3636,6 +3698,7 @@ export function ReadexWorkspace({
         deleteMedia={deleteMedia}
         updateAnnotation={updateAnnotation}
         saveAnnotationGameApproval={saveAnnotationGameApproval}
+        saveFieldGameApproval={saveFieldGameApproval}
         deleteAnnotation={deleteAnnotation}
         createIdea={createIdea}
         addPhilosophicalLink={addPhilosophicalLink}
