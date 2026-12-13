@@ -742,6 +742,13 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-philosophy-steps button[aria-current="step"] { border-color: hsl(var(--stage)); background: hsl(var(--stage) / .14); color: hsl(var(--foreground)); }
 .noesis-philosophy-steps button:disabled { opacity: .45; }
 .noesis-philosophy-rule { border-left: 2px solid hsl(var(--stage)); padding-left: .8rem; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
+/* The process reads the whole workspace, so it opens as a window of its own
+   and keeps its steps and its finder in view while the records scroll. */
+.noesis-philosophy-dialog { max-height: min(92vh, 56rem); display: flex; flex-direction: column; }
+.noesis-philosophy-dialog .noesis-philosophy-process { min-height: 0; overflow: auto; }
+.noesis-philosophy-finder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.noesis-philosophy-finder > label { min-width: 14rem; }
+.noesis-philosophy-scroll { display: grid; gap: var(--space-3); max-height: 28rem; overflow: auto; padding-right: var(--space-1); }
 .noesis-philosophy-item { display: grid; gap: var(--space-2); padding: 1rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--background) / .5); }
 .noesis-philosophy-word { padding: .2rem .55rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); font-size: var(--text-sm); background: transparent; }
 .noesis-philosophy-word[aria-pressed="true"] { border-color: hsl(var(--stage)); background: hsl(var(--stage) / .18); }

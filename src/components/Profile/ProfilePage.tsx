@@ -15,6 +15,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { ShapeMyPhilosophy } from '@/components/Profile/ShapeMyPhilosophy';
@@ -299,32 +300,34 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
           </div></TabsContent>
 
           <TabsContent value="philosophy" className="mt-0">
-            {shaping ? (
-              <section className="mb-6 rounded-[var(--card-radius)] border border-border bg-card p-5">
+            {/* The process reads the whole workspace, so it needs the whole
+                window: inline it was a tall form buried under the page. */}
+            <Dialog open={shaping} onOpenChange={setShaping}>
+              <DialogContent className="noesis-philosophy-dialog max-w-5xl">
+                <DialogHeader className="sr-only"><DialogTitle>Shape My Philosophy</DialogTitle></DialogHeader>
                 <ShapeMyPhilosophy
                   positions={positions}
                   concepts={concepts}
                   inquiries={inquiries}
                   practices={practices}
                   links={[]}
+                  events={thinkingEvents}
                   initialStatement={profileDraft.philosophyStatement}
                   onSaveStatement={async (statement) => {
                     await onSaveProfile({ philosophyStatement: statement });
                     setProfileDraft((previous) => ({ ...previous, philosophyStatement: statement }));
                     toast({ title: 'Working statement saved', description: 'Saved exactly as you wrote it.' });
                   }}
-                  onClose={() => setShaping(false)}
                 />
-              </section>
-            ) : (
-              <section className="noesis-philosophy-launch mb-6" data-stage-tone="theme">
+              </DialogContent>
+            </Dialog>
+            <section className="noesis-philosophy-launch mb-6" data-stage-tone="theme">
                 <div className="min-w-0">
                   <div className="noesis-stage-badge border-l-2 pl-2 noesis-eyebrow font-bold">Shape My Philosophy</div>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">A guided process through your workspace: survey, choose, clarify, ladder, examine, then write it in your own words. Noesis asks; you answer. It never writes your philosophy for you.</p>
                 </div>
-                <Button type="button" onClick={() => setShaping(true)} className="rounded-full">Begin</Button>
-              </section>
-            )}
+              <Button type="button" onClick={() => setShaping(true)} className="rounded-full">Begin</Button>
+            </section>
             <SectionCard title="Your Philosophy" description="Name the worldview taking shape, then inspect the records that give it substance.">
             <div className="space-y-4 rounded-xl border border-border bg-background/50 p-4"><div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end"><Field label="Philosophy name"><Input value={profileDraft.philosophyName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyName: event.target.value }))} placeholder="Name it now, or leave it unnamed" /></Field><div><div className="mb-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Naming status</div><div className="flex gap-2"><Button type="button" size="sm" variant={(profileDraft.philosophyNameStatus || 'working') === 'working' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'working' }))} className="rounded-full">Working name</Button><Button type="button" size="sm" variant={profileDraft.philosophyNameStatus === 'established' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'established' }))} className="rounded-full">Established</Button></div></div></div><Field label="Working philosophy statement"><Textarea value={profileDraft.philosophyStatement || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyStatement: event.target.value }))} className="min-h-[110px]" placeholder="Describe the central idea that connects your current thinking." /></Field></div>
             {profile.philosophyStatementProvenance && <div className="mt-2">

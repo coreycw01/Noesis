@@ -121,6 +121,12 @@ test('the owner, not the visitor, decides a public profile look, and only from t
   const invented = buildPublicProfileSnapshot({ ...choices, publicThemeAccent: 'red; url(evil)', publicThemeHeading: '' }, demo.profile, identity, records);
   assert.equal(invented.themeAccent, 'violet');
   assert.equal(invented.themeHeading, 'editorial');
+  // A snapshot written before the look was a choice still matches, rather
+  // than reading as drift and blocking a republish.
+  const { themeAccent, themeHeading, ...older } = buildPublicProfileSnapshot({ ...demo.profilePrivacy, publicProfileEnabled: true, shareSlug: 'look' }, demo.profile, identity, records);
+  assert.equal(publicSnapshotMatchesChoices(older, { ...demo.profilePrivacy, publicProfileEnabled: true, shareSlug: 'look' }), true);
+  assert.equal(themeAccent, 'violet');
+  assert.equal(themeHeading, 'editorial');
   assert.equal(publicProfileAccent(undefined), 'violet');
   assert.equal(publicProfileHeading('literary'), 'literary');
 });
