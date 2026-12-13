@@ -36,7 +36,8 @@ test('a boundary round adds to the existing boundary and reason fields without m
   const note = 'The label carries no history of choices or relationships.';
   const approval: FieldGameApproval = { game: 'boundary', key: identity.id, baseline: '', text, note, targetId: '', targetLabel: '', boundary: 'outside' };
   const patch = prepareBoundaryGame(identity, approval);
-  assert.ok(patch?.counterexamples?.includes(text));
+  assert.ok(patch);
+  assert.ok(patch.counterexamples?.includes(text));
   assert.equal(patch.caseReasons?.[text], note);
   assert.ok(patch.boundaryCaseNumbers?.some(caseEntry => caseEntry.text === text));
   assert.equal(prepareBoundaryGame({ ...identity, ...patch }, { ...approval, boundary: 'fits' }), null);
