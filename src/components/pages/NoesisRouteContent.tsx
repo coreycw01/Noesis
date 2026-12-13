@@ -154,6 +154,7 @@ export interface NoesisRouteContentProps {
   deleteMedia: (id: string) => void;
   updateAnnotation: (sourceId: string, annotation: Annotation, approval?: import('@/lib/annotation-ai-review').AnnotationReviewApproval) => void | Promise<Annotation | void>;
   saveAnnotationGameApproval: (approval: import('@/lib/annotation-game').AnnotationGameApproval) => Promise<void>;
+  saveFieldGameApproval: (approval: import('@/lib/field-games').FieldGameApproval) => Promise<void>;
   deleteAnnotation: (sourceId: string, annotationId: string) => Promise<void>;
   createIdea: (data: {
     title: string;
@@ -281,6 +282,7 @@ export function NoesisRouteContent({
   deleteMedia,
   updateAnnotation,
   saveAnnotationGameApproval,
+  saveFieldGameApproval,
   deleteAnnotation,
   createIdea,
   addPhilosophicalLink,
@@ -494,7 +496,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} saveAnnotationGameApproval={saveAnnotationGameApproval} />;
+      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
     case 'goals':
       return <GoalsRoutePage goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media} positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal} onSaveCheckIn={saveGoalCheckIn} focusedGoalId={focusedGoalId} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={(method) => {
         try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }

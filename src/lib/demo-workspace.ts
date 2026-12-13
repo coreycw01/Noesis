@@ -353,6 +353,16 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   ];
 
   const practices: Practice[] = [
+    {
+      id: 'p_quiet_mornings', title: 'Write before checking messages',
+      description: 'Try writing for twenty minutes before checking messages on three mornings.',
+      action: 'Write for twenty minutes before opening messages.', type: 'experiment', status: 'concluded',
+      durationDays: 3, startDate: iso(17), endDate: iso(19),
+      observedOutcome: 'I finished a draft earlier on two mornings. Both mornings also had fewer meetings.',
+      conclusion: { whatHappened: 'I finished a draft earlier on two mornings. Both mornings also had fewer meetings.' },
+      conceptTags: ['Attention'], sourceIds: [], questionIds: [], positionIds: [], draftIds: [], notes: '',
+      dateCreated: iso(17), dateUpdated: iso(19),
+    },
     { id: 'p_attention_fast', title: 'Begin work before consuming media', description: 'For 7 days, start the highest-value task before checking news, messages, or social feeds.', type: 'challenge', status: 'active', durationDays: 7, startDate: iso(24), endDate: iso(30), conceptTags: ['Attention', 'Discipline', 'Practice'], sourceIds: ['m_podcast_huberman'], questionIds: ['q_discipline_without_meaning'], positionIds: ['v_attention_rule'], draftIds: ['d_field_notes'], notes: 'This is the practice test attached to the attention-protection principle.', logDates: [iso(24), iso(25), iso(26)], dateCreated: iso(24), dateUpdated: iso(26) },
     { id: 'p_failure_log', title: 'Log identity-protective avoidance', description: 'For one week, note moments where avoidance seems designed to protect self-image from failure.', type: 'observation', status: 'active', durationDays: 7, startDate: iso(23), endDate: iso(29), conceptTags: ['Identity', 'Meaning'], sourceIds: ['m_article_meaning'], questionIds: ['q_identity_excuse'], positionIds: ['v_withdrawal_rule'], draftIds: ['d_field_notes'], notes: 'Use this to test whether avoidance is really about identity or sometimes just overload.', logDates: [iso(23), iso(24)], dateCreated: iso(23), dateUpdated: iso(25) },
     { id: 'p_responsibility_block', title: 'Weekly responsibility review', description: 'End the week by naming one obligation you avoided and one obligation you carried well.', type: 'reflection_prompt', status: 'planned', durationDays: 21, startDate: iso(27), endDate: iso(48), conceptTags: ['Responsibility', 'Meaning', 'Practice'], sourceIds: ['m_aurelius', 'm_article_meaning'], questionIds: ['q_responsibility_before_certainty'], positionIds: ['v_commit_before_clarity', 'v_character_in_motion'], draftIds: ['d_source_analysis'], notes: 'Designed to close the loop between thought and action.', logDates: [], dateCreated: iso(25), dateUpdated: iso(25) },
