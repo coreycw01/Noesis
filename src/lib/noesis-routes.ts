@@ -30,6 +30,8 @@ export interface NoesisRouteState {
   focusedAnnotationSourceId?: string | null;
   focusedAnnotationId?: string | null;
   cruciblePositionId?: string;
+  /** The Crucible's own index: choose a position to test, or start a claim. */
+  crucibleIndex?: boolean;
   /* The Forge opened on one record: "test my understanding" from a Concept,
      "challenge my reasoning" from an Inquiry, "examine my application" from a
      Praxis. The record is the context the exercise is built from. */
@@ -104,6 +106,7 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
         focusedAnnotationId: maybeChildId || null,
       };
     case 'positions':
+      if (maybeId === 'crucible' && !maybeChildId) return { view: 'vault', crucibleIndex: true };
       if (maybeId && maybeChildId === 'crucible') return { view: 'vault', focusedPositionId: maybeId, cruciblePositionId: maybeId };
       return { view: 'vault', focusedPositionId: maybeId || null };
     case 'works':
@@ -191,6 +194,10 @@ export function viewToPath(view: NoesisView, options?: {
     default:
       return `${prefix}/home`;
   }
+}
+
+export function crucibleIndexPath(reviewMode = false) {
+  return `${viewToPath('vault', { reviewMode })}/crucible`;
 }
 
 export function cruciblePath(positionId: string, reviewMode = false) {

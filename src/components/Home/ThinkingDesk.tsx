@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { Progress } from '@/components/ui/progress';
@@ -609,7 +610,7 @@ export function ThinkingDesk({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem onSelect={() => setThoughtOpen(true)}>
-            <Sparkles className="size-4" aria-hidden="true" />Start with a thought
+            <NoesisAiMark className="size-4" />Start with a thought
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {([

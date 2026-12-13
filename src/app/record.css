@@ -823,3 +823,24 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
    duplicate there. */
 .noesis-stop-echo { margin-bottom: var(--space-4); }
 @media (min-width: 768px) { .noesis-stop-echo { display: none; } }
+
+/* The judgment slips answer the pointer. They sat still under the hand, which
+   made a card you can open read like a card you can only read. */
+.noesis-today-desk__slip {
+  transition: transform var(--motion-quick, 160ms) var(--ease-noesis, ease),
+              border-color var(--motion-quick, 160ms) var(--ease-noesis, ease),
+              box-shadow var(--motion-quick, 160ms) var(--ease-noesis, ease);
+}
+.noesis-today-desk__slip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -18px hsl(0 0% 0% / .8);
+}
+.noesis-today-desk__slip:active { transform: translateY(0); }
+.noesis-today-desk__slip svg:last-of-type { transition: transform var(--motion-quick, 160ms) var(--ease-noesis, ease); }
+.noesis-today-desk__slip:hover svg:last-of-type { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .noesis-today-desk__slip,
+  .noesis-today-desk__slip svg:last-of-type { transition: none; }
+  .noesis-today-desk__slip:hover { transform: none; }
+  .noesis-today-desk__slip:hover svg:last-of-type { transform: none; }
+}

@@ -4,7 +4,7 @@
 import { aiDepthFor } from '@/lib/ai-depth';
 import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
@@ -58,7 +58,7 @@ import { EditorialSection, EntityMeta, IntellectualRoleLabel, RevisionEvent } fr
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
-import { cruciblePath } from '@/lib/noesis-routes';
+import { crucibleIndexPath, cruciblePath } from '@/lib/noesis-routes';
 import { searchMatches } from '@/lib/search';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
@@ -399,6 +399,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
 
 export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
   const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pullSide, setPullSide] = useState<'for' | 'against' | null>(null);
   const [comparePositionId, setComparePositionId] = useState('');
@@ -1389,6 +1390,17 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         title="Positions"
         mobileActionsInToolbar
         description="State what you currently believe, what supports it, and what could change it."
+        /* The Crucible had no door of its own: it could only be reached from a
+           position already written, though a claim worth testing is often the
+           reason to write one. */
+        tabs={showCrucible ? (
+          <div className="noesis-rail-tabs" role="group" aria-label="Positions views">
+            <button type="button" aria-pressed>All positions</button>
+            <button type="button" aria-pressed={false} onClick={() => router.push(crucibleIndexPath(reviewMode))}>
+              <Hammer className="size-4" aria-hidden="true" /> Crucible
+            </button>
+          </div>
+        ) : undefined}
         meta={
           <span className="noesis-eyebrow text-muted-foreground/60">
             {positionStats.total} positions · {positionStats.underReview} need review · {positionStats.needsPractice} untested · {positionStats.tensions} tensions

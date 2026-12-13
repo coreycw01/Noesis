@@ -768,7 +768,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Works rail: Studio Reel / Mark tabs, and mark kinds. */
 .noesis-rail-tabs { display: flex; gap: .25rem; padding: .2rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); }
-.noesis-rail-tabs button { flex: 1; height: 1.9rem; border-radius: var(--radius-pill); font-size: var(--text-xs); color: hsl(var(--muted-foreground)); background: transparent; }
+.noesis-rail-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; height: 1.9rem; padding: 0 .7rem; white-space: nowrap; border-radius: var(--radius-pill); font-size: var(--text-xs); color: hsl(var(--muted-foreground)); background: transparent; }
 .noesis-rail-tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: hsl(var(--stage-more) / .16); color: hsl(var(--foreground)); }
 .noesis-mark-kind { height: 1.7rem; padding: 0 .7rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--stage) / .6); color: hsl(var(--stage)); background: transparent; font-size: var(--text-xs); }
 .noesis-mark-kind:hover:not(:disabled) { background: hsl(var(--stage) / .14); }

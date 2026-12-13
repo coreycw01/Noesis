@@ -6,8 +6,14 @@ import { zoneLabel } from '@/components/Vault/PositionCalibration';
 export function ConfidenceEmber({ confidence, size = 84, decorative = false }: { confidence: number; size?: number; decorative?: boolean }) {
   const c = Math.max(0, Math.min(100, Math.round(confidence)));
   const strength = c / 100;
-  const radius = 9 + 31 * strength;
-  const opacity = .06 + .94 * Math.pow(strength, 1.65);
+  /* The eye reads a disc by its area, not its radius. The ember used to grow
+     its radius in step with the number, so a 50 filled barely a third of the
+     ring and looked like a 35; and its opacity fell away faster than the
+     number did, which dimmed it further. The area is the percentage now —
+     r = R x sqrt(s) — so half the ring filled means half, counted from the
+     centre out. A floor keeps a 1 visible. */
+  const radius = Math.max(4, 40 * Math.sqrt(strength));
+  const opacity = .4 + .6 * strength;
   const zone = zoneLabel(c).toLowerCase();
   const id = useId();
   return (
