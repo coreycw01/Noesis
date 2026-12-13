@@ -75,6 +75,11 @@ function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: s
   const [session, setSession] = useState<StoredSession>(() => prior ?? startCrucible(crypto.randomUUID(), position!));
   const [preview, setPreview] = useState(false);
   // Which heat is open. Starts at the first one still unwritten.
+  /* The rung you have just reached takes the heat for a moment and lets it
+     go. Held as the index rather than a boolean so that going back up the
+     ladder and forward again lights the right one, and cleared after the
+     glow so a re-render does not replay it. */
+  const [justLit, setJustLit] = useState<number | null>(null);
   const [stage, setStage] = useState(() => {
     const next = CRUCIBLE_STAGES.findIndex(item => !(prior?.[item.field] ?? '').trim());
     return next === -1 ? CRUCIBLE_STAGES.length - 1 : next;
@@ -171,7 +176,8 @@ function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: s
             return (
               <li key={item.field}>
                 <button type="button" onClick={() => setStage(index)} aria-current={here ? 'step' : undefined}
-                  className="noesis-crucible__step" data-here={here || undefined} data-done={written || undefined}>
+                  className="noesis-crucible__step" data-here={here || undefined} data-done={written || undefined}
+                  data-just={index === justLit || undefined}>
                   <span className="noesis-crucible__dot" aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="noesis-crucible__ordinal">{here ? 'In the heat' : written ? 'Written' : `0${index + 1}`}</span>
@@ -207,7 +213,12 @@ function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: s
         <div className="noesis-crucible__foot">
           <span className="noesis-crucible__saved">{session[current.field].trim() ? `${progress.done} of ${progress.total} heats written.` : 'Nothing written in this heat yet.'}</span>
           {!last
-            ? <Button type="button" onClick={async () => { if (offline && !closed && session !== saved) await persist(session); setStage(stageIndex + 1); }} disabled={busy}>Into the next heat</Button>
+            ? <Button type="button" onClick={async () => {
+                if (offline && !closed && session !== saved) await persist(session);
+                setStage(stageIndex + 1);
+                setJustLit(stageIndex + 1);
+                window.setTimeout(() => setJustLit(null), 600);
+              }} disabled={busy}>Into the next heat</Button>
             : !closed && <Button type="button" disabled={busy || changed || !session.revision.trim() || session.revision.trim() === session.originalStatement.trim()}
                 onClick={async () => { if (offline || await persist(session)) setPreview(true); }}>Choose where it goes</Button>}
         </div>

@@ -23,10 +23,10 @@ function PanContents({ x, panY, evidence, candidateId, perRow = 4 }: { x: number
   return (
     <>
       {weights.map((item, index) => (
-        <circle key={item.id} cx={x - 24 + (index % perRow) * 16} cy={panY + 8 - Math.floor(index / perRow) * 9} r={3 + EVIDENCE_WEIGHT[item.strength] * 1.5} fill={item.direction === 'contextualizes' ? CTX : SUP} opacity={item.direction === 'contextualizes' ? 0.55 : 1} />
+        <circle key={item.id} className="noesis-scale__weight" cx={x - 24 + (index % perRow) * 16} cy={panY + 8 - Math.floor(index / perRow) * 9} r={3 + EVIDENCE_WEIGHT[item.strength] * 1.5} fill={item.direction === 'contextualizes' ? CTX : SUP} opacity={item.direction === 'contextualizes' ? 0.55 : 1} />
       ))}
       {balloons.map((item, index) => (
-        <g key={item.id}>
+        <g key={item.id} className="noesis-scale__weight">
           <path d={`M${x - 14 + index * 14} ${panY} Q${x - 8 + index * 18} ${panY - 18} ${x - 18 + index * 22} ${panY - 30}`} stroke={CHAL} fill="none" />
           <ellipse cx={x - 18 + index * 22} cy={panY - 38 - index * 4} rx={5 + EVIDENCE_WEIGHT[item.strength] * 1.4} ry={7 + EVIDENCE_WEIGHT[item.strength] * 1.8} fill={CHAL} />
         </g>
@@ -58,24 +58,45 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
   }
   let drawing: React.ReactNode;
   if (n === 2) {
+    /* The beam is drawn level and then rotated about the pivot, so adding a
+       piece of evidence makes it *swing* to its new angle and settle rather
+       than being redrawn tipped. Each pan is counter-rotated by the same angle
+       about its own hook, because a pan hangs: it does not tilt with the arm.
+       Drawing the tipped geometry directly, as this did before, gives no two
+       states to move between. */
     const d = clamp(weights[0] - weights[1], -6, 6);
-    const ang = (d * 4 * Math.PI) / 180; const L = 130;
-    const yL = 70 + L * Math.sin(ang); const yR = 70 - L * Math.sin(ang); const xL = 200 - L * Math.cos(ang); const xR = 200 + L * Math.cos(ang);
-    const pan = (x: number, y: number, index: number) => (
-      <g key={index}>
-        <line x1={x} y1={y} x2={x - 34} y2={y + 50} stroke={ARM} />
-        <line x1={x} y1={y} x2={x + 34} y2={y + 50} stroke={ARM} />
-        <path d={`M${x - 42} ${y + 50} Q${x} ${y + 76} ${x + 42} ${y + 50}Z`} fill="hsl(var(--kind-inquiry) / .15)" stroke={ARM} />
-        <PanContents x={x} panY={y + 50} evidence={evidence} candidateId={answers[index].id} />
-        <text x={x} y={y + 100} textAnchor="middle" fill="hsl(var(--foreground))" fontSize="13">{letter(index)}  net {weights[index] > 0 ? '+' : ''}{weights[index]}</text>
+    /* Negative: SVG's y runs downward, so a positive rotation lifts the left
+       end. The heavier side has to go DOWN, which is the whole point of a
+       balance. (The original drew the tipped geometry directly and had the
+       sign right; rotating a level beam inverts it.) */
+    const deg = -d * 4;
+    const L = 130;
+    const pan = (x: number, index: number) => (
+      <g key={index} className="noesis-scale__hang"
+        style={{ transform: `rotate(${-deg}deg)`, transformOrigin: `${x}px 70px` }}>
+        <line x1={x} y1={70} x2={x - 34} y2={120} stroke={ARM} />
+        <line x1={x} y1={70} x2={x + 34} y2={120} stroke={ARM} />
+        <path d={`M${x - 42} 120 Q${x} 146 ${x + 42} 120Z`} fill="hsl(var(--kind-inquiry) / .15)" stroke={ARM} />
+        <PanContents x={x} panY={120} evidence={evidence} candidateId={answers[index].id} />
       </g>
     );
     drawing = (
       <svg viewBox="0 -10 400 220" width="100%" role="img" aria-label={`Evidence scale: A net ${weights[0]}, B net ${weights[1]}`}>
         <path d="M178 205 L200 76 L222 205Z" fill="hsl(var(--muted))" stroke="hsl(var(--border))" />
-        <line x1={xL} y1={yL} x2={xR} y2={yR} stroke={ARM} strokeWidth="5" strokeLinecap="round" />
+        <g className="noesis-scale__arm" style={{ transform: `rotate(${deg}deg)`, transformOrigin: '200px 70px' }}>
+          <line x1={200 - L} y1={70} x2={200 + L} y2={70} stroke={ARM} strokeWidth="5" strokeLinecap="round" />
+          {pan(200 - L, 0)}{pan(200 + L, 1)}
+        </g>
         <circle cx="200" cy="70" r="7" fill={ARM} />
-        {pan(xL, yL, 0)}{pan(xR, yR, 1)}
+        {/* The readings stay level under their own side; they are not hanging
+            from anything, and a number that tilts is a number you have to
+            tilt your head to read. */}
+        {answers.map((answer, index) => (
+          <text key={answer.id} x={index === 0 ? 200 - L : 200 + L} y={186} textAnchor="middle"
+            fill="hsl(var(--foreground))" fontSize="13">
+            {letter(index)}  net {weights[index] > 0 ? '+' : ''}{weights[index]}
+          </text>
+        ))}
       </svg>
     );
   } else if (n <= 4) {

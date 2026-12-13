@@ -23,6 +23,7 @@ export function ConceptTestBench({ concept, onSave, disabled }: {
   const progress = benchProgress(concept);
   const gaps = definitionGaps(concept);
   const [at, setAt] = useState(0);
+  const [sent, setSent] = useState<BenchVerdict | null>(null);
   const [asking, setAsking] = useState(false);
   const [clause, setClause] = useState('');
   const [draft, setDraft] = useState('');
@@ -49,6 +50,12 @@ export function ConceptTestBench({ concept, onSave, disabled }: {
 
   const answer = async (verdict: BenchVerdict) => {
     if (!current) return;
+    /* The case goes to the side you sent it before the next one comes up, so
+       a verdict looks like a decision rather than a card being swapped. The
+       undecided case sags where it stands instead: it is the one answer that
+       leaves something unfinished behind. */
+    setSent(verdict);
+    window.setTimeout(() => setSent(null), 520);
     if (verdict === 'undecided') {
       setAsking(true);
       setClause(current.gap || '');
@@ -98,7 +105,7 @@ export function ConceptTestBench({ concept, onSave, disabled }: {
 
       {current ? (
         <div className="noesis-test-bench__stage">
-          <div className="noesis-test-bench__case">
+          <div className="noesis-test-bench__case" data-verdict={sent ?? undefined}>
             <Eyebrow size="sm">Case #{current.number} · now filed under {BOUNDARY_LABELS[current.zone]}</Eyebrow>
             <p className="noesis-test-bench__text">{current.text}</p>
             <p className="noesis-test-bench__ask">Does your definition, as written, decide this?</p>

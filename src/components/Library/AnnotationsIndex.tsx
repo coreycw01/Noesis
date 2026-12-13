@@ -2,7 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
-import { COLLECTION_GRID } from '@/components/shared/collection-grid';
+import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Flag, Footprints, Lightbulb, MinusCircle, PlusCircle, ExternalLink, GitBranch, Highlighter, Layers3, MoreHorizontal, Pencil, Plus, Quote, Trash2 , X } from 'lucide-react';
@@ -1023,6 +1023,9 @@ export function AnnotationsIndex({
     </details>
   );
 
+  /* The grid settles again whenever the filters change what is in it. */
+  const settleGrid = useSettleAgain(settleSignature(filtered.map((item) => item.id)));
+
   return (
     <div className={cn('noesis-annotations-index', isFullPageDetail ? 'flex min-h-0 min-w-0 flex-1' : 'noesis-page')} data-noesis-identity="marginalia">
       <div className={cn(isFullPageDetail && 'hidden')}>
@@ -1300,7 +1303,7 @@ export function AnnotationsIndex({
         </section>
       ) : null}
 
-      <div className={COLLECTION_GRID}>
+      <div className={COLLECTION_GRID} ref={settleGrid}>
         {viewMode !== 'table' && filtered.map((annotation) => {
           const selectedEffect = selectedEffectForAnnotation(annotation);
           const relatedInquiry = linkedInquiriesFor(annotation)[0];
