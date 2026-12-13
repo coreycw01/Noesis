@@ -357,7 +357,12 @@
 .noesis-tools__row[data-pills] > .noesis-tool[open] { flex: 1 1 100%; }
 .noesis-tools__row > .noesis-tool > summary { display: block; }
 .noesis-tools__row > .noesis-tool > summary > * { width: 100%; justify-content: flex-start; }
-.noesis-tools__row[data-pills] > .noesis-tool > summary > * { width: auto; }
+.noesis-tools__row[data-pills] > .noesis-tool { max-width: 100%; }
+/* Everything on this row reads as the same kind of thing: a pill you can pick
+   up. That holds for a launch or a create action as much as for a tool. */
+.noesis-tools__row[data-pills] > :is(button, a) { min-height: 2.25rem; border-radius: 9999px; }
+.noesis-tools__row[data-pills] > .noesis-tool > summary { display: inline-block; max-width: 100%; }
+.noesis-tools__row[data-pills] > .noesis-tool > summary > * { width: auto; min-height: 2.25rem; border-radius: 9999px; }
 .noesis-tools__about {
   display: grid; gap: var(--space-2); margin-bottom: var(--space-3);
   padding-left: var(--space-3); border-left: 2px solid hsl(var(--border));

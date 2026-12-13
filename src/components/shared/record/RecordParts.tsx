@@ -81,7 +81,7 @@ export function ToolsBand({ children, launch, make, about, note = 'For you, not 
           </span>
           {toggle}
         </div>
-        <p>{note}</p>
+        {note && <p>{note}</p>}
       </div>
       <div {...body}>
         {explaining && about?.length ? (

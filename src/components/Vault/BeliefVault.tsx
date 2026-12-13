@@ -21,7 +21,7 @@ import { CalibrationBar } from '@/components/Vault/CalibrationBar';
 import { PositionArch, PositionAssumptions } from '@/components/Vault/PositionArch';
 import { PositionScopeTool } from '@/components/Vault/PositionScopeTool';
 import { PositionHandoffs } from '@/components/Vault/PositionHandoffs';
-import { AlertTriangle, ArrowLeft, CalendarRange, Flame, Gauge, Sprout, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, Hammer, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { Button, IconButton } from '@/components/ui/button';
@@ -1037,14 +1037,12 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
 
     const tools = (
         <ToolsBand note="Check the scope and reasoning of this claim."
-          launch={showCrucible && selected.statement?.trim()
-            ? <Button asChild variant="secondary" size="sm" tone="position"><Link href={cruciblePath(selected.id, reviewMode)}><Flame className="size-3.5" aria-hidden="true" /> Crucible</Link></Button>
-            : undefined}
-          make={<Tool label="Make from this record" icon={Sprout}>
-            <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
-              onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
-              onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
-          </Tool>}
+          launch={showCrucible && (selected.statement?.trim()
+            ? <Button asChild variant="secondary" size="sm" className="min-h-9 rounded-full"><Link href={cruciblePath(selected.id, reviewMode)}><Hammer aria-hidden="true" /> Crucible</Link></Button>
+            : <Button type="button" variant="secondary" size="sm" className="min-h-9 rounded-full" disabled title="Save a claim to open Crucible."><Hammer aria-hidden="true" /> Crucible</Button>)}
+          make={<PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
+            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
+            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />}
           about={[
             { label: 'Crucible', text: 'Takes the claim to its own page and puts it through five heats, one question at a time.' },
             { label: 'Test one angle', text: 'One stress question at a time. What you write is saved to Grounds or Calibrate.' },
