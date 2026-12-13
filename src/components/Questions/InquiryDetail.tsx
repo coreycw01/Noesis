@@ -753,6 +753,16 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       </ItemHistoryBackground>} />
   );
 
+  const scale = (
+    <section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="noesis-eyebrow font-bold">Evidence scale</h3>
+        <InstrumentHelp instrument="inquiryScale" />
+      </div>
+      <InquiryScale answers={answers} evidence={evidence} />
+    </section>
+  );
+
   return (
     <RecordPage tone="examine" identity="investigation">
       {header}
@@ -761,14 +771,12 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       <InstrumentWorkbench label="Inquiry workbench" layoutId="inquiry" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
         primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-tools', 'inq-conclude']}
         panels={{
-          'inq-weigh': <><section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="noesis-eyebrow font-bold">Evidence scale</h3>
-              <InstrumentHelp instrument="inquiryScale" />
-            </div>
-            <InquiryScale answers={answers} evidence={evidence} />
-          </section>{weighing}</>,
-          'inq-answers': candidates,
+          'inq-weigh': <>{scale}{weighing}</>,
+          /* On a phone the workbench shows one stop at a time, so writing an
+             answer and seeing how it stands were two different screens. The
+             scale is echoed above the answers on a phone only; the desktop
+             board already shows both panels at once. */
+          'inq-answers': <><div className="noesis-stop-echo" aria-hidden="true">{scale}</div>{candidates}</>,
           'inq-tools': tools,
           'inq-frame': frame,
           'inq-conclude': <div className="noesis-inquiry-side">

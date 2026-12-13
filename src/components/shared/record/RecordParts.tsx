@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Compass, Info, Link2, Sprout } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -114,7 +115,7 @@ export function Tool({ label, icon: Icon, disabled, tone, className, children }:
   );
 }
 
-export interface ConnectionItem { id: string; label: string; meta?: string; manuallyLinked?: boolean; onOpen?: () => void }
+export interface ConnectionItem { id: string; label: string; meta?: string; manuallyLinked?: boolean; onOpen?: () => void; href?: string }
 export interface ConnectionGroup { type: string; tone: BadgeTone; items: ConnectionItem[]; empty?: string; action?: React.ReactNode }
 
 /**
@@ -154,7 +155,9 @@ export function Connections({ groups }: { groups: ConnectionGroup[] }) {
                 <ul>
                   {shown.items.map((item) => (
                     <li key={item.id}>
-                      {item.onOpen
+                      {item.href
+                        ? <Button variant="link" size="sm" asChild><Link href={item.href} onClick={() => setOpen(null)}>{item.label}</Link></Button>
+                        : item.onOpen
                         ? <Button variant="link" size="sm" onClick={() => { setOpen(null); item.onOpen!(); }}>{item.label}</Button>
                         : <span>{item.label}</span>}
                       {item.meta && <small>{item.meta}</small>}

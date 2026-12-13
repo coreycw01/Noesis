@@ -816,3 +816,10 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
   .noesis-dial__hub .noesis-dial__ring { width: 5rem; height: 5rem; }
   .noesis-dial__name { font-size: var(--text-xs); }
 }
+
+/* A stop echoed on another stop, for the phone only. The workbench shows one
+   panel at a time under 768px, which separated writing an answer from seeing
+   how it stands; the desktop board shows both at once, so the echo would be a
+   duplicate there. */
+.noesis-stop-echo { margin-bottom: var(--space-4); }
+@media (min-width: 768px) { .noesis-stop-echo { display: none; } }

@@ -205,6 +205,15 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     loadingLayout: 'detail',
   },
   {
+    view: 'exercises',
+    route: '/exercises',
+    title: 'Thinking Room',
+    purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
+    section: 'Implement',
+    signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
+    loadingLayout: 'list',
+  },
+  {
     view: 'evolution',
     route: '/evolution',
     title: 'Evolution',
@@ -229,15 +238,6 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     purpose: 'Connect what the user says matters to the practices through which it is lived.',
     section: 'Implement',
     signatureExperience: 'A Say/Do bridge between held positions and repeated practice.',
-    loadingLayout: 'list',
-  },
-  {
-    view: 'exercises',
-    route: '/exercises',
-    title: 'Thinking Room',
-    purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
-    section: 'Implement',
-    signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
     loadingLayout: 'list',
   },
   {

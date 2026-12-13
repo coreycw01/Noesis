@@ -489,7 +489,10 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {/* One row of cards is one height: a work's card stands for the
+              work, not for how much of it is written, so the text is a couple
+              of lines and the card never grows with the document. */}
+          <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {view === 'cards' && visibleDrafts.map((draft) => {
             const Icon = workIcon(draft);
             const categoryLabel = workLabel(draft);
@@ -501,9 +504,9 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
             return (
               <Card
                 key={draft.id}
-                className="group relative self-start overflow-hidden rounded-md border-border/60 bg-card transition-colors hover:border-accent/50 hover:bg-muted/20"
+                className="group relative flex h-full flex-col overflow-hidden rounded-md border-border/60 bg-card transition-colors hover:border-accent/50 hover:bg-muted/20"
               >
-                <div className={cn('flex gap-4', view === 'cards' ? 'flex-col' : 'items-start p-3')}>
+                <div className={cn('flex min-h-0 flex-1 gap-4', view === 'cards' ? 'flex-col' : 'items-start p-3')}>
                   {view === 'cards' && hasVisualPreview && (
                     <div className="relative flex h-20 items-center justify-center overflow-hidden border-b border-border/50 bg-muted/15 sm:h-24">
                       <DraftThumbnail draft={draft} Icon={Icon} />
@@ -521,7 +524,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                       {([['encounter', (draft.sourceIds || []).length], ['examine', (draft.conceptTags || []).length + (draft.questionIds || []).length], ['claim', (draft.beliefIds || []).length]] as Array<[string, number]>).flatMap(([tone, count]) => Array.from({ length: Math.min(count, 12) }, (_, index) => <i key={`${tone}${index}`} data-stage-tone={tone} />))}
                     </div>
                   )}
-                  <div className={cn('min-w-0 flex-1', view === 'cards' ? 'p-4' : 'py-1')}>
+                  <div className={cn('flex min-w-0 flex-1 flex-col', view === 'cards' ? 'p-4' : 'py-1')}>
                     <div className="flex min-w-0 items-start gap-3">
                       {!hasVisualPreview && <div className="flex size-9 shrink-0 items-center justify-center rounded-[var(--card-radius)] border border-border/60 text-accent"><Icon className="size-4" aria-hidden="true" /></div>}
                       <div className="min-w-0 flex-1">
@@ -538,14 +541,15 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                         </h2>
                       </div>
                     </div>
-                    <p className="mt-3 text-sm leading-6 text-muted-foreground">{text || 'A blank creative surface waiting for its first mark.'}</p>
+                    <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{text || 'A blank creative surface waiting for its first mark.'}</p>
                     <div className="mt-4 flex flex-wrap items-center gap-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
                       {categoryLabel === 'Writing' || draft.workCategory === 'writing' ? <span>{wordCount(draft)} words</span> : null}
                       {isRecording ? <span>{durationLabel(draft.durationSeconds)}</span> : null}
                       {linkCount > 0 && <span>{linkCount} linked</span>}
                       <span>{updatedLabel(draft.dateUpdated)}</span>
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/40 pt-3">
+                    <div className="h-4" aria-hidden="true" />
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/40 pt-3">
                       <div className="flex min-w-0 flex-wrap gap-1.5">
                         {(draft.conceptTags || []).slice(0, 3).map((tag) => <Badge key={tag} tone="concept">{tag}</Badge>)}
                         {documentToolCount(draft) > 0 && <Badge variant="secondary" className="rounded-full bg-accent/8 noesis-eyebrow noesis-eyebrow--sm text-accent">{documentToolCount(draft)} {documentToolCount(draft) === 1 ? 'tool' : 'tools'}</Badge>}
