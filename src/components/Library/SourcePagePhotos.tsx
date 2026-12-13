@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { initializeFirebase } from '@/firebase';
-import { uploadPrivateAsset, privateAssetBlob, deletePrivateAsset, validateAssetBlob } from '@/lib/storage-assets';
+import { uploadPrivateAsset, privateAssetBlob, deletePrivateAsset } from '@/lib/storage-assets';
 import type { StoredAsset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { PHOTO_TEXT_ACCEPT, readEnglishPhotoText, validatePhotoTextFile } from '@/lib/photo-text';
 import { MARKUP_OCR_AI_LIMIT } from '@/lib/markup-ocr';
 
 export function SourcePagePhotos({ sourceId, photos, allowSave, allowAiCleanup, onSave, onText }: {
@@ -25,9 +26,10 @@ export function SourcePagePhotos({ sourceId, photos, allowSave, allowAiCleanup, 
   const active = useRef(false);
   const locked = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  const worker = useRef<import('tesseract.js').Worker | null>(null);
+  const extraction = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState('');
   const cleanupRequest = useRef<AbortController | null>(null);
-  useEffect(() => { active.current = true; return () => { active.current = false; cleanupRequest.current?.abort(); void worker.current?.terminate(); worker.current = null; }; }, []);
+  useEffect(() => { active.current = true; return () => { active.current = false; cleanupRequest.current?.abort(); extraction.current?.abort(); }; }, []);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   async function run(action: () => Promise<void>, failure = 'Could not finish. Check the image or connection and try again.') {
     if (locked.current) return;
@@ -85,10 +87,10 @@ export function SourcePagePhotos({ sourceId, photos, allowSave, allowAiCleanup, 
 
   return <details className="border-y border-border py-3"><summary className="cursor-pointer font-medium">Page photos{photos.length ? ' · ' + photos.length : ''}</summary>
     <div className="mt-3 grid gap-3">
-      <input ref={input} type="file" aria-label="Choose a book page photo" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => {
+      <input ref={input} type="file" aria-label="Choose a book page photo" accept={PHOTO_TEXT_ACCEPT} disabled={busy} onChange={e => {
         const chosen = e.target.files?.[0]; setMessage(''); setFile(undefined); setSavedPhoto(false); setPreview(''); setName(''); setExtracted(''); setCleaned('');
         if (!chosen) return;
-        try { validateAssetBlob(chosen); setFile(chosen); setPreview(URL.createObjectURL(chosen)); } catch { setMessage('Choose a JPG, PNG or WebP image under 10 MB.'); }
+        try { validatePhotoTextFile(chosen); setFile(chosen); setPreview(URL.createObjectURL(chosen)); } catch { setMessage('Choose a JPG, PNG or WebP image under 10 MB.'); }
       }} />
       {preview && <img src={preview} alt="Book page" className="max-h-72 max-w-full object-contain" />}
       {file && allowSave && !savedPhoto && <label className="grid gap-1 text-sm font-medium">
@@ -97,13 +99,15 @@ export function SourcePagePhotos({ sourceId, photos, allowSave, allowAiCleanup, 
       </label>}
       {file && <div className="flex flex-wrap gap-2">
         <Button disabled={busy} variant="outline" onClick={() => void run(async () => {
-          const { createWorker } = await import('tesseract.js');
-          const w = await createWorker('eng', 1, { workerPath: '/ocr/worker.min.js', corePath: '/ocr/core.wasm.js', langPath: '/ocr', workerBlobURL: false });
-          if (!active.current) { await w.terminate(); return; }
-          worker.current = w;
-          try { const result = (await w.recognize(file)).data.text.trim();
+          const controller = new AbortController();
+          extraction.current = controller;
+          try {
+            const result = await readEnglishPhotoText(file, controller.signal, setProgress);
             if (active.current) { setExtracted(result); setCleaned(''); setMessage(result ? 'Extraction ready to review.' : 'No text found. Try a sharper photo.'); }
-          } finally { if (worker.current === w) { worker.current = null; await w.terminate(); } }
+          } finally {
+            extraction.current = null;
+            if (active.current) setProgress('');
+          }
         })}>Extract English text</Button>
         {allowSave && !savedPhoto && <Button disabled={busy} onClick={() => void run(() => savePhoto(file), 'Photo uploaded, but could not be attached. Refresh the source and try again.')}>Save photo to source</Button>}
       </div>}
@@ -123,6 +127,6 @@ export function SourcePagePhotos({ sourceId, photos, allowSave, allowAiCleanup, 
         const blob = await privateAssetBlob(photo.storagePath); if (!active.current) return;
         setFile(new File([blob], photo.originalName || 'page', { type: blob.type })); setSavedPhoto(true); setPreview(URL.createObjectURL(blob)); setExtracted(''); setCleaned(''); if (input.current) input.current.value = '';
       })}>{photo.originalName || 'Page photo ' + (index + 1)}</Button>)}
-      <p role="status" className="text-sm text-muted-foreground">{busy ? 'Working…' : message}</p>
+      <p role="status" className="text-sm text-muted-foreground">{busy ? progress || 'Working…' : message}</p>
     </div></details>;
 }
