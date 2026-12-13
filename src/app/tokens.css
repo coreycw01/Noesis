@@ -98,6 +98,7 @@
   --canvas-sky: 213 42% 12%;
   /* The Atlas ground. The map is land read from above, not a sky, so its
      canvas is lit from the horizon up rather than scattered with stars. */
+  --make-ink: 220 9% 44%;
   --canvas-ground-near: 120 17% 93%;
   --canvas-ground-mid: 173 15% 89%;
   --canvas-ground-far: 176 16% 84%;
@@ -106,6 +107,7 @@
 }
 
 .dark, :root.dark[data-theme], .dark[data-theme] {
+  --make-ink: 220 10% 76%;
   --canvas-ground-near: 193 45% 11%;
   --canvas-ground-mid: 206 49% 8%;
   --canvas-ground-far: 208 48% 5%;

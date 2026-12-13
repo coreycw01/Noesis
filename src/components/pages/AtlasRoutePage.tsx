@@ -92,6 +92,20 @@ export function AtlasRoutePage({
         questions={questions}
         timeline={timeline}
         atlasMaps={atlasMaps}
+        shareAction={(
+          <AtlasSharePanel
+            concepts={concepts}
+            media={media}
+            vault={vault}
+            practices={practices}
+            questions={questions}
+            drafts={drafts}
+            links={links}
+            timeline={timeline}
+            thinkingEvents={thinkingEvents}
+            canPublish={canPublish}
+          />
+        )}
         links={links}
         thinkingEvents={thinkingEvents}
         unknowns={unknowns}
@@ -111,18 +125,6 @@ export function AtlasRoutePage({
         onOpenSource={(id) => onNavigate('library', { sourceId: id })}
         onOpenWriting={() => onNavigate('writing')}
         onOpenPractices={() => onNavigate('labs')}
-      />
-      <AtlasSharePanel
-        concepts={concepts}
-        media={media}
-        vault={vault}
-        practices={practices}
-        questions={questions}
-        drafts={drafts}
-        links={links}
-        timeline={timeline}
-        thinkingEvents={thinkingEvents}
-        canPublish={canPublish}
       />
     </>
   );

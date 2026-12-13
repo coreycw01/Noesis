@@ -105,9 +105,9 @@ export function ToolsBand({ children, launch, make, about, note = 'For you, not 
 }
 
 /** One tool: a button that opens in place, so the page never changes under you. */
-export function Tool({ label, icon: Icon, disabled, tone, children }: { label: string; icon?: React.ComponentType<{ className?: string }>; disabled?: boolean; tone?: BadgeTone; children: React.ReactNode }) {
+export function Tool({ label, icon: Icon, disabled, tone, className, children }: { label: string; icon?: React.ComponentType<{ className?: string }>; disabled?: boolean; tone?: BadgeTone; className?: string; children: React.ReactNode }) {
   return (
-    <details className="noesis-tool">
+    <details className={['noesis-tool', className].filter(Boolean).join(' ')}>
       <summary><Button asChild variant="secondary" size="sm" disabled={disabled} tone={tone}><span>{Icon && <Icon className="size-3.5" aria-hidden="true" />} {label}</span></Button></summary>
       <div className="noesis-fold__body">{children}</div>
     </details>

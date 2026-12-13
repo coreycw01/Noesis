@@ -7,7 +7,7 @@ import { workspaceScrollBehavior } from '@/lib/appearance';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, Sprout, Trash2, MoreHorizontal } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -40,7 +40,7 @@ import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { COLLECTION_GRID } from '@/components/shared/collection-grid';
-import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -315,6 +315,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const definitionInput = React.useRef<HTMLTextAreaElement>(null);
   const [shelfQuery, setShelfQuery] = useState('');
   const [boundaryView, setBoundaryView] = useState<'map' | 'bench'>('map');
+  // Which panel the board is showing on a phone, so the next move can take you there.
+  const [conceptStop, setConceptStop] = useState('con-define');
   const [dropField, setDropField] = useState<ConceptListField | null>(null);
   const [conceptListDrafts, setConceptListDrafts] = useState<Record<ConceptListField, string>>({
     aliases: '',
@@ -815,12 +817,12 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           ...(concept?.dateCreated ? [{ id: 'created', date: concept.dateCreated, title: 'Concept created' }] : []),
         ]} empty="No changes recorded for this concept yet." />}>
 
-        <NextMove text={conceptGuide} />
+        <NextMove text={conceptGuide} actionLabel="Take me there" onClick={() => goToWorkbenchPanel(conceptHereId, setConceptStop)} />
         {/* One instrument with the stops every other record page has: the
             thing itself, the tools you use on it, and where it stands. */}
         <InstrumentWorkbench label="Concept workbench" layout="rows" layoutId="concept"
           note="Where you write the concept out, test it against examples, and see where it stands."
-          stops={CONCEPT_STOPS} defaultValue="con-define" primary={['con-define', 'con-boundary', 'con-relations']} secondary={['con-tools', 'con-stands']}
+          stops={CONCEPT_STOPS} value={conceptStop} onValueChange={setConceptStop} primary={['con-define', 'con-boundary', 'con-relations']} secondary={['con-tools', 'con-stands']}
           panels={{
             'con-define': (<>
             <RecordSection id="con-define" title="Definition" description="The working definition, in your own words. Noesis never writes it for you." here={conceptHereId === 'con-define'}>
@@ -844,7 +846,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             </>),
             'con-tools': (<>
             <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains."
-            make={<Tool label="Make from this record" icon={Sprout} tone="work">
+            make={<Tool label="Make from this record" icon={GitBranch} className="noesis-make">
               <p className="noesis-fold__hint">Start a work from this concept. The draft opens with the definition you wrote and carries the concept as a tag.</p>
               <Button variant="secondary" size="sm" tone="work" disabled={!concept}
                 onClick={() => concept && onCreateIdea({ title: concept.name, body: concept.description || '', tags: [concept.name], sourceIds: [] })}>Draft a work</Button>

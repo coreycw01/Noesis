@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, Sprout, Swords, Trash2, X } from 'lucide-react';
+import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, GitBranch, Swords, Trash2, X } from 'lucide-react';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ import { EntityMeta } from '@/components/shared/IntellectualStructures';
 import { FooterSection, NextMove, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
-import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { DeskFindings } from '@/components/ai/DeskFindings';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { RecordMenu } from '@/components/shared/record/RecordChrome';
@@ -450,7 +450,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
   );
 
   const makers = (
-      <Tool label="Make from this record" icon={Sprout}>
+      <Tool label="Make from this record" icon={GitBranch} className="noesis-make">
         <div className="noesis-tools__row" data-pills>
         <Tool label="Design an experiment" icon={FlaskConical} tone="practice">
           <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); void draftPractice(experimentBasis); }}>
@@ -757,7 +757,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     <RecordPage tone="examine" identity="investigation">
       {header}
       <ItemWorkspace key={question.id} history={history}>
-      <NextMove text={guide} />
+      <NextMove text={guide} actionLabel="Take me there" onClick={() => goToWorkbenchPanel(hereId, setMobileStop)} />
       <InstrumentWorkbench label="Inquiry workbench" layoutId="inquiry" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
         primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-tools', 'inq-conclude']}
         panels={{

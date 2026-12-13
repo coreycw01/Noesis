@@ -31,7 +31,14 @@ const EVOLUTION_DESCRIPTION = 'Trace meaningful changes in positions, concepts, 
    All five tabs sit in the page header's own strip, so there is never a
    second row of tabs above the title. */
 const extraViews = [{ id: 'echoes', label: 'Echoes' }, { id: 'capsules', label: 'Time Capsules' }] as const;
-const timelineView = { id: 'timeline', label: 'Timeline' };
+/* Past, present, future, read left to right: what you chose to hear again,
+   what is happening, what is waiting for its date. The Timeline is the middle
+   one and the one the page opens on. */
+const EVOLUTION_VIEWS = [
+  { id: 'echoes', label: 'Echoes' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'capsules', label: 'Time Capsules' },
+];
 
 export function EvolutionRoutePage({
   aiSettings,
@@ -64,7 +71,7 @@ export function EvolutionRoutePage({
               variant="segmented"
               tone="integrate"
               className="noesis-praxis-methods"
-              items={[timelineView, ...extraViews]}
+              items={EVOLUTION_VIEWS}
             />
           )}
         />
@@ -88,6 +95,7 @@ export function EvolutionRoutePage({
       positions={positions}
       onOpenPosition={onOpenPosition}
       extraViews={extraViews}
+      views={EVOLUTION_VIEWS}
       onExtraView={(next) => setView(next === 'capsules' ? 'capsules' : 'echoes')}
     />
   );

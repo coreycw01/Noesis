@@ -43,6 +43,8 @@ interface EvolutionTimelineProps {
   /* Evolution's other readings — Echoes and Capsules — ride in the same
      strip rather than a second row of tabs above the page title. */
   extraViews?: readonly { id: string; label: string }[];
+  /** The whole tab strip in order, when the page supplies one. */
+  views?: { id: string; label: string }[];
   onExtraView?: (id: string) => void;
 }
 type EvolutionFilter =
@@ -381,7 +383,7 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, onExtraView }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
   const section = view === 'belief_rivers' ? 'belief_rivers' : view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
@@ -665,8 +667,8 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
             variant="segmented"
             tone="integrate"
             className="noesis-praxis-methods"
-            items={extraViews?.length
-              ? [{ id: 'timeline', label: 'Timeline' }, ...extraViews]
+            items={views?.length
+              ? views
               : [{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
           />
         )}

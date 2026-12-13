@@ -12,7 +12,7 @@ import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/recor
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { RecordMenu } from '@/components/shared/record/RecordChrome';
-import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
@@ -1309,7 +1309,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         </RecordHeader>
 
         <ItemWorkspace key={selected.id} history={history}>
-        <NextMove text={guide} />
+        <NextMove text={guide} actionLabel="Take me there" onClick={() => goToWorkbenchPanel(hereId.replace(/^pos-/, ''), (tab) => setWorkbenchTab({ positionId: selected.id, tab }))} />
         <InstrumentWorkbench key={selected.id} label="Position workbench" layoutId="position" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
           value={workbenchTab?.positionId === selected.id ? workbenchTab.tab : 'claim'}
           onValueChange={tab => setWorkbenchTab({ positionId: selected.id, tab })}

@@ -23,8 +23,11 @@
 .noesis-workbench-region { min-width: 0; }
 /* The head is a row of its own: on a wide screen the board is two columns,
    and the marker must not take one of their cells. */
-.noesis-workbench-head { grid-column: 1 / -1; position: sticky; top: var(--noesis-path-h, 0px); z-index: 6; display: grid; gap: var(--space-2); padding-top: var(--space-2); background: hsl(var(--background)); }
-.noesis-workbench-marker { position: sticky; top: var(--noesis-path-h, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-5) 0 var(--space-3); padding: var(--space-2) 0; background: hsl(var(--background)); border-bottom: var(--hair); pointer-events: none; }
+/* The marker names the workbench where the workbench starts. It used to stick
+   to the top of the viewport and ride down the page, which kept a line of
+   chrome in front of the panel being read for no gain. */
+.noesis-workbench-head { grid-column: 1 / -1; display: grid; gap: var(--space-2); padding-top: var(--space-2); background: hsl(var(--background)); }
+.noesis-workbench-marker { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-5) 0 var(--space-3); padding: var(--space-2) 0; background: hsl(var(--background)); border-bottom: var(--hair); pointer-events: none; }
 .noesis-workbench-head > .noesis-workbench-marker { position: static; margin: 0; padding: 0; border-bottom: 0; background: none; }
 .noesis-workbench-marker__label { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: hsl(var(--tone)); }
 .noesis-workbench-marker__note { margin: 0; min-width: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
@@ -173,11 +176,16 @@
      order and the width of each one belong to the person now. A normal panel
      takes a share of the row, a wide one takes the row, and a folded one
      stands on its edge so its neighbour gets the room. */
-  .noesis-instrument-board { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
-  .noesis-workbench-head { flex: 1 1 100%; }
-  .noesis-instrument-panel { flex: 1 1 30rem; }
-  .noesis-instrument-panel[data-width="wide"] { flex: 1 1 100%; }
-  .noesis-instrument-panel[data-width="narrow"] { flex: 0 0 auto; width: 3rem; align-self: stretch; }
+  /* Two columns that FILL. A wrapping flex row put each panel on a row with
+     its neighbour and then left the rest of that row blank under the shorter
+     of the two, so every board had a column of dead space beside a tall panel.
+     Columns flow panel after panel down one column and on to the next, which
+     leaves no gap; a panel given the whole width spans both. */
+  .noesis-instrument-board { display: block; columns: 2; column-gap: var(--space-4); }
+  .noesis-workbench-head { column-span: all; }
+  .noesis-instrument-panel { break-inside: avoid; margin-bottom: var(--space-4); }
+  .noesis-instrument-panel[data-width="wide"] { column-span: all; }
+  .noesis-instrument-panel[data-width="narrow"] { width: 3rem; }
   .noesis-instrument-tabs { display: none; }
   .noesis-instrument-rail {
     display: flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -751,3 +759,12 @@
 .noesis-evidence-add { display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .noesis-evidence-add > details[open] { grid-column: 1 / -1; }
 @media (max-width: 480px) { .noesis-evidence-add { grid-template-columns: minmax(0, 1fr); } }
+
+/* Making a new record from this one is the same act whatever page you are on,
+   so it wears one ink that belongs to no collection: silver, which sits beside
+   every stage tone without pretending to be one of them. */
+.noesis-make > summary > *,
+button.noesis-make,
+a.noesis-make { color: hsl(var(--make-ink)); border-color: hsl(var(--make-ink) / .5); }
+.noesis-make > summary > *:hover,
+button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(var(--make-ink) / .12); }

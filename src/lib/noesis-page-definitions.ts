@@ -20,8 +20,8 @@ export const NOESIS_LOOP_LABELS: Record<NoesisNavSection, string> = {
   Outline: 'Define',
   Examine: 'Question',
   Stand: 'Claim',
-  Implement: 'Action',
-  Survey: 'Perspective',
+  Implement: 'Enact',
+  Survey: 'Express',
   More: 'More',
 };
 
