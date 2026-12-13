@@ -18,8 +18,11 @@ export function publicSnapshotMatchesChoices(snapshot: PublicProfileSnapshot, pr
     items.length <= PUBLIC_PROFILE_SECTION_LIMIT && (!items.length || (enabled
       && new Set(items.map(({ id }) => id)).size === items.length
       && items.every(({ id }) => ids?.includes(id))));
-  if (snapshot.themeAccent !== publicProfileAccent(privacy.publicThemeAccent)) return false;
-  if (snapshot.themeHeading !== publicProfileHeading(privacy.publicThemeHeading)) return false;
+  // A snapshot stored before the look was a choice carries neither field, so
+  // both sides are read through the same resolver: absent means the default,
+  // not a mismatch that would block republishing.
+  if (publicProfileAccent(snapshot.themeAccent) !== publicProfileAccent(privacy.publicThemeAccent)) return false;
+  if (publicProfileHeading(snapshot.themeHeading) !== publicProfileHeading(privacy.publicThemeHeading)) return false;
   return (privacy.publicAvatarEnabled === true || !snapshot.avatarUrl)
     && (privacy.publicBioEnabled !== false || !snapshot.bio)
     && (privacy.publicPhilosophyEnabled !== false || !(snapshot.philosophyName || snapshot.philosophyStatement || snapshot.philosophyNameStatus))
