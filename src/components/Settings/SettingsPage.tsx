@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
+import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
 import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
@@ -1434,15 +1435,22 @@ function sectionLabel(section: SettingsSectionKey) {
   }
 }
 
-const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string }> = [
-  { key: 'encounter', stage: 'Notice', pages: 'Library, Sources, Annotations, My Desk' },
-  { key: 'outline', stage: 'Outline', pages: 'Concepts' },
-  { key: 'examine', stage: 'Examine', pages: 'Inquiries' },
-  { key: 'claim', stage: 'Stand', pages: 'Positions' },
-  { key: 'act', stage: 'Implement', pages: 'Practices, Thinking Room, Commitments' },
-  { key: 'integrate', stage: 'Express', pages: 'Works, Atlas, Evolution' },
-  { key: 'more', stage: 'More', pages: 'Profile, Settings, Context Desk' },
-];
+/* Which pages wear each colour, read from the page definitions rather than
+   typed out again: the hand-written list had gone stale, naming Evolution
+   under a stage it no longer belongs to and leaving Artifacts out. */
+const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string }> = (
+  ['encounter', 'outline', 'examine', 'claim', 'act', 'integrate', 'more'] as StageColorKey[]
+).map((key) => {
+  const pages = NOESIS_PAGE_DEFINITIONS
+    .filter((page) => noesisPageTone(page.view, page.section) === key)
+    .map((page) => page.title);
+  const sections = NOESIS_NAV_SECTIONS.filter((section) => NOESIS_NAV_SECTION_TONE[section] === key);
+  return {
+    key,
+    stage: sections.map((section) => NOESIS_LOOP_LABELS[section]).join(' and ') || 'Review',
+    pages: pages.join(', ') || 'Review marks, wherever a result is waiting to be read',
+  };
+});
 
 /* Colours a person picks for their own pages. These are data, not design
    tokens: they are stored on the workspace and must stay the same colour

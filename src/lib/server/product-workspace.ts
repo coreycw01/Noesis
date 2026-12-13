@@ -89,8 +89,11 @@ export function saveProductArtifact(db: Firestore, uid: string, input: z.infer<t
   return saveProduct(db, uid, 'artifacts', input, async (transaction, current, identity) => {
     const { title, nodes, links } = input;
     const crescentMode = input.crescentMode ?? current?.crescentMode;
+    /* The look is the person's own, so an edit that does not mention it keeps
+       what they last chose. */
+    const look = (input.look ?? current?.look) as Artifact['look'];
     let artifact: Artifact;
-    try { artifact = prepareArtifactSave({ ...identity, title, nodes, links, ...(crescentMode ? { crescentMode } : {}) }, identity.dateUpdated); }
+    try { artifact = prepareArtifactSave({ ...identity, title, nodes, links, ...(crescentMode ? { crescentMode } : {}), ...(look ? { look } : {}) }, identity.dateUpdated); }
     catch (error) { throw new ApiError(400, (error as Error).message, 'invalid_artifact'); }
     if (new Set(links.map(({ id }) => id)).size !== links.length) throw new ApiError(400, 'Each connection needs a distinct ID.', 'invalid_artifact');
     const saved = new Set(((current?.nodes ?? []) as Artifact['nodes']).map(({ record }) => artifactRecordKey(record)));

@@ -15,10 +15,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LAYOUTS, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
+  ARTIFACT_BASE_SHAPES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_FIELD, ARTIFACT_INKS, ARTIFACT_LAYOUTS,
+  ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT, ARTIFACT_ZOOM_MAX,
+  ARTIFACT_ZOOM_MIN, clampArtifactZoom,
   artifactLinkKey, artifactRecordKey, artifactRecordKind, balanceCrescentNodes, clampArtifactPosition, layoutArtifactNodes,
   moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
-  type Artifact, type ArtifactCrescentMode, type ArtifactLayout, type ArtifactSource,
+  type Artifact, type ArtifactCrescentMode, type ArtifactLayout, type ArtifactLook, type ArtifactSource,
 } from '@/lib/artifacts';
 import { artifactSigil } from '@/lib/artifact-sigil';
 import {
@@ -250,9 +252,15 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       const path = `users/${uid}/artifacts/${artifact.id}`;
       commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
     } else {
-      const { id, title, nodes, links, crescentMode, recordRevision } = artifact;
+      const { id, title, nodes, links, crescentMode, look, recordRevision } = artifact;
       updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
-        method: 'PUT', body: { id, title, nodes, links, ...(crescentMode ? { crescentMode } : {}), expectedRevision: recordRevision ?? null },
+        method: 'PUT',
+        body: {
+          id, title, nodes, links,
+          ...(crescentMode ? { crescentMode } : {}),
+          ...(look ? { look } : {}),
+          expectedRevision: recordRevision ?? null,
+        },
       });
     }
     setPage((current) => ({ ...current, records: [updated, ...current.records.filter(({ id }) => id !== updated.id)] }));
@@ -332,11 +340,77 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
   const [selected, setSelected] = useState('');
   const [linkTarget, setLinkTarget] = useState('');
   const [explanation, setExplanation] = useState('');
+  /* Zoom is a multiplier on the scale that fits the field to its viewport, so
+     1 always means "the whole thing, whatever size the panel is". The field
+     is scaled with a transform rather than resized, which is what makes it
+     move smoothly and lets a wheel or a trackpad pinch work on it. */
   const [zoom, setZoom] = useState(1);
+  const [fit, setFit] = useState(1);
+  const viewport = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<ArtifactLayout | ''>('');
   const [dragging, setDragging] = useState('');
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
   const canvas = useRef<HTMLDivElement>(null);
+  const scale = fit * zoom;
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const { width, height } = element.getBoundingClientRect();
+      if (width && height) setFit(Math.min(width, height) / ARTIFACT_FIELD);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  /* Zoom around the pointer: the point under the cursor stays under it. A
+     plain wheel still scrolls the panel; ctrl or ⌘ with the wheel zooms, and
+     a trackpad pinch arrives as exactly that. */
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const bounds = element.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
+      setZoom((current) => {
+        const next = clampArtifactZoom(current * Math.exp(-event.deltaY / 320));
+        const ratio = next / current;
+        element.scrollLeft = (element.scrollLeft + x) * ratio - x;
+        element.scrollTop = (element.scrollTop + y) * ratio - y;
+        return next;
+      });
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, []);
+  /* The buttons zoom about the middle of what is on screen, so the thing you
+     were looking at is still the thing you are looking at. */
+  const zoomBy = (factor: number) => setZoom((current) => {
+    const next = clampArtifactZoom(current * factor);
+    const element = viewport.current;
+    if (element) {
+      const ratio = next / current;
+      const x = element.clientWidth / 2;
+      const y = element.clientHeight / 2;
+      element.scrollLeft = (element.scrollLeft + x) * ratio - x;
+      element.scrollTop = (element.scrollTop + y) * ratio - y;
+    }
+    return next;
+  });
+  const look = draft.look ?? {};
+  const lookChosen = Object.values(look).some((value) => value !== undefined);
+  /* Only the kinds actually in this Artifact can be its centre mark: a crest
+     cannot stand for a kind of record it does not hold. */
+  const coreChoices = [...new Set(draft.nodes.map(({ record }) => record.type))];
+  const setLook = (change: Partial<ArtifactLook>) => {
+    const next = { ...look, ...change };
+    const kept = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as ArtifactLook;
+    edit({ ...draft, look: Object.keys(kept).length ? kept : undefined });
+  };
   const sigil = artifactSigil(draft);
   const nodes = new Map(draft.nodes.map((node) => [artifactRecordKey(node.record), node]));
   const available = [...records].filter(([key]) => !nodes.has(key)).map(([, record]) => record);
@@ -462,9 +536,13 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
         <section className="min-w-0 space-y-2 lg:sticky lg:top-4" aria-labelledby="artifact-constellation-heading">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="artifact-constellation-heading" className="mr-auto text-sm font-semibold">Constellation</h2>
-            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(zoom - 0.25)}>Zoom out</Button>
-            <Button variant="outline" size="sm" disabled={zoom === 2} onClick={() => setZoom(zoom + 0.25)}>Zoom in</Button>
-            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(1)}>Reset view</Button>
+            <Button variant="outline" size="sm" disabled={zoom <= ARTIFACT_ZOOM_MIN + 0.001} onClick={() => zoomBy(1 / 1.3)}>Zoom out</Button>
+            <span className="tabular-nums text-xs text-muted-foreground" aria-live="polite">{Math.round(zoom * 100)}%</span>
+            <Button variant="outline" size="sm" disabled={zoom >= ARTIFACT_ZOOM_MAX - 0.001} onClick={() => zoomBy(1.3)}>Zoom in</Button>
+            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => {
+              setZoom(1);
+              viewport.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+            }}>Fit</Button>
           </div>
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Crescent layout">
             <Button size="sm" variant={draft.crescentMode === 'balanced' ? 'secondary' : 'outline'}
@@ -483,6 +561,79 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
               <span className="text-xs text-muted-foreground">Arranging moves records, never what they are.</span>
             </div>
           )}
+          {/* What the person chose about how this one is drawn. The rules still
+              draw everything they leave alone, so an Artifact is theirs without
+              ceasing to be read off its own records. */}
+          <details className="rounded-2xl border border-border bg-card" open={lookChosen}>
+            <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold">
+              Make it yours
+              <span className="ml-2 font-normal text-muted-foreground">{lookChosen ? 'Your settings are on' : 'Drawn from your records'}</span>
+            </summary>
+            <div className="space-y-3 border-t border-border p-3">
+              <div role="group" aria-labelledby="artifact-ink-label" className="space-y-1.5">
+                <p id="artifact-ink-label" className="text-xs font-medium text-muted-foreground">Ink</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button size="sm" variant={look.ink ? 'outline' : 'secondary'} aria-pressed={!look.ink}
+                    onClick={() => setLook({ ink: undefined })}>From the records</Button>
+                  {ARTIFACT_INKS.map(({ id, label, hex }) => (
+                    <button key={id} type="button" aria-label={label} title={label} aria-pressed={look.ink === id}
+                      onClick={() => setLook({ ink: id })}
+                      className={`size-7 rounded-full border transition-transform hover:scale-110 ${look.ink === id ? 'ring-2 ring-ring ring-offset-2 ring-offset-background' : ''}`}
+                      style={{ background: hex, borderColor: PLATE_INK.rule }} />
+                  ))}
+                </div>
+              </div>
+              <div role="group" aria-labelledby="artifact-base-label" className="space-y-1.5">
+                <p id="artifact-base-label" className="text-xs font-medium text-muted-foreground">Base shape</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant={look.base ? 'outline' : 'secondary'} aria-pressed={!look.base}
+                    onClick={() => setLook({ base: undefined })}>From the name</Button>
+                  {ARTIFACT_BASE_SHAPES.map((shape) => (
+                    <Button key={shape} size="sm" className="capitalize" aria-pressed={look.base === shape}
+                      variant={look.base === shape ? 'secondary' : 'outline'}
+                      onClick={() => setLook({ base: shape })}>{shape}</Button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="artifact-rings" className="text-xs font-medium text-muted-foreground">
+                  Rings you add: {look.rings ?? 0}
+                </label>
+                <input id="artifact-rings" type="range" min={0} max={ARTIFACT_RING_LIMIT} step={1}
+                  value={look.rings ?? 0} className="w-full accent-[hsl(var(--stage,var(--accent)))]"
+                  onChange={(event) => setLook({ rings: Number(event.target.value) || undefined })} />
+                <p className="text-xs text-muted-foreground">On top of the one ring per kind of record inside.</p>
+              </div>
+              <div role="group" aria-labelledby="artifact-core-label" className="space-y-1.5">
+                <p id="artifact-core-label" className="text-xs font-medium text-muted-foreground">Mark at the centre</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant={look.core ? 'outline' : 'secondary'} aria-pressed={!look.core}
+                    onClick={() => setLook({ core: undefined })}>The kind you used most</Button>
+                  {coreChoices.map((kind) => (
+                    <Button key={kind} size="sm" aria-pressed={look.core === kind}
+                      variant={look.core === kind ? 'secondary' : 'outline'}
+                      onClick={() => setLook({ core: kind })}>{artifactRecordKind[kind]}</Button>
+                  ))}
+                </div>
+              </div>
+              <div role="group" aria-labelledby="artifact-line-label" className="space-y-1.5">
+                <p id="artifact-line-label" className="text-xs font-medium text-muted-foreground">Line</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant={look.line ? 'outline' : 'secondary'} aria-pressed={!look.line}
+                    onClick={() => setLook({ line: undefined })}>What the records suggest</Button>
+                  <Button size="sm" variant={look.line === 'geometric' ? 'secondary' : 'outline'}
+                    aria-pressed={look.line === 'geometric'} onClick={() => setLook({ line: 'geometric' })}>Geometric</Button>
+                  <Button size="sm" variant={look.line === 'organic' ? 'secondary' : 'outline'}
+                    aria-pressed={look.line === 'organic'} onClick={() => setLook({ line: 'organic' })}>Organic</Button>
+                </div>
+              </div>
+              {lookChosen && (
+                <Button size="sm" variant="ghost" onClick={() => edit({ ...draft, look: undefined })}>
+                  Put everything back to the rules
+                </Button>
+              )}
+            </div>
+          </details>
           {/* The object the workbench is making. It gains a star, a ring and a
               turn of the line with every record, so the sigil is visibly
               struck rather than generated at the end. */}
@@ -495,11 +646,18 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
               <p className="text-xs" style={{ color: PLATE_INK.body }}>{sigil.reading}</p>
             </div>
           </div>
-          <div className="h-[22rem] overflow-auto rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
+          <div ref={viewport} className="h-[22rem] overflow-auto overscroll-contain rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
             style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}
-            role="region" aria-label="Scrollable constellation" tabIndex={0}>
-            <div ref={canvas} className={draft.crescentMode ? 'relative mx-auto aspect-square' : 'relative size-full'}
-              style={draft.crescentMode ? { width: `min(${zoom * 100}%, ${32 * zoom}rem)` } : { width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
+            role="region" aria-label="Scrollable constellation. Hold ctrl or command and use the wheel to zoom." tabIndex={0}>
+            {/* The field is square; when it is narrower than the panel it sits
+                in the middle of it rather than against the left edge. */}
+            <div className="mx-auto" style={{ width: ARTIFACT_FIELD * scale, height: ARTIFACT_FIELD * scale }}>
+            <div ref={canvas} className="relative"
+              style={{
+                width: ARTIFACT_FIELD, height: ARTIFACT_FIELD,
+                transform: `scale(${scale})`, transformOrigin: '0 0',
+                transition: dragging ? 'none' : 'transform 140ms cubic-bezier(.4,0,.2,1)',
+              }}>
               <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
                 {sky.map(({ x, y, r, o }, index) => <circle key={index} cx={x} cy={y} r={r} fill="#dfe3f2" opacity={o} />)}
               </svg>
@@ -553,6 +711,7 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
                   }}>{labelFor(key)}</span>
                 </button>
               ))}
+            </div>
             </div>
           </div>
           <div className="min-h-[4.5rem] rounded-xl border border-border bg-card p-3" aria-live="polite">

@@ -218,7 +218,11 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     route: '/evolution',
     title: 'Evolution',
     purpose: 'Show meaningful changes in concepts, inquiries, positions, works, and practices over time.',
-    section: 'Survey',
+    /* Express is where you make something of your thinking: the Atlas, the
+       Artifacts and the Works. Evolution is not an expression, it is the
+       record of what changed, so it sits with the pages you go to about your
+       thinking rather than with the pages you make on. */
+    section: 'More',
     signatureExperience: 'A time-lapse of thought driven by thinking events.',
     loadingLayout: 'timeline',
   },

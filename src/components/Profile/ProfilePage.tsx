@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { PublicProfileView, type ProfileDestination } from '@/components/Profile/PublicProfileView';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
@@ -159,6 +160,11 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     beliefHistory: publicBeliefEvents,
   });
   const validShareSlug = isValidPublicProfileSlug(publicSnapshot.shareSlug);
+  /* The doors under a visitor's name are the Atlas views and Artifacts that
+     have been shared, and those are kept with the shares rather than on the
+     profile. Until this page reads them, the preview shows the page with none,
+     which is what a profile with nothing shared actually looks like. */
+  const previewDestinations: ProfileDestination[] = [];
   const { canPublish, requiresConfirmation } = publicProfileSaveMode(Boolean(user), reviewMode, publicSnapshot.enabled, privacyDraft.requireConfirmationBeforePublic);
   const invalidShareSlug = showSlugError && publicSnapshot.enabled && !validShareSlug;
 
@@ -414,7 +420,29 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{canPublish ? 'This preview uses your saved identity and philosophy.' : 'Preview choices stay in this workspace. No public page is created.'}</p>
               {reviewMode && <a href="/preview/public-profile/" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline">Open sample public profile <ExternalLink className="size-3.5" aria-hidden="true" /></a>}
-              {publicSnapshot.enabled ? <ProfileSnapshotContent snapshot={publicSnapshot} /> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
+              {publicSnapshot.enabled ? <>
+                {/* The page itself, drawn small: the accent, the heading face,
+                    the plate and the pins, as a visitor would meet them. It
+                    used to be a list of the fields, which told you what was
+                    shared and nothing about what it looked like. */}
+                <figure className="mt-4">
+                  <div className="relative max-h-[26rem] overflow-hidden rounded-xl border border-border bg-background">
+                    <div aria-hidden="true" className="pointer-events-none select-none" style={{ zoom: 0.46 }}>
+                      <PublicProfileView inset profile={publicSnapshot} destinations={previewDestinations} />
+                    </div>
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />
+                  </div>
+                  <figcaption className="mt-2 text-xs text-muted-foreground">
+                    What a visitor sees. {previewDestinations.length
+                      ? `${previewDestinations.length} ${previewDestinations.length === 1 ? 'door' : 'doors'} into your work, below your name.`
+                      : 'Share an Atlas or an Artifact and its pin appears under your name.'}
+                  </figcaption>
+                </figure>
+                <details className="mt-3">
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Everything in it</summary>
+                  <ProfileSnapshotContent snapshot={publicSnapshot} />
+                </details>
+              </> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
               <p className="mt-5 border-t border-border/60 pt-4 text-xs leading-5 text-muted-foreground">Private notes, annotations, unknowns, and pattern feedback are never published.</p>
             </div>
           </div></SectionCard></TabsContent>

@@ -6,20 +6,24 @@ import type { PublicProfileSnapshot } from '@/lib/types';
 
 export type ProfileDestination = { kind: 'atlas' | 'artifact'; title: string; href: string };
 
-export function PublicProfileView({ profile, destinations, example }: {
+export function PublicProfileView({ profile, destinations, example, inset }: {
   profile: PublicProfileSnapshot;
   destinations: ProfileDestination[];
   example?: boolean;
+  /* Shown inside another page, as the owner's preview of it. The page is the
+     same page; only the element changes, because a document has one main. */
+  inset?: boolean;
 }) {
   const sections = publicProfileSections(profile, formatPublicDate);
   const displayName = profile.displayName?.trim() || 'Noesis profile';
+  const Frame = inset ? 'div' : 'main';
   return (
-    <main
+    <Frame
       // The owner's accent and heading face, not the visitor's: a profile
       // should look like the room its author works in.
       data-noesis-theme={publicProfileAccent(profile.themeAccent)}
       data-noesis-heading={publicProfileHeading(profile.themeHeading)}
-      className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8"
+      className={`bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8 ${inset ? '' : 'min-h-screen'}`}
     >
       <div className="mx-auto max-w-5xl">
         <PublicHeader example={example} />
@@ -62,7 +66,7 @@ export function PublicProfileView({ profile, destinations, example }: {
           {example ? 'This profile uses sample records.' : 'The owner chose what to publish on this profile.'}
         </footer>
       </div>
-    </main>
+    </Frame>
   );
 }
 

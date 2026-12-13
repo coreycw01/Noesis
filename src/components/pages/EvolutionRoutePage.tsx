@@ -5,6 +5,7 @@ import { CapsulesPanel, EchoesPanel } from '@/components/Evolution/EvolutionExtr
 import { EvolutionTimeline } from '@/components/Evolution/EvolutionTimeline';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import type { AiSettings, VaultEntry, Media, ThinkingEvent, ThinkingPattern, TimelineEvent, Unknown } from '@/lib/types';
 
 export interface EvolutionRoutePageProps {
@@ -34,10 +35,13 @@ const extraViews = [{ id: 'echoes', label: 'Echoes' }, { id: 'capsules', label: 
 /* Past, present, future, read left to right: what you chose to hear again,
    what is happening, what is waiting for its date. The Timeline is the middle
    one and the one the page opens on. */
+/* Each tab carries its own mark, drawn on the same grid as the rest of the
+   glyphs: rings going out from a struck point, a rule with what changed on it,
+   and a closed capsule with its seam. */
 const EVOLUTION_VIEWS = [
-  { id: 'echoes', label: 'Echoes' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'capsules', label: 'Time Capsules' },
+  { id: 'echoes', label: 'Echoes', icon: NOESIS_ICONS.echo },
+  { id: 'timeline', label: 'Timeline', icon: NOESIS_ICONS.timeline },
+  { id: 'capsules', label: 'Time Capsules', icon: NOESIS_ICONS.capsule },
 ];
 
 export function EvolutionRoutePage({

@@ -1,5 +1,5 @@
 import type { NoesisRouteTargetType } from './noesis-routes';
-import { artifactCrescent, balanceCrescentNodes, artifactRecordKey, artifactRecordKind, type Artifact, type ArtifactNode, type ArtifactRecord } from './artifacts';
+import { ARTIFACT_RING_LIMIT, artifactCrescent, artifactInkHex, balanceCrescentNodes, artifactRecordKey, artifactRecordKind, type Artifact, type ArtifactLook, type ArtifactNode, type ArtifactRecord } from './artifacts';
 
 /* An Artifact, once it is finished, is a struck object: a pin, a sigil, a
    crest. This file is the whole of how one is drawn.
@@ -198,7 +198,14 @@ export interface ArtifactSigilOptions {
   base?: SigilBase;
 }
 
-type SigilSource = Pick<Artifact, 'title'> & Partial<Pick<Artifact, 'id' | 'crescentMode'>> & {
+/* The person's own settings beat the rules, one setting at a time: an ink they
+   chose, a base they chose, rings they added, a core mark they chose, a line
+   they chose. Everything they left alone is still read off the records. */
+function lookOf(artifact: SigilSource): ArtifactLook {
+  return artifact.look ?? {};
+}
+
+type SigilSource = Pick<Artifact, 'title'> & Partial<Pick<Artifact, 'id' | 'crescentMode' | 'look'>> & {
   nodes?: readonly ArtifactNode[];
   links?: readonly { id: string; from: string; to: string }[];
 };
@@ -213,7 +220,8 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
   const title = artifact.title.trim() || 'Untitled Artifact';
   const seed = sigilSeed(title);
   const turn = seed % 360;
-  const base = options.base ?? sigilBase(title);
+  const look = lookOf(artifact);
+  const base = options.base ?? look.base ?? sigilBase(title);
   const kinds = nodes.map(({ record }) => record.type);
 
   const tally = new Map<SigilKind, number>();
@@ -224,7 +232,8 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
   const distinct = ranked.length;
 
   const suggestsOrganic = sigilSuggestsOrganic(kinds);
-  const organic = options.organic ?? (!crescent && suggestsOrganic);
+  const chosenLine = look.line ? look.line === 'organic' : undefined;
+  const organic = options.organic ?? chosenLine ?? (!crescent && suggestsOrganic);
   const count = nodes.length;
   const strokeWidth = crescent ? (organic ? 2.8 : 1.7) : organic ? Number((4.4 + Math.min(count, 8) * 0.22).toFixed(2)) : 1;
   const radius = base === 'spiral' ? 76 : 72;
@@ -305,15 +314,28 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
     return [{ id, from, to, d: `M${point(a)} Q${CENTRE} ${CENTRE} ${point(b)}` }];
   });
 
-  /* RULE 06 · the rings. */
+  /* RULE 06 · the rings. One per kind of record inside, plus any the person
+     added. They are packed into the same band however many there are, so a
+     figure with six added rings is still the same object and nothing falls off
+     the edge of the plate. */
+  const extra = Math.max(0, Math.min(ARTIFACT_RING_LIMIT, Math.trunc(look.rings ?? 0)));
+  const drawn = crescent ? 1 : Math.max(distinct, 1);
+  const total = drawn + extra;
+  const spacing = Math.min(7, 46 / Math.max(total, 1));
   const rings: ArtifactSigilRing[] = [];
-  for (let index = 0; index < (crescent ? 1 : Math.max(distinct, 1)); index += 1) {
-    rings.push({ r: 104 - index * 7, opacity: Number((0.5 - index * 0.07).toFixed(2)), width: 1 });
+  for (let index = 0; index < total; index += 1) {
+    const mine = index >= drawn;
+    rings.push({
+      r: Number((104 - index * spacing).toFixed(1)),
+      opacity: Number(((mine ? 0.42 : 0.5) - index * 0.045).toFixed(2)),
+      width: 1,
+    });
   }
   if (options.shared) rings.unshift({ r: 108, opacity: 0.85, width: 1.4 });
   const open = tally.get('inquiry') ?? 0;
-  if (open) rings.push({ r: 62, opacity: 0.55, width: 1, dash: `${3 + open * 3} 6` });
+  if (open) rings.push({ r: Number(Math.max(44, 104 - total * spacing - 8).toFixed(1)), opacity: 0.55, width: 1, dash: `${3 + open * 3} 6` });
 
+  const coreKind = look.core ?? dominant;
   const coreScale = 0.3 + Math.min(distinct, 4) * 0.045;
   const coreOffset = CENTRE - 60 * coreScale;
 
@@ -342,17 +364,21 @@ export function artifactSigil(artifact: SigilSource, options: ArtifactSigilOptio
         ? `${chords.length} ${chords.length === 1 ? 'connection' : 'connections'} of your own bend through the middle.`
         : 'No connections of your own yet, so the middle is clear.',
       `${distinct} ${distinct === 1 ? 'ring' : 'rings'}, one per kind of record inside.`,
+      extra ? `${extra} more ${extra === 1 ? 'ring' : 'rings'} you added.` : '',
+      look.ink ? 'The ink is the one you chose.' : '',
+      look.core ? `The mark at the centre is the one you chose: ${artifactRecordKind[coreKind!]}.` : '',
       options.shared ? 'The outermost ring is closed: this one is shared.' : '',
       open ? `The inner ring is broken because ${open === 1 ? 'an Inquiry is' : `${open} Inquiries are`} still open inside it.` : '',
     ].filter(Boolean).join(' ');
 
+  const chosenInk = artifactInkHex(look.ink);
   return {
     box: SIGIL_BOX,
-    tone: dominant ? SIGIL_TONES[dominant] : SIGIL_GOLD,
-    secondTone: second ? SIGIL_TONES[second] : SIGIL_GOLD,
+    tone: chosenInk ?? (dominant ? SIGIL_TONES[dominant] : SIGIL_GOLD),
+    secondTone: chosenInk ?? (second ? SIGIL_TONES[second] : SIGIL_GOLD),
     base, organic, suggestsOrganic, strokeWidth,
     crescent, figure, spokes, chords, rings, stars,
-    core: dominant && !crescent ? SIGIL_CORES[dominant] : '',
+    core: coreKind && !crescent ? SIGIL_CORES[coreKind] : '',
     coreTransform: `translate(${coreOffset.toFixed(1)} ${coreOffset.toFixed(1)}) scale(${coreScale.toFixed(2)})`,
     dominant,
     kinds: ranked,
