@@ -267,13 +267,13 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
           onBack={() => setOpened(null)}
           onEdit={() => setOpened({ ...opened, editing: true })} />
       ) : (
-        <div className="space-y-5 pb-10">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="noesis-sky space-y-5">
+          <div className="noesis-sky__head">
             <Button disabled={busy || loading} onClick={() => {
               setError('');
               setOpened({ artifact: { id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
             }}>New Artifact</Button>
-            <p className="text-sm text-muted-foreground">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
+            <p className="noesis-sky__note">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
           </div>
           {error && <p role="alert">{error}</p>}
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
@@ -287,8 +287,8 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
               ))}
             </ul>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-              <p className="text-sm text-muted-foreground">No Artifacts yet. Start one, pull in the records that belong together, and say why they connect. The sigil is struck from what you put in it.</p>
+            <div className="noesis-sky__empty">
+              <p>No Artifacts yet. Start one, pull in the records that belong together, and say why they connect. The sigil is struck from what you put in it.</p>
             </div>
           )}
           {page.next && <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}

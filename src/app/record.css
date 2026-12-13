@@ -477,3 +477,235 @@
 .noesis-test-bench__gaps button:hover:not(:disabled) { background: hsl(var(--muted)); }
 .noesis-test-bench__gap-clause { font-size: 0.875rem; }
 .noesis-test-bench__gap-case { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+
+/* ---------- The Crucible: a furnace, not a form ----------
+   Three structures, and the layout is the meaning. A stage ladder down the
+   left so you can see what is still to come; a borderless centre with one
+   question in it and nothing else to answer instead; a right rail carrying
+   the heat gauge and where the claim could go. No panel recipe anywhere. */
+.noesis-crucible {
+  display: grid; gap: var(--space-5);
+  min-height: calc(100dvh - 12rem);
+  color: hsl(var(--foreground));
+}
+@media (min-width: 64rem) {
+  .noesis-crucible { grid-template-columns: 232px minmax(0, 1fr) 266px; gap: 0; }
+}
+.noesis-crucible__eyebrow {
+  font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 0.625rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__ladder {
+  display: flex; flex-direction: column;
+  padding: var(--space-5) 0 var(--space-4);
+  background: linear-gradient(to bottom, hsl(var(--stage-claim) / 0.1) 0%, transparent 85%);
+}
+@media (min-width: 64rem) {
+  .noesis-crucible__ladder { border-right: 1px solid hsl(var(--border)); }
+}
+.noesis-crucible__brand { padding: 0 var(--space-5) var(--space-4); }
+.noesis-crucible__name {
+  display: block; margin-top: 6px;
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: 1.6rem; font-style: italic; color: hsl(var(--stage-claim));
+}
+.noesis-crucible__ladder ul { display: flex; flex-direction: column; }
+.noesis-crucible__step {
+  display: flex; align-items: center; gap: 13px; width: 100%;
+  padding: 11px var(--space-5); min-height: 2.75rem;
+  text-align: left; cursor: pointer;
+  border: 0; border-left: 3px solid transparent; background: transparent;
+  color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__step[data-done] { color: hsl(var(--foreground) / 0.8); }
+.noesis-crucible__step[data-here] {
+  border-left-color: hsl(var(--stage-claim));
+  background: linear-gradient(to right, hsl(var(--stage-claim) / 0.14), transparent);
+  color: hsl(var(--stage-claim));
+}
+.noesis-crucible__step:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.noesis-crucible__dot {
+  flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%;
+  border: 1px solid hsl(var(--border)); background: transparent;
+}
+.noesis-crucible__step[data-done] .noesis-crucible__dot { background: hsl(var(--muted-foreground)); }
+.noesis-crucible__step[data-here] .noesis-crucible__dot { background: hsl(var(--stage-claim)); border-color: hsl(var(--stage-claim)); }
+.noesis-crucible__ordinal {
+  display: block; font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 0.5625rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7;
+}
+.noesis-crucible__label { display: block; margin-top: 2px; font-size: 1rem; }
+.noesis-crucible__motto {
+  margin-top: auto; padding: var(--space-4) var(--space-5) 0;
+  font-size: 0.75rem; line-height: 1.6; font-style: italic; color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__back { padding: var(--space-3) var(--space-4) 0; }
+
+.noesis-crucible__stage {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: var(--space-5) 0;
+}
+@media (min-width: 64rem) { .noesis-crucible__stage { padding: var(--space-5) var(--space-6); } }
+.noesis-crucible__claim {
+  margin-top: 10px; max-width: 20ch;
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.25rem); line-height: 1.22;
+  font-style: italic; font-weight: 400;
+}
+.noesis-crucible__rule { display: flex; align-items: center; gap: 14px; margin-top: var(--space-4); }
+.noesis-crucible__rule > span:first-child {
+  flex-grow: 1; height: 1px;
+  background: linear-gradient(to right, hsl(var(--stage-claim)), hsl(var(--border)));
+}
+.noesis-crucible__question {
+  margin-top: var(--space-4);
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: 1.5rem; font-style: italic; font-weight: 400; color: hsl(var(--stage-claim));
+}
+.noesis-crucible__guidance { margin-top: 10px; max-width: 56ch; font-size: 0.9375rem; line-height: 1.65; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__answer {
+  margin-top: 9px; flex-grow: 1; min-height: 9rem; resize: vertical; width: 100%;
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+  border: 0; border-left: 2px solid hsl(var(--border)); background: transparent;
+  color: hsl(var(--foreground));
+  font-family: var(--font-body, Georgia, serif); font-size: 1.0625rem; line-height: 1.65;
+}
+.noesis-crucible__answer:focus-visible { outline: none; border-left-color: hsl(var(--stage-claim)); }
+.noesis-crucible__note { margin-top: var(--space-3); font-size: 0.875rem; }
+.noesis-crucible__foot {
+  margin-top: var(--space-4); padding-top: var(--space-4);
+  border-top: 1px solid hsl(var(--border));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+}
+.noesis-crucible__saved { font-size: 0.8125rem; font-style: italic; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__preview { margin-top: var(--space-4); display: grid; gap: var(--space-3); border-left: 2px solid hsl(var(--stage-claim)); padding-left: var(--space-4); }
+.noesis-crucible__preview h3 { font-weight: 600; }
+.noesis-crucible__preview dl { display: grid; gap: var(--space-3); }
+@media (min-width: 40rem) { .noesis-crucible__preview dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.noesis-crucible__preview dt { font-size: 0.875rem; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__preview dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.noesis-crucible__rail {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: var(--space-5) 0;
+}
+@media (min-width: 64rem) {
+  .noesis-crucible__rail { padding: var(--space-5) var(--space-4); border-left: 1px solid hsl(var(--border)); }
+}
+.noesis-crucible__heat { display: flex; gap: var(--space-4); min-height: 11rem; }
+.noesis-crucible__gauge {
+  width: 16px; flex-shrink: 0; border-radius: 2px; overflow: hidden;
+  background: hsl(var(--muted)); display: flex; flex-direction: column; justify-content: flex-end;
+}
+.noesis-crucible__gauge > span {
+  display: block; width: 100%;
+  background: linear-gradient(to top, hsl(var(--stage-claim) / 0.45), hsl(var(--stage-claim)));
+  transition: height 0.5s ease;
+}
+.noesis-crucible__figure {
+  margin-top: 8px; font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 2.875rem; line-height: 1; color: hsl(var(--stage-claim));
+}
+.noesis-crucible__heatnote { margin-top: var(--space-3); font-size: 0.875rem; line-height: 1.6; font-style: italic; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__destinations { display: grid; gap: 2px; }
+.noesis-crucible__destination {
+  display: grid; gap: 3px; margin-top: 8px;
+  padding: 9px 0 9px 11px; border-left: 2px solid hsl(var(--border));
+  font-size: 0.8125rem; line-height: 1.4; color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__destination[data-ready] { color: hsl(var(--foreground)); }
+.noesis-crucible__destination[data-kind="position"][data-ready] { border-left-color: hsl(var(--kind-position, var(--stage-claim))); background: linear-gradient(to right, hsl(var(--stage-claim) / 0.1), transparent 75%); }
+.noesis-crucible__destination[data-kind="inquiry"][data-ready] { border-left-color: hsl(var(--kind-inquiry, var(--stage-more))); background: linear-gradient(to right, hsl(var(--stage-more) / 0.1), transparent 75%); }
+.noesis-crucible__destination[data-kind="practice"][data-ready] { border-left-color: hsl(var(--kind-practice, var(--stage-act))); background: linear-gradient(to right, hsl(var(--stage-act) / 0.1), transparent 75%); }
+.noesis-crucible__close {
+  margin-top: auto; padding-top: var(--space-3); border-top: 1px solid hsl(var(--border));
+  display: grid; gap: var(--space-2);
+}
+.noesis-crucible__close p { font-size: 0.6875rem; line-height: 1.5; font-style: italic; color: hsl(var(--muted-foreground)); }
+
+/* ---------- Artifacts: the sky ----------
+   The Atlas is ground and Artifacts are what you strive for, so the starfield
+   the Atlas gave up lives here. The stars are a fixed, seeded field painted in
+   the background, never generated per card, so nothing jumps between renders. */
+.noesis-sky {
+  position: relative; isolation: isolate;
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg, 14px);
+  background:
+    radial-gradient(120% 100% at 50% 0%, #1b2436 0%, #121a28 48%, #0a0f18 100%);
+  overflow: hidden;
+}
+.noesis-sky::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #e8dfc8cc, transparent),
+    radial-gradient(1px 1px at 68% 9%, #d7e2f5aa, transparent),
+    radial-gradient(1.4px 1.4px at 34% 42%, #efe6cfbb, transparent),
+    radial-gradient(1px 1px at 88% 36%, #cfd9ee99, transparent),
+    radial-gradient(1px 1px at 22% 72%, #e8dfc8aa, transparent),
+    radial-gradient(1.2px 1.2px at 57% 84%, #d7e2f5aa, transparent),
+    radial-gradient(1px 1px at 79% 66%, #efe6cf99, transparent),
+    radial-gradient(1px 1px at 44% 24%, #cfd9ee88, transparent);
+  background-repeat: no-repeat;
+}
+.noesis-sky__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.noesis-sky__note { font-size: 0.875rem; color: #a8b4c8; }
+.noesis-sky__empty {
+  padding: var(--space-6); text-align: center;
+  border: 1px dashed #3a4356; border-radius: var(--radius-lg, 14px);
+  font-size: 0.875rem; color: #a8b4c8;
+}
+
+/* The Crucible on a phone: the ladder folds to a row of five ticks so the
+   question is on the first screen, and the gauge lies down as a bar. */
+.noesis-crucible__tick { display: none; }
+.noesis-crucible__gauge > span { height: var(--fill, 0%); }
+@media (max-width: 63.999rem) {
+  .noesis-crucible { gap: var(--space-4); }
+  .noesis-crucible__ladder { padding-bottom: 0; }
+  .noesis-crucible__brand { padding-bottom: var(--space-3); }
+  .noesis-crucible__ladder ul { flex-direction: row; gap: 4px; padding: 0 var(--space-4); }
+  .noesis-crucible__ladder li { flex: 1 1 0; min-width: 0; }
+  .noesis-crucible__step {
+    justify-content: center; padding: 10px 0; min-height: 2.75rem;
+    border-left: 0; border-bottom: 2px solid hsl(var(--border));
+    border-radius: 4px 4px 0 0;
+  }
+  .noesis-crucible__step[data-here] { border-bottom-color: hsl(var(--stage-claim)); }
+  .noesis-crucible__step[data-done] .noesis-crucible__tick { color: hsl(var(--foreground)); }
+  .noesis-crucible__dot, .noesis-crucible__ordinal, .noesis-crucible__label { display: none; }
+  .noesis-crucible__tick {
+    display: block; font-family: var(--font-code, ui-monospace, monospace);
+    font-size: 0.6875rem; letter-spacing: 0.12em;
+  }
+  /* The motto is a closing line, not a step: on a phone it would sit between
+     the ladder and the question, so it moves to the end of the page. */
+  .noesis-crucible__motto { display: none; }
+  .noesis-crucible__back { padding: var(--space-2) var(--space-4) 0; }
+  .noesis-crucible__stage { padding-inline: var(--space-4); }
+  .noesis-crucible__rail { padding-inline: var(--space-4); }
+  .noesis-crucible__heat { min-height: 0; flex-direction: column; gap: var(--space-2); }
+  .noesis-crucible__gauge {
+    width: 100%; height: 4px; border-radius: 999px;
+    flex-direction: row; justify-content: flex-start; order: 2;
+  }
+  .noesis-crucible__gauge > span {
+    height: 100%; width: var(--fill, 0%);
+    background: linear-gradient(to right, hsl(var(--stage-claim) / 0.45), hsl(var(--stage-claim)));
+    transition: width 0.5s ease;
+  }
+  .noesis-crucible__figure { font-size: 1.5rem; margin-top: 2px; }
+}
+
+/* The Atlas key: one button, opening both legends. */
+.noesis-territory__keybutton {
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--border)); border-radius: 10px;
+  background: hsl(var(--card)); color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem; cursor: pointer; text-align: left;
+}
+.noesis-territory__keybutton:hover { color: hsl(var(--foreground)); }
+.noesis-territory__keybutton:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }

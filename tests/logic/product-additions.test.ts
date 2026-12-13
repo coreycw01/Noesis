@@ -26,12 +26,15 @@ test('saved Artifacts retain their layout, references and explanations across re
   })));
   const reopened = applyDemoOverrides(base, JSON.parse(JSON.stringify(overrides)));
 
-  assert.deepEqual(reopened.artifacts, [composition, relatedComposition]);
-  assert.equal(reopened.artifacts[0].title, 'Agency');
-  assert.deepEqual(reopened.artifacts[0].nodes[0].position, { x: 18, y: 14 });
-  assert.equal(reopened.artifacts[0].links[0].explanation, 'A relationship specific to this composition.');
+  // The demo workspace seeds Artifacts of its own, so this asserts that the
+  // two saved here come back untouched, not that they are the only ones.
+  const saved = reopened.artifacts.filter((item) => item.id === 'constellation' || item.id === 'second');
+  assert.deepEqual(saved, [composition, relatedComposition]);
+  assert.equal(saved[0].title, 'Agency');
+  assert.deepEqual(saved[0].nodes[0].position, { x: 18, y: 14 });
+  assert.equal(saved[0].links[0].explanation, 'A relationship specific to this composition.');
   assert.deepEqual({ concepts: reopened.concepts, maps: reopened.atlasMaps, links: reopened.links }, originals);
-  assert.deepEqual(removeArtifactNode(reopened.artifacts[0], from).links, []);
+  assert.deepEqual(removeArtifactNode(saved[0], from).links, []);
   assert.throws(() => prepareArtifactSave({ ...composition, nodes: composition.nodes.slice(1) }, now), /two different records/);
 });
 

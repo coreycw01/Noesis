@@ -7,21 +7,29 @@ import { conceptKey } from '@/lib/readex';
 import { cssColor } from '@/lib/css-color';
 import { conceptBoundaryMarks, type BoundaryKind } from '@/lib/concept-boundary-findings';
 import { NOESIS_GLYPH_PARTS, type NoesisGlyphKey } from '@/lib/noesis-icons';
-import { Maximize, Minimize } from 'lucide-react';
+import { Info, Maximize, Minimize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { cn } from '@/lib/utils';
 
-/** The Atlas night sky, read from the theme so it follows light and dark. */
-const CANVAS_SKY = () => cssColor('--canvas-sky', 1, '#111d2b');
+/**
+ * The Atlas ground, read from the theme so it follows light and dark. Lit from
+ * the horizon up, the way land is, rather than scattered with stars.
+ */
+const CANVAS_GROUND = () => [
+  cssColor('--canvas-ground-near', 1, '#10242a'),
+  cssColor('--canvas-ground-mid', 1, '#0b1720'),
+  cssColor('--canvas-ground-far', 1, '#070e14'),
+] as const;
 
 /**
  * The Atlas is one continuous map read at three distances.
  *
- *   Far   — a sky of constellations. Each region is one group of stars, joined
- *           by straight segments and closed into an outline when it has three
- *           or more. The outline groups the region; it claims nothing about
- *           how those concepts relate.
+ *   Far   — land seen from above. Each region is a coastline drawn around the
+ *           concepts settled in it, with contour rings inside showing how far
+ *           the ground has been worked. The coast groups the region; it claims
+ *           nothing about how those concepts relate. Constellations are not
+ *           here: the Atlas is ground, and the sky belongs to Artifacts.
  *   Mid   — the water comes up and each concept is its own island, its
  *           coastline drawn in contour rings for how much rests on it.
  *   Near  — the records are landmarks on and around that island: flags for
@@ -53,7 +61,35 @@ export type AtlasCanvasSelection =
   | { kind: 'boundary'; boundary: WorldBoundary; conceptName: string };
 
 /** Three reading distances. Zoom runs smoothly between and past them. */
-const LEVELS: Array<[string, number]> = [['Regions', 0.13], ['Concepts', 0.8], ['Records', 2.4]];
+/**
+ * An island is not drawn as a circle of radius r. `blob` stretches it 1.2×
+ * across and wobbles its edge out by up to 20%, so its land reaches 1.44r at
+ * the widest, and the water ring around it another 1.16× past that.
+ *
+ * Seating used to clear islands on r alone, which is why a worked-over
+ * concept's shoreline could lie across its neighbour's land. These two numbers
+ * are the real drawn extents, and the gap below is measured against them.
+ */
+export const ISLAND_LAND_REACH = 1.2 * 1.2;
+export const ISLAND_LAND_RISE = 0.85 * 1.2;
+export const ISLAND_WATER_REACH = ISLAND_LAND_REACH * 1.16;
+
+/**
+ * How far an island's land actually reaches in one direction. It is an
+ * ellipse, so two islands side by side need far more room between them than
+ * two stacked one above the other — clearing every pair at the widest reach
+ * would spread the whole region out for the sake of the few pairs that need
+ * it. `dx`/`dy` is the direction from one island to the other.
+ */
+export function islandReach(radius: number, dx: number, dy: number) {
+  const span = Math.hypot(dx, dy) || 1;
+  const across = (dx / span) * ISLAND_LAND_REACH;
+  const up = (dy / span) * ISLAND_LAND_RISE;
+  return radius * Math.hypot(across, up);
+}
+
+/** Three reading distances. Zoom runs smoothly between and past them. */
+const LEVELS: Array<[string, number]> = [['Regions', 0.13], ['Concepts', 0.62], ['Records', 1.9]];
 
 /**
  * A landmark takes the colour of its own kind, read from the same `--kind-*`
@@ -272,7 +308,7 @@ export function orderRegionConcepts(concepts: Array<Pick<Concept, 'id' | 'name' 
  * A small deterministic generator, seeded from a stable string.
  *
  * Seeded from the region's **id**, never its index, so adding or removing a
- * region leaves every other constellation exactly as it was.
+ * region leaves every other region's settlement exactly as it was.
  */
 function seeded(id: string) {
   let hash = 2166136261;
@@ -286,11 +322,17 @@ function seeded(id: string) {
   };
 }
 
-/** Open water left between two coastlines. */
-const WATER = 46;
 
 /**
- * The shape of one region's constellation.
+ * The gap left between two islands' *land*, which is small on purpose: it
+ * clears the coastlines but leaves the water rings to run into each other, so
+ * neighbours in a region read as one piece of sea rather than as separate
+ * cards. Land never overlaps; water always does.
+ */
+const WATER = 22;
+
+/**
+ * How the concepts of one region are settled across its ground.
  *
  * A regular ring would give every region with the same number of concepts the
  * same outline, so five four-concept regions would be five identical squares.
@@ -303,13 +345,13 @@ const WATER = 46;
  * jittered only within its own wedge, so concepts marked easy to confuse stay
  * neighbours. And the figure is sized by scaling it **whole**: the shape the
  * seed drew is kept, and grown until every pair of coastlines clears open
- * water. Nudging stars apart one at a time would pull every constellation back
+ * water. Nudging islands apart one at a time would pull every region back
  * toward a circle, which is the thing being fixed.
  *
  * Because the clearance is read from the islands' own radii, a region of
  * worked-over concepts opens out to make room for them.
  */
-export function constellationShape(seed: string, radii: number[]) {
+export function regionSettlement(seed: string, radii: number[]) {
   const count = radii.length;
   if (count === 0) return [];
   if (count === 1) return [{ dx: 0, dy: 0 }];
@@ -343,7 +385,10 @@ export function constellationShape(seed: string, radii: number[]) {
   for (let a = 0; a < count; a += 1) {
     for (let b = a + 1; b < count; b += 1) {
       const apart = Math.hypot(centred[a].x - centred[b].x, centred[a].y - centred[b].y);
-      if (apart > 1e-6) scale = Math.max(scale, (radii[a] + radii[b] + WATER) / apart);
+      if (apart < 1e-6) continue;
+      const dx = centred[a].x - centred[b].x; const dy = centred[a].y - centred[b].y;
+      const needed = islandReach(radii[a], dx, dy) + islandReach(radii[b], dx, dy) + WATER;
+      scale = Math.max(scale, needed / apart);
     }
   }
   return centred.map((point) => ({ dx: point.x * scale, dy: point.y * scale }));
@@ -425,7 +470,7 @@ export function buildAtlasWorld({ regions, concepts, positions, inquiries, sourc
     const order = orderRegionConcepts(members);
     const sorted = order.map((id) => members.find((concept) => concept.id === id)!).filter(Boolean);
     const radii = sorted.map(radiusOf);
-    const shape = constellationShape(region.id, radii);
+    const shape = regionSettlement(region.id, radii);
     const reach = Math.max(210, ...shape.map((point, slot) => Math.hypot(point.dx, point.dy) + radii[slot])) + 70;
     return { members: sorted, radii, shape, reach };
   });
@@ -513,6 +558,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
   const view = useRef({ x: 0, y: 0, k: LEVELS[0][1], tx: 0, ty: 0, tk: LEVELS[0][1] });
   const [level, setLevel] = useState(0);
   const [selection, setSelection] = useState<AtlasCanvasSelection | null>(null);
+  /** The map's key, closed by default: one button instead of two legends. */
+  const [key, setKey] = useState(false);
   /** Which of a concept's record counts has been opened into a list. */
   const [listed, setListed] = useState<RecordType | null>(null);
   /** Whether the phone-sized sheet is open. On a wide screen the panel is always there. */
@@ -532,20 +579,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
     const alpha = (color: string, a: number) => color.replace(/^hsl\((.*)\)$/, `hsl($1 / ${a})`);
     let dark = document.documentElement.classList.contains('dark');
     let sea: CanvasPattern | null = null;
-    let sky: CanvasPattern | null = null;
-    const stars = document.createElement('canvas');
-    stars.width = 317; stars.height = 277;
-    const starlight = stars.getContext('2d');
-    if (starlight) {
-      starlight.fillStyle = CANVAS_SKY(); starlight.fillRect(0, 0, stars.width, stars.height);
-      let seed = 11;
-      const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      for (let i = 0; i < 43; i++) {
-        starlight.fillStyle = `rgba(210, 228, 246, ${0.14 + random() * 0.30})`;
-        starlight.fillRect(random() * stars.width, random() * stars.height, i % 7 === 0 ? 2 : 1, 1);
-      }
-      sky = ctx.createPattern(stars, 'repeat');
-    }
+    /** The ground the whole map sits on, rebuilt whenever the canvas resizes. */
+    let ground: CanvasGradient | null = null;
     const refreshSea = () => {
       dark = document.documentElement.classList.contains('dark');
       const tile = document.createElement('canvas'); tile.width = 256; tile.height = 256;
@@ -570,7 +605,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       const left = Math.min(...xs) - pad; const right = Math.max(...xs) + pad;
       const top = Math.min(...ys) - pad; const bottom = Math.max(...ys) + pad;
       // The side panel sits over the canvas, so the sky is fitted into what is
-      // left of it: no constellation opens underneath the panel.
+      // left of it: no region opens underneath the panel.
       const reserve = width >= 760 ? 330 : 0;
       const room = Math.max(240, width - reserve);
       const k = Math.max(0.05, Math.min(0.42, Math.min(room / Math.max(1, right - left), height / Math.max(1, bottom - top))));
@@ -579,9 +614,18 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       v.y = v.ty = (top + bottom) / 2;
       v.k = v.tk = k;
     };
-    const size = () => { const ratio = window.devicePixelRatio || 1; width = canvas.clientWidth; height = canvas.clientHeight; canvas.width = width * ratio; canvas.height = height * ratio; ctx.setTransform(ratio, 0, 0, ratio, 0, 0); fit(); };
+    /** Lit from the horizon up: the near tone at the bottom edge, falling away. */
+    const refreshGround = () => {
+      if (!width || !height) { ground = null; return; }
+      const [near, mid, far] = CANVAS_GROUND();
+      const reach = Math.hypot(width, height) * 1.05;
+      const gradient = ctx.createRadialGradient(width / 2, height, 0, width / 2, height, reach);
+      gradient.addColorStop(0, near); gradient.addColorStop(0.56, mid); gradient.addColorStop(1, far);
+      ground = gradient;
+    };
+    const size = () => { const ratio = window.devicePixelRatio || 1; width = canvas.clientWidth; height = canvas.clientHeight; canvas.width = width * ratio; canvas.height = height * ratio; ctx.setTransform(ratio, 0, 0, ratio, 0, 0); refreshGround(); fit(); };
     refreshSea();
-    const themeWatch = new MutationObserver(refreshSea);
+    const themeWatch = new MutationObserver(() => { refreshSea(); refreshGround(); });
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     size();
     const observer = new ResizeObserver(size); observer.observe(canvas);
@@ -721,7 +765,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       const islandA = fadeIn(k, 0.26, 0.5);
       const recordA = fadeIn(k, 1.15, 0.55);
       const deepA = fadeIn(k, 3.2, 0.5);
-      ctx.fillStyle = sky || CANVAS_SKY();
+      ctx.fillStyle = ground || CANVAS_GROUND()[1];
       ctx.fillRect(0, 0, width, height);
       ctx.save();
       ctx.globalAlpha = land;
@@ -734,44 +778,73 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       const selected = selectionRef.current;
       const selectedId = selected?.kind === 'concept' ? selected.concept.id : null;
 
-      // ---------- the shelf each region's islands sit on ----------
-      ctx.globalAlpha = land * 0.55;
-      for (let index = 0; land > 0 && index < world.regions.length; index++) {
+      // ---------- the land each region's islands sit on ----------
+      // Far out this coastline IS the region — there is nothing else drawn at
+      // that distance. Zoomed in it falls back to being the shelf the islands
+      // rest on, which is why its weight is the stronger of the two fades.
+      const coastA = Math.max(land * 0.55, starA * 0.95);
+      ctx.globalAlpha = coastA;
+      for (let index = 0; coastA > 0.01 && index < world.regions.length; index++) {
         if (!regionVisible(index)) continue;
         const [x, y] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
         const r = (world.regionPlans[index]?.reach || 300) * k;
         if (x + r * 1.6 < 0 || x - r * 1.6 > width || y + r * 1.25 < 0 || y - r * 1.25 > height) continue;
-        blob(x, y, r, index * 1.3); ctx.fillStyle = dark ? '#18394544' : '#bfdfe055'; ctx.fill();
         const focusedRegion = selected?.kind === 'region' && selected.index === index;
-        ctx.strokeStyle = focusedRegion ? accent : dark ? '#3c6a71' : '#9bc3c0'; ctx.lineWidth = focusedRegion ? 2.5 : 1; ctx.setLineDash([9, 7]); ctx.stroke(); ctx.setLineDash([]);
+        blob(x, y, r, index * 1.3); ctx.fillStyle = dark ? '#18394544' : '#bfdfe055'; ctx.fill();
+        // Solid at the water's edge, because a coast is a real line. The
+        // dashed outline it replaced read as a selection box, not as land.
+        ctx.strokeStyle = focusedRegion ? accent : dark ? '#4d7f80' : '#86b3b0';
+        ctx.lineWidth = focusedRegion ? 2.5 : 1.3;
+        ctx.stroke();
+        // Two contours inside it, the same reading as a concept's own rings:
+        // how far into this region the work has actually gone.
+        if (starA > 0.02) {
+          const worked = world.regionPlans[index].members.length;
+          ctx.globalAlpha = coastA * 0.5;
+          for (let ring = 1; ring <= Math.min(2, Math.max(1, Math.round(worked / 2))); ring += 1) {
+            blob(x, y, r * (1 - ring * 0.26), index * 1.3 + ring * 0.6);
+            ctx.strokeStyle = focusedRegion ? accent : dark ? '#4d7f80' : '#86b3b0';
+            ctx.lineWidth = 1; ctx.stroke();
+          }
+          ctx.globalAlpha = coastA;
+        }
       }
       ctx.globalAlpha = 1;
 
-      // ---------- far: one constellation per region ----------
+      // ---------- far: roads between regions, and the region's name ----------
       if (starA > 0.01) {
         ctx.globalAlpha = starA;
+        // A road is drawn only where a link already exists between two
+        // concepts in different regions. Nothing is inferred: an empty map
+        // stays empty rather than being joined up for the look of it.
+        const drawn = new Set<string>();
+        conceptLinks.forEach((link) => {
+          const a = conceptById.get(link.fromId); const b = conceptById.get(link.toId);
+          if (!a || !b || a.region === b.region || !seen(a.born) || !seen(b.born)) return;
+          if (!regionVisible(a.region) || !regionVisible(b.region)) return;
+          const pair = a.region < b.region ? `${a.region}-${b.region}` : `${b.region}-${a.region}`;
+          if (drawn.has(pair)) return;
+          drawn.add(pair);
+          const [x1, y1] = toScreen(world.regionCenters[a.region].wx, world.regionCenters[a.region].wy);
+          const [x2, y2] = toScreen(world.regionCenters[b.region].wx, world.regionCenters[b.region].wy);
+          ctx.strokeStyle = alpha(ink, 0.3); ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
+          ctx.beginPath(); ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 40 * k, x2, y2);
+          ctx.stroke(); ctx.setLineDash([]);
+        });
         world.regions.forEach((region, index) => {
           if (!regionVisible(index)) return;
           const members = world.regionPlans[index].members
             .map((member) => visibleConcepts.find((concept) => concept.id === member.id))
             .filter((concept): concept is WorldConcept => Boolean(concept));
           if (!members.length) return;
-          const points = members.map((concept) => toScreen(concept.wx, concept.wy));
-          // Straight segments around the group, closed once there are three.
-          // Only ever within one region: no line crosses to another group.
-          if (points.length > 1) {
-            ctx.strokeStyle = alpha('hsl(211 51% 94%)', 0.5); ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
-            for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i][0], points[i][1]);
-            if (points.length >= 3) ctx.closePath();
-            ctx.stroke();
-          }
-          points.forEach(([x, y]) => { star(x, y, Math.max(2.6, Math.min(7, 7 * k * 2.2))); ctx.fillStyle = '#ffedbc'; ctx.fill(); });
-          const cx = points.reduce((sum, point) => sum + point[0], 0) / points.length;
-          const low = Math.max(...points.map((point) => point[1]));
+          const [cx, cy] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
+          const reach = (world.regionPlans[index]?.reach || 300) * k;
           ctx.textAlign = 'center';
-          ctx.font = 'italic 600 15px "Playfair Display", Georgia, serif'; ctx.fillStyle = 'hsl(211 51% 94%)'; ctx.fillText(region.name, cx, low + 26);
-          ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = alpha('hsl(211 51% 94%)', 0.65); ctx.fillText(`${members.length} CONCEPT${members.length === 1 ? '' : 'S'}`, cx, low + 41);
+          ctx.font = 'italic 600 15px "Playfair Display", Georgia, serif'; ctx.fillStyle = ink;
+          ctx.fillText(region.name, cx, cy + reach * 0.86 + 26);
+          ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = alpha(ink, 0.65);
+          ctx.fillText(`${members.length} CONCEPT${members.length === 1 ? '' : 'S'}`, cx, cy + reach * 0.86 + 41);
         });
         ctx.globalAlpha = 1;
       }
@@ -1024,7 +1097,18 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       v.tx = (Math.min(...xs) + Math.max(...xs)) / 2 + (canvasRef.current && canvasRef.current.clientWidth >= 760 ? 330 / (2 * LEVELS[0][1]) : 0);
       v.ty = (Math.min(...ys) + Math.max(...ys)) / 2;
     }
-    if (index === 2) { const target = selection?.kind === 'concept' ? selection.concept : world.concepts[0]; if (target) { v.tx = target.wx; v.ty = target.wy; } }
+    if (index > 0) {
+      // Closer in, a fixed zoom with no recentring lands on open water as
+      // often as on land. Go to what is selected, and otherwise to the island
+      // nearest where the person is already looking, so the jump keeps its
+      // place instead of throwing them out to sea.
+      const target = selection?.kind === 'concept' ? selection.concept
+        : world.concepts.length
+          ? world.concepts.reduce((nearest, concept) =>
+              Math.hypot(concept.wx - v.tx, concept.wy - v.ty) < Math.hypot(nearest.wx - v.tx, nearest.wy - v.ty) ? concept : nearest)
+          : undefined;
+      if (target) { v.tx = target.wx; v.ty = target.wy; }
+    }
   };
   const zoom = (factor: number) => { const v = view.current; v.tk = Math.max(0.04, Math.min(9, v.tk * factor)); };
   const regionDetail = selection?.kind === 'region' ? regions.find(region => region.id === selection.region.id) : undefined;
@@ -1072,7 +1156,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
               <div><dt>Sources</dt><dd className="font-semibold">{regionDetail.sourceIds.length}</dd></div>
               <div><dt>Praxis</dt><dd className="font-semibold">{regionDetail.practiceIds.length}</dd></div>
             </dl>}
-            <p>{regionConcepts.length} concept{regionConcepts.length === 1 ? '' : 's'} in this constellation.</p>
+            <p>{regionConcepts.length} concept{regionConcepts.length === 1 ? '' : 's'} settled in this region.</p>
             <div className="flex flex-wrap gap-2 pb-2">
               <Button size="sm" variant="outline" onClick={() => {
                 const center = world.regionCenters[selection.index]; if (!center) return;
@@ -1162,37 +1246,47 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
         {!selection && (
           <div className="noesis-territory__card">
             <span className="noesis-territory__eyebrow">Nothing selected</span>
-            <p>Scroll or pinch to zoom anywhere — no need to pick something first. Far out, each region is a constellation; closer in, every concept is an island; closer still, its records are landmarks on the ground.</p>
+            <p>Scroll or pinch to zoom anywhere — no need to pick something first. Far out, each region is a coastline; closer in, every concept is an island; closer still, its records are landmarks on the ground.</p>
           </div>
         )}
-        <details className="noesis-territory__card">
-          <summary className="noesis-territory__eyebrow cursor-pointer">What the landmarks mean</summary>
-          <div className="mt-2 grid gap-1.5 text-xs">
-            <p className="mb-1 text-xs">Every landmark is the glyph its own tab uses, so a record looks the same on the map as it does in the navigation.</p>
-            {[
-              ['Star', 'a concept, seen from the sky'],
-              ['Island', 'that concept up close. It grows with the records, notes and links resting on it, so a worked concept is a bigger island than an untouched one'],
-              ['Contours', 'one line per doubling of what rests on the concept — they crowd toward a summit on the ones carrying the most'],
-              ['Flag', 'a position — the same planted flag the Positions tab wears'],
-              ['Fog', 'an open inquiry lying over the ground; it thins with a working answer and clears when resolved'],
-              ['Book', 'a source, from the Library tab'],
-              ['Sheet', 'a work, from the Works tab'],
-              ['Target', 'praxis — a practice, experiment or commitment'],
-              ['Ink trail', 'an annotation, from the Annotations tab'],
-              ['Boat', 'a boundary: what this concept is not'],
-            ].map(([name, text]) => (
-              <span key={name} className="flex gap-2"><b className="w-20 shrink-0 font-mono text-label uppercase tracking-wider">{name}</b><span>{text}</span></span>
-            ))}
-          </div>
-        </details>
-        <details className="noesis-territory__card">
-          <summary className="noesis-territory__eyebrow cursor-pointer">Link colours</summary>
-          <div className="mt-2 grid gap-1.5 text-xs">
-            {[['--stage-act', 'supports · strengthens · coheres'], ['--stage-claim', 'challenges · weakens · contradicts'], ['--stage-encounter', 'defines · refines · exemplifies'], ['--stage-examine', 'explains · depends on · derived from'], ['--stage-integrate', 'tested by · expressed in']].map(([tone, text]) => (
-              <span key={tone} className="flex items-center gap-2"><i className="inline-block h-[3px] w-5 rounded" style={{ background: `hsl(var(${tone}))` }} />{text}</span>
-            ))}
-          </div>
-        </details>
+        {/* One key, behind one button. Two open legends took more of the rail
+            than the selection they were meant to explain. */}
+        <div className="noesis-territory__key">
+          <button type="button" className="noesis-territory__keybutton" aria-expanded={key} aria-controls="atlas-key"
+            onClick={() => setKey((open) => !open)}>
+            <Info className="size-4" aria-hidden="true" />
+            <span>{key ? 'Hide the key' : 'What the map means'}</span>
+          </button>
+          {key && (
+            <div id="atlas-key" className="noesis-territory__card mt-2">
+              <span className="noesis-territory__eyebrow">What the landmarks mean</span>
+              <div className="mt-2 grid gap-1.5 text-xs">
+                <p className="mb-1 text-xs">Every landmark is the glyph its own tab uses, so a record looks the same on the map as it does in the navigation.</p>
+                {[
+                  ['Coast', 'a region, seen from above. The bigger the coastline, the more concepts have settled in it'],
+                  ['Island', 'a concept up close. It grows with the records, notes and links resting on it, so a worked concept is a bigger island than an untouched one'],
+                  ['Contours', 'one line per doubling of what rests on the concept — they crowd toward a summit on the ones carrying the most'],
+                  ['Roads', 'a link you made between two concepts, drawn only where one exists'],
+                  ['Flag', 'a position — the same planted flag the Positions tab wears'],
+                  ['Fog', 'an open inquiry lying over the ground; it thins with a working answer and clears when resolved'],
+                  ['Book', 'a source, from the Library tab'],
+                  ['Sheet', 'a work, from the Works tab'],
+                  ['Target', 'praxis — a practice, experiment or commitment'],
+                  ['Ink trail', 'an annotation, from the Annotations tab'],
+                  ['Boat', 'a boundary: what this concept is not'],
+                ].map(([name, text]) => (
+                  <span key={name} className="flex gap-2"><b className="w-20 shrink-0 font-mono text-label uppercase tracking-wider">{name}</b><span>{text}</span></span>
+                ))}
+              </div>
+              <span className="noesis-territory__eyebrow mt-4 block">Link colours</span>
+              <div className="mt-2 grid gap-1.5 text-xs">
+                {[['--stage-act', 'supports · strengthens · coheres'], ['--stage-claim', 'challenges · weakens · contradicts'], ['--stage-encounter', 'defines · refines · exemplifies'], ['--stage-examine', 'explains · depends on · derived from'], ['--stage-integrate', 'tested by · expressed in']].map(([tone, text]) => (
+                  <span key={tone} className="flex items-center gap-2"><i className="inline-block h-[3px] w-5 rounded" style={{ background: `hsl(var(${tone}))` }} />{text}</span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         {selection && <button type="button" className={cn('noesis-territory__clear')} onClick={() => setSelection(null)}>Clear selection</button>}
       </aside>
     </div>
