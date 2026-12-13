@@ -20,7 +20,7 @@ import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { SourceLinker } from '@/components/SourceLinker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Concept, Draft, Insight, Media, PhilosophicalLink, PhilosophicalLinkType, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
-import { conceptKey, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
+import { conceptKey, conceptLabelKey, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
 import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { cn } from '@/lib/utils';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
@@ -290,6 +290,55 @@ function conceptMaturityScore({
   return { score: adjustedScore, label, nextStep, missing };
 }
 
+function ConceptRelationPicker({ label, choices, onPick }: {
+  label: string;
+  choices: string[];
+  onPick: (name: string) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [saving, setSaving] = useState(false);
+  const lock = React.useRef(false);
+  const key = conceptLabelKey(query);
+  const matches = choices.filter(name => conceptLabelKey(name).includes(key));
+
+  async function add(name: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setSaving(true);
+    try {
+      if (await onPick(name)) {
+        setOpen(false);
+        setQuery('');
+      }
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Popover open={open} onOpenChange={next => { setOpen(next); if (!next) setQuery(''); }}>
+      <PopoverTrigger asChild>
+        <IconButton label={'Add concept to ' + label} variant="outline" size="sm" className="size-9 rounded-full">
+          <Plus aria-hidden="true" />
+        </IconButton>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="grid w-72 max-w-[calc(100vw-2rem)] gap-2" aria-label={'Add concept to ' + label}>
+        <Input type="search" aria-label={'Search concepts for ' + label} placeholder="Search concepts" value={query}
+          onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+            if (event.key === 'Enter' && matches.length === 1) { event.preventDefault(); void add(matches[0]); }
+          }} />
+        <div className="grid max-h-52 gap-1 overflow-y-auto">
+          {matches.map(name => <Button key={name} type="button" variant="ghost" size="sm" disabled={saving}
+            className="h-auto min-h-9 justify-start whitespace-normal text-left" onClick={() => void add(name)}>{name}</Button>)}
+          {!matches.length && <p className="text-sm text-muted-foreground">No matching concepts.</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
   const [search, setSearch] = useState('');
@@ -313,18 +362,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const [isDefinitionEditing, setIsDefinitionEditing] = useState(false);
   const [definitionDraft, setDefinitionDraft] = useState('');
   const definitionInput = React.useRef<HTMLTextAreaElement>(null);
-  const [shelfQuery, setShelfQuery] = useState('');
   const [boundaryView, setBoundaryView] = useState<'map' | 'bench'>('map');
   // Which panel the board is showing on a phone, so the next move can take you there.
   const [conceptStop, setConceptStop] = useState('con-define');
-  const [dropField, setDropField] = useState<ConceptListField | null>(null);
-  const [conceptListDrafts, setConceptListDrafts] = useState<Record<ConceptListField, string>>({
-    aliases: '',
-    opposedTo: '',
-    notSameAs: '',
-    examples: '',
-    counterexamples: '',
-  });
   const [deleteTarget, setDeleteTarget] = useState<Concept | null>(null);
   const { toast } = useToast();
   
@@ -598,10 +638,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       toast({ title: 'Definition updated', description: 'The concept definition was revised in place.' });
     };
 
-    const updateConceptListField = (field: ConceptListField, nextValues: string[]) => {
-      if (!concept) return;
+    const updateConceptListField = async (field: ConceptListField, nextValues: string[]) => {
+      if (!concept) return false;
       const normalized = Array.from(new Set(nextValues.map((value) => value.trim()).filter(Boolean)));
-      onUpdateConcept({
+      return onUpdateConcept({
         ...concept,
         [field]: normalized,
         philosophyStatus: concept.philosophyStatus === 'undefined' && normalized.length ? 'emerging' : concept.philosophyStatus,
@@ -609,16 +649,13 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       });
     };
 
-    const otherConceptNames = Array.from(new Set(concepts.map((item) => item.name).filter((name) => name && conceptKey(name) !== conceptKey(selectedName)))).sort((a, b) => a.localeCompare(b));
-    const shelfConcepts = otherConceptNames.filter((name) => !shelfQuery.trim() || name.toLowerCase().includes(shelfQuery.trim().toLowerCase())).slice(0, 40);
-
-    const addConceptListItem = (field: ConceptListField) => {
-      const value = conceptListDrafts[field]?.trim();
-      if (!concept || !value) return;
-      updateConceptListField(field, [...(concept[field] || []), value]);
-      setConceptListDrafts((prev) => ({ ...prev, [field]: '' }));
-      toast({ title: 'Concept boundary updated', description: `${value} was added to ${selectedName}.` });
-    };
+    const otherConceptNames = new Map<string, string>();
+    for (const name of concepts.map(item => item.name.trim()).sort((a, b) => a.localeCompare(b))) {
+      const key = conceptLabelKey(name);
+      if (key && key !== conceptLabelKey(selectedName) && key !== conceptLabelKey(UNSORTED_CONCEPT) && !otherConceptNames.has(key)) {
+        otherConceptNames.set(key, name);
+      }
+    }
 
     const removeConceptListItem = (field: ConceptListField, value: string) => {
       if (!concept) return;
@@ -953,64 +990,29 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             </>),
             'con-relations': (<>
             <RecordSection id="con-relations" title="Relations" description="How this concept sits beside its neighbours: the same as, near but not it, against it." here={conceptHereId === 'con-relations'}>
-            <div className="noesis-concept-shelf">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-            <Eyebrow size="sm">Your concepts · drag one into a box below</Eyebrow>
-            <Input value={shelfQuery} onChange={(event) => setShelfQuery(event.target.value)} placeholder="Find a concept" aria-label="Find a concept to relate" className="h-8 w-44 text-xs" />
-            </div>
-            <div className="noesis-concept-shelf__list" role="list">
-            {shelfConcepts.map((name) => (
-            <span key={name} role="listitem" draggable onDragStart={(event) => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'copy'; }} className="noesis-concept-shelf__chip" title={`Drag “${name}” into Same as, Not the same as, or Opposed to`}>{name}</span>
-            ))}
-            {!shelfConcepts.length && <span className="text-xs italic text-muted-foreground">No other concepts match.</span>}
-            </div>
-            </div>
-            <datalist id={`concept-names-${concept?.id || 'new'}`}>
-            {otherConceptNames.map((name) => <option key={name} value={name} />)}
-            </datalist>
-            <div className="mt-3 grid gap-3 lg:grid-cols-3">
-            {conceptLanguageSections.filter((section) => RELATION_FIELDS.includes(section.field)).map((section) => {
-            const values = concept?.[section.field] || [];
-            return (
-            <div
-            key={section.field}
-            data-tone={RELATION_TONES[section.field]}
-            data-drop-active={dropField === section.field || undefined}
-            onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDropField(section.field); }}
-            onDragLeave={() => setDropField((current) => current === section.field ? null : current)}
-            onDrop={(event) => {
-            event.preventDefault();
-            setDropField(null);
-            const name = event.dataTransfer.getData('text/plain').trim();
-            if (!name || !concept || (concept[section.field] || []).some((item) => item.toLowerCase() === name.toLowerCase())) return;
-            updateConceptListField(section.field, [...(concept[section.field] || []), name]);
-            toast({ title: 'Relation added', description: `${name} was added to ${section.title.toLowerCase()} for ${selectedName}.` });
-            }}
-            className="noesis-concept-zone noesis-concept-zone--relation noesis-panel noesis-panel--tight"
-            >
-            <div className="mb-2">
-            <Eyebrow size="sm" tone={RELATION_TONES[section.field] as 'ok'} className="noesis-concept-zone__title">{section.title}</Eyebrow>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{section.prompt}</p>
-            </div>
-            {values.length
-            ? <PillRow className="mb-3">{values.map((value) => <Pill key={value} tone={RELATION_TONES[section.field] as 'ok'} onRemove={() => removeConceptListItem(section.field, value)} removeLabel={`Remove ${value}`}>{value}</Pill>)}</PillRow>
-            : <p className="mb-3 text-xs italic text-muted-foreground">No entries yet.</p>}
-            <div className="noesis-add">
-            <Input
-            value={conceptListDrafts[section.field]}
-            onChange={(event) => setConceptListDrafts((prev) => ({ ...prev, [section.field]: event.target.value }))}
-            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addConceptListItem(section.field); } }}
-            placeholder={section.placeholder}
-            aria-label={section.title}
-            list={`concept-names-${concept?.id || 'new'}`}
-            className="h-8 text-xs"
-            />
-            <Button type="button" variant="outline" size="sm" onClick={() => addConceptListItem(section.field)} disabled={!concept || !conceptListDrafts[section.field].trim()}>Add</Button>
-            </div>
-            </div>
-            );
-            })}
-            </div>
+              <div className="mt-3 grid gap-3 lg:grid-cols-3">
+                {conceptLanguageSections.filter(section => RELATION_FIELDS.includes(section.field)).map(section => {
+                  const values = concept?.[section.field] || [];
+                  const used = new Set(values.map(conceptLabelKey));
+                  const choices = Array.from(otherConceptNames).filter(([key]) => !used.has(key)).map(([, name]) => name);
+                  return (
+                    <div key={section.field} data-tone={RELATION_TONES[section.field]}
+                      className="noesis-concept-zone noesis-concept-zone--relation noesis-panel noesis-panel--tight flex flex-col">
+                      <div className="mb-2">
+                        <Eyebrow size="sm" tone={RELATION_TONES[section.field] as 'ok'} className="noesis-concept-zone__title">{section.title}</Eyebrow>
+                        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{section.prompt}</p>
+                      </div>
+                      {values.length
+                        ? <PillRow className="mb-3">{values.map(value => <Pill key={value} tone={RELATION_TONES[section.field] as 'ok'} onRemove={() => removeConceptListItem(section.field, value)} removeLabel={'Remove ' + value}>{value}</Pill>)}</PillRow>
+                        : <p className="mb-3 text-xs italic text-muted-foreground">No entries yet.</p>}
+                      {concept && <div className="mt-auto self-end">
+                        <ConceptRelationPicker key={concept.id} label={section.title} choices={choices}
+                          onPick={name => updateConceptListField(section.field, [...values, name])} />
+                      </div>}
+                    </div>
+                  );
+                })}
+              </div>
             </RecordSection>
             </>),
             'con-stands': (<>
