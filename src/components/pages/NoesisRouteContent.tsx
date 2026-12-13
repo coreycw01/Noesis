@@ -595,7 +595,7 @@ export function NoesisRouteContent({
       return <PracticesRoutePage renderCommitments={onOpenPraxis => <GoalsRoutePage
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
         positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
-        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis}
+        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis} withinPraxis
       />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={focusedPracticeId} onNavigate={navigateToView} />;
     case 'settings':
       return (

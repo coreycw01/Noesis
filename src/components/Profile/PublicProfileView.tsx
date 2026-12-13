@@ -17,7 +17,7 @@ export function PublicProfileView({ profile, destinations, example }: {
       <div className="mx-auto max-w-5xl">
         <PublicHeader example={example} />
         <section className="flex flex-col gap-5 py-9 sm:flex-row sm:items-start sm:py-12">
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card text-3xl font-semibold">
+          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-card text-3xl font-semibold">
             {profile.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />

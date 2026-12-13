@@ -987,3 +987,8 @@
     }
   }
 }
+
+/* A page reached by a tab of the page already open is the same page. Without
+   this, switching Praxis to Commitments replayed the whole-page entrance and
+   read as a new page loading. */
+.noesis-page--still { animation: none; }
