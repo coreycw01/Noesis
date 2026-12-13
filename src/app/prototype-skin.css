@@ -1074,3 +1074,17 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
   box-shadow: 0 0 0 4px hsl(var(--revise) / .07), inset 0 1px 0 hsl(0 0% 100% / .12);
   color: hsl(var(--revise));
 }
+
+/* Annotations: the note is written on ruled lines, like the page it was taken
+   from. The rules are drawn on the same 1.5rem rhythm as the text's own line
+   height, so the words sit on them rather than across them. */
+.noesis-annotation-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.5rem - 1px),
+    hsl(var(--kind-annotation) / .22) calc(1.5rem - 1px),
+    hsl(var(--kind-annotation) / .22) 1.5rem
+  );
+  background-position: 0 1rem;
+}

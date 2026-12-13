@@ -32,6 +32,7 @@ import { commitmentDueToday, commitmentPlanReadings, commitmentPositionFocusPatc
 import { preserveSavedGoalCheckIns, type SaveGoalCheckIn, type SaveGoalPlan } from '@/lib/goal-persistence';
 import { AUTOMATIC_COMMITMENT_KINDS, deriveGoalProgress, goalCategories, goalCategoryChange, goalItems, goalMeasureLabel, questKindForGoal, supportsAutomaticCommitment } from '@/lib/goal-progress';
 import { NOESIS_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
+import { UnsavedBar } from '@/components/shared/UnsavedBar';
 
 const QUEST_KIND_OPTIONS: Array<{ value: IntellectualGoalKind; label: string; description: string }> = [
   { value: 'consumption', label: 'Consumption', description: 'Complete and reflect on sources.' },
@@ -556,6 +557,8 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
           }}
           secondary={draft !== savedDraftRef.current && <Button variant="outline" onClick={saveGoals} disabled={saving}><Save className="size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
         />}
+        {/* The same save, brought to wherever the editing is. */}
+        <UnsavedBar dirty={draft !== savedDraftRef.current} saving={saving} onSave={saveGoals} />
         {saveError && (
           <div className="mb-4 flex flex-wrap items-center gap-3 border border-destructive/50 p-3">
             <p role="alert" className="flex-1 text-sm text-destructive">{saveError}</p>

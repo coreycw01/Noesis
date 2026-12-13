@@ -936,7 +936,12 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
   // its own workspace. Only a brand-new
   // practice is a dialog, the same as adding an inquiry or a position.
   const asPage = Boolean(draft.id);
-  const noun = practicePraxisMethod(draft.type) === 'experiments' ? 'experiment' : 'practice';
+  /* The tab is called Routines, so the record it creates is a routine. */
+  /* The tab is called Routines, so the record it creates is called a routine
+     in everything a person reads. `kind` stays the code's own word, because it
+     keys the icons and the instruments. */
+  const kind = practicePraxisMethod(draft.type) === 'experiments' ? 'experiment' as const : 'practice' as const;
+  const noun = kind === 'experiment' ? 'experiment' : 'routine';
   const experiment = noun === 'experiment';
   const creationOrigin = draft.id ? deskExperimentCreationRef(draft) : undefined;
   const usesTestSetup = !isRepeatablePractice(draft.type);
@@ -1159,7 +1164,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           onBack={() => onOpenChange(false)}
           view="labs"
           kind={noun}
-          icon={PRAXIS_METHOD_ICONS[noun]}
+          icon={PRAXIS_METHOD_ICONS[kind]}
           status={<Badge tone={schedule === 'review' ? 'caution' : schedule === 'running' ? 'practice' : 'neutral'}>{schedule === 'review' ? 'Ready to review' : schedule === 'running' ? 'Active' : schedule === 'scheduled' ? 'Scheduled' : (draft.status || 'planned').replaceAll('_', ' ')}</Badge>}
           title={draft.title?.trim() || `Untitled ${noun}`}
           subtitle={experiment ? 'Test a prediction.' : 'Build a routine.'}
@@ -1198,7 +1203,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
               <TabsContent value="review" forceMount className="mt-0 data-[state=inactive]:hidden">{reviewPanel}</TabsContent>
             </fieldset>
             <div className="grid min-w-0 gap-4">
-              <PraxisInstrument practice={savedRecord || draft} kind={noun} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} />
+              <PraxisInstrument practice={savedRecord || draft} kind={kind} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} />
               {savedRecord && <PracticeRunHistory key={savedRecord.id} practice={savedRecord} experiment={experiment} busy={busy || logging}
                 onEnd={async () => { await onEndRun(); selectStep('review'); }}
                 onStart={async (start, end) => { await onStartRun(start, end); selectStep('setup'); }} />}
@@ -1237,11 +1242,16 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl italic">New {noun}</DialogTitle>
-          <DialogDescription>Only the name is required. Finish setup in the workspace when you’re ready.</DialogDescription>
+          <DialogDescription>Only the name is required. Anything left blank can be filled in on the {noun}&apos;s own page.</DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={event => { event.preventDefault(); onSave(); }}>
+          {/* The dialog asked for a name and one line, then left the rest of
+              the setup on another page — so a routine was created without the
+              things that make it one. It asks for the same setup the record
+              itself holds, in the order you would answer it; only the name is
+              required. */}
           <fieldset disabled={busy} className="grid min-w-0 gap-4">
-            <LabeledField label={isExperimentDraft ? 'Experiment name' : 'Practice name'}>
+            <LabeledField label={isExperimentDraft ? 'Experiment name' : 'Routine name'}>
               <Input required value={draft.title || ''} onChange={event => setDraft(prev => ({ ...prev, title: event.target.value }))}
                 placeholder={isExperimentDraft ? 'Reading with my phone out of reach' : 'An evening walk'} />
             </LabeledField>
@@ -1249,6 +1259,41 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
               <Textarea value={draft[firstDetail] || ''} onChange={event => setDraft(prev => ({ ...prev, [firstDetail]: event.target.value }))}
                 placeholder={isExperimentDraft ? 'I expect to read longer without checking my phone.' : 'Walk for ten minutes after dinner.'} className="min-h-20" />
             </LabeledField>
+            {isExperimentDraft && (
+              <LabeledField label="What will you record? (optional)">
+                <Textarea value={draft.observationMethod || ''} onChange={event => setDraft(prev => ({ ...prev, observationMethod: event.target.value }))}
+                  placeholder="How many pages, and how often I reach for the phone." className="min-h-16" />
+              </LabeledField>
+            )}
+            <LabeledField label="Why does it matter? (optional)">
+              <Textarea value={draft.intellectualBasis || ''} onChange={event => setDraft(prev => ({ ...prev, intellectualBasis: event.target.value }))}
+                placeholder="The claim or question behind it — what this is meant to test or build." className="min-h-16" />
+            </LabeledField>
+            <LabeledField label="When and where? (optional)">
+              <Textarea value={draft.context || ''} onChange={event => setDraft(prev => ({ ...prev, context: event.target.value }))}
+                placeholder={isExperimentDraft ? 'At my desk, with my phone in another room.' : 'After dinner, at the park.'} className="min-h-16" />
+            </LabeledField>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <LabeledField label="Repeat">
+                <Select value={draft.durationMode || (isExperimentDraft ? 'one_time' : 'repeated')}
+                  onValueChange={value => setDraft(prev => ({ ...prev, durationMode: value as Practice['durationMode'] }))}>
+                  <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="one_time">One time</SelectItem>
+                    <SelectItem value="repeated">Repeated</SelectItem>
+                  </SelectContent>
+                </Select>
+              </LabeledField>
+              <LabeledField label="Start (optional)">
+                <Input type="date" value={practiceCalendarDate(draft.startDate)} onChange={event => setDraft(prev => ({ ...prev, startDate: event.target.value }))} />
+              </LabeledField>
+            </div>
+            <div className="noesis-praxis-concepts">
+              <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Concepts</span>
+              <ConceptTagPicker concepts={concepts} value={draft.conceptTags || []}
+                onChange={conceptTags => setDraft(prev => ({ ...prev, conceptTags }))}
+                onCreateConcept={name => onAddConcept({ name, description: '', createdFrom: 'tag' })} />
+            </div>
           </fieldset>
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>

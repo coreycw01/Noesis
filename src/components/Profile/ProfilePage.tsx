@@ -34,6 +34,7 @@ import { useToast } from '@/hooks/use-toast';
 import { profileStatementFromSynthesis, resolvedAiHistory, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
 import { cn } from '@/lib/utils';
 import type { AiSettings, BeliefProfile, Concept, Draft, Media, Practice, ProfilePrivacySettings, PublicProfileSnapshot, Question, ThinkingEvent, ThinkingMetrics, ThinkingPattern, ThinkingPatternUserResponse, Unknown, UserProfile, VaultEntry } from '@/lib/types';
+import { UnsavedBar } from '@/components/shared/UnsavedBar';
 
 interface ProfilePageProps {
   user: User | null;
@@ -232,8 +233,20 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     if (statement) setProfileDraft((current) => ({ ...current, philosophyStatement: statement }));
   };
 
+  /* The save was in the header alone, so editing the philosophy near the foot
+     of the page meant scrolling to the top to keep it. */
+  const profileDirty = Object.keys(profileEditPatch(profileBaselineRef.current, profileDraft)).length > 0;
+
   return (
     <div className="noesis-page noesis-profile-page" data-noesis-identity="intellectual-portrait">
+      {(activeTab === 'profile' || activeTab === 'philosophy') && (
+        <UnsavedBar
+          dirty={profileDirty}
+          saving={saving === 'profile'}
+          onSave={saveProfile}
+          onDiscard={() => setProfileDraft(profileBaselineRef.current)}
+        />
+      )}
       <div className="noesis-page-inner flex flex-col gap-5">
         <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<><Button variant="outline" onClick={handleSignOut} className="text-destructive hover:text-destructive"><LogOut className="mr-2 size-4" />Sign Out</Button>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile'}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
 

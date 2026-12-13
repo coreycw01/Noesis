@@ -1290,7 +1290,7 @@ export function MediaLibrary({
         </div>}
       </section>
 
-      <div className={covers === 'shown' ? 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'}>
+      <div className={covers === 'shown' ? 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'}>
         {sortCollection(filtered, sourceOrder, item => item.title, item => item.dateUpdated || item.dateAdded).map((item) => {
           const influence = sourceInfluenceCount(item, vault, drafts, practices, questions);
           return (

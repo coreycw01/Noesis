@@ -1359,7 +1359,9 @@ export function AnnotationsIndex({
               </div>
             </div>
 
-            <button type="button" onClick={() => openAnnotationDetail(annotation)} className="block w-full px-4 py-4 text-left">
+            {/* The note itself sits on ruled lines, like the page it was taken
+                from. A mark made while reading is handwriting, not a field. */}
+            <button type="button" onClick={() => openAnnotationDetail(annotation)} className="noesis-annotation-ruled block w-full px-4 py-4 text-left">
               <AnnotationExcerpt text={annotation.text} className="line-clamp-4 break-words font-body text-sm leading-6 text-foreground" />
               {annotation.context?.trim() && <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{annotation.context}</p>}
             </button>

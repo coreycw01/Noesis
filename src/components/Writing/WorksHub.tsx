@@ -492,7 +492,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
           {/* One row of cards is one height: a work's card stands for the
               work, not for how much of it is written, so the text is a couple
               of lines and the card never grows with the document. */}
-          <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3">
           {view === 'cards' && visibleDrafts.map((draft) => {
             const Icon = workIcon(draft);
             const categoryLabel = workLabel(draft);
