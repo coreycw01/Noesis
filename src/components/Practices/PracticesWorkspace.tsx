@@ -4,7 +4,7 @@
 import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useMemo, useState } from 'react';
 import { useLocalDay } from '@/hooks/use-local-day';
-import { CheckCircle2, ClipboardList, Edit, Eye, Info, MoreHorizontal, PauseCircle, Play, Trash2 } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Edit, Eye, GitBranch, Info, MoreHorizontal, PauseCircle, Play, Trash2 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Card } from '@/components/ui/card';
@@ -50,7 +50,7 @@ import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Connections } from '@/components/shared/record/RecordParts';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
 import { EntityMeta } from '@/components/shared/IntellectualStructures';
 import { Dictation } from '@/components/shared/Dictation';
@@ -901,6 +901,7 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
   const [observation, setObservation] = useState('');
   const [completed, setCompleted] = useState(true);
   const [logging, setLogging] = useState(false);
+  const [raisedQuestion, setRaisedQuestion] = useState('');
   const logLock = React.useRef(false);
   const { toast } = useToast();
   React.useEffect(() => {
@@ -1192,9 +1193,6 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             </TabsList>
             <RecordLinkPicker records={linkableRecords} disabled={busy || !savedRecord} onLink={onLinkRecord}
               description={`Connect a source, inquiry, position, or work to this ${noun}.`} />
-            {/* Praxis has no thinking-tools band of its own yet, so its Forge
-                exercise sits with the other record-level controls. */}
-            <ForgeLaunchLink type="practice" id={savedRecord?.id ?? ''} />
           </div>
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
@@ -1211,6 +1209,42 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           </div>
         </Tabs>
         </WorkbenchRegion>
+        {/* Praxis is the last record without a tools band. It gets the same
+            one as the rest: the Forge opened on this record, and a way to
+            carry what the run raised into an inquiry. */}
+        <ToolsBand
+          note={`For you, not for Noesis. These tools do not use AI.`}
+          about={[
+            { label: 'Open in the Forge', text: `Takes this ${noun} to the Forge, where the exercises are built around something you do.` },
+            { label: 'Make from this record', text: `Opens an inquiry from what this ${noun} raised, linked back to it.` },
+          ]}
+          make={savedRecord && onAddQuestion ? (
+            <Tool label="Make from this record" icon={GitBranch} className="noesis-make">
+              <div className="noesis-tools__row" data-pills>
+                <Tool label="Form an inquiry" icon={NOESIS_ICONS.inquiry} tone="inquiry">
+                  <p className="noesis-fold__hint">A run usually raises a question before it settles one. Write it as a question, and it opens linked to this {noun}.</p>
+                  <form className="grid gap-2" onSubmit={(event) => {
+                    event.preventDefault();
+                    const text = raisedQuestion.trim();
+                    if (!text) return;
+                    void onAddQuestion({
+                      text, status: 'open',
+                      practiceIds: [savedRecord.id],
+                    });
+                    setRaisedQuestion('');
+                  }}>
+                    <Textarea value={raisedQuestion} onChange={(event) => setRaisedQuestion(event.target.value)}
+                      placeholder={`What did this ${noun} raise that you cannot answer yet?`}
+                      aria-label="Question raised by this record" className="min-h-[72px]" maxLength={400} />
+                    <Button type="submit" variant="primary" size="sm" tone="inquiry" disabled={busy || !raisedQuestion.trim()}>Open the inquiry</Button>
+                  </form>
+                </Tool>
+              </div>
+            </Tool>
+          ) : undefined}
+        >
+          <ForgeLaunchLink type="practice" id={savedRecord?.id ?? ''} />
+        </ToolsBand>
         <RecordFooter>
           <FooterSection title="Connections" count={(draft.sourceIds?.length || 0) + (draft.questionIds?.length || 0) + (draft.positionIds?.length || 0) + (draft.draftIds?.length || 0)}>
             <Connections groups={[
