@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { isReviewModePath, recordHref } from '@/lib/noesis-routes';
 import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, GitBranch, Swords, Trash2, X } from 'lucide-react';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { Button, IconButton } from '@/components/ui/button';
@@ -98,6 +100,9 @@ export interface InquiryDetailProps {
  * specific to suggest.
  */
 export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs, drafts, practices, availableDrafts, availablePractices, allMedia, allPositions, allConcepts, onBack, onUpdateQuestion: persistQuestion, onSaveAiReview, onDeleteQuestion, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, onAiFeedback, initialSection = 'investigation' }: InquiryDetailProps) {
+  /* A connection points at the record itself, and stays inside /demo when
+     the reader is there. */
+  const reviewMode = isReviewModePath(usePathname());
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const onUpdateQuestion = async (next: Question, baseline = { version: question.dateUpdated }) => {
@@ -355,7 +360,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     try {
       const created = await onAddPractice({ ...setup, title: `Test: ${question.text}`, description: `A test created from the inquiry: ${question.text}`, type: 'experiment', status: 'proposed', durationMode: 'repeated', durationDays: 7, questionIds: [question.id], conceptTags: concepts, sourceIds: sources.map((source) => source.id), positionIds: directlyLinkedBeliefs.map(belief => belief.id), notes: '' });
       if (!created.id) throw new Error('not saved');
-      onAiFeedback('Practice drafted', 'Open it in Praxis to finish its setup.');
+      onAiFeedback('Practice drafted', 'Open it in Practices to finish its setup.');
       onOpenPractice(created.id);
     } catch { onAiFeedback('Practice not saved', 'Your inquiry is unchanged. Please try again.', 'destructive'); }
     finally { saveLock.current = false; setSaving(false); }
@@ -373,7 +378,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     setSaving(true);
     try {
       await onLinkItem(question.id, type, id);
-      onAiFeedback(type === 'work' ? 'Work linked' : 'Praxis record linked', '');
+      onAiFeedback(type === 'work' ? 'Work linked' : 'Practice linked', '');
       return true;
     } catch {
       onAiFeedback('Link not saved', 'Neither record was updated. Please try again.', 'destructive');
@@ -611,7 +616,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
                 <p className="noesis-fold__hint">Records tagged with this question&apos;s concept come first, then linked concepts. Objections come in as challenges.</p>
                 <SearchField value={pullQuery} onChange={setPullQuery} placeholder="Search your records…" label="Search your records" />
                 <div className="noesis-fieldrow">
-                  <label><span>From</span><select value={pullSource} onChange={(event) => setPullSource(event.target.value as PullSource | 'all')}><option value="all">Everything</option><option value="annotation">Annotations</option><option value="practice">Praxis results</option><option value="position">Position evidence</option></select></label>
+                  <label><span>From</span><select value={pullSource} onChange={(event) => setPullSource(event.target.value as PullSource | 'all')}><option value="all">Everything</option><option value="annotation">Annotations</option><option value="practice">Practice results</option><option value="position">Position evidence</option></select></label>
                   <label><span>Concept</span><select value={pullScope} onChange={(event) => setPullScope(event.target.value as PullScope | 'all')}><option value="all">Same and linked</option><option value="same">Same concept</option><option value="near">Linked concepts</option></select></label>
                   <label><span>Comes in as</span><select value={pullDirection} onChange={(event) => setPullDirection(event.target.value as InquiryEvidence['direction'] | 'all')}><option value="all">Any</option><option value="supports">Supports</option><option value="challenges">Challenges</option><option value="contextualizes">Context</option></select></label>
                 </div>
@@ -669,7 +674,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
           <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{reviewCriterion}</p>
         </div>}
         {praxisResult && praxisDraft && <div className="mb-3 space-y-1 border-l border-border pl-3 text-sm">
-          <Eyebrow>Latest linked Praxis result</Eyebrow>
+          <Eyebrow>Latest linked practice result</Eyebrow>
           <button type="button" className="block min-h-8 text-left font-medium underline underline-offset-2" onClick={() => onOpenPractice(praxisResult.practice.id)}>{praxisResult.practice.title}</button>
           <p className="whitespace-pre-wrap break-words text-muted-foreground">{praxisResult.observation}</p>
           {praxisResult.implication && <p className="whitespace-pre-wrap break-words text-muted-foreground"><strong>What it changed:</strong> {praxisResult.implication}</p>}
@@ -792,10 +797,10 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       <RecordFooter>
         <FooterSection title="Connections" count={sources.length + beliefs.length + drafts.length + practices.length} defaultOpen>
           <Connections groups={[
-            { type: 'Sources', tone: 'source', items: sources.map((source) => ({ id: source.id, label: source.title, meta: source.creator || undefined })) },
+            { type: 'Sources', tone: 'source', items: sources.map((source) => ({ id: source.id, label: source.title, meta: source.creator || undefined, href: recordHref('source', source.id, { reviewMode }) })) },
             { type: 'Positions', tone: 'position', items: beliefs.map((belief) => ({ id: belief.id, label: belief.title, meta: `${belief.confidence}% confidence`, onOpen: () => onOpenPosition(belief.id) })) },
             { type: 'Works', tone: 'work', items: drafts.map((work) => ({ id: work.id, label: work.title || 'Untitled', manuallyLinked: isManualInquiryLink(question, 'work', work.id), onOpen: () => onOpenWork(work.id) })) },
-            { type: 'Praxis', tone: 'practice', items: practices.map((practice) => ({ id: practice.id, label: practice.title, meta: practice.status.replace(/_/g, ' '), manuallyLinked: isManualInquiryLink(question, 'practice', practice.id), onOpen: () => onOpenPractice(practice.id) })) },
+            { type: 'Practices', tone: 'practice', items: practices.map((practice) => ({ id: practice.id, label: practice.title, meta: practice.status.replace(/_/g, ' '), manuallyLinked: isManualInquiryLink(question, 'practice', practice.id), onOpen: () => onOpenPractice(practice.id) })) },
           ]} />
         </FooterSection>
 

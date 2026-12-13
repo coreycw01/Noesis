@@ -43,15 +43,11 @@ const TYPE_VIEWS: Record<AiHistoryRecordType, string> = {
   practice: 'labs',
 };
 
-const TYPE_TONES: Record<AiHistoryRecordType, string> = {
-  source: 'encounter',
-  annotation: 'encounter',
-  concept: 'examine',
-  inquiry: 'examine',
-  position: 'claim',
-  work: 'more',
-  practice: 'act',
-};
+/* The colour of a row, badge or tab here is the record's KIND colour, read
+   from the --kind-* tokens by data-kind-tone. This used to be a second map
+   from type to stage, which had drifted: a Concept was coloured like an
+   Inquiry and an Annotation like a Source, the two pairs most often seen
+   together. */
 
 /** Every reviewed AI result saved anywhere in the workspace, newest first. */
 export function collectAiHistory({ media, concepts, questions, positions, works, practices }: {
@@ -150,7 +146,7 @@ export function NoesisAiHistory({ items, onNavigate }: {
   const run = (item: AiHistoryItem, showRecord: boolean) => {
     const expanded = open === item.key;
     return (
-      <li key={item.key} data-stage-tone={TYPE_TONES[item.type]}>
+      <li key={item.key} data-kind-tone={item.type}>
         <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : item.key)}
           className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           {showRecord && <Badge variant="outline" className="noesis-stage-badge shrink-0 rounded-full noesis-eyebrow noesis-eyebrow--sm" style={{ borderColor: 'hsl(var(--stage) / .5)' }}>{TYPE_LABELS[item.type]}</Badge>}
@@ -210,7 +206,7 @@ export function NoesisAiHistory({ items, onNavigate }: {
           {(Object.keys(TYPE_LABELS) as AiHistoryRecordType[]).map((key) => {
             const runs = byPage.get(key) || [];
             return (
-              <button key={key} type="button" data-stage-tone={TYPE_TONES[key]} disabled={!runs.length}
+              <button key={key} type="button" data-kind-tone={key} disabled={!runs.length}
                 onClick={() => setPage(key)}
                 className={cn('grid gap-2 rounded-[var(--card-radius)] border p-4 text-left transition-colors',
                   runs.length ? 'border-border bg-card hover:border-[hsl(var(--stage)/.6)]' : 'border-dashed border-border/70 bg-transparent')}>
@@ -236,7 +232,7 @@ export function NoesisAiHistory({ items, onNavigate }: {
       {view === 'pages' && page && (
         <div className="mt-4 grid gap-3">
           {threads.map((thread) => (
-            <div key={thread[0].recordId} data-stage-tone={TYPE_TONES[page]} className="overflow-hidden rounded-[var(--card-radius)] border border-border bg-card">
+            <div key={thread[0].recordId} data-kind-tone={page} className="overflow-hidden rounded-[var(--card-radius)] border border-border bg-card">
               <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
                 <p className="min-w-0 flex-1 truncate text-sm font-semibold">{thread[0].recordLabel}</p>
                 <span className="noesis-figure">{thread.length === 1 ? '1 run' : `${thread.length} runs`}</span>

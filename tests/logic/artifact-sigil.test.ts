@@ -5,7 +5,9 @@ import {
 } from '../../src/lib/artifact-sigil';
 import { readArtifactLines, readArtifactPins, sortArtifactsByPin, toggleArtifactPin } from '../../src/lib/artifact-pins';
 import type { ArtifactNode, ArtifactRecord } from '../../src/lib/artifacts';
-import { ARTIFACT_NODE_LIMIT, artifactRecordKey, balanceCrescentNodes, prepareArtifactSave } from '../../src/lib/artifacts';
+import {
+  ARTIFACT_INKS, ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, artifactRecordKey, balanceCrescentNodes, prepareArtifactSave,
+} from '../../src/lib/artifacts';
 
 const node = (type: ArtifactRecord['type'], id: string): ArtifactNode => ({
   record: { type, id }, position: { x: 50, y: 50 },
@@ -166,4 +168,49 @@ test('saving a crescent balances automatic placement and preserves freeform plac
   assert.deepEqual(freeform.nodes, nodes);
   assert.equal(artifactSigil(freeform).stars[1].x, 66);
   assert.equal(artifactSigil(artifact).crescent, false);
+});
+
+test("the person's look overrides the rules one setting at a time", () => {
+  const nodes = [node('concept', 'a'), node('concept', 'b'), node('position', 'c')];
+  const artifact = { id: 'look-a', title: 'What I hold', nodes, links: [], dateCreated: '', dateUpdated: '' };
+  const byRules = artifactSigil(artifact);
+  assert.equal(byRules.tone, SIGIL_TONES.concept);
+  assert.equal(byRules.base, sigilBase(artifact.title));
+
+  // An ink of their own replaces the kind's tone, and nothing else moves.
+  const inked = artifactSigil({ ...artifact, look: { ink: 'wine' } });
+  assert.equal(inked.tone, ARTIFACT_INKS.find(({ id }) => id === 'wine')?.hex);
+  assert.equal(inked.base, byRules.base);
+  assert.deepEqual(inked.stars.map(({ x, y }) => [x, y]), byRules.stars.map(({ x, y }) => [x, y]));
+
+  // The base shape, the centre mark and the line are each theirs to choose.
+  assert.equal(artifactSigil({ ...artifact, look: { base: 'shield' } }).base, 'shield');
+  assert.equal(artifactSigil({ ...artifact, look: { core: 'position' } }).core, artifactSigil({
+    ...artifact, nodes: [node('position', 'c')],
+  }).core);
+  assert.equal(artifactSigil({ ...artifact, look: { line: 'organic' } }).organic, true);
+  assert.equal(artifactSigil({ ...artifact, look: { line: 'geometric' } }).organic, false);
+});
+
+test('rings the person adds are counted and still fit inside the plate', () => {
+  const nodes = [node('concept', 'a'), node('position', 'b')];
+  const artifact = { id: 'look-b', title: 'Rings', nodes, links: [], dateCreated: '', dateUpdated: '' };
+  const plain = artifactSigil(artifact);
+  assert.equal(plain.rings.length, 2);
+  for (const count of [1, 3, 6]) {
+    const sigil = artifactSigil({ ...artifact, look: { rings: count } });
+    assert.equal(sigil.rings.length, 2 + count);
+    assert.ok(Math.max(...sigil.rings.map(({ r }) => r)) <= plain.box / 2);
+    assert.ok(Math.min(...sigil.rings.map(({ r }) => r)) > 0);
+  }
+  // Out of range values cannot push a ring off the plate.
+  assert.equal(artifactSigil({ ...artifact, look: { rings: 99 } }).rings.length, 2 + ARTIFACT_RING_LIMIT);
+  assert.equal(artifactSigil({ ...artifact, look: { rings: -4 } }).rings.length, 2);
+});
+
+test('a look with nothing chosen is not stored on the record', () => {
+  const nodes = [node('concept', 'a')];
+  const base = { id: 'look-c', title: 'Empty look', nodes, links: [], dateCreated: '', dateUpdated: '' };
+  assert.equal(prepareArtifactSave({ ...base, look: {} }, 'now').look, undefined);
+  assert.deepEqual(prepareArtifactSave({ ...base, look: { ink: 'moss' } }, 'now').look, { ink: 'moss' });
 });

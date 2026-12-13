@@ -62,7 +62,8 @@ import { useToast } from '@/hooks/use-toast';
 import type { PraxisMethod } from '@/components/Practices/PraxisMethodPicker';
 import { PraxisCardGroup, PraxisIndexHeader } from '@/components/Practices/PraxisIndex';
 import { PraxisDayStrip, praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
-import type { NoesisView } from '@/lib/noesis-routes';
+import { isReviewModePath, recordHref, type NoesisView } from '@/lib/noesis-routes';
+import { usePathname } from 'next/navigation';
 
 interface PracticesWorkspaceProps {
   labTool: 'practices' | 'experiments';
@@ -904,6 +905,9 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
   const [raisedQuestion, setRaisedQuestion] = useState('');
   const logLock = React.useRef(false);
   const { toast } = useToast();
+  /* Links out of this record keep the reader where they are: inside /demo the
+     connections point back into /demo. */
+  const reviewMode = isReviewModePath(usePathname());
   React.useEffect(() => {
     setObservation('');
     setCompleted(true);
@@ -1248,11 +1252,14 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
         <RecordFooter>
           <FooterSection title="Connections" count={(draft.sourceIds?.length || 0) + (draft.questionIds?.length || 0) + (draft.positionIds?.length || 0) + (draft.draftIds?.length || 0)}>
             <Connections groups={[
-              { type: 'Sources', tone: 'source', items: media.filter((item) => (draft.sourceIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: item.creator || undefined })) },
-              { type: 'Inquiries', tone: 'inquiry', items: questions.filter((item) => (draft.questionIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.text, meta: item.status.replace(/_/g, ' ') })) },
+              { type: 'Sources', tone: 'source', items: media.filter((item) => (draft.sourceIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: item.creator || undefined, href: recordHref('source', item.id, { reviewMode }) })) },
+              { type: 'Inquiries', tone: 'inquiry', items: questions.filter((item) => (draft.questionIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.text, meta: item.status.replace(/_/g, ' '), href: recordHref('inquiry', item.id, { reviewMode }) })) },
               { type: 'Positions', tone: 'position', items: positions.filter((item) => (draft.positionIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: `${item.confidence}% confidence`, onOpen: onOpenPosition ? () => onOpenPosition(item.id) : undefined })) },
-              { type: 'Works', tone: 'work', items: drafts.filter((item) => (draft.draftIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || 'Untitled', onOpen: onOpenWorks })) },
-              { type: 'Concepts', tone: 'concept', items: (draft.conceptTags || []).map((tag) => ({ id: tag, label: tag })) },
+              { type: 'Works', tone: 'work', items: drafts.filter((item) => (draft.draftIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || 'Untitled', href: recordHref('work', item.id, { reviewMode }) })) },
+              { type: 'Concepts', tone: 'concept', items: (draft.conceptTags || []).map((tag) => {
+                const concept = concepts.find((entry) => entry.name.trim().toLowerCase() === tag.trim().toLowerCase());
+                return { id: tag, label: tag, href: concept ? recordHref('concept', concept.id, { reviewMode }) : undefined };
+              }) },
             ]} />
           </FooterSection>
           <FooterSection title="Record">

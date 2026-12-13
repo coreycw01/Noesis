@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { isReviewModePath, recordHref } from '@/lib/noesis-routes';
 import { cn } from '@/lib/utils';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { PraxisCardGroup, PraxisIndexHeader } from '@/components/Practices/PraxisIndex';
@@ -177,6 +179,9 @@ function defaultQuestMilestones(item: GoalItem, type?: GoalType) {
 }
 
 export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, positions, works, practices, profile, onSaveGoal, onSaveCheckIn, focusedGoalId, onOpenCommitment, onOpenPraxis, withinPraxis }: GoalsPageProps) {
+  /* A connection points at the record itself, and stays inside /demo when
+     the reader is there. */
+  const reviewMode = isReviewModePath(usePathname());
   const localDay = useLocalDay();
   const dayAnchor = useMemo(() => new Date(`${localDay}T12:00:00`), [localDay]);
   const [draft, setDraft] = useState<GoalSettings>(goal);
@@ -819,10 +824,10 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
               <RecordFooter>
                 <FooterSection title="Connections">
                   <Connections groups={[
-                    { type: 'Positions', tone: 'position', items: positions.filter((item) => commitmentPositionIds(focusedGoal).includes(item.id) || (focusedGoal.relatedObjectIds?.positionIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || item.statement, meta: commitmentPositionIds(focusedGoal).includes(item.id) ? 'Position this expresses' : 'Count filter' })) },
-                    { type: 'Inquiries', tone: 'inquiry', items: inquiries.filter((item) => item.id === focusedGoal.commitmentInquiryId || (focusedGoal.relatedObjectIds?.inquiryIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.text, meta: item.id === focusedGoal.commitmentInquiryId ? 'Follow-up inquiry' : 'Count filter' })) },
-                    { type: 'Practices', tone: 'practice', items: practices.filter((item) => (focusedGoal.relatedObjectIds?.practiceIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: item.status.replace(/_/g, ' '), onOpen: () => onOpenPraxis(item.type === 'experiment' ? 'experiments' : 'practices') })) },
-                    { type: 'Works', tone: 'work', items: works.filter((item) => (focusedGoal.relatedObjectIds?.workIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || 'Untitled' })) },
+                    { type: 'Positions', tone: 'position', items: positions.filter((item) => commitmentPositionIds(focusedGoal).includes(item.id) || (focusedGoal.relatedObjectIds?.positionIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || item.statement, meta: commitmentPositionIds(focusedGoal).includes(item.id) ? 'Position this expresses' : 'Count filter', href: recordHref('position', item.id, { reviewMode }) })) },
+                    { type: 'Inquiries', tone: 'inquiry', items: inquiries.filter((item) => item.id === focusedGoal.commitmentInquiryId || (focusedGoal.relatedObjectIds?.inquiryIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.text, meta: item.id === focusedGoal.commitmentInquiryId ? 'Follow-up inquiry' : 'Count filter', href: recordHref('inquiry', item.id, { reviewMode }) })) },
+                    { type: 'Practices', tone: 'practice', items: practices.filter((item) => (focusedGoal.relatedObjectIds?.practiceIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title, meta: item.status.replace(/_/g, ' '), href: recordHref('practice', item.id, { reviewMode }) })) },
+                    { type: 'Works', tone: 'work', items: works.filter((item) => (focusedGoal.relatedObjectIds?.workIds || []).includes(item.id)).map((item) => ({ id: item.id, label: item.title || 'Untitled', href: recordHref('work', item.id, { reviewMode }) })) },
                   ]} />
                 </FooterSection>
                 <FooterSection title="Record">

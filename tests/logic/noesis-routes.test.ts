@@ -78,10 +78,12 @@ test('the ribbon shows plain thinking steps without changing section keys or rou
   assert.equal(NOESIS_PAGE_BY_VIEW.questions.section, 'Examine');
   assert.equal(NOESIS_PAGE_BY_VIEW.vault.section, 'Stand');
   assert.equal(NOESIS_PAGE_BY_VIEW.writing.section, NOESIS_PAGE_BY_VIEW.atlas.section);
-  assert.equal(NOESIS_PAGE_BY_VIEW.writing.section, NOESIS_PAGE_BY_VIEW.evolution.section);
   assert.equal(NOESIS_PAGE_BY_VIEW.labs.section, 'Implement');
-  assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'Survey');
   assert.equal(NOESIS_PAGE_BY_VIEW.atlas.section, 'Survey');
+  assert.equal(NOESIS_PAGE_BY_VIEW.artifacts.section, 'Survey');
+  // Express is where thinking is made into something. Evolution is the record
+  // of what changed, so it is not one of them.
+  assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'More');
   for (const page of NOESIS_PAGE_DEFINITIONS) assert.ok(NOESIS_NAV_SECTIONS.includes(page.section), page.view);
 });
 

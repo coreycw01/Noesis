@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
-  ARTIFACT_CRESCENT_MODES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
+  ARTIFACT_BASE_SHAPES, ARTIFACT_CRESCENT_MODES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_INKS, ARTIFACT_LINK_LIMIT,
+  ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT,
 } from './artifacts';
 import { CRUCIBLE_INPUT_LIMIT } from './crucible';
 import { PROTECTED_PROFILE_FIELDS } from './notion/profile-proposal';
@@ -29,6 +30,16 @@ export const artifactInput = z.object({
     position: z.object({ x: z.number().min(10).max(90), y: z.number().min(10).max(90) }).strict(),
   }).strict()).max(ARTIFACT_NODE_LIMIT),
   links: z.array(z.object({ id: recordId, from: text(1500), to: text(1500), explanation: text(ARTIFACT_EXPLANATION_LIMIT) }).strict()).max(ARTIFACT_LINK_LIMIT),
+  /* What the person chose about how this one is drawn. Every setting is one of
+     a fixed set, never a free colour or a free shape, so an Artifact stays
+     legible and the stored record stays small. */
+  look: z.object({
+    ink: z.enum(ARTIFACT_INKS.map(({ id }) => id) as [string, ...string[]]).optional(),
+    base: z.enum(ARTIFACT_BASE_SHAPES).optional(),
+    rings: z.number().int().min(0).max(ARTIFACT_RING_LIMIT).optional(),
+    core: z.enum(['concept', 'inquiry', 'position', 'practice', 'work', 'source', 'annotation']).optional(),
+    line: z.enum(['geometric', 'organic']).optional(),
+  }).strict().optional(),
   praxisIds: z.array(recordId).max(24).optional(),
 }).strict();
 

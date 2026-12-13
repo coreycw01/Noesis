@@ -8,6 +8,7 @@ import { adminAppCheck, adminAuth } from './firebase-admin';
 import { readBoundedRequestBody, RequestBodyTooLarge } from '../bounded-request-body';
 
 import { ApiError } from './api-error';
+import { describeValidationIssue } from '../validation-message';
 export { ApiError } from './api-error';
 
 export interface ApiUser {
@@ -86,10 +87,11 @@ export async function parseBoundedJson<T>(
 
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw new ApiError(400, result.error.issues[0]?.message || 'The request is invalid.', 'invalid_request');
+    throw new ApiError(400, describeValidationIssue(result.error.issues[0]), 'invalid_request');
   }
   return result.data;
 }
+
 
 export function apiErrorResponse(error: unknown, requestId?: string) {
   if (error instanceof ApiError) {
