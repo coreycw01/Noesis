@@ -10,7 +10,8 @@ import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, Record
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
-import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -20,7 +21,7 @@ import { CalibrationBar } from '@/components/Vault/CalibrationBar';
 import { PositionArch, PositionAssumptions } from '@/components/Vault/PositionArch';
 import { PositionScopeTool } from '@/components/Vault/PositionScopeTool';
 import { PositionHandoffs } from '@/components/Vault/PositionHandoffs';
-import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarRange, Flame, Gauge, Sprout, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { Button, IconButton } from '@/components/ui/button';
@@ -1035,7 +1036,22 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const revisionDecisions = [['active', 'Retain'], ['revised', 'Revise'], ['replaced', 'Replace'], ['suspended', 'Suspend'], ['abandoned', 'Retire']] as const;
 
     const tools = (
-        <ToolsBand note="Check the scope and reasoning of this claim.">
+        <ToolsBand note="Check the scope and reasoning of this claim."
+          launch={showCrucible && selected.statement?.trim()
+            ? <Button asChild variant="secondary" size="sm" tone="position"><Link href={cruciblePath(selected.id, reviewMode)}><Flame className="size-3.5" aria-hidden="true" /> Crucible</Link></Button>
+            : undefined}
+          make={<Tool label="Make from this record" icon={Sprout}>
+            <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
+              onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
+              onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
+          </Tool>}
+          about={[
+            { label: 'Crucible', text: 'Takes the claim to its own page and puts it through five heats, one question at a time.' },
+            { label: 'Test one angle', text: 'One stress question at a time. What you write is saved to Grounds or Calibrate.' },
+            { label: 'Scope check', text: 'Narrows the claim until it says only what you can hold: who, when, and under what conditions.' },
+            { label: 'Tensions', text: 'The positions this one pulls against, and a place to say how you resolve each.' },
+            { label: 'Make from this record', text: 'Starts an inquiry, a practice or a work from this position, linked back to it.' },
+          ]}>
           <Tool label="Test one angle" icon={Gauge}>
             <label className="grid gap-1 text-sm font-medium">Test this claim from one angle
               <select aria-label="Stress test prompt" className="min-h-11 w-fit max-w-full rounded-md border border-border bg-background px-2" value={stressStageIndex} onChange={event => setStressStageIndex(Number(event.target.value))}>
@@ -1083,11 +1099,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{selected.description}</p>
               {linkedSources.length === 1 && <Button type="button" variant="link" size="sm" className="px-0" onClick={() => previewSource(linkedSources[0])}>Open source</Button>}
             </div>
-          )}
-          {showCrucible && selected.statement?.trim() && (
-            <Button asChild variant="secondary" className="mt-4">
-              <Link href={cruciblePath(selected.id, reviewMode)}>Stress-test this claim in Crucible</Link>
-            </Button>
           )}
           {!formation.fullyFormed && <p className="mt-3 text-sm text-muted-foreground">Still missing: {formation.missing.join(', ')}.</p>}
         </RecordSection>
@@ -1291,13 +1302,10 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               </Select>
             )}
             <ContextualAiPanel key={selected.id} itemHistory={itemAiHistory(selected)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'positions')} actions={['find_position_assumptions', 'generate_position_counterargument', 'examine_position_exceptions', 'identify_missing_position_evidence', 'examine_position_formation', 'compare_selected_positions']} buildEnvelope={buildPositionAiEnvelope} onAccept={acceptPositionAiResult} />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><IconButton label="Position actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => openEditor(selected)}><Pencil className="mr-2 size-4" /> Edit position</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDeleteTarget(selected)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete position</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <RecordMenu label="Position actions">
+              <DropdownMenuItem onSelect={() => openEditor(selected)}><Pencil className="mr-2 size-4" /> Edit position</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDeleteTarget(selected)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete position</DropdownMenuItem>
+            </RecordMenu>
           </>}>
           <PromotedAnnotationOrigins origins={selected.annotationOrigins} />
         </RecordHeader>
@@ -1310,11 +1318,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools', expandable: false }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
           primary={['claim', 'grounds', 'revise']} secondary={['tools', 'calibrate']}
           panels={{ claim, tools, grounds: groundsPanel, calibrate: calibration, revise }} />
-        <MakeBand>
-          <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
-            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
-            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
-        </MakeBand>
         <RecordLinkPicker records={linkableRecords.filter(item => !referenceTargets.has(`${item.type}:${item.id}`))}
           description="Add a reference without counting it as support or a challenge."
           onLink={async (record) => {

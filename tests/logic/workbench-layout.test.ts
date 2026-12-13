@@ -8,9 +8,9 @@ import {
 const PRIMARY = ['define', 'boundary', 'relations'];
 const SECONDARY = ['tools', 'stands'];
 
-test('the arrangement a page ships with interleaves its two columns', () => {
+test('the arrangement a page ships with puts the primary panels first', () => {
   const layout = defaultWorkbenchLayout(PRIMARY, SECONDARY);
-  assert.deepEqual(layout.order, ['define', 'tools', 'boundary', 'stands', 'relations']);
+  assert.deepEqual(layout.order, ['define', 'boundary', 'relations', 'tools', 'stands']);
   assert.deepEqual(layout.width, {});
   assert.equal(workbenchWidth(layout, 'define'), 'normal');
   assert.equal(isDefaultWorkbenchLayout(layout, PRIMARY, SECONDARY), true);
@@ -18,10 +18,10 @@ test('the arrangement a page ships with interleaves its two columns', () => {
 
 test('a panel moves up and down, and never off the ends', () => {
   const layout = defaultWorkbenchLayout(PRIMARY, SECONDARY);
-  assert.deepEqual(moveWorkbenchPanel(layout, 'boundary', -1).order, ['define', 'boundary', 'tools', 'stands', 'relations']);
+  assert.deepEqual(moveWorkbenchPanel(layout, 'boundary', -1).order, ['boundary', 'define', 'relations', 'tools', 'stands']);
   assert.deepEqual(moveWorkbenchPanel(layout, 'define', -1).order, layout.order);
-  assert.deepEqual(moveWorkbenchPanel(layout, 'relations', 1).order, layout.order);
-  assert.deepEqual(moveWorkbenchPanel(layout, 'define', 99).order, ['tools', 'boundary', 'stands', 'relations', 'define']);
+  assert.deepEqual(moveWorkbenchPanel(layout, 'stands', 1).order, layout.order);
+  assert.deepEqual(moveWorkbenchPanel(layout, 'define', 99).order, ['boundary', 'relations', 'tools', 'stands', 'define']);
   assert.deepEqual(moveWorkbenchPanel(layout, 'missing', 1), layout);
 });
 

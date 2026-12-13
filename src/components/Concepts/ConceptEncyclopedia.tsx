@@ -7,7 +7,7 @@ import { workspaceScrollBehavior } from '@/lib/appearance';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, Trash2, MoreHorizontal } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, Sprout, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -38,6 +38,7 @@ import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } 
 import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection } from '@/components/shared/record/RecordPage';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
@@ -802,13 +803,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               })}
               onAccept={(result, text) => persistConcept(concept, { result, text, baseline: concept })}
             />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><IconButton label="Concept actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => openEditor(concept)}><Edit className="mr-2 size-4" /> Edit concept</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDeleteTarget(concept)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete concept</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <RecordMenu label="Concept actions">
+              <DropdownMenuItem onSelect={() => openEditor(concept)}><Edit className="mr-2 size-4" /> Edit concept</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDeleteTarget(concept)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete concept</DropdownMenuItem>
+            </RecordMenu>
           </> : undefined}>
         </RecordHeader>
         <ItemWorkspace key={concept?.id || selectedName} history={<ItemHistoryTimeline title="Concept history" entries={[
@@ -845,7 +843,17 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             </RecordSection>
             </>),
             'con-tools': (<>
-            <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains.">
+            <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains."
+            make={<Tool label="Make from this record" icon={Sprout} tone="work">
+              <p className="noesis-fold__hint">Start a work from this concept. The draft opens with the definition you wrote and carries the concept as a tag.</p>
+              <Button variant="secondary" size="sm" tone="work" disabled={!concept}
+                onClick={() => concept && onCreateIdea({ title: concept.name, body: concept.description || '', tags: [concept.name], sourceIds: [] })}>Draft a work</Button>
+            </Tool>}
+            about={[
+              { label: 'Open in the Forge', text: 'Takes this concept to the Forge, where the exercises are built around a definition.' },
+              { label: 'Compare positions using this concept', text: 'Puts two positions that use this concept side by side, and records how you resolve the tension.' },
+              { label: 'Make from this record', text: 'Starts a work from this concept, opening with its definition.' },
+            ]}>
             <ForgeLaunchLink type="concept" id={concept?.id ?? ''} />
             <Tool label="Compare positions using this concept" icon={Scale} disabled={r.beliefs.length < 2}>
             {/* Tensions & Conflicts */}

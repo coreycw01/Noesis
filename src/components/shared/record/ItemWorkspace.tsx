@@ -1,28 +1,31 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { History } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { WORKBENCH_ICON, WORKBENCH_LABEL } from '@/components/shared/record/workbench-landmark';
+import { TabsTrigger } from '@/components/ui/tabs';
+import { useRecordChrome } from '@/components/shared/record/RecordChrome';
 
-export function ItemHistoryTrigger() {
-  return <TabsTrigger value="history" className="min-h-10 gap-2"><History className="size-4" aria-hidden="true" /> History</TabsTrigger>;
+/**
+ * The workbench, with nothing beside it. History used to be a tab here, which
+ * put a two-tab switch above every record for a view opened rarely; it is now
+ * handed to the record's own menu and opens over the page when asked for.
+ */
+export function ItemWorkspace({ history, label = 'History', children }: { history: ReactNode; label?: string; children: ReactNode }) {
+  const chrome = useRecordChrome();
+  const setHistory = chrome?.setHistory;
+  const setLabel = chrome?.setHistoryLabel;
+  useEffect(() => {
+    setHistory?.(history);
+    setLabel?.(label);
+    return () => { setHistory?.(null); };
+  }, [history, label, setHistory, setLabel]);
+  return <div className="min-w-0 pt-3">{children}</div>;
 }
 
-export function ItemWorkspace({ history, children }: { history: ReactNode; children: ReactNode }) {
-  const [view, setView] = useState('workspace');
-  return (
-    <Tabs value={view} onValueChange={setView} activationMode="manual" className="min-w-0">
-      <TabsList aria-label="Item views" className="my-3 h-auto max-w-full gap-2">
-        <TabsTrigger value="workspace" className="min-h-10 gap-2"><WORKBENCH_ICON className="size-4" aria-hidden="true" /> {WORKBENCH_LABEL}</TabsTrigger>
-        <ItemHistoryTrigger />
-      </TabsList>
-      <TabsContent value="workspace" forceMount inert={view !== 'workspace'} className="mt-0 data-[state=inactive]:hidden">
-        {children}
-      </TabsContent>
-      <TabsContent value="history" className="mt-0 space-y-3">
-        {history}
-      </TabsContent>
-    </Tabs>
-  );
+/**
+ * Kept for the Library, where History is genuinely one of the source's own
+ * sections rather than a view bolted beside the workbench.
+ */
+export function ItemHistoryTrigger() {
+  return <TabsTrigger value="history" className="min-h-10 gap-2"><History className="size-4" aria-hidden="true" /> History</TabsTrigger>;
 }

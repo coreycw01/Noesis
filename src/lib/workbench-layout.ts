@@ -19,15 +19,14 @@ export interface WorkbenchLayout {
 
 export const WORKBENCH_LAYOUT_KEY = 'noesis:workbench-layout';
 
-/* The arrangement a page ships with: the primary panels and the secondary
-   ones interleaved, which is the two-column reading the board had before
-   anyone touched it. */
+/* The arrangement a page ships with: the primary panels in their own order,
+   then the secondary ones. The two used to be interleaved, which read as two
+   columns while the board was a grid; on a board that wraps it only pushed a
+   primary panel below a tall secondary one — on the Inquiry it put the
+   evidence scale under the whole of Conclude. */
 export function defaultWorkbenchLayout(primary: readonly string[], secondary: readonly string[]): WorkbenchLayout {
-  const order: string[] = [];
-  for (let index = 0; index < Math.max(primary.length, secondary.length); index += 1) {
-    if (primary[index]) order.push(primary[index]);
-    if (secondary[index]) order.push(secondary[index]);
-  }
+  const seen = new Set<string>();
+  const order = [...primary, ...secondary].filter((id) => id && !seen.has(id) && seen.add(id));
   return { order, width: {} };
 }
 

@@ -348,9 +348,22 @@
 .noesis-tools__head p { margin: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
 /* Open the thinking tools and each one takes its own row: a tool is a thing
    you choose deliberately, not a chip in a wrapped line of chips. */
+/* Thinking tools are pills: a tool's name is short, and a row of full-width
+   bars read as a list of settings rather than as things you can pick up.
+   An open tool takes the whole row, so its body is never squeezed. */
 .noesis-tools__row { display: grid; gap: var(--space-2); justify-items: stretch; }
+.noesis-tools__row[data-pills] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }
+.noesis-tools__row[data-pills] > * { flex: 0 1 auto; min-width: 0; }
+.noesis-tools__row[data-pills] > .noesis-tool[open] { flex: 1 1 100%; }
 .noesis-tools__row > .noesis-tool > summary { display: block; }
 .noesis-tools__row > .noesis-tool > summary > * { width: 100%; justify-content: flex-start; }
+.noesis-tools__row[data-pills] > .noesis-tool > summary > * { width: auto; }
+.noesis-tools__about {
+  display: grid; gap: var(--space-2); margin-bottom: var(--space-3);
+  padding-left: var(--space-3); border-left: 2px solid hsl(var(--border));
+}
+.noesis-tools__about dt { font-size: var(--text-sm); font-weight: 600; }
+.noesis-tools__about dd { margin: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
 .noesis-tool { flex: 0 1 auto; min-width: 0; }
 .noesis-tool > summary { list-style: none; cursor: pointer; }
 .noesis-tool > summary::-webkit-details-marker { display: none; }
@@ -359,13 +372,16 @@
 
 /* Connections and history: one shape, every record. */
 .noesis-connections { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.noesis-connections__group { flex: 0 1 auto; min-width: 0; border: var(--hair); border-radius: var(--radius-pill); background: hsl(var(--background)); }
-.noesis-connections__group[open] { flex-basis: 100%; border-radius: var(--radius-lg); }
-.noesis-connections__group > summary { display: flex; align-items: center; gap: 8px; min-height: var(--touch-min); padding: 0 var(--space-3); cursor: pointer; list-style: none; }
-.noesis-connections__group > summary::-webkit-details-marker { display: none; }
-.noesis-connections__group > summary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-connections__pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.noesis-connections__pill {
+  display: flex; align-items: center; gap: 8px; min-height: var(--touch-min);
+  padding: 0 var(--space-3); cursor: pointer;
+  border: var(--hair); border-radius: var(--radius-pill); background: hsl(var(--background));
+}
+.noesis-connections__pill:hover { border-color: hsl(var(--primary) / 0.5); }
+.noesis-connections__pill:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .noesis-connections__count { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); color: hsl(var(--muted-foreground)); }
-.noesis-connections__body { padding: 0 var(--space-3) var(--space-3); }
+.noesis-connections__body { display: grid; gap: var(--space-3); }
 .noesis-connections__body ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .noesis-connections__body li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 .noesis-connections__body li small { font-size: var(--text-xs); color: hsl(var(--muted-foreground)); }
@@ -417,9 +433,23 @@
   padding-left: var(--space-3); border-left: 2px solid hsl(var(--stage, var(--border))); }
 .noesis-detail-label--inline > div { gap: var(--space-2); }
 .noesis-detail-label--inline .noesis-margin-marker { border-left: 0; }
-@media (max-width: 560px) {
-  .noesis-record__whence { flex-wrap: wrap; gap: var(--space-2); }
+/* Mobile top row. The back button already names the collection you came
+   from, so repeating it in the kind chip beside it said "Positions" twice on
+   a phone (three times, with the app header that used to sit above). The
+   icon keeps the kind legible; the chip keeps only the status. */
+@media (max-width: 767px) {
+  .noesis-record__whence { gap: var(--space-2); }
   .noesis-detail-label--inline { padding-left: var(--space-2); }
+  .noesis-record .noesis-detail-label--inline .noesis-route-label__section,
+  .noesis-record .noesis-detail-label--inline .noesis-route-label__divider { display: none; }
+  .noesis-record .noesis-detail-label--inline:not(:has(.noesis-route-label > *:not(.noesis-route-label__section))) { display: none; }
+  /* The back link, the status and the record's own tools all wanted the same
+     row on a phone, which pushed the back link off the left edge. The tools
+     take a line of their own, right-aligned. */
+  .noesis-record__top { flex-wrap: wrap; row-gap: var(--space-2); }
+  .noesis-record__whence { flex: 1 1 100%; }
+  .noesis-record__top-actions { flex: 1 1 100%; justify-content: flex-end; }
+  .noesis-record__top-actions > :is(button, [role="combobox"]) { max-width: 11rem; }
 }
 
 /* The test bench: a definition on trial, one case at a time.
@@ -709,3 +739,10 @@
 }
 .noesis-territory__keybutton:hover { color: hsl(var(--foreground)); }
 .noesis-territory__keybutton:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+/* Pulling evidence in and writing it are two ways into the same list, so they
+   sit beside each other rather than stacked; whichever one you open takes the
+   full width to work in. */
+.noesis-evidence-add { display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.noesis-evidence-add > details[open] { grid-column: 1 / -1; }
+@media (max-width: 480px) { .noesis-evidence-add { grid-template-columns: minmax(0, 1fr); } }
