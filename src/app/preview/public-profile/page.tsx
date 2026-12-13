@@ -25,7 +25,7 @@ const profile: PublicProfileSnapshot = {
   bio: 'I’m exploring how attention shapes what we choose and who we become through repeated action.',
   philosophyName: 'Deliberate practice', philosophyNameStatus: 'working',
   philosophyStatement: 'What we attend to shapes what we can choose. What we repeatedly choose shapes the person we become.',
-  currentSeason: '', themes: ['Attention', 'Agency'],
+  currentSeason: '', themes: ['Attention', 'Agency'], themeAccent: 'sage', themeHeading: 'literary',
   concepts: [], positions: [], works: [], practices: [], sources: [], beliefHistory: [],
 };
 

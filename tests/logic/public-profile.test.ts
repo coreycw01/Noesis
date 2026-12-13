@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDemoWorkspace } from '../../src/lib/demo-workspace';
-import { buildPublicProfileSnapshot, isValidPublicProfileSlug, publicProfilePickerResults, publicProfileSaveMode, publicProfileSections, publicProfileSelectedIds } from '../../src/lib/public-profile';
+import { buildPublicProfileSnapshot, isValidPublicProfileSlug, publicProfilePickerResults, publicProfileSaveMode, publicProfileSections, publicProfileSelectedIds, publicSnapshotMatchesChoices } from '../../src/lib/public-profile';
+import { publicProfileAccent, publicProfileHeading } from '../../src/lib/public-profile-theme';
 import { publicProfileCacheRule } from '../../src/lib/public-profile-cache';
 import { Timestamp } from 'firebase/firestore';
 
@@ -106,4 +107,20 @@ test('public sections omit empty and disabled content and use human-readable met
     { icon: 'evolution', label: 'Belief history', items: [{ id: 'event', label: 'Revised position', detail: 'Nov 13, 2026' }] },
   ]);
   assert.deepEqual(publicProfileSections({ ...snapshot, enabled: false }, () => { throw new Error('Private content must not be formatted'); }), []);
+});
+
+test('the owner, not the visitor, decides a public profile look, and only from the known sets', () => {
+  const choices = { ...demo.profilePrivacy, publicProfileEnabled: true, shareSlug: 'look', publicThemeAccent: 'rose', publicThemeHeading: 'mono' };
+  const snapshot = buildPublicProfileSnapshot(choices, demo.profile, identity, records);
+  assert.equal(snapshot.themeAccent, 'rose');
+  assert.equal(snapshot.themeHeading, 'mono');
+  assert.equal(publicSnapshotMatchesChoices(snapshot, choices), true);
+  assert.equal(publicSnapshotMatchesChoices(snapshot, { ...choices, publicThemeAccent: 'sage' }), false);
+
+  // Anything outside the sets falls back rather than reaching the page.
+  const invented = buildPublicProfileSnapshot({ ...choices, publicThemeAccent: 'red; url(evil)', publicThemeHeading: '' }, demo.profile, identity, records);
+  assert.equal(invented.themeAccent, 'violet');
+  assert.equal(invented.themeHeading, 'editorial');
+  assert.equal(publicProfileAccent(undefined), 'violet');
+  assert.equal(publicProfileHeading('literary'), 'literary');
 });

@@ -149,7 +149,7 @@
   --sidebar-border: 0 0% 70%;
 }
 
-:root[data-theme="violet"] {
+:root[data-theme="violet"], [data-noesis-theme="violet"] {
   --accent: 262 73% 46%;
   --accent-muted: 262 60% 95%;
   --accent-border: 262 38% 82%;
@@ -171,7 +171,7 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="sage"] {
+:root[data-theme="sage"], [data-noesis-theme="sage"] {
   --accent: 155 42% 34%;
   --accent-muted: 150 34% 93%;
   --accent-border: 153 24% 76%;
@@ -195,7 +195,7 @@
   --shadow-strength: 0.06;
 }
 
-:root[data-theme="blue"] {
+:root[data-theme="blue"], [data-noesis-theme="blue"] {
   --accent: 215 72% 45%;
   --accent-muted: 214 62% 94%;
   --accent-border: 214 36% 80%;
@@ -219,7 +219,7 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="amber"] {
+:root[data-theme="amber"], [data-noesis-theme="amber"] {
   --accent: 34 88% 30%;
   --accent-muted: 40 70% 92%;
   --accent-border: 38 42% 76%;
@@ -244,7 +244,7 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="rose"] {
+:root[data-theme="rose"], [data-noesis-theme="rose"] {
   --accent: 346 70% 46%;
   --accent-muted: 347 64% 94%;
   --accent-border: 346 35% 80%;
@@ -268,7 +268,7 @@
   --shadow-strength: 0.08;
 }
 
-:root[data-theme="mono"] {
+:root[data-theme="mono"], [data-noesis-theme="mono"] {
   --accent: 30 6% 22%;
   --accent-muted: 30 8% 92%;
   --accent-border: 30 7% 72%;
@@ -307,7 +307,7 @@
   --shadow-strength: 0.24;
 }
 
-:root.dark[data-theme="violet"] {
+:root.dark[data-theme="violet"], .dark [data-noesis-theme="violet"] {
   --accent: 262 70% 74%;
   --accent-foreground: 264 16% 8%;
   --ring: var(--accent);
@@ -324,7 +324,7 @@
   --accent-border: 262 31% 34%;
 }
 
-:root.dark[data-theme="sage"] {
+:root.dark[data-theme="sage"], .dark [data-noesis-theme="sage"] {
   --accent: 155 44% 65%;
   --accent-foreground: 153 15% 8%;
   --ring: var(--accent);
@@ -341,7 +341,7 @@
   --accent-border: 155 24% 32%;
 }
 
-:root.dark[data-theme="blue"] {
+:root.dark[data-theme="blue"], .dark [data-noesis-theme="blue"] {
   --accent: 215 78% 73%;
   --accent-foreground: 216 17% 8%;
   --ring: var(--accent);
@@ -358,7 +358,7 @@
   --accent-border: 215 28% 34%;
 }
 
-:root.dark[data-theme="amber"] {
+:root.dark[data-theme="amber"], .dark [data-noesis-theme="amber"] {
   --accent: 36 85% 43%;
   --accent-foreground: 32 24% 9%;
   --background: 34 15% 8%;
@@ -374,7 +374,7 @@
   --accent-border: 36 27% 32%;
 }
 
-:root.dark[data-theme="rose"] {
+:root.dark[data-theme="rose"], .dark [data-noesis-theme="rose"] {
   --accent: 346 67% 73%;
   --accent-foreground: 346 16% 8%;
   --ring: var(--accent);
@@ -391,7 +391,7 @@
   --accent-border: 346 28% 34%;
 }
 
-:root.dark[data-theme="mono"] {
+:root.dark[data-theme="mono"], .dark [data-noesis-theme="mono"] {
   --background: 30 4% 7%;
   --card: 30 4% 10%;
   --popover: 30 4% 10%;
@@ -476,11 +476,11 @@
   border-color: hsl(var(--border));
 }
 
-:root[data-header-font="editorial"] { --font-heading: "Playfair Display", Georgia, serif; --heading-weight: 650; --heading-style: italic; }
-:root[data-header-font="literary"] { --font-heading: "Spectral", Georgia, serif; --heading-weight: 600; --heading-style: normal; }
-:root[data-header-font="classic"] { --font-heading: Georgia, "Times New Roman", serif; --heading-weight: 600; --heading-style: normal; }
-:root[data-header-font="modern"] { --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --heading-weight: 700; --heading-style: normal; }
-:root[data-header-font="mono"] { --font-heading: "JetBrains Mono", ui-monospace, monospace; --heading-weight: 700; --heading-style: normal; --heading-tracking: .01em; }
+:root[data-header-font="editorial"], [data-noesis-heading="editorial"] { --font-heading: "Playfair Display", Georgia, serif; --heading-weight: 650; --heading-style: italic; }
+:root[data-header-font="literary"], [data-noesis-heading="literary"] { --font-heading: "Spectral", Georgia, serif; --heading-weight: 600; --heading-style: normal; }
+:root[data-header-font="classic"], [data-noesis-heading="classic"] { --font-heading: Georgia, "Times New Roman", serif; --heading-weight: 600; --heading-style: normal; }
+:root[data-header-font="modern"], [data-noesis-heading="modern"] { --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --heading-weight: 700; --heading-style: normal; }
+:root[data-header-font="mono"], [data-noesis-heading="mono"] { --font-heading: "JetBrains Mono", ui-monospace, monospace; --heading-weight: 700; --heading-style: normal; --heading-tracking: .01em; }
 
 :root[data-font-size="sm"] { font-size: var(--text-sm); }
 :root[data-font-size="md"] { font-size: var(--text-base); }

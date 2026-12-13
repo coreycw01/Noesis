@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import { publicProfileSections } from '@/lib/public-profile';
+import { publicProfileAccent, publicProfileHeading } from '@/lib/public-profile-theme';
 import type { PublicProfileSnapshot } from '@/lib/types';
 
 export type ProfileDestination = { kind: 'atlas' | 'artifact'; title: string; href: string };
@@ -13,7 +14,13 @@ export function PublicProfileView({ profile, destinations, example }: {
   const sections = publicProfileSections(profile, formatPublicDate);
   const displayName = profile.displayName?.trim() || 'Noesis profile';
   return (
-    <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <main
+      // The owner's accent and heading face, not the visitor's: a profile
+      // should look like the room its author works in.
+      data-noesis-theme={publicProfileAccent(profile.themeAccent)}
+      data-noesis-heading={publicProfileHeading(profile.themeHeading)}
+      className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8"
+    >
       <div className="mx-auto max-w-5xl">
         <PublicHeader example={example} />
         <section className="flex flex-col gap-5 py-9 sm:flex-row sm:items-start sm:py-12">
@@ -24,7 +31,7 @@ export function PublicProfileView({ profile, destinations, example }: {
             ) : displayName.slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0 max-w-3xl break-words">
-            <h1 className="font-headline text-4xl font-semibold italic sm:text-5xl">{displayName}</h1>
+            <h1 className="font-headline text-4xl font-semibold [font-style:var(--heading-style,italic)] sm:text-5xl">{displayName}</h1>
             {profile.bio && <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">{profile.bio}</p>}
             {(profile.currentSeason || Boolean(profile.themes?.length)) && <div className="mt-4 flex flex-wrap gap-2">
               {profile.currentSeason && <Badge variant="outline" className="rounded-full">{profile.currentSeason}</Badge>}
@@ -41,7 +48,7 @@ export function PublicProfileView({ profile, destinations, example }: {
 
         {(profile.philosophyName || profile.philosophyStatement) && (
           <section className="mb-7 rounded-2xl border border-border bg-card p-5">
-            <h2 className="font-headline text-2xl font-semibold italic">{profile.philosophyName || 'Philosophy statement'}</h2>
+            <h2 className="font-headline text-2xl font-semibold [font-style:var(--heading-style,italic)]">{profile.philosophyName || 'Philosophy statement'}</h2>
             {profile.philosophyNameStatus === 'working' && profile.philosophyName && <p className="mt-1 text-xs text-muted-foreground">Working philosophy name</p>}
             {profile.philosophyStatement && <p className="mt-3 max-w-2xl whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{profile.philosophyStatement}</p>}
           </section>
@@ -65,7 +72,7 @@ export function PublicHeader({ example }: { example?: boolean }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/noesis-brand-mark.webp" alt="" width={40} height={40} className="size-10 rounded-xl object-contain" />
       <div>
-        <div className="font-headline text-xl font-semibold italic">Noesis</div>
+        <div className="font-headline text-xl font-semibold [font-style:var(--heading-style,italic)]">Noesis</div>
         {example && <div className="text-xs text-muted-foreground">Sample public profile</div>}
       </div>
     </header>
@@ -89,11 +96,11 @@ function PublishedWork({ destinations }: { destinations: ProfileDestination[] })
   return (
     <div className="mb-10">
       <section aria-label="Atlas" className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <span aria-hidden="true" className="grid size-28 shrink-0 place-items-center rounded-2xl border border-border bg-card text-foreground/80 shadow-sm">
+        <span aria-hidden="true" className="grid size-28 shrink-0 place-items-center rounded-2xl border border-border bg-card text-accent shadow-sm">
           <AtlasIcon className="size-12" />
         </span>
         <div className="min-w-0">
-          <h2 className="font-headline text-3xl font-semibold italic">Atlas</h2>
+          <h2 className="font-headline text-3xl font-semibold [font-style:var(--heading-style,italic)]">Atlas</h2>
           <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
             The ground: what this person knows, and how it is joined up.
           </p>
@@ -117,7 +124,7 @@ function PublishedWork({ destinations }: { destinations: ProfileDestination[] })
       <div aria-hidden="true" className="mt-8 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
 
       <section aria-label="Artifacts" className="mt-8">
-        <h2 className="font-headline text-3xl font-semibold italic">Artifacts</h2>
+        <h2 className="font-headline text-3xl font-semibold [font-style:var(--heading-style,italic)]">Artifacts</h2>
         <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
           The sky: what this person has struck from what they know.
         </p>
@@ -154,7 +161,7 @@ function PublicSection({ icon, label, items }: ReturnType<typeof publicProfileSe
     <section className="min-w-0 border-t border-border pt-4" aria-label={label}>
       <div className="flex items-center gap-2">
         <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <h2 className="font-headline text-xl font-semibold italic">{label}</h2>
+        <h2 className="font-headline text-xl font-semibold [font-style:var(--heading-style,italic)]">{label}</h2>
       </div>
       <ul className="mt-2 divide-y divide-border/60">
         {items.map((item) => (
@@ -172,7 +179,7 @@ export function PublicState({ title, body }: { title: string; body: string }) {
   return (
     <main className="grid min-h-screen place-items-center bg-background px-6 text-foreground">
       <div className="max-w-md text-center">
-        <h1 className="font-headline text-3xl font-semibold italic">{title}</h1>
+        <h1 className="font-headline text-3xl font-semibold [font-style:var(--heading-style,italic)]">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
       </div>
     </main>
