@@ -1,6 +1,8 @@
 "use client";
 
+import { History } from 'lucide-react';
 import { AtlasSharePanel } from '@/components/Atlas/AtlasSharePanel';
+import { Button } from '@/components/ui/button';
 import { ConceptAtlas } from '@/components/Atlas/ConceptAtlas';
 import type {
   AtlasMap,
@@ -92,7 +94,10 @@ export function AtlasRoutePage({
         questions={questions}
         timeline={timeline}
         atlasMaps={atlasMaps}
-        shareAction={(
+        shareAction={(<>
+          <Button type="button" variant="outline" size="sm" onClick={() => onNavigate('evolution')}>
+            <History className="size-4" aria-hidden="true" /> Evolution
+          </Button>
           <AtlasSharePanel
             concepts={concepts}
             media={media}
@@ -105,7 +110,7 @@ export function AtlasRoutePage({
             thinkingEvents={thinkingEvents}
             canPublish={canPublish}
           />
-        )}
+        </>)}
         links={links}
         thinkingEvents={thinkingEvents}
         unknowns={unknowns}

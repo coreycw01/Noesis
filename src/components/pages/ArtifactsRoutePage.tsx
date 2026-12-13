@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { History } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
+import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
+import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ArtifactSigilFigure, PLATE_INK } from '@/components/Artifacts/ArtifactSigil';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
@@ -164,6 +167,10 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
   const records = new Map(artifactSources(collection).map((record) => [artifactRecordKey(record), record]));
   const [opened, setOpened] = useState<{ artifact: EditableArtifact; editing: boolean } | null>(null);
   const [pins, setPins] = useState<readonly string[]>([]);
+  /* The sky is what Artifacts opens on: the whole night at once, each artifact
+     its own figure. The shelf stays for reading them as a list, and for
+     pinning, which a figure hanging in a sky has no room for. */
+  const [view, setView] = useState<'sky' | 'shelf'>('sky');
   const [line, setLine] = useState<Record<string, boolean>>({});
   const [page, setPage] = useState<ArtifactPage>(() => ({ records: offline ? readDemoSession(uid).artifacts : [], next: null }));
   const [loading, setLoading] = useState(!offline);
@@ -273,10 +280,23 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
               setError('');
               setOpened({ artifact: { id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
             }}>New Artifact</Button>
+            <WorkspaceTabs value={view} onChange={(next) => setView(next === 'shelf' ? 'shelf' : 'sky')}
+              label="How to see your Artifacts" variant="segmented"
+              items={[{ id: 'sky', label: 'Sky' }, { id: 'shelf', label: 'Shelf' }]} />
+            <Button asChild variant="outline" size="sm"><Link href="/evolution"><History className="size-4" aria-hidden="true" /> Evolution</Link></Button>
             <p className="noesis-sky__note">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
           </div>
           {error && <p role="alert">{error}</p>}
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
+            view === 'sky' ? (
+              <ArtifactSky disabled={busy} onOpen={(id) => void open(id)}
+                artifacts={sortArtifactsByPin(page.records, pins).map((artifact) => ({
+                  id: artifact.id,
+                  title: artifact.title,
+                  pinned: pins.includes(artifact.id),
+                  sigil: artifactSigil(artifact, { organic: line[artifact.id] }),
+                }))} />
+            ) : (
             <ul aria-label="Saved Artifacts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {sortArtifactsByPin(page.records, pins).map((artifact) => (
                 <li key={artifact.id} className="min-w-0">
@@ -286,6 +306,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
                 </li>
               ))}
             </ul>
+            )
           ) : (
             <div className="noesis-sky__empty">
               <p>No Artifacts yet. Start one, pull in the records that belong together, and say why they connect. The sigil is struck from what you put in it.</p>

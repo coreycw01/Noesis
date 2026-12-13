@@ -768,3 +768,51 @@ button.noesis-make,
 a.noesis-make { color: hsl(var(--make-ink)); border-color: hsl(var(--make-ink) / .5); }
 .noesis-make > summary > *:hover,
 button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(var(--make-ink) / .12); }
+
+/* The sky itself: artifacts hang in it rather than sitting in rows. Each one
+   is placed in its own cell of an invisible grid and jittered inside it, so
+   they never overlap and the field never reads as a table. */
+.noesis-sky__field { position: relative; width: 100%; height: clamp(22rem, 58vh, 40rem); }
+.noesis-sky__star {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; gap: var(--space-1);
+  padding: var(--space-2); border: 0; background: none; border-radius: var(--radius-lg, 14px);
+  transition: filter .18s ease, transform .18s ease;
+}
+.noesis-sky__star:hover:not(:disabled) { filter: brightness(1.25); transform: translate(-50%, -50%) scale(1.04); }
+.noesis-sky__star:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-sky__name {
+  font-family: "Playfair Display", Georgia, serif; font-style: italic;
+  font-size: var(--text-sm); text-align: center; max-width: 11rem; overflow-wrap: anywhere;
+}
+@media (max-width: 640px) { .noesis-sky__field { height: clamp(26rem, 70vh, 34rem); } }
+
+/* The Thinking Room's dial: Mixed at the centre, every other subject a mark
+   around it. A circle you press, not a card you read. */
+.noesis-dial {
+  position: relative; list-style: none; margin: 0 auto; padding: 0;
+  width: min(100%, 34rem); aspect-ratio: 1;
+}
+.noesis-dial__hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.noesis-dial__mark { position: absolute; transform: translate(-50%, -50%); }
+.noesis-dial__button {
+  display: grid; justify-items: center; gap: var(--space-2);
+  border: 0; background: none; padding: var(--space-1); cursor: pointer;
+}
+.noesis-dial__ring {
+  display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%;
+  border: 1px solid hsl(var(--tone) / .45); background: hsl(var(--tone) / .1); color: hsl(var(--tone));
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.noesis-dial__ring svg { width: 1.75rem; height: 1.75rem; }
+.noesis-dial__hub .noesis-dial__ring { width: 6.5rem; height: 6.5rem; border-width: 2px; background: hsl(var(--tone) / .16); }
+.noesis-dial__hub .noesis-dial__ring svg { width: 2.5rem; height: 2.5rem; }
+.noesis-dial__button:hover .noesis-dial__ring { background: hsl(var(--tone) / .22); border-color: hsl(var(--tone)); transform: scale(1.06); }
+.noesis-dial__name { font-size: var(--text-sm); font-weight: 600; color: hsl(var(--foreground)); }
+@media (max-width: 480px) {
+  .noesis-dial { width: min(100%, 20rem); }
+  .noesis-dial__ring { width: 3.5rem; height: 3.5rem; }
+  .noesis-dial__ring svg { width: 1.35rem; height: 1.35rem; }
+  .noesis-dial__hub .noesis-dial__ring { width: 5rem; height: 5rem; }
+  .noesis-dial__name { font-size: var(--text-xs); }
+}
