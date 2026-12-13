@@ -257,6 +257,27 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-mini-scale__stated { background: hsl(var(--stage)); }
 .noesis-mini-scale__earned { background: hsl(var(--stage-act)); }
 .noesis-annotation-card { background: linear-gradient(180deg, hsl(var(--kind-annotation) / .12), transparent 65%), hsl(var(--card)) !important; }
+@media (max-width: 639px) {
+  .noesis-annotation-select[role="checkbox"] {
+    display: inline-grid;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    place-items: center;
+    border: 0;
+    background: transparent;
+  }
+  .noesis-annotation-select::before {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid hsl(var(--primary));
+    border-radius: 50%;
+    grid-area: 1 / 1;
+  }
+  .noesis-annotation-select[data-state="checked"]::before { background: hsl(var(--primary)); }
+  .noesis-annotation-select > span { grid-area: 1 / 1; }
+  .noesis-annotation-select svg { width: .75rem; height: .75rem; }
+}
 .noesis-annotation-excerpt { quotes: "\201c" "\201d" "\2018" "\2019"; }
 .noesis-annotation-excerpt[data-already-quoted]::before,
 .noesis-annotation-excerpt[data-already-quoted]::after { content: none; }
