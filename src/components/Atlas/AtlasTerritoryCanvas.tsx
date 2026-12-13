@@ -1,5 +1,6 @@
 "use client";
 
+import { placeAtlasRegions, seeded } from './atlas-region-placement';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Concept, Draft, GoalItem, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { AtlasRegionViewModel } from './atlas-diagnostics';
@@ -335,17 +336,20 @@ export function inquiryFog(status?: string) {
  * Only explicit records count: silence between two concepts means nothing.
  * The walk is deterministic, so a map does not rearrange itself between visits.
  */
-export function orderRegionConcepts(concepts: Array<Pick<Concept, 'id' | 'name' | 'notSameAs' | 'opposedTo' | 'aliases'>>) {
+export function orderRegionConcepts(
+  concepts: Array<Pick<Concept, 'id' | 'name' | 'notSameAs' | 'opposedTo' | 'aliases'>>,
+  related: (left: string, right: string) => number = () => 0,
+) {
   if (concepts.length < 3) return concepts.map((concept) => concept.id);
   const names = new Map(concepts.map((concept) => [concept.id, conceptKey(concept.name)]));
   const mentions = (concept: typeof concepts[number], list: string[] | undefined, other: typeof concepts[number]) =>
     (list || []).some((value) => conceptKey(value) === names.get(other.id));
   const affinity = (a: typeof concepts[number], b: typeof concepts[number]) => {
     if (a.id === b.id) return 0;
-    let score = 0;
+    let score = related(a.id, b.id);
     if (mentions(a, a.notSameAs, b) || mentions(b, b.notSameAs, a)) score += 2;
     if ((a.aliases || []).some((alias) => (b.aliases || []).some((other) => conceptKey(alias) === conceptKey(other)))) score += 1;
-    if (mentions(a, a.opposedTo, b) || mentions(b, b.opposedTo, a)) score -= 4;
+    if (mentions(a, a.opposedTo, b) || mentions(b, b.opposedTo, a)) score -= 6;
     return score;
   };
   const pull = new Map(concepts.map((concept) => [concept.id, concepts.reduce((sum, other) => sum + Math.abs(affinity(concept, other)), 0)]));
@@ -370,25 +374,6 @@ export function orderRegionConcepts(concepts: Array<Pick<Concept, 'id' | 'name' 
   }
   return [...chain.slice(seam), ...chain.slice(0, seam)].map((concept) => concept.id);
 }
-
-/**
- * A small deterministic generator, seeded from a stable string.
- *
- * Seeded from the region's **id**, never its index, so adding or removing a
- * region leaves every other region's settlement exactly as it was.
- */
-function seeded(id: string) {
-  let hash = 2166136261;
-  for (let index = 0; index < id.length; index += 1) { hash ^= id.charCodeAt(index); hash = Math.imul(hash, 16777619); }
-  return () => {
-    hash += 0x6d2b79f5;
-    let t = hash;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 
 /**
  * The gap left between two islands' *land*, which is small on purpose: it
@@ -532,9 +517,17 @@ export function buildAtlasWorld({ regions, concepts, positions, inquiries, sourc
   const radiusOf = (concept: Concept) => islandRadius(involvement.get(concept.id) || 0, clarityOf(concept), seatCount.get(concept.id) || 0);
 
   // Each region draws its own figure, sized so its islands never touch.
+  const regionMemberships = allRegions.map(region => new Set(region.conceptIds.filter(id => conceptById.has(id))));
+  const conceptPair = (a: string, b: string) => JSON.stringify(a < b ? [a, b] : [b, a]);
+  const closePairs = new Set((links || []).filter(link => link.fromType === 'concept' && link.toType === 'concept'
+    && link.acceptedByUser !== false && (link.createdFrom !== 'suggestion' || link.acceptedByUser)
+    && !['challenges', 'contradicts', 'weakens'].includes(link.type)).map(link => conceptPair(link.fromId, link.toId)));
   const regionPlans = allRegions.map((region, index) => {
-    const members = region.conceptIds.map((id) => conceptById.get(id)).filter((concept): concept is Concept => Boolean(concept) && regionOf.get(concept!.id) === index);
-    const order = orderRegionConcepts(members);
+    const members = Array.from(regionMemberships[index]).filter(id => regionOf.get(id) === index).map(id => conceptById.get(id)!);
+    const order = orderRegionConcepts(members, (a, b) => {
+      const shared = regionMemberships.filter((ids, other) => other !== index && ids.has(a) && ids.has(b)).length;
+      return Math.min(2, shared) + (closePairs.has(conceptPair(a, b)) ? 2 : 0);
+    });
     const sorted = order.map((id) => members.find((concept) => concept.id === id)!).filter(Boolean);
     const radii = sorted.map(radiusOf);
     const shape = regionSettlement(region.id, radii);
@@ -547,25 +540,12 @@ export function buildAtlasWorld({ regions, concepts, positions, inquiries, sourc
     return { members: sorted, radii, shape, reach };
   });
 
-  const span = Math.max(430, ...regionPlans.map((plan) => plan.reach));
-  const columns = Math.max(1, Math.ceil(Math.sqrt(allRegions.length * 1.6)));
-  const rows = Math.ceil(allRegions.length / columns);
-  const jitter = (seed: number) => Math.sin(seed * 12.9898) * 43758.5453 % 1;
-  /* Two regions sitting side by side each take `span` from their centre, so
-     the grid has to step by at least 2 × span before any breathing room. The
-     rows used to step 1.85 × span, which is less than the two regions need,
-     and that is what crowded the far view. The offsets and jitter that keep
-     the grid from reading as a grid are now a fraction of the room left over,
-     so they can never close the gap again. */
-  const stepX = span * 2.5;
-  const stepY = span * 2.3;
-  const room = Math.min(stepX, stepY) - span * 2;
-  const regionCenters = allRegions.map((_, index) => {
-    if (allRegions.length === 1) return { wx: 0, wy: 0 };
-    const column = index % columns; const row = Math.floor(index / columns);
-    const wx = (column - (columns - 1) / 2) * stepX + (row % 2 ? room * 0.3 : -room * 0.3) + jitter(index + 1) * room * 0.14;
-    const wy = (row - (rows - 1) / 2) * stepY + jitter(index + 7) * room * 0.12;
-    return { wx, wy };
+  const regionalPlacement = placeAtlasRegions(allRegions.map((region, index) => ({
+    id: region.id, reach: regionPlans[index].reach, conceptIds: Array.from(regionMemberships[index]),
+  })));
+  const regionCenters = allRegions.map(region => {
+    const point = regionalPlacement.get(region.id);
+    return { wx: (point?.x ?? 0) * ISLAND_LAND_REACH, wy: (point?.y ?? 0) * ISLAND_LAND_RISE };
   });
 
   const worldConcepts: WorldConcept[] = [];
@@ -622,7 +602,7 @@ export function buildAtlasWorld({ regions, concepts, positions, inquiries, sourc
   });
 
   const notes = records.filter((record) => record.type === 'annotation').map((record) => ({ text: record.label, kind: 'note', conceptId: record.conceptId }));
-  return { regions: allRegions, regionCenters, regionPlans, concepts: worldConcepts, records, boundaries, notes, involvement };
+  return { regions: allRegions, regionCenters, regionPlans, regionMemberships, concepts: worldConcepts, records, boundaries, notes, involvement };
 }
 
 export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, sources, practices, works, commitments, links, asOf, from, onOpen, onOpenRegion, focus, fullScreen, onToggleFullScreen }: {
@@ -680,16 +660,18 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
     const fit = () => {
       if (fitted || !width || !height || !world.concepts.length) return;
       fitted = true;
-      const xs = world.concepts.map((concept) => concept.wx);
-      const ys = world.concepts.map((concept) => concept.wy);
-      const pad = 300;
-      const left = Math.min(...xs) - pad; const right = Math.max(...xs) + pad;
-      const top = Math.min(...ys) - pad; const bottom = Math.max(...ys) + pad;
+      const bounds = world.regionCenters.flatMap(({ wx, wy }, index) =>
+        world.regionMemberships[index].size ? [{ wx, wy, reach: world.regionPlans[index].reach }] : []);
+      const pad = 85;
+      const left = Math.min(...bounds.map(({ wx, reach }) => wx - reach * ISLAND_LAND_REACH)) - pad;
+      const right = Math.max(...bounds.map(({ wx, reach }) => wx + reach * ISLAND_LAND_REACH)) + pad;
+      const top = Math.min(...bounds.map(({ wy, reach }) => wy - reach * ISLAND_LAND_RISE)) - pad;
+      const bottom = Math.max(...bounds.map(({ wy, reach }) => wy + reach * ISLAND_LAND_RISE)) + pad;
       // The side panel sits over the canvas, so the sky is fitted into what is
       // left of it: no region opens underneath the panel.
       const reserve = width >= 760 ? 330 : 0;
       const room = Math.max(240, width - reserve);
-      const k = Math.max(0.05, Math.min(0.42, Math.min(room / Math.max(1, right - left), height / Math.max(1, bottom - top))));
+      const k = Math.max(0.05, Math.min(0.42, Math.min(room / Math.max(1, right - left), Math.max(240, height - 48) / Math.max(1, bottom - top))));
       const v = view.current;
       v.x = v.tx = (left + right) / 2 + reserve / (2 * k);
       v.y = v.ty = (top + bottom) / 2;
@@ -855,7 +837,13 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       ctx.translate(driftX, driftY); ctx.fillRect(-driftX, -driftY, width, height); ctx.restore();
       const ink = land < 0.6 ? 'hsl(211 51% 94%)' : fg;
       const visibleConcepts = world.concepts.filter((concept) => seen(concept.born));
-      const regionVisible = (index: number) => visibleConcepts.some((concept) => concept.region === index);
+      const visibleIds = new Set(visibleConcepts.map(concept => concept.id));
+      const visibleRegionCounts = world.regionMemberships.map(ids => {
+        let count = 0;
+        for (const id of ids) if (visibleIds.has(id)) count += 1;
+        return count;
+      });
+      const regionVisible = (index: number) => visibleRegionCounts[index] > 0;
       const selected = selectionRef.current;
       const selectedId = selected?.kind === 'concept' ? selected.concept.id : null;
       const selectedLinkId = selected?.kind === 'link' ? selected.link.id : null;
@@ -881,7 +869,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
         // Two contours inside it, the same reading as a concept's own rings:
         // how far into this region the work has actually gone.
         if (starA > 0.02) {
-          const worked = world.regionPlans[index].members.length;
+          const worked = visibleRegionCounts[index];
           ctx.globalAlpha = coastA * 0.5;
           for (let ring = 1; ring <= Math.min(2, Math.max(1, Math.round(worked / 2))); ring += 1) {
             blob(x, y, r * (1 - ring * 0.26), index * 1.3 + ring * 0.6);
@@ -916,17 +904,20 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
         });
         world.regions.forEach((region, index) => {
           if (!regionVisible(index)) return;
-          const members = world.regionPlans[index].members
-            .map((member) => visibleConcepts.find((concept) => concept.id === member.id))
-            .filter((concept): concept is WorldConcept => Boolean(concept));
-          if (!members.length) return;
+          const count = visibleRegionCounts[index];
           const [cx, cy] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
           const reach = (world.regionPlans[index]?.reach || 300) * k;
+          // At phone width, place these labels on the region so they don't
+          // run into nearby coasts when the whole archipelago is in view.
+          const compact = width < 600;
+          const titleY = compact ? cy + 2 : cy + reach * 0.86 + 26;
           ctx.textAlign = 'center';
-          ctx.font = 'italic 600 15px "Playfair Display", Georgia, serif'; ctx.fillStyle = ink;
-          ctx.fillText(region.name, cx, cy + reach * 0.86 + 26);
-          ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = alpha(ink, 0.65);
-          ctx.fillText(`${members.length} CONCEPT${members.length === 1 ? '' : 'S'}`, cx, cy + reach * 0.86 + 41);
+          ctx.font = compact ? 'italic 600 11px "Playfair Display", Georgia, serif' : 'italic 600 15px "Playfair Display", Georgia, serif';
+          ctx.fillStyle = ink;
+          ctx.fillText(region.name, cx, titleY);
+          ctx.font = compact ? '8px "JetBrains Mono", monospace' : '10px "JetBrains Mono", monospace';
+          ctx.fillStyle = alpha(ink, 0.65);
+          ctx.fillText(`${count} CONCEPT${count === 1 ? '' : 'S'}`, cx, titleY + (compact ? 11 : 15));
         });
         ctx.globalAlpha = 1;
       }
@@ -1136,7 +1127,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
         const [x, y] = toScreen(center.wx, center.wy);
         const radius = Math.max(32, (world.regionPlans[index]?.reach || 300) * v.k);
         const gap = Math.hypot((x - mx) / 1.2, (y - my) / 0.85);
-        if (gap >= radius || gap >= distance || !world.concepts.some(concept => concept.region === index && seen(concept.born))) return;
+        if (gap >= radius || gap >= distance || !world.concepts.some(concept => world.regionMemberships[index].has(concept.id) && seen(concept.born))) return;
         nearest = index; distance = gap;
       });
       return nearest;
@@ -1238,7 +1229,9 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
     v.ty = (Math.min(...ys) + Math.max(...ys)) / 2;
   };
   const regionDetail = selection?.kind === 'region' ? regions.find(region => region.id === selection.region.id) : undefined;
-  const regionConcepts = selection?.kind === 'region' ? world.concepts.filter((concept) => concept.region === selection.index && (!asOf || !concept.born || concept.born <= asOf + 86_399_999)) : [];
+  const regionConcepts = selection?.kind === 'region' ? world.concepts.filter((concept) => world.regionMemberships[selection.index]?.has(concept.id) && (!asOf || !concept.born || concept.born <= asOf + 86_399_999)) : [];
+  const sharedRegionCount = regionConcepts.filter(concept =>
+    world.regionMemberships.reduce((count, ids) => count + Number(ids.has(concept.id)), 0) > 1).length;
   const openConcept = (concept: WorldConcept) => { setSelection({ kind: 'concept', concept }); const v = view.current; v.tx = concept.wx; v.ty = concept.wy; v.tk = 1.8; };
   const selectedBoundaries = selection?.kind === 'concept' ? world.boundaries.filter((boundary) => boundary.conceptId === selection.concept.id) : [];
   /* The routes drawn out of the selected island, written out: what it is
@@ -1302,7 +1295,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
               <div><dt>Sources</dt><dd className="font-semibold">{regionDetail.sourceIds.length}</dd></div>
               <div><dt>Praxis</dt><dd className="font-semibold">{regionDetail.practiceIds.length}</dd></div>
             </dl>}
-            <p>{regionConcepts.length} concept{regionConcepts.length === 1 ? '' : 's'} settled in this region.</p>
+            <p>{regionConcepts.length} concept{regionConcepts.length === 1 ? '' : 's'}
+              {sharedRegionCount > 0 ? ' · ' + sharedRegionCount + ' shared with other regions' : ''}</p>
             <div className="flex flex-wrap gap-2 pb-2">
               <Button size="sm" variant="outline" onClick={() => {
                 const center = world.regionCenters[selection.index]; if (!center) return;
