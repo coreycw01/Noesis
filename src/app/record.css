@@ -844,3 +844,36 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
   .noesis-today-desk__slip:hover { transform: none; }
   .noesis-today-desk__slip:hover svg:last-of-type { transform: none; }
 }
+
+/* The phone's navigation bar. Ask Noesis is raised out of the row, because a
+   workspace-wide reading is a different kind of act from going to a page, and
+   on a phone it had nowhere to be at all. */
+.noesis-mobile-nav__row { display: flex; align-items: flex-end; gap: 2px; }
+.noesis-mobile-nav__slot { flex: 1 1 0; min-width: 0; font-size: var(--text-label-sm); }
+.noesis-mobile-nav__ask {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 2px;
+  padding-bottom: 1px;
+  color: hsl(var(--revise));
+  background: none;
+  border: 0;
+}
+.noesis-mobile-nav__ask-disc {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-top: -1.1rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--revise) / .6);
+  background: radial-gradient(circle at 50% 35%, hsl(var(--revise) / .28), hsl(var(--card)) 72%);
+  box-shadow: 0 6px 18px -8px hsl(var(--revise) / .7), 0 0 0 4px hsl(var(--background));
+}
+.noesis-mobile-nav__ask[aria-current="page"] .noesis-mobile-nav__ask-disc {
+  border-color: hsl(var(--revise));
+  background: radial-gradient(circle at 50% 35%, hsl(var(--revise) / .45), hsl(var(--card)) 72%);
+}
