@@ -895,7 +895,8 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
   background: hsl(var(--card) / .96);
   backdrop-filter: blur(10px);
   box-shadow: 0 16px 36px -20px hsl(0 0% 0% / .85);
-  animation: noesis-settle var(--motion-quick) var(--ease-noesis) both;
+  /* Its entrance is in motion.css: `noesis-settle` ends on `transform: none`,
+     which wiped the translateX(-50%) that centres this bar. */
 }
 .noesis-unsaved__label {
   font-family: "JetBrains Mono", ui-monospace, monospace;

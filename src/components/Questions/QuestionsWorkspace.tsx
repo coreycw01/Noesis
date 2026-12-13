@@ -2,7 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
-import { COLLECTION_GRID } from '@/components/shared/collection-grid';
+import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, HelpCircle, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -193,6 +193,9 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     ]);
     return typeOk && searchOk;
   }), sortOrder, item => item.text, item => item.dateUpdated || item.dateCreated);
+
+  /* The grid settles again whenever the filters change what is in it. */
+  const settleGrid = useSettleAgain(settleSignature(filtered.map((item) => item.id)));
   const selected = all.find((question) => question.id === (onOpenQuestionRoute ? focusedQuestionId : selectedId)) || null;
 
   const openQuestion = (id: string) => {
@@ -385,7 +388,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         </section>
       )}
 
-      <div className={COLLECTION_GRID}>
+      <div className={COLLECTION_GRID} ref={settleGrid}>
         {viewMode !== 'table' && filtered.map((question) => {
           const sources = media.filter(m => inquirySourceIds(question).includes(m.id));
           const nextStep = inquiryCardNextStep(question);

@@ -2,7 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
-import { COLLECTION_GRID } from '@/components/shared/collection-grid';
+import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -496,6 +496,9 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     ]);
     return typeOk && conceptOk && viewOk && queryOk;
   }), sortOrder, item => item.title, item => item.dateUpdated || item.dateCreated);
+
+  /* The grid settles again whenever the filters change what is in it. */
+  const settleGrid = useSettleAgain(settleSignature(filteredEntries.map((item) => item.id)));
 
   const positionStats = useMemo(() => {
     const tensionCount = safeEntries.filter((entry) => links.some((link) =>
@@ -1502,7 +1505,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       {viewMode === 'table' ? (
         <PositionsTable entries={filteredEntries} diagnostics={positionDiagnostics} links={links} practices={practices} onOpen={openEntry} />
       ) : (
-      <div className={COLLECTION_GRID}>
+      <div className={COLLECTION_GRID} ref={settleGrid}>
         {filteredEntries.map((entry) => {
           const diagnostic = positionDiagnostics.get(entry.id) || diagnosePosition(entry, links, practices);
           const statement = distinctPositionStatement(entry.title, entry.statement || entry.description || '');
