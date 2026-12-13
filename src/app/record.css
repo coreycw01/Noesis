@@ -351,6 +351,11 @@
 .noesis-tools__row { display: grid; gap: var(--space-2); justify-items: stretch; }
 .noesis-tools__row > .noesis-tool > summary { display: block; }
 .noesis-tools__row > .noesis-tool > summary > * { width: 100%; justify-content: flex-start; }
+.noesis-tools__row--compact { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.noesis-tools__row--compact > .noesis-tool { min-width: 0; max-width: 100%; }
+.noesis-tools__row--compact > .noesis-tool[open] { flex-basis: 100%; }
+.noesis-tools__row--compact > .noesis-tool > summary { display: inline-block; max-width: 100%; }
+.noesis-tools__row--compact > .noesis-tool > summary > * { width: auto; min-height: 2.25rem; border-radius: 9999px; }
 .noesis-tool { flex: 0 1 auto; min-width: 0; }
 .noesis-tool > summary { list-style: none; cursor: pointer; }
 .noesis-tool > summary::-webkit-details-marker { display: none; }

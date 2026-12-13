@@ -37,7 +37,7 @@ export function MakeBand({ children, note = 'Start another record from this one.
   );
 }
 
-export function ToolsBand({ children, note = 'For you, not for Noesis. What you write here is saved to this record.' }: { children: React.ReactNode; note?: string }) {
+export function ToolsBand({ children, note = 'For you, not for Noesis. What you write here is saved to this record.', compact = false }: { children: React.ReactNode; note?: string; compact?: boolean }) {
   const { toggle, body } = useSectionDisclosure('thinking tools');
   return (
     <section className="noesis-tools" aria-label="Thinking tools">
@@ -46,9 +46,9 @@ export function ToolsBand({ children, note = 'For you, not for Noesis. What you 
           <Eyebrow as="h2"><Compass className="size-3.5" aria-hidden="true" /> Thinking tools</Eyebrow>
           {toggle}
         </div>
-        <p>{note}</p>
+        {note && <p>{note}</p>}
       </div>
-      <div {...body}><div className="noesis-tools__row">{children}</div></div>
+      <div {...body}><div className={compact ? "noesis-tools__row noesis-tools__row--compact" : "noesis-tools__row"}>{children}</div></div>
     </section>
   );
 }
