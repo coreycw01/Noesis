@@ -358,7 +358,7 @@ section[aria-label="Page filters and search"] { position: static !important; pad
   .noesis-territory__panel { top: auto; left: 12px; width: auto; max-height: 55%; }
   /* Clear of the app's bottom navigation, which floats over the canvas. */
   .noesis-territory:not(.noesis-territory--fullscreen) .noesis-territory__panel { bottom: 12px; }
-  .noesis-territory__zoom { top: 12px; right: 12px; left: auto; bottom: auto; }
+  .noesis-territory__zoom { top: 12px; right: 12px; left: auto; bottom: auto; transform: none; }
   /* The sheet keeps the map clear until it is asked for. */
   .noesis-territory__handle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; padding: 0 14px; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--card) / .94); backdrop-filter: blur(8px); color: hsl(var(--foreground)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label); letter-spacing: .14em; text-transform: uppercase; }
   .noesis-territory__handle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1087,4 +1087,63 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
     hsl(var(--kind-annotation) / .22) 1.5rem
   );
   background-position: 0 1rem;
+}
+
+.noesis-artifact-map.noesis-territory:not(.noesis-territory--fullscreen) {
+  height: clamp(26rem, 65dvh, 55rem);
+}
+.noesis-artifact-map.noesis-territory--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.noesis-artifact-map__field {
+  background: radial-gradient(ellipse at 45% 32%, #20253b, #111726 55%, #0a0e17);
+}
+.noesis-artifact-map__field:active { cursor: grabbing; }
+.noesis-artifact-map__figure, .noesis-artifact-map__point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+button.noesis-artifact-map__figure:hover { filter: brightness(1.25); }
+.noesis-artifact-map__name {
+  position: absolute;
+  top: 95%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--radius-xs);
+  padding: 2px 5px;
+  background: #0a0e17e6;
+  color: #e9ddc5;
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+.noesis-artifact-map__point:not(:hover):not(:focus-visible):not([aria-pressed='true']) .noesis-artifact-map__name { display: none; }
+.noesis-artifact-map__point[aria-pressed='true'] { border: 1px solid #e9ddc5; }
+.noesis-artifact-map__point:hover, .noesis-artifact-map__point:focus-visible { z-index: 1; }
+.noesis-artifact-map__selection {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(18rem, 37%);
+  max-height: calc(100% - 82px);
+  overflow: auto;
+}
+@media (max-width: 767px) {
+  .noesis-artifact-map__selection {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 42%;
+  }
 }

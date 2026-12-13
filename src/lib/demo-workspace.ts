@@ -1,4 +1,4 @@
-import type { Artifact } from './artifacts';
+import { artifactRecordKey, balanceCrescentNodes, type Artifact } from './artifacts';
 import { noesisGuide } from './noesis-guide';
 import {
   DEFAULT_GOAL_PREFERENCE_SETTINGS,
@@ -1443,8 +1443,8 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
         { record: { type: 'practice', id: 'p_failure_log' }, position: { x: 50, y: 86 } },
       ],
       links: [
-        { id: 'l_af_1', from: 'v_identity_action', to: 'c_identity', explanation: 'The claim is about what this concept rests on.' },
-        { id: 'l_af_2', from: 'q_narrative_distort', to: 'v_identity_action', explanation: 'The open question is the strongest case against the claim.' },
+        { id: 'l_af_1', from: artifactRecordKey({ type: 'position', id: 'v_identity_action' }), to: artifactRecordKey({ type: 'concept', id: 'c_identity' }), explanation: 'The claim is about what this concept rests on.' },
+        { id: 'l_af_2', from: artifactRecordKey({ type: 'inquiry', id: 'q_narrative_distort' }), to: artifactRecordKey({ type: 'position', id: 'v_identity_action' }), explanation: 'The open question is the strongest case against the claim.' },
       ],
       dateCreated: iso(18), dateUpdated: iso(24),
     },
@@ -1456,7 +1456,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
         { record: { type: 'practice', id: 'p_deep_reading_block' }, position: { x: 50, y: 76 } },
       ],
       links: [
-        { id: 'l_ad_1', from: 'c_attention', to: 'p_attention_fast', explanation: 'The practice is where the concept gets tested.' },
+        { id: 'l_ad_1', from: artifactRecordKey({ type: 'concept', id: 'c_attention' }), to: artifactRecordKey({ type: 'practice', id: 'p_attention_fast' }), explanation: 'The practice is where the concept gets tested.' },
       ],
       dateCreated: iso(20), dateUpdated: iso(25),
     },
@@ -1473,7 +1473,9 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   ];
 
   return {
-    artifacts: artifacts.map((item) => withDemoSeed(item)),
+    artifacts: artifacts.map((item) => withDemoSeed({
+      ...item, crescentMode: 'balanced', nodes: balanceCrescentNodes(item.id, item.nodes),
+    })),
     profile: withDemoSeed(profile),
     preferences: withDemoSeed(preferences),
     goal: withDemoSeed(goal),

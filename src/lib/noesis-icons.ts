@@ -138,6 +138,7 @@ export type NoesisIconKey =
   | 'atlas'
   | 'region'
   | 'connection'
+  | 'artifact'
   | 'concept'
   | 'inquiry'
   | 'library'
@@ -165,7 +166,13 @@ export type NoesisIconKey =
  * because that one icon is theirs rather than ours.
  */
 export type NoesisGlyphPart = GlyphPart;
+const ARTIFACT_PARTS: GlyphPart[] = [
+  ['path', { d: 'M8.05 1.5a5.55 5.55 0 1 0 4.2 8.9 5.05 5.05 0 0 1-4.2-8.9Z', strokeWidth: 1.25 }],
+  ['path', { d: 'M11.2 2.1v3.1m-1.55-1.55h3.1', strokeWidth: 1.1 }],
+];
+
 export const NOESIS_GLYPH_PARTS = {
+  artifact: ARTIFACT_PARTS,
   position: POSITION_PARTS,
   inquiry: INQUIRY_PARTS,
   annotation: ANNOTATION_PARTS,
@@ -184,6 +191,7 @@ export const NOESIS_ICONS: Record<NoesisIconKey, LucideIcon> = {
   atlas: AtlasMap,
   region: MapPinned,
   connection: Network,
+  artifact: glyph('artifact', ARTIFACT_PARTS),
   concept: ThoughtBubble,
   inquiry: InquiryBalanceGlyph,
   library: LibraryShelf,
@@ -212,7 +220,7 @@ export const PRAXIS_METHOD_ICONS = {
 export const NOESIS_VIEW_ICON_KEYS = {
   home: 'home',
   atlas: 'atlas',
-  artifacts: 'connection',
+  artifacts: 'artifact',
   worlds: 'connection',
   concepts: 'concept',
   questions: 'inquiry',

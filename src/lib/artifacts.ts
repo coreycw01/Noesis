@@ -15,9 +15,13 @@ export interface ArtifactLink {
   explanation: string;
 }
 
+export const ARTIFACT_CRESCENT_MODES = ['balanced', 'freeform'] as const;
+export type ArtifactCrescentMode = (typeof ARTIFACT_CRESCENT_MODES)[number];
+
 export interface Artifact {
   id: string;
   title: string;
+  crescentMode?: ArtifactCrescentMode;
   nodes: ArtifactNode[];
   links: ArtifactLink[];
   dateCreated: string;
@@ -88,7 +92,37 @@ export function prepareArtifactSave(artifact: Artifact, now: string): Artifact {
   if (new Set(links.map(artifactLinkKey)).size !== links.length || links.some(({ from, to, explanation }) =>
     from === to || !nodeKeys.has(from) || !nodeKeys.has(to) || !explanation || explanation.length > ARTIFACT_EXPLANATION_LIMIT,
   )) throw new Error('Each connection needs two different records and an explanation.');
-  return { ...artifact, title, links, dateCreated: artifact.dateCreated || now, dateUpdated: now };
+  const nodes = artifact.crescentMode === 'balanced' ? balanceCrescentNodes(artifact.id, artifact.nodes) : artifact.nodes;
+  return { ...artifact, title, nodes, links, dateCreated: artifact.dateCreated || now, dateUpdated: now };
+}
+
+/** Stable variations in the crescent's opening, tilt and curvature. */
+export function artifactCrescent(id: string) {
+  let seed = 2166136261;
+  for (const character of id) seed = Math.imul(seed ^ character.codePointAt(0)!, 16777619);
+  seed >>>= 0;
+  const radius = 33 + (seed & 255) / 64;
+  const trim = 0.21 + ((seed >>> 8) & 255) / 1600;
+  const tilt = (((seed >>> 16) & 255) / 255 - 0.5) * 0.58;
+  const direction = seed & 0x1000000 ? -1 : 1;
+  const rotate = (x: number, y: number) => ({
+    x: 50 + x * direction * Math.cos(tilt) - y * Math.sin(tilt),
+    y: 50 + x * direction * Math.sin(tilt) + y * Math.cos(tilt),
+  });
+  const point = (progress: number) => {
+    const angle = -Math.PI / 2 - trim - progress * (Math.PI - 2 * trim);
+    return rotate(radius * Math.cos(angle), radius * Math.sin(angle));
+  };
+  return { point, radius, sweep: direction === 1 ? 0 : 1, inner: rotate(-radius * (0.53 + (seed >>> 27) / 160), 0) };
+}
+
+export function balanceCrescentNodes(id: string, nodes: readonly ArtifactNode[]): ArtifactNode[] {
+  const { point } = artifactCrescent(id);
+  return nodes.map((node, index) => {
+    const progress = nodes.length === 1 ? 0.5 : 0.04 + index * 0.92 / (nodes.length - 1);
+    const { x, y } = point(progress);
+    return { ...node, position: clampArtifactPosition(x, y) };
+  });
 }
 
 /* Three arrangements, after the format chips in the design conversation.
