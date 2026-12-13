@@ -907,11 +907,17 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
           const count = visibleRegionCounts[index];
           const [cx, cy] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
           const reach = (world.regionPlans[index]?.reach || 300) * k;
+          // At phone width, place these labels on the region so they don't
+          // run into nearby coasts when the whole archipelago is in view.
+          const compact = width < 600;
+          const titleY = compact ? cy + 2 : cy + reach * 0.86 + 26;
           ctx.textAlign = 'center';
-          ctx.font = 'italic 600 15px "Playfair Display", Georgia, serif'; ctx.fillStyle = ink;
-          ctx.fillText(region.name, cx, cy + reach * 0.86 + 26);
-          ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = alpha(ink, 0.65);
-          ctx.fillText(`${count} CONCEPT${count === 1 ? '' : 'S'}`, cx, cy + reach * 0.86 + 41);
+          ctx.font = compact ? 'italic 600 11px "Playfair Display", Georgia, serif' : 'italic 600 15px "Playfair Display", Georgia, serif';
+          ctx.fillStyle = ink;
+          ctx.fillText(region.name, cx, titleY);
+          ctx.font = compact ? '8px "JetBrains Mono", monospace' : '10px "JetBrains Mono", monospace';
+          ctx.fillStyle = alpha(ink, 0.65);
+          ctx.fillText(`${count} CONCEPT${count === 1 ? '' : 'S'}`, cx, titleY + (compact ? 11 : 15));
         });
         ctx.globalAlpha = 1;
       }
