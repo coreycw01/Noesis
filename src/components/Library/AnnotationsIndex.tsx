@@ -1189,6 +1189,7 @@ export function AnnotationsIndex({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3 text-left">
             <Checkbox
+              className="noesis-annotation-select"
               checked={filtered.length > 0 && filtered.every((annotation) => selectedKeys.includes(annotationKey(annotation)))}
               onCheckedChange={toggleVisibleSelection}
               aria-label={filtered.length > 0 && filtered.every((annotation) => selectedKeys.includes(annotationKey(annotation))) ? 'Clear visible annotation selection' : 'Select all visible annotations'}
@@ -1245,7 +1246,7 @@ export function AnnotationsIndex({
                   }}
                 >
                   <TableCell className="pt-5">
-                    <Checkbox checked={selectedKeys.includes(annotationKey(annotation))} onCheckedChange={() => toggleSelected(annotation)} aria-label={`Select annotation from ${annotation.source.title}`} />
+                    <Checkbox className="noesis-annotation-select" checked={selectedKeys.includes(annotationKey(annotation))} onCheckedChange={() => toggleSelected(annotation)} aria-label={`Select annotation from ${annotation.source.title}`} />
                   </TableCell>
                   <TableCell className="max-w-xl py-3 [overflow-wrap:anywhere]">
                     <button type="button" onClick={() => openAnnotationDetail(annotation)} onKeyDown={(event) => activateEntityOnKey(event, () => openAnnotationDetail(annotation))} className="min-h-11 w-full rounded-sm text-left font-body text-sm leading-6 text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"><AnnotationExcerpt text={annotation.text} /></button>
@@ -1324,6 +1325,7 @@ export function AnnotationsIndex({
             <div className="flex items-start justify-between gap-3 border-b border-border/40 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <Checkbox
+                  className="noesis-annotation-select"
                   checked={selectedKeys.includes(annotationKey(annotation))}
                   onCheckedChange={() => toggleSelected(annotation)}
                   aria-label={`Select annotation from ${annotation.source.title}`}
