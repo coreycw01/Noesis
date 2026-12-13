@@ -726,7 +726,7 @@ export function AnnotationsIndex({
         items: linkedConcepts.map((label) => ({ id: label, label, open: undefined })),
       },
       {
-        label: 'Source',
+        label: 'Sources',
         items: [{ id: annotation.source.id, label: annotation.source.title, open: onNavigate ? () => onNavigate('library', annotation.source.id) : undefined }],
       },
     ].filter((group) => group.items.length > 0 && (includeConcepts || group.label !== 'Concepts'));

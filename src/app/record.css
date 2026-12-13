@@ -659,7 +659,7 @@
 }
 .noesis-crucible__destination[data-ready] { color: hsl(var(--foreground)); }
 .noesis-crucible__destination[data-kind="position"][data-ready] { border-left-color: hsl(var(--kind-position, var(--stage-claim))); background: linear-gradient(to right, hsl(var(--stage-claim) / 0.1), transparent 75%); }
-.noesis-crucible__destination[data-kind="inquiry"][data-ready] { border-left-color: hsl(var(--kind-inquiry, var(--stage-more))); background: linear-gradient(to right, hsl(var(--stage-more) / 0.1), transparent 75%); }
+.noesis-crucible__destination[data-kind="inquiry"][data-ready] { border-left-color: hsl(var(--kind-inquiry, var(--stage-examine))); background: linear-gradient(to right, hsl(var(--stage-more) / 0.1), transparent 75%); }
 .noesis-crucible__destination[data-kind="practice"][data-ready] { border-left-color: hsl(var(--kind-practice, var(--stage-act))); background: linear-gradient(to right, hsl(var(--stage-act) / 0.1), transparent 75%); }
 .noesis-crucible__close {
   margin-top: auto; padding-top: var(--space-3); border-top: 1px solid hsl(var(--border));

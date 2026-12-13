@@ -801,6 +801,19 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
    light, 41.6 on dark; contrast 7.12 and 15.84. */
 :root { --kind-annotation-mark: 52 90% 20%; }
 .dark { --kind-annotation-mark: 52 92% 82%; }
+/* A badge, row or tab that stands for a record KIND takes that kind's colour.
+   It used to be done per component with a second map from kind to stage, which
+   drifted: the AI history coloured a Concept like an Inquiry and an Annotation
+   like a Source. Setting --stage from the --kind-* token keeps one source of
+   truth, so a kind cannot wear two colours on two pages. */
+[data-kind-tone="source"] { --stage: var(--kind-source); }
+[data-kind-tone="annotation"] { --stage: var(--kind-annotation); }
+[data-kind-tone="concept"] { --stage: var(--kind-concept); }
+[data-kind-tone="inquiry"] { --stage: var(--kind-inquiry); }
+[data-kind-tone="position"] { --stage: var(--kind-position); }
+[data-kind-tone="practice"] { --stage: var(--kind-practice); }
+[data-kind-tone="work"] { --stage: var(--kind-work); }
+
 /* The kind mark on a record: its name, in its own colour. Annotations get the
    wash instead, so a highlight looks like one wherever a record is listed. */
 .noesis-kind-mark { color: hsl(var(--kind-source)); }

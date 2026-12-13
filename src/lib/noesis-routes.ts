@@ -273,6 +273,32 @@ export function labelForNoesisRouteTarget(type: NoesisRouteTargetType) {
   return NOESIS_ROUTE_TARGET_LABELS[type];
 }
 
+/** Demo and review routes live under /demo; a link made on one of those pages
+ *  has to stay inside it, or it drops the reader into the real workspace. */
+export function isReviewModePath(pathname?: string | null) {
+  return /^\/(demo|review)(\/|$)/.test(pathname || '');
+}
+
+/** Which page owns each kind of record. One map, so a link to a position goes
+ *  to the same place from every page that lists one. */
+export const NOESIS_VIEW_BY_RECORD_TYPE: Record<NoesisRouteTargetType, NoesisView> = {
+  concept: 'concepts', inquiry: 'questions', source: 'library',
+  annotation: 'annotations', position: 'vault', work: 'writing', practice: 'labs',
+};
+
+/** The href of one record. Use it wherever a record's name is shown beside
+ *  another record, so the name is a link to the record itself and not to the
+ *  collection it lives in. */
+export function recordHref(type: NoesisRouteTargetType, id: string, options?: {
+  reviewMode?: boolean;
+  annotationSourceId?: string;
+}) {
+  return pathForNoesisRouteTarget(
+    { type, id, view: NOESIS_VIEW_BY_RECORD_TYPE[type], annotationSourceId: options?.annotationSourceId },
+    { reviewMode: options?.reviewMode },
+  );
+}
+
 export function pathForNoesisRouteTarget(target: NoesisRouteTarget, options?: { reviewMode?: boolean }) {
   return viewToPath(target.view, {
     reviewMode: options?.reviewMode,

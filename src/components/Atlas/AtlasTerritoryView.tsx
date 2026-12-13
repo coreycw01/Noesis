@@ -255,7 +255,7 @@ export function AtlasTerritoryView({
                 {(() => {
                   const region = regions.find((item) => item.id === card.id);
                   if (!region) return null;
-                  const parts: Array<[string, string, number]> = [['Sources', 'encounter', region.sourceIds.length], ['Concepts', 'examine', region.conceptIds.length], ['Inquiries', 'examine', region.inquiryIds.length], ['Positions', 'claim', region.positionIds.length], ['Practices', 'act', region.practiceIds.length], ['Works', 'more', region.workIds.length]];
+                  const parts: Array<[string, string, number]> = [['Sources', 'encounter', region.sourceIds.length], ['Concepts', 'outline', region.conceptIds.length], ['Inquiries', 'examine', region.inquiryIds.length], ['Positions', 'claim', region.positionIds.length], ['Practices', 'act', region.practiceIds.length], ['Works', 'more', region.workIds.length]];
                   if (!parts.some((part) => part[2])) return null;
                   return (
                     <div className="noesis-flowbar__bar mt-4" role="img" aria-label={parts.map(([label, , count]) => `${label} ${count}`).join(', ')}>

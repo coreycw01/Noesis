@@ -1281,7 +1281,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
               <div><dt>Positions</dt><dd className="font-semibold">{regionDetail.positionIds.length}</dd></div>
               <div><dt>Inquiries</dt><dd className="font-semibold">{regionDetail.inquiryIds.length}</dd></div>
               <div><dt>Sources</dt><dd className="font-semibold">{regionDetail.sourceIds.length}</dd></div>
-              <div><dt>Praxis</dt><dd className="font-semibold">{regionDetail.practiceIds.length}</dd></div>
+              <div><dt>Practices</dt><dd className="font-semibold">{regionDetail.practiceIds.length}</dd></div>
             </dl>}
             <p>{regionConcepts.length} concept{regionConcepts.length === 1 ? '' : 's'}
               {sharedRegionCount > 0 ? ' · ' + sharedRegionCount + ' shared with other regions' : ''}</p>

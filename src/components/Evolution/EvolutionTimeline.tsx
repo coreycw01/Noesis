@@ -149,7 +149,8 @@ const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
 function eventStageTone(targetType: string) {
   const type = targetType.toLowerCase();
   if (type.includes('position') || type.includes('belief')) return 'claim';
-  if (type.includes('concept') || type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
+  if (type.includes('concept')) return 'outline';
+  if (type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
   if (type.includes('source') || type.includes('media') || type.includes('annotation')) return 'encounter';
   if (type.includes('practice') || type.includes('commitment') || type.includes('goal')) return 'act';
   if (type.includes('work') || type.includes('draft')) return 'more';
