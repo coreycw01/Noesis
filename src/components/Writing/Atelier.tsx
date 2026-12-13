@@ -64,6 +64,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { FormattingToolbar } from './FormattingToolbar';
+import { WorkPhotoTextDialog } from './WorkPhotoTextDialog';
 import { DocumentCanvas } from './DocumentCanvas';
 import { DocsPage } from './DocsPage';
 import { DrawingOverlayToolbar } from './DrawingOverlayToolbar';
@@ -421,6 +422,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const [dirty, setDirty] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Draft | null>(null);
   const [pageToRemove, setPageToRemove] = useState<string | null>(null);
+  const [photoTextTarget, setPhotoTextTarget] = useState<{ workId: string; pageId: string; label: string } | null>(null);
 
   const [viewMode, setViewMode] = useState<PageViewMode>('vertical-continuous');
   const [pageSize, setPageSize] = useState<PageSize>('letter');
@@ -1525,7 +1527,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               </div>
             </div>
 
-            <div className={cn('flex min-w-0 flex-wrap items-center gap-2 border-t border-border/20 pt-2', writingFocus && 'xl:hidden')}>
+            <div className={cn('min-w-0 flex-wrap items-center gap-2 border-t border-border/20 pt-2', writingFocus ? 'hidden' : 'flex')}>
               {!writingFocus && <Select value={compactWorkStatus(active.status)} onValueChange={(value) => updateActive({ status: value as DraftStatus, activeMode: value === 'drafting' ? 'draft' : 'final' })}>
                 <SelectTrigger className="h-8 w-28 shrink-0 rounded-md border-border/40 bg-background px-2 noesis-eyebrow noesis-eyebrow--sm font-bold shadow-sm">
                   <SelectValue />
@@ -1609,6 +1611,10 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                         <DropdownMenuItem onSelect={addDocumentPage} className="cursor-pointer font-medium">
                           <FilePlus2 className="mr-2 size-4 text-accent" /> Add page
                         </DropdownMenuItem>
+                        {resolvedCurrentPageId !== 'main' && <DropdownMenuItem className="text-destructive focus:text-destructive"
+                          onSelect={() => setPageToRemove(resolvedCurrentPageId)}>
+                          <Trash2 className="mr-2 size-4" /> Delete {currentPageLabel}
+                        </DropdownMenuItem>}
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <PageSettingsControl
@@ -1664,7 +1670,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
             {isDocumentSurface ? (
               <>
-                <div className="noesis-ribbon-row" data-collapsed={ribbonCollapsed || undefined}>
+                {!writingFocus && <div className="noesis-ribbon-row" data-collapsed={ribbonCollapsed || undefined}>
                 <div className="min-w-0 flex-1">
                 {!ribbonCollapsed && (editorRibbon === 'drawing' ? (
                   <DrawingOverlayToolbar
@@ -1691,7 +1697,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 ) : <FormattingToolbar saveStatus={saveStatus} notebookRuling={currentPageAppearance.paperPattern === 'notebook'} onOpenDrawing={() => {
                   setEditorRibbon('drawing');
                   updateActive({ activeRibbon: 'drawing' });
-                }} onInsertTool={addDocumentTool} onUploadImage={uploadInlineImage} />)}
+                }} onInsertTool={addDocumentTool} onUploadImage={uploadInlineImage}
+                  onPhotoToText={() => setPhotoTextTarget({ workId: active.id, pageId: resolvedCurrentPageId, label: currentPageLabel })} />)}
                 </div>
                 <button
                     type="button"
@@ -1707,8 +1714,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   >
                     {ribbonCollapsed ? <><ChevronDown className="size-3.5" aria-hidden="true" /><span>Ribbon</span></> : <ChevronUp className="size-3.5" aria-hidden="true" />}
                   </button>
-                </div>
-                {pageTools.length > 0 && (
+                </div>}
+                {pageTools.length > 0 && !writingFocus && (
                   <div className="noesis-tool-strip hidden md:flex" role="toolbar" aria-label="Tools on this page">
                     <span className="noesis-tool-strip__label">On this page</span>
                     {pageTools.map((section) => (
@@ -1786,9 +1793,6 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                             placeholder={`Page ${index + 2}`}
                             className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm font-medium shadow-none focus-visible:ring-1"
                           />
-                          <Button type="button" variant="ghost" size="icon" onClick={() => setPageToRemove(page.id)} className="size-10 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Remove ${page.title || `page ${index + 2}`}`}>
-                            <Trash2 className="size-4" />
-                          </Button>
                         </div>
                         <DocsPage
                           pageNumber={index + 2}
@@ -1896,6 +1900,21 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             </div>
           </DialogContent>
         </Dialog>
+        {photoTextTarget?.workId === active.id && <WorkPhotoTextDialog pageLabel={photoTextTarget.label}
+          onClose={() => setPhotoTextTarget(null)}
+          onInsert={text => {
+            const current = latestDraftRef.current;
+            if (!current || current.id !== photoTextTarget.workId) return false;
+            const fragment = '<p>' + escapeTextAsHtml(text) + '</p>';
+            if (photoTextTarget.pageId === 'main') {
+              handleUpdateContent((current.body || current.draftContent || current.finalContent || '') + fragment);
+              return true;
+            }
+            const page = current.documentPages?.find(item => item.id === photoTextTarget.pageId);
+            if (!page) return false;
+            updateDocumentPage(page.id, { content: (page.content || '') + fragment });
+            return true;
+          }} />}
         <ConfirmActionDialog open={Boolean(pageToRemove)} onOpenChange={open => { if (!open) setPageToRemove(null); }}
           title="Remove this page?" description="The page's writing and ink will be removed. Its thinking tools will move to the main page."
           confirmLabel="Remove page" destructive onConfirm={() => { if (pageToRemove) removeDocumentPage(pageToRemove); setPageToRemove(null); }} />
