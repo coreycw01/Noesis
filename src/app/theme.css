@@ -713,7 +713,10 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-ribbon-row { display: flex; align-items: flex-start; flex-shrink: 0; }
 .noesis-ribbon-row[data-collapsed] { justify-content: flex-end; border-bottom: 1px solid hsl(var(--border) / .5); padding: .3rem 0; }
 .noesis-ribbon-fold__toggle {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1); margin: .65rem .75rem 0 -.25rem;
+  /* It used to be pulled .25rem back into the ribbon, where the ribbon's own
+     rounded card covered it. It sits clear of the ribbon now, and above it. */
+  position: relative; z-index: 2;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1); margin: .65rem .75rem 0 .4rem;
   height: 1.6rem; padding: 0 .45rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border));
   background: hsl(var(--card)); color: hsl(var(--muted-foreground));
   font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase;

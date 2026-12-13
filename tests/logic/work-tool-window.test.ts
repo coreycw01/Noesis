@@ -33,10 +33,13 @@ test('minimizing keeps tool inputs mounted so pending edits can commit', () => {
   assert.doesNotMatch(renderWindow(false), /\binert=""/);
 });
 
-test('removal is explicitly named and distinct from minimizing', () => {
+test('the title bar minimizes, and removal is not sitting beside it', () => {
   const html = renderWindow(false);
-  assert.match(html, /aria-label="Remove Mind Map"/);
   assert.match(html, /aria-label="Minimize Mind Map"/);
+  assert.match(html, /aria-label="Mind Map settings"/);
+  // Removal moved into the settings popover, which renders only when opened,
+  // so it must not be one pixel from minimize in the bar any more.
+  assert.doesNotMatch(html, /aria-label="Remove Mind Map"/);
   assert.doesNotMatch(html, /aria-label="Close Mind Map"/);
 });
 

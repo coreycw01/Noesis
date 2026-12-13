@@ -21,6 +21,8 @@ import {
   FileText,
   ImageIcon,
   Focus,
+  Maximize2,
+  Minimize2,
   Grid3X3,
   History,
   Link2,
@@ -70,7 +72,6 @@ import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { AiCreationHistory } from '@/components/ai/AiCreationHistory';
 import { contextDeskWorkTarget } from '@/lib/context-desk-work';
-import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { appendAiHistoryEntry } from '@/lib/contextual-ai';
@@ -1443,7 +1444,6 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 placeholder={`Untitled ${activeTypeLabel}`}
               />
               <div className="flex shrink-0 items-center justify-end gap-1 border-l border-border/30 pl-2 sm:gap-2">
-                <ContextDeskFiling recordKey={`work:${active.id}`} />
                 <ContextualAiPanel
                   key={active.id}
                   itemHistory={active.aiReviewHistory || []}
@@ -1536,7 +1536,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               </Select>}
               <Sheet open={mobileRailOpen} onOpenChange={setMobileRailOpen}>
                 <SheetTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0">
+                  <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0 xl:hidden">
                     <NotebookPen className="size-4" aria-hidden="true" /> <span>Studio Reel</span>
                   </Button>
                 </SheetTrigger>
@@ -1561,40 +1561,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   }} />
                 </SheetContent>
               </Sheet>
-            </div>
-
-            {active.bodyProvenance && <div className="flex">
-                <AiProvenanceBadge provenance={active.bodyProvenance} target={contextDeskWorkTarget(active.id)} title="Work document" />
-            </div>}
-            <div className={cn('flex flex-col gap-2', writingFocus && 'hidden')}>
-              {showExternalDocControls && active.externalDoc && (
-                <div className="noesis-recommendation flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="noesis-eyebrow noesis-eyebrow--sm text-accent font-bold">External Writing Source</div>
-                    <p className="font-body text-sm italic text-foreground/80">
-                      {providerLabels[active.externalDoc.provider]} - {active.externalDoc.title || active.title}
-                    </p>
-                    <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground mt-1">
-                      {active.externalDoc.lastSyncedAt ? `Last synced ${new Date(active.externalDoc.lastSyncedAt).toLocaleString()}` : 'Not synced yet'}
-                      {active.externalDoc.syncError ? ` - ${active.externalDoc.syncError}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => syncExternalDoc(active)} disabled={syncingId === active.id} className="rounded-full bg-card">
-                      <RefreshCw className={cn('mr-2 size-4', syncingId === active.id && 'animate-spin')} /> Sync Now
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={active.externalDoc.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" /> Open</a>
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={detachExternalDoc} className="text-destructive hover:text-destructive">
-                      <Unlink className="mr-2 size-4" /> Detach
-                    </Button>
-                  </div>
-                </div>
-              )}
-
               {showPaperControls && (
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <PageViewControls
                     viewMode={viewMode}
                     onViewModeChange={(next) => { setViewMode(next); updateDocumentSettings({ viewMode: next }); }}
@@ -1607,7 +1575,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                     }}
                     multiplePages={pageOptions.length > 1}
                   />
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+                  <div className="flex min-w-0 items-center gap-2">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm" className="min-h-10 min-w-0 flex-1 justify-start sm:w-auto sm:max-w-[280px]" aria-label={`Pages. Page ${currentPageIndex + 1} of ${pageOptions.length}: ${currentPageLabel}`}>
@@ -1653,6 +1621,38 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   </div>
                 </div>
               )}
+            </div>
+
+            {active.bodyProvenance && <div className="flex">
+                <AiProvenanceBadge provenance={active.bodyProvenance} target={contextDeskWorkTarget(active.id)} title="Work document" />
+            </div>}
+            <div className={cn('flex flex-col gap-2', writingFocus && 'hidden')}>
+              {showExternalDocControls && active.externalDoc && (
+                <div className="noesis-recommendation flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="noesis-eyebrow noesis-eyebrow--sm text-accent font-bold">External Writing Source</div>
+                    <p className="font-body text-sm italic text-foreground/80">
+                      {providerLabels[active.externalDoc.provider]} - {active.externalDoc.title || active.title}
+                    </p>
+                    <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground mt-1">
+                      {active.externalDoc.lastSyncedAt ? `Last synced ${new Date(active.externalDoc.lastSyncedAt).toLocaleString()}` : 'Not synced yet'}
+                      {active.externalDoc.syncError ? ` - ${active.externalDoc.syncError}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => syncExternalDoc(active)} disabled={syncingId === active.id} className="rounded-full bg-card">
+                      <RefreshCw className={cn('mr-2 size-4', syncingId === active.id && 'animate-spin')} /> Sync Now
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={active.externalDoc.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" /> Open</a>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={detachExternalDoc} className="text-destructive hover:text-destructive">
+                      <Unlink className="mr-2 size-4" /> Detach
+                    </Button>
+                  </div>
+                </div>
+              )}
+
             </div>
           </div>
         </header>
@@ -3286,11 +3286,16 @@ function WorkIntellectualRail({
 }) {
   const category = active.workCategory || workCategoryForDraft(active.type);
   const [railTab, setRailTab] = useState<'reel' | 'mark' | 'linked'>('reel');
+  /* The rail is 340px beside the page, which is enough to list what a work
+     draws on and not enough to read it. Full screen gives the reel the page's
+     own width without moving it anywhere else. */
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <aside className={cn(
       "hidden min-h-0 border-l border-border/40 bg-muted/10 xl:block",
-      collapsed ? "overflow-hidden p-2" : "overflow-y-auto p-4"
+      collapsed ? "overflow-hidden p-2" : "overflow-y-auto p-4",
+      expanded && "fixed inset-0 z-50 border-l-0 bg-background p-8"
     )}>
       {collapsed ? (
         <div className="flex h-full flex-col items-center gap-3">
@@ -3327,12 +3332,23 @@ function WorkIntellectualRail({
               <Button
                 variant="ghost"
                 size="icon"
+                onClick={() => setExpanded((value) => !value)}
+                className="h-8 w-8 rounded-md"
+                aria-pressed={expanded}
+                aria-label={expanded ? 'Leave full screen' : 'Open the reel full screen'}
+                title={expanded ? 'Leave full screen' : 'Full screen'}
+              >
+                {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </Button>
+              {!expanded && <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => onCollapsedChange(true)}
                 className="h-8 w-8 rounded-md"
                 aria-label="Collapse studio rail"
               >
                 <ChevronLeft className="size-4" />
-              </Button>
+              </Button>}
             </div>
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">Linked material stays here, so the creative surface remains primary.</p>

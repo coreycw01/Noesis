@@ -85,6 +85,13 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
   const isMobile = useIsMobile();
   const interactionRef = useRef<Interaction | null>(null);
   const windowRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  /* A tool drawn at its natural size was simply clipped when the window was
+     made smaller: a bar chart lost its bars rather than drawing shorter ones.
+     The content is laid out at the size it wants and then scaled to the room
+     it has, so shrinking the window shrinks what is in it. */
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
   const onPatchRef = useRef(onPatch);
 
   useEffect(() => {
@@ -267,6 +274,28 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
     return () => watcher.disconnect();
   }, [isMobile]);
 
+  useEffect(() => {
+    const body = bodyRef.current;
+    const content = contentRef.current;
+    if (!body || !content || isMobile || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const natural = content.offsetWidth;
+      const available = body.clientWidth;
+      if (!natural || !available) return;
+      const scale = Math.max(0.4, Math.min(1, available / natural));
+      setFit((current) => {
+        const height = Math.round(content.offsetHeight * scale);
+        if (Math.abs(current.scale - scale) < 0.005 && current.height === height) return current;
+        return { scale, height };
+      });
+    };
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(body);
+    watcher.observe(content);
+    measure();
+    return () => watcher.disconnect();
+  }, [isMobile]);
+
   const setMinimized = (minimized: boolean) => {
     const next = { ...frame, minimized };
     setFrame(next);
@@ -352,7 +381,28 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
         className="flex h-12 shrink-0 items-center gap-2 border-b border-border/20 bg-background px-3 md:h-9 md:cursor-move md:border-current/10 md:bg-transparent md:px-2"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('button,select')) return;
-          if (isMobile || frame.placement !== 'overlay') return;
+          if (isMobile) return;
+          /* Wrapped and broken tools sit in the flow of the text, where x and
+             y mean nothing — so the window simply would not move. Picking one
+             up hands it back to the overlay at the place it is already
+             sitting, and the drag carries on from there. */
+          if (frame.placement !== 'overlay') {
+            const element = windowRef.current;
+            const page = element?.closest<HTMLElement>('[data-work-page-paper]');
+            if (element && page) {
+              const bounds = element.getBoundingClientRect();
+              const paper = page.getBoundingClientRect();
+              const ratio = paper.width && page.clientWidth ? page.clientWidth / paper.width : 1;
+              const x = Math.max(0, Math.round((bounds.left - paper.left) * ratio));
+              const y = Math.max(0, Math.round((bounds.top - paper.top) * ratio));
+              const width = Math.round(bounds.width * ratio);
+              const height = Math.round(bounds.height * ratio);
+              setFrame((current) => ({ ...current, placement: 'overlay', x, y, width, height }));
+              onPatch({ x, y, width, height });
+            }
+            onPlacementChange('overlay');
+            return;
+          }
           begin(event, 'move');
         }}
       >
@@ -418,17 +468,33 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
                 </div>
               </div>
             )}
+            {/* Removing the tool used to sit in the title bar, one pixel from
+                minimise. It is in the settings, under everything else, where a
+                deliberate action belongs. */}
+            <div className="border-t border-border/60 pt-3">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmRemove(true)} className="w-full justify-start text-destructive hover:text-destructive">
+                <Trash2 className="mr-2 size-4" /> Remove {label}
+              </Button>
+            </div>
           </PopoverContent>
         </Popover>
         <Button type="button" variant="ghost" size="icon" onClick={() => setMinimized(true)} className="size-10 shrink-0 rounded-md md:size-7" aria-label={`Minimize ${label}`}>
           <Minus className="size-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" onClick={() => setConfirmRemove(true)} className="size-10 shrink-0 rounded-md text-muted-foreground hover:text-destructive md:size-7" aria-label={`Remove ${label}`} title={`Remove ${label}`}>
-          <Trash2 className="size-4" />
-        </Button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain p-2 md:p-3">
-        <div className="my-auto flex w-full min-w-0 shrink-0 justify-center">{children}</div>
+      <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain p-2 md:p-3">
+        <div className="my-auto flex w-full min-w-0 shrink-0 justify-center" style={isMobile || fit.scale >= 1 ? undefined : { height: fit.height }}>
+          <div
+            ref={contentRef}
+            className="min-w-0 max-md:w-full"
+            style={isMobile ? undefined : {
+              width: 'max-content',
+              maxWidth: 'none',
+              transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
+              transformOrigin: 'top center',
+            }}
+          >{children}</div>
+        </div>
       </div>
       <div className="flex h-12 shrink-0 items-center justify-end gap-2 border-t border-border/40 px-3 md:hidden">
         <Button type="button" variant="outline" onClick={() => setMinimized(true)} className="min-h-11">Minimize</Button>
