@@ -177,7 +177,7 @@ export interface NoesisRouteContentProps {
   linkInquiryItem: (inquiryId: string, type: 'work' | 'practice', itemId: string) => Promise<void>;
   updateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
   markDraftOpened: (draft: Draft) => void | Promise<void>;
-  deleteDraft: (id: string) => void;
+  deleteDraft: (id: string) => Promise<void>;
   addPractice: (data: Partial<Practice>) => Promise<Practice>;
   updatePractice: (practice: Practice, approval?: import('@/lib/practice-ai-review').PracticeReviewApproval) => void | Promise<Practice | void>;
   deletePractice: (id: string) => void;
@@ -320,15 +320,20 @@ export function NoesisRouteContent({
     if (focusedConceptId) return { type: 'concept' as const, id: focusedConceptId, label: concepts.find((item) => item.id === focusedConceptId)?.name };
     if (focusedQuestionId) return { type: 'inquiry' as const, id: focusedQuestionId, label: canonicalInquiries.find((item) => item.id === focusedQuestionId)?.text };
     if (focusedPositionId) return { type: 'position' as const, id: focusedPositionId, label: vault.find((item) => item.id === focusedPositionId)?.title };
+    if (focusedAnnotationId && focusedAnnotationSourceId) {
+      const source = media.find(item => item.id === focusedAnnotationSourceId);
+      const annotation = source?.annotations?.find(item => item.id === focusedAnnotationId);
+      return { type: 'annotation' as const, id: focusedAnnotationId, annotationSourceId: focusedAnnotationSourceId, label: annotation?.text };
+    }
     if (focusedSourceId) return { type: 'source' as const, id: focusedSourceId, label: media.find((item) => item.id === focusedSourceId)?.title };
     if (focusedPracticeId) return { type: 'practice' as const, id: focusedPracticeId, label: practices.find((item) => item.id === focusedPracticeId)?.title };
     if (focusedWorkId) return { type: 'work' as const, id: focusedWorkId, label: drafts.find((item) => item.id === focusedWorkId)?.title };
     return null;
   })();
-  const openedSignature = openedLabel?.label ? `${openedLabel.type}:${openedLabel.id}:${openedLabel.label}` : '';
+  const openedSignature = openedLabel?.label ? `${openedLabel.type}:${openedLabel.annotationSourceId ?? ''}:${openedLabel.id}:${openedLabel.label}` : '';
   useEffect(() => {
     if (!openedLabel?.label) return;
-    recordRecentlyOpened(workspaceKey, { type: openedLabel.type, id: openedLabel.id, label: openedLabel.label });
+    recordRecentlyOpened(workspaceKey, { ...openedLabel, label: openedLabel.label });
     // Record once per opened record; the label rides along in the signature.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openedSignature, workspaceKey]);

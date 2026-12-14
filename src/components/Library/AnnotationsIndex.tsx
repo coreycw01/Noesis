@@ -1,6 +1,10 @@
 
 "use client";
 
+import { useCreateRequest } from '@/hooks/use-create-request';
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
+import { CopyRecordLink, CopyTextItem } from '@/components/shared/RecordCopyActions';
+import { apaCitation } from '@/lib/source-citation';
 import { aiDepthFor } from '@/lib/ai-depth';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +42,7 @@ import { indexAnnotationInquiries } from '@/lib/inquiry-state';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { resolvedAiHistory } from '@/lib/contextual-ai';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface AnnotationsIndexProps {
@@ -48,6 +52,7 @@ interface AnnotationsIndexProps {
   inquiries?: Question[];
   onUpdateAnnotation: (sourceId: string, annotation: Annotation, approval?: AnnotationReviewApproval) => void | Promise<Annotation | void>;
   onDeleteAnnotation: (sourceId: string, annotationId: string) => Promise<void>;
+  onAddSource: () => void;
   onOpenSource: (sourceId: string) => void;
   onCreatePosition: (data: { title: string; body: string; tags: string[]; sourceIds: string[]; sourceAnnotationId?: string; annotationRefs?: Array<{ sourceId: string; annotationId: string }>; position?: { title: string; statement: string; description: string; confidence: number } }) => Promise<{ positionId: string; insightId: string; title: string }>;
   onCreateInquiry: (data: Partial<Question> & { text: string; conceptIds: string[]; sourceIds: string[]; evidenceIds: string[]; type: 'annotation'; sourceAnnotationId?: string; annotationRefs?: Array<{ sourceId: string; annotationId: string }> }) => Promise<Question>;
@@ -120,6 +125,16 @@ interface PreflightDraft {
   tags: string[];
 }
 
+function AnnotationCopyActions({ annotation }: { annotation: FlatAnnotation }) {
+  const reference = apaCitation(annotation.source);
+  return (
+    <>
+      <CopyTextItem label="Copy with citation" text={`${annotation.text}\n\n${reference}`} confirmation="Annotation and citation copied" />
+      <CopyRecordLink target={{ type: 'annotation', view: 'annotations', id: annotation.id, annotationSourceId: annotation.source.id }} />
+    </>
+  );
+}
+
 export function AnnotationsIndex({
   media,
   concepts,
@@ -127,6 +142,7 @@ export function AnnotationsIndex({
   inquiries = [],
   onUpdateAnnotation,
   onDeleteAnnotation,
+  onAddSource,
   onOpenSource,
   onCreatePosition,
   onCreateInquiry,
@@ -140,7 +156,7 @@ export function AnnotationsIndex({
   onOpenAnnotation,
   onCloseAnnotation,
 }: AnnotationsIndexProps) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:annotations');
   const [newAnnotationOpen, setNewAnnotationOpen] = useState(false);
   const [newAnnotationSearch, setNewAnnotationSearch] = useState('');
   const [filterType, setFilterType] = usePersistentView<AnnotationFilter>('noesis:annotations-filter', 'all', [
@@ -762,11 +778,16 @@ export function AnnotationsIndex({
 
   const filtersActive = Boolean(search || filterType !== 'all' || filterConcept !== 'all' || filterSource !== 'all');
 
+  useCreateRequest('annotations', () => setNewAnnotationOpen(true));
+
+  const matchingSources = media.filter(source => searchMatches(newAnnotationSearch, [{ value: source.title }, { value: source.creator }]));
+
   return (
     <div className="noesis-page noesis-annotations-index" data-noesis-identity="marginalia">
       <div className={cn(isFullPageDetail && 'hidden')}>
       <PageHeader
         title="Annotations"
+        actionsInMobileToolbar
         description="Review and refine captured highlights, thoughts, questions, and connections across all sources."
         meta={<span>{typeCounts.total} {typeCounts.total === 1 ? 'excerpt' : 'excerpts'}</span>}
         actions={media.length ? (
@@ -779,11 +800,17 @@ export function AnnotationsIndex({
         <DialogContent className="max-h-[min(84dvh,40rem)] max-w-lg overflow-hidden">
           <DialogHeader>
             <DialogTitle>New annotation</DialogTitle>
-            <DialogDescription>Every note belongs to a source. Choose one and it opens at Capture.</DialogDescription>
+            <DialogDescription>Choose a source to open its Markup tab.</DialogDescription>
           </DialogHeader>
           <Input autoFocus value={newAnnotationSearch} onChange={(event) => setNewAnnotationSearch(event.target.value)} placeholder="Search sources" aria-label="Search sources" />
-          <ul className="-mx-1 max-h-[22rem] space-y-1 overflow-y-auto px-1">
-            {media.filter((source) => !newAnnotationSearch.trim() || `${source.title} ${source.creator || ''}`.toLowerCase().includes(newAnnotationSearch.trim().toLowerCase())).slice(0, 40).map((source) => (
+          {!media.length && <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Add a source for your first annotation.</p>
+            <Button onClick={() => { setNewAnnotationOpen(false); onAddSource(); }}>Add source</Button>
+          </div>}
+          {media.length > 0 && !matchingSources.length && <p role="status" className="text-sm text-muted-foreground">No matching sources. Try another title or creator.</p>}
+          {matchingSources.length > 40 && <p className="text-xs text-muted-foreground">Showing 40 of {matchingSources.length} sources. Search to narrow the list.</p>}
+          <ul className="-mx-1 min-h-0 max-h-[22rem] space-y-1 overflow-y-auto px-1">
+            {matchingSources.slice(0, 40).map((source) => (
               <li key={source.id}>
                 <button
                   type="button"
@@ -805,6 +832,7 @@ export function AnnotationsIndex({
 
       <FilterToolbar
         search={search}
+        mobileAction={media.length ? <Button type="button" size="icon" className="size-11" onClick={() => setNewAnnotationOpen(true)} aria-label="New annotation" title="New annotation"><Plus aria-hidden="true" /></Button> : null}
         onSearchChange={setSearch}
         searchPlaceholder="Search notes, sources, concepts, linked positions..."
         resultCount={filtered.length}
@@ -1042,6 +1070,8 @@ export function AnnotationsIndex({
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => openAnnotationDetail(annotation)}><Pencil className="mr-2 size-4" /> Review and edit</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => previewSource(annotation.source, annotation)}><BookOpen className="mr-2 size-4" /> Open source</DropdownMenuItem>
+                        <AnnotationCopyActions annotation={annotation} />
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(annotation)}><Trash2 className="mr-2 size-4" /> Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -1104,6 +1134,8 @@ export function AnnotationsIndex({
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => openAnnotationDetail(annotation)}><Pencil className="mr-2 size-4" /> Review and edit</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => previewSource(annotation.source, annotation)}><BookOpen className="mr-2 size-4" /> Open source</DropdownMenuItem>
+                  <AnnotationCopyActions annotation={annotation} />
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(annotation)}><Trash2 className="mr-2 size-4" /> Delete</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -1194,19 +1226,10 @@ export function AnnotationsIndex({
           const deletingFocusedAnnotation = isFullPageDetail
             && target.source.id === focusedAnnotationSourceId
             && target.id === focusedAnnotationId;
-          setDeleteTarget(null);
+          await onDeleteAnnotation(target.source.id, target.id);
           setSelectedKeys((current) => current.filter((key) => key !== annotationKey(target)));
-          try {
-            await onDeleteAnnotation(target.source.id, target.id);
-            toast({ title: 'Annotation deleted.' });
-            if (deletingFocusedAnnotation) onCloseAnnotation?.();
-          } catch (error) {
-            toast({
-              variant: 'destructive',
-              title: 'Annotation could not be deleted',
-              description: noesisUserError(error, 'delete this annotation'),
-            });
-          }
+          setDeleteTarget(null);
+          if (deletingFocusedAnnotation) onCloseAnnotation?.();
         }}
       />
 
@@ -1281,6 +1304,7 @@ export function AnnotationsIndex({
         >
           {isFullPageDetail && editing ? (
             <PageHeader
+              keepMobileTitle
               title="Annotation"
               description={`${editing.source.title}${editing.source.creator ? ` · ${editing.source.creator}` : ''}`}
               actions={(
@@ -1312,6 +1336,8 @@ export function AnnotationsIndex({
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => setEditDraft({ ...editing })}><Pencil className="mr-2 size-4" /> Edit annotation</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => previewSource(editing.source, editing)}><ExternalLink className="mr-2 size-4" /> Open source</DropdownMenuItem>
+                        <AnnotationCopyActions annotation={editing} />
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onSelect={() => {

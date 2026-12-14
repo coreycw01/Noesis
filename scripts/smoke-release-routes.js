@@ -2,8 +2,8 @@ async (page) => {
   const base = new URL(page.url());
   if (!['127.0.0.1', 'localhost'].includes(base.hostname)) throw new Error('Use a local production build.');
   const routes = {
-    home: /^Good /, atlas: /Atlas/i, evolution: /Evolution/i, goals: /Praxis/i,
-    profile: /Profile/i, settings: /Settings/i, 'context-desk': /Context Desk/i,
+    home: /^Good /, atlas: /Atlas/i, evolution: /Evolution/i, goals: /Commitments/i,
+    profile: /Profile/i, settings: /Settings/i, 'context-desk': /Noesis AI/i,
     library: /Library/i, works: /Works/i, concepts: /Concepts/i,
     inquiries: /Inquiries/i, positions: /Positions/i, labs: /Praxis/i,
   };

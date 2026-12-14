@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
-import { PraxisMethodShape } from '@/components/Practices/PraxisMethodShape';
+import { PraxisMethodShape, praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
 
 export type ChainKind = 'inquiry' | 'position' | 'practice';
 
@@ -25,7 +25,10 @@ const KIND: Record<ChainKind, { label: string; tone: string; verb: string }> = {
 };
 
 function Glyph({ kind }: { kind: ChainKind }) {
-  if (kind === 'practice') return <PraxisMethodShape shape="triangle" size={18} />;
+  if (kind === 'practice') {
+    const method = praxisShapeFor('experiment');
+    return <span data-stage-tone={method.tone}><PraxisMethodShape shape={method.shape} size={18} /></span>;
+  }
   if (kind === 'position') return <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 16V2.5l9 3.5-9 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>;
   return <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 6.5a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="9" cy="14.5" r="1.1" fill="currentColor" /></svg>;
 }

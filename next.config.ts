@@ -23,6 +23,8 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   distDir: (isDevelopment ? process.env.NOESIS_DEV_DIST_DIR : process.env.NOESIS_BUILD_DIST_DIR) || '.next',
   trailingSlash: true,
+  // The dev launcher sits on top of the first mobile navigation target.
+  devIndicators: false,
 
   allowedDevOrigins: [
     '10.0.0.232',

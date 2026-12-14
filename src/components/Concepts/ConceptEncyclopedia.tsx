@@ -1,6 +1,9 @@
 
 "use client";
 
+import { PageEmptyState } from '@/components/shared/PageState';
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
+import { CopyRecordLink, CopyTextItem } from '@/components/shared/RecordCopyActions';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
@@ -19,7 +22,7 @@ import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { SourceLinker } from '@/components/SourceLinker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Concept, Draft, Insight, Media, PhilosophicalLink, PhilosophicalLinkType, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
-import { conceptKey, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
+import { conceptKey, conceptRecordGroups, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
 import { cn } from '@/lib/utils';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
@@ -43,7 +46,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
 import { ContextualAiDocument, ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ContextualAiAction } from '@/lib/contextual-ai';
 import { conceptReviewTarget, type ConceptReviewApproval } from '@/lib/concept-ai-review';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
@@ -68,7 +71,7 @@ interface ConceptEncyclopediaProps {
   aiSettings?: AiSettings;
 }
 
-type ConceptListView = 'all' | 'recent' | 'needs_attention' | 'connected' | 'undefined' | 'contested' | 'duplicates' | 'transformed' | 'neglected';
+type ConceptListView = 'all' | 'recent' | 'emerging' | 'connected' | 'undefined' | 'contested' | 'duplicates' | 'transformed' | 'neglected';
 
 type ConceptListRow = {
   name: string;
@@ -104,13 +107,13 @@ type ConceptMaturity = {
 const CONCEPT_LIST_VIEWS: Array<{ id: ConceptListView; label: string; description: string }> = [
   { id: 'all', label: 'All', description: 'Every defined concept in the vocabulary.' },
   { id: 'recent', label: 'Recently Active', description: 'Concepts with recent timeline movement or updated definitions.' },
-  { id: 'needs_attention', label: 'Needs Attention', description: 'Concepts missing definition, evidence, distinctions, or practice.' },
+  { id: 'emerging', label: 'Early stages', description: 'Beginning and emerging concepts.' },
   { id: 'connected', label: 'Most Connected', description: 'Concepts carrying the most sources, positions, works, or practices.' },
   { id: 'undefined', label: 'Undefined', description: 'Concepts that need a working definition or boundary.' },
   { id: 'contested', label: 'Contested', description: 'Concepts under tension, challenge, or contradictory usage.' },
   { id: 'duplicates', label: 'Possible Duplicates', description: 'Concepts whose names, aliases, or boundaries overlap and may need distinction or merge review.' },
   { id: 'transformed', label: 'Transformed', description: 'Concepts whose meaning has changed or stabilized through revision.' },
-  { id: 'neglected', label: 'Neglected', description: 'Concepts with meaningful links but little recent movement.' },
+  { id: 'neglected', label: 'Earlier work', description: 'Linked concepts last updated more than 90 days ago.' },
 ];
 
 const RECENT_WINDOW_MS = 1000 * 60 * 60 * 24 * 30;
@@ -201,7 +204,7 @@ function conceptRepairFlags({
     flags.push({ id: 'duplicate', label: 'Overlap', detail: `Compare with ${possibleDuplicates.slice(0, 2).join(', ')} before merging or separating.`, tone: 'review' });
   }
   if (connectionCount > 0 && lastActiveAt > 0 && lastActiveAt < Date.now() - NEGLECTED_WINDOW_MS) {
-    flags.push({ id: 'neglected', label: 'Neglected', detail: 'This concept has links but has not moved recently.', tone: 'growth' });
+    flags.push({ id: 'neglected', label: 'Earlier work', detail: 'Compare the definition with how you use the term today.', tone: 'growth' });
   }
   return flags;
 }
@@ -250,9 +253,24 @@ function conceptMaturityScore({
   return { score: adjustedScore, label, nextStep, missing };
 }
 
+function RelatedRecordCounts({ related }: { related: ReturnType<typeof conceptRelated> }) {
+  const { groups } = conceptRecordGroups(related);
+  if (!groups.length) return null;
+  return (
+    <ul aria-label="Related records by type" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      {groups.map(({ label, count, tone }) => (
+        <li key={label} data-stage-tone={tone} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2 rounded-sm bg-[hsl(var(--stage))]" />
+          {label} <strong className="font-semibold tabular-nums text-foreground">{count}</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:concepts');
   const [viewMode, setViewMode] = useEntityViewPreference('concepts');
   // The prototype's list-and-detail split is the default way to browse concepts.
   const [cardLayout, setCardLayout] = usePersistentView<'split' | 'cards'>('noesis:concepts-card-layout', 'split', ['split', 'cards']);
@@ -287,7 +305,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   
   const allTerms = useMemo(() => conceptTerms(concepts, media, insights, vault, drafts, practices), [concepts, media, insights, vault, drafts, practices]);
   const countableConcepts = useMemo(() => persistedConceptRecords(concepts), [concepts]);
-  const selectedRelated = useMemo(() => selectedName ? conceptRelated(selectedName, { media, insights, vault, drafts, practices, questions, timeline }) : null, [selectedName, media, insights, vault, drafts, practices, questions, timeline]);
+  const selectedRelated = useMemo(() => selectedName ? conceptRelated(selectedName, {
+    concept: concepts.find((item) => conceptKey(item.name) === conceptKey(selectedName)),
+    media, insights, vault, drafts, practices, questions, timeline,
+  }) : null, [selectedName, concepts, media, insights, vault, drafts, practices, questions, timeline]);
 
   useEffect(() => {
     if (onOpenConceptRoute || !focusedConcept) return;
@@ -303,9 +324,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       if (isUnsorted) return null;
       const conceptDoc = countableConcepts.find(c => conceptKey(c.name) === conceptKey(name));
       if (!conceptDoc) return null;
-      const related = conceptRelated(name, { media, insights, vault, drafts, practices, questions, timeline });
+      const related = conceptRelated(name, { concept: conceptDoc, media, insights, vault, drafts, practices, questions, timeline });
       const diagnosis = computeConceptDiagnosis(name, related, conceptDoc.description);
-      const connectionCount = related.sources.length + related.annotations.length + related.questions.length + related.beliefs.length + related.drafts.length + related.practices.length;
+      const connectionCount = conceptRecordGroups(related).total;
       const lastActiveAt = conceptActivityDate(conceptDoc, related.events);
       const isRecent = lastActiveAt > Date.now() - RECENT_WINDOW_MS;
       const isNeglected = connectionCount > 0 && lastActiveAt > 0 && lastActiveAt < Date.now() - NEGLECTED_WINDOW_MS;
@@ -315,13 +336,13 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       const possibleDuplicates = possibleDuplicateConcepts(conceptDoc, name, concepts);
       const repairFlags = conceptRepairFlags({ concept: conceptDoc, related, diagnosis, connectionCount, lastActiveAt, possibleDuplicates });
       const maturity = conceptMaturityScore({ concept: conceptDoc, related, repairFlags });
-      const needsAttention = repairFlags.length > 0 || maturity.label === 'beginning' || maturity.label === 'emerging';
+      const earlyStage = maturity.label === 'beginning' || maturity.label === 'emerging';
       const searchText = `${name} ${conceptDoc.description || ''} ${(conceptDoc.aliases || []).join(' ')} ${(conceptDoc.notSameAs || []).join(' ')} ${(conceptDoc.examples || []).join(' ')} ${(conceptDoc.counterexamples || []).join(' ')} ${JSON.stringify(related)}`.toLowerCase();
       const matchesSearch = !search || searchText.includes(search.toLowerCase());
       const matchesView =
         listView === 'all' ||
         (listView === 'recent' && isRecent) ||
-        (listView === 'needs_attention' && needsAttention) ||
+        (listView === 'emerging' && earlyStage) ||
         (listView === 'connected' && connectionCount > 0) ||
         (listView === 'undefined' && isUndefined) ||
         (listView === 'contested' && isContested) ||
@@ -332,7 +353,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
       let why = 'Part of the current concept vocabulary.';
       if (listView === 'recent') why = lastActiveAt ? `Last moved ${new Date(lastActiveAt).toLocaleDateString()}.` : 'Recently updated definition or linked event.';
-      if (listView === 'needs_attention') why = 'Missing at least one definition, evidence, distinction, or practice signal.';
+      if (listView === 'emerging') why = 'A beginning or emerging concept.';
       if (listView === 'connected') why = `${connectionCount} linked object${connectionCount === 1 ? '' : 's'} depend on this concept.`;
       if (listView === 'undefined') why = 'Needs a clearer working definition or boundary test.';
       if (listView === 'contested') why = 'Shows tension, challenge, or inconsistent usage.';
@@ -345,7 +366,6 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     .filter((row): row is ConceptListRow => Boolean(row))
     .sort((a, b) => {
       if (listView === 'recent' || listView === 'transformed') return b.lastActiveAt - a.lastActiveAt;
-      if (listView === 'needs_attention') return b.repairFlags.length - a.repairFlags.length || a.maturity.score - b.maturity.score;
       if (listView === 'connected') return b.connectionCount - a.connectionCount;
       if (listView === 'neglected') return a.lastActiveAt - b.lastActiveAt;
       if (listView === 'duplicates') return b.possibleDuplicates.length - a.possibleDuplicates.length || a.name.localeCompare(b.name);
@@ -361,20 +381,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     setSearch('');
     setListView('all');
   };
-  // The list already excludes tag-only placeholders and non-displayable
-  // records. Its unfiltered default is the same user-ready set represented by
-  // the shell count, so the page headline must use that set too.
-  const totalConceptCount = conceptRows.length;
-  const needsAttentionRows = conceptRows.filter((row) => row.repairFlags.length > 0 || row.maturity.label === 'beginning' || row.maturity.label === 'emerging');
-  const matureConceptCount = conceptRows.filter((row) => row.maturity.label === 'stable').length;
-  const developingConceptCount = conceptRows.filter((row) => row.maturity.label === 'usable').length;
-  const emergingConceptCount = conceptRows.filter((row) => row.maturity.label === 'emerging' || row.maturity.label === 'beginning').length;
-  const wellDevelopedCount = conceptRows.filter((row) => row.maturity.label === 'stable' || row.maturity.label === 'usable').length;
-  const duplicateReviewCount = conceptRows.filter((row) => row.possibleDuplicates.length).length;
-  const primaryConceptViews = CONCEPT_LIST_VIEWS.filter((view) => ['all', 'recent', 'needs_attention', 'connected'].includes(view.id));
+  const primaryConceptViews = CONCEPT_LIST_VIEWS.filter((view) => ['all', 'recent', 'emerging', 'connected'].includes(view.id));
   const moreConceptViews = CONCEPT_LIST_VIEWS.filter((view) => !primaryConceptViews.some((primary) => primary.id === view.id));
   const moreConceptViewActive = moreConceptViews.some((view) => view.id === listView);
-  const maturitySummary = `${conceptFiltersActive ? `${totalConceptCount} matching of ${countableConcepts.length}` : totalConceptCount} concepts · ${matureConceptCount} mature · ${developingConceptCount} developing · ${emergingConceptCount} emerging`;
 
   const openEditor = (concept?: Concept) => {
     if (concept) {
@@ -391,8 +400,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     setEditorOpen(true);
   };
 
-  const openConceptDetail = (name: string, concept?: Concept | null) => {
-    setConceptWorkflowStep('define');
+  const openConceptDetail = (name: string, concept?: Concept | null, step: typeof conceptWorkflowStep = 'define') => {
+    setConceptWorkflowStep(step);
     if (onOpenConceptRoute && concept?.id) onOpenConceptRoute(concept.id);
     else setSelectedName(name);
   };
@@ -465,9 +474,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       description={`This removes "${deleteTarget?.name || 'this concept'}" from Concepts. Linked sources, inquiries, positions, works, and Evolution history will remain.`}
       confirmLabel="Delete Concept"
       destructive
-      onConfirm={() => {
+      onConfirm={async () => {
         if (!deleteTarget) return;
-        onDeleteConcept(deleteTarget.id);
+        await onDeleteConcept(deleteTarget.id);
         if (selectedName && conceptKey(selectedName) === conceptKey(deleteTarget.name)) {
           setSelectedName(null);
           setIsDefinitionEditing(false);
@@ -512,6 +521,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   // ── Full concept detail page ──────────────────────────────────────
   if (selectedName && selectedRelated) {
     const r = selectedRelated;
+    const { total: recordCount } = conceptRecordGroups(r);
     const concept = concepts.find((c) => conceptKey(c.name) === conceptKey(selectedName));
     const sortedEvents = [...r.events].sort((a, b) => b.date.localeCompare(a.date));
     const diagnosis = computeConceptDiagnosis(selectedName, r, concept?.description);
@@ -797,6 +807,11 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                   <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Concept actions" className="size-9 rounded-full bg-card"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => openEditor(concept)}><Edit className="mr-2 size-4" /> Edit concept</DropdownMenuItem>
+                    {concept.description?.trim() && (
+                      <CopyTextItem label="Copy definition" text={concept.description} confirmation="Definition copied" />
+                    )}
+                    <CopyRecordLink target={{ type: 'concept', view: 'concepts', id: concept.id }} />
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => setDeleteTarget(concept)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete concept</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -841,20 +856,6 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             )}
           </div>
 
-          {/* Stats pills */}
-          <div className="flex flex-wrap gap-2 mb-10">
-            {[
-              { label: 'Sources', n: r.sources.length },
-              { label: 'Inquiries', n: r.questions.length },
-              { label: 'Positions', n: r.beliefs.length },
-            ].map(({ label, n }) => (
-              <div key={label} className="flex items-center gap-1.5 rounded-full border border-border/40 bg-card/80 px-3 py-1 shadow-sm">
-                <span className="font-headline text-base font-bold text-accent">{n}</span>
-                <span className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/60 font-bold">{label}</span>
-              </div>
-            ))}
-          </div>
-
           {concept && (
             <div className="noesis-instrument-pair mb-6">
               <ConceptDiagnosisBars diagnosis={diagnosis} />
@@ -868,6 +869,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             { label: 'Inquiries', tone: 'examine', items: r.questions.map((question) => ({ id: question.id, label: question.text, onOpen: () => previewInquiry(question) })) },
             { label: 'Positions', tone: 'claim', items: r.beliefs.map((entry) => ({ id: entry.id, label: entry.title, onOpen: () => previewPosition(entry) })) },
             { label: 'Works', tone: 'more', items: r.drafts.map((draft) => ({ id: draft.id, label: draft.title || 'Untitled', onOpen: () => previewWork(draft) })) },
+            { label: 'Practices', tone: 'act', items: r.practices.map((practice) => ({ id: practice.id, label: practice.title, onOpen: () => previewPractice(practice) })) },
           ]} />
 
 
@@ -888,7 +890,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               { id: 'define', label: 'Define', description: 'Write the working meaning and distinguish its use.', progress: concept?.description?.trim() ? 1 : 0 },
               { id: 'boundaries', label: 'Test boundaries', description: 'Classify edge cases and refine where the concept stops.', progress: Math.min(1, ((concept?.examples || []).length + (concept?.counterexamples || []).length + (concept?.notSameAs || []).length) / 4) },
               { id: 'diagnose', label: 'Diagnose', description: 'Review clarity, evidence, tension, expression, and next needs.', progress: concept?.description?.trim() ? 0.5 : 0 },
-              { id: 'connect', label: 'Connect', description: 'Inspect the sources, notes, inquiries, positions, works, and practices using it.', progress: Math.min(1, (concept?.links || []).length / 4), meta: `${(concept?.links || []).length} links` },
+              { id: 'connect', label: 'Connect', description: 'Inspect the sources, notes, inquiries, positions, works, and practices using it.', progress: recordCount ? 1 : 0, meta: `${recordCount} related record${recordCount === 1 ? '' : 's'}` },
               { id: 'history', label: 'History', description: 'Review only recorded changes to the concept over time.', progress: 0 },
             ]}
           />
@@ -1216,8 +1218,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           {/* Sources + Annotations */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
             <ConceptPageSection title="Related Sources" count={r.sources.length} empty="No sources tagged with this concept yet.">
-              <div className="space-y-3">
-                {r.sources.slice(0, 6).map((s) => (
+              <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
+                {r.sources.map((s) => (
                   <button key={s.id} type="button" onClick={() => previewSource(s)} className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
                     <div className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">{s.type}{s.year ? ` · ${s.year}` : ''}</div>
                     <p className="text-sm font-body font-semibold text-primary leading-snug">{s.title}</p>
@@ -1229,7 +1231,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
             <ConceptPageSection title="Related Annotations" count={r.annotations.length} empty="No annotations tagged with this concept yet.">
               <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                {r.annotations.slice(0, 8).map((a, i) => (
+                {r.annotations.map((a, i) => (
                   <button key={`${a.source.id}-${i}`} type="button" onClick={() => previewAnnotationSource(a)} className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
                     <span className="font-code text-[8px] uppercase tracking-widest text-accent/70 font-bold">{a.type}</span>
                     <p className="text-sm font-body italic text-primary/80 line-clamp-3 mt-1">&quot;{a.text}&quot;</p>
@@ -1282,8 +1284,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           {(r.drafts.length > 0 || r.practices.length > 0) && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
               <ConceptPageSection title="Related Works" count={r.drafts.length} empty="No works express this concept yet.">
-                <div className="space-y-3">
-                  {r.drafts.slice(0, 6).map((draft) => (
+                <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
+                  {r.drafts.map((draft) => (
                     <button
                       key={draft.id}
                       type="button"
@@ -1299,8 +1301,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               </ConceptPageSection>
 
               <ConceptPageSection title="Related Practices" count={r.practices.length} empty="No practices test this concept yet.">
-                <div className="space-y-3">
-                  {r.practices.slice(0, 6).map((practice) => (
+                <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
+                  {r.practices.map((practice) => (
                     <button
                       key={practice.id}
                       type="button"
@@ -1447,11 +1449,11 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     <div className="noesis-page noesis-concepts-index" data-noesis-identity="encyclopedia-index">
       <PageHeader
         title="Concepts"
-        description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
-        meta={<p className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60">{maturitySummary}</p>}
+        actionsInMobileToolbar
+        description="Define your terms and see where they appear in your work."
         actions={
           <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 shadow-md shadow-accent/20 rounded-full h-9">
-            <Plus className="size-4 mr-1.5" /> New Concept
+            <Plus className="size-4 mr-1.5" /> New concept
           </Button>
         }
       />
@@ -1464,14 +1466,12 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           ['beginning', 'Beginning', 'more', conceptRows.filter((row) => row.maturity.label === 'beginning').length],
         ];
         return (
-          <section className="noesis-flowbar mb-6" aria-label="How developed your vocabulary is">
-            <div className="noesis-instrument__label">How developed your vocabulary is · {conceptRows.length}</div>
-            <div className="noesis-flowbar__bar" role="img" aria-label={bands.map(([, label, , count]) => `${label} ${count}`).join(', ')}>
+          <section className="mb-3 hidden flex-wrap items-center gap-4 md:flex" aria-label="How developed your vocabulary is">
+            <div className="noesis-flowbar__bar min-w-32 flex-1" role="img" aria-label={bands.map(([, label, , count]) => `${label} ${count}`).join(', ')}>
               {bands.filter((band) => band[3]).map(([key, label, tone, count]) => <span key={key} data-stage-tone={tone} style={{ flexGrow: count }} title={`${label}: ${count}`} />)}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {bands.map(([key, label, tone, count]) => <span key={key} data-stage-tone={tone} className="noesis-flowbar__key"><i />{label} {count}</span>)}
-              <button type="button" aria-pressed={listView === 'needs_attention'} onClick={() => setListView(listView === 'needs_attention' ? 'all' : 'needs_attention')} className="ml-auto rounded-full border border-[hsl(var(--stage-claim)/.5)] px-3 py-1 text-sm text-[hsl(var(--stage-claim))]">{needsAttentionRows.length} need attention</button>
             </div>
           </section>
         );
@@ -1479,6 +1479,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New concept" title="New concept"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search concepts, aliases, boundaries..."
         searchLabel="Search concepts"
@@ -1544,7 +1545,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         <section className="min-w-0 rounded-lg border border-border/60 bg-card">
           <Table className="table-fixed xl:table-auto">
             <caption className="sr-only">Concepts</caption>
-            <TableHeader><TableRow className="bg-muted/25 hover:bg-muted/25"><TableHead>Concept</TableHead><TableHead className="w-24 sm:w-32 xl:w-40">Maturity</TableHead><TableHead className="hidden w-20 xl:table-cell">Links</TableHead><TableHead className="hidden xl:table-cell">Missing requirements</TableHead><TableHead className="hidden w-16 sm:table-cell"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="bg-muted/25 hover:bg-muted/25"><TableHead>Concept</TableHead><TableHead className="w-24 sm:w-32 xl:w-40">Maturity</TableHead><TableHead className="hidden w-20 xl:table-cell">Records</TableHead><TableHead className="hidden xl:table-cell">Areas to explore</TableHead><TableHead className="hidden w-16 sm:table-cell"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
             <TableBody>
               {conceptRows.map(({ name, concept, diagnosis: diag, connectionCount, repairFlags }) => (
                 <TableRow key={name} className="cursor-pointer" onClick={(event) => { if (isEntitySurfaceClick(event)) openConceptDetail(name, concept); }}>
@@ -1565,7 +1566,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         const current = conceptRows.find((row) => row.name === previewName) || conceptRows[0];
         return (
           <div className="noesis-concept-split mb-8">
-            <ul className="noesis-concept-split__list" aria-label="Concepts">
+            <ul className="noesis-concept-split__list max-md:!max-h-[26vh]" aria-label="Concepts">
               {conceptRows.map((row) => (
                 <li key={row.name}>
                   <button type="button" draggable onDragStart={(event) => { event.dataTransfer.setData('text/x-noesis-concept', row.name); event.dataTransfer.effectAllowed = 'copy'; }} aria-current={row.name === current.name || undefined} onClick={() => setPreviewName(row.name)} onDoubleClick={() => openConceptDetail(row.name, row.concept)}>
@@ -1579,19 +1580,27 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               <article className="noesis-concept-split__card" data-stage-tone="outline">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="rounded-full">{maturityName(current.maturity.label)}</Badge>
-                  <Badge variant="outline" className="rounded-full">{current.connectionCount} links</Badge>
-                  {current.repairFlags.length > 0 && <Badge variant="outline" className="rounded-full" style={{ color: 'hsl(var(--stage-claim))', borderColor: 'hsl(var(--stage-claim) / .5)' }}>{current.repairFlags.length} to repair</Badge>}
                 </div>
                 <h2 className="mt-2 font-headline text-4xl font-semibold italic">{current.name}</h2>
                 {current.concept?.description?.trim()
                   ? <blockquote className="noesis-concept-split__quote">{current.concept.description}</blockquote>
                   : <p className="mt-2 text-sm text-muted-foreground">No definition yet. Mark a definition in a source or Works, or open the workbench to write one.</p>}
-                <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
+                <div className="my-4"><RelatedRecordCounts related={current.related} /></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="rounded-full">Open the workbench</Button>
+                  {current.connectionCount > 0 && (
+                    <Button type="button" variant="outline" onClick={() => openConceptDetail(current.name, current.concept, 'connect')} className="rounded-full">
+                      View {current.connectionCount} related record{current.connectionCount === 1 ? '' : 's'}
+                    </Button>
+                  )}
+                </div>
               </article>
-              <div className="noesis-instrument-pair">
+              <div className="grid min-w-0 gap-4 xl:grid-cols-2">
                 <ConceptDiagnosisBars diagnosis={current.diagnosis} />
                 {current.concept && (() => {
                   const target = current.concept;
+                  const linkedConcepts = countableConcepts.filter((other) => other.id !== target.id &&
+                    (target.links || []).some((link) => link === other.id || conceptKey(link) === conceptKey(other.name)));
                   const zones: Array<{ field: 'aliases' | 'opposedTo' | 'notSameAs'; title: string; hint: string; tone: string }> = [
                     { field: 'aliases', title: 'Same as', hint: 'Synonyms and close neighbours', tone: 'act' },
                     { field: 'opposedTo', title: 'Opposed to', hint: 'Opposites and rivals', tone: 'claim' },
@@ -1599,30 +1608,53 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                   ];
                   const save = (field: 'aliases' | 'opposedTo' | 'notSameAs', values: string[]) => void onUpdateConcept({ ...target, [field]: Array.from(new Set(values.map((value) => value.trim()).filter(Boolean))), dateUpdated: new Date().toISOString() });
                   return (
-                    <section className="noesis-relations" aria-label="Relations">
-                      <div className="noesis-instrument__label">Relations · drag concepts from the list</div>
-                      {zones.map((zone) => (
+                    <section key={target.id} className="noesis-relations min-w-0 content-start" aria-label="Concept relations">
+                      <h3 className="noesis-instrument__label">Related concepts</h3>
+                      {linkedConcepts.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {linkedConcepts.map((other) => (
+                            <button key={other.id} type="button" className="noesis-tag-chip break-words" onClick={() => openConceptDetail(other.name, other)}>
+                              {other.name}
+                            </button>
+                          ))}
+                        </div>
+                      ) : <p className="text-sm text-muted-foreground">Use the fields below to compare {target.name} with another concept.</p>}
+                      {zones.filter((zone) => target[zone.field]?.length).map((zone) => (
+                        <div key={zone.field} data-stage-tone={zone.tone} className="flex flex-wrap items-center gap-1.5">
+                          <span className="noesis-relations__title">{zone.title}</span>
+                          {(target[zone.field] || []).map((value) => (
+                            <span key={value} className="noesis-relations__chip">{value}<button type="button" aria-label={`Remove ${value} from ${zone.title}`} onClick={() => save(zone.field, (target[zone.field] || []).filter((item) => item !== value))}>×</button></span>
+                          ))}
+                        </div>
+                      ))}
+                      <details className="min-w-0 border-t border-border/60 pt-2">
+                        <summary className="cursor-pointer text-sm">Add a relation</summary>
+                        <div className="mt-2 grid min-w-0 gap-2">
+                          <p className="hidden text-xs text-muted-foreground md:block">Drag a concept from the list or choose one below.</p>
+                          {zones.map((zone) => (
                         <div key={zone.field} data-stage-tone={zone.tone} className="noesis-relations__zone"
                           onDragOver={(event) => { if (event.dataTransfer.types.includes('text/x-noesis-concept')) { event.preventDefault(); event.currentTarget.dataset.over = '1'; } }}
                           onDragLeave={(event) => { delete event.currentTarget.dataset.over; }}
                           onDrop={(event) => { event.preventDefault(); delete event.currentTarget.dataset.over; const name = event.dataTransfer.getData('text/x-noesis-concept'); if (name && name !== current.name) save(zone.field, [...(target[zone.field] || []), name]); }}>
                           <span className="noesis-relations__title">{zone.title}</span>
                           <span className="noesis-relations__hint">{zone.hint}</span>
-                          <span className="flex flex-wrap gap-1.5">
-                            {(target[zone.field] || []).map((value) => (
-                              <span key={value} className="noesis-relations__chip">{value}<button type="button" aria-label={`Remove ${value} from ${zone.title}`} onClick={() => save(zone.field, (target[zone.field] || []).filter((item) => item !== value))}>×</button></span>
-                            ))}
-                          </span>
                         </div>
                       ))}
-                      <select aria-label="Add a relation without dragging" className="noesis-relations__pick" value="" onChange={(event) => { const [field, name] = event.target.value.split('::'); if (field && name) save(field as 'aliases' | 'opposedTo' | 'notSameAs', [...(target[field as 'aliases'] || []), name]); }}>
-                        <option value="">Or add without dragging…</option>
-                        {conceptRows.filter((row) => row.name !== current.name).map((row) => (
-                          <optgroup key={row.name} label={row.name}>
-                            {zones.map((zone) => <option key={zone.field} value={`${zone.field}::${row.name}`}>{row.name} · {zone.title.toLowerCase()}</option>)}
+                      <select aria-label="Add a relation without dragging" className="noesis-relations__pick min-w-0 max-w-full" value="" onChange={(event) => {
+                        const [key, id] = event.target.value.split('::');
+                        const field = zones.find((zone) => zone.field === key)?.field;
+                        const other = countableConcepts.find((item) => item.id === id);
+                        if (field && other) save(field, [...(target[field] || []), other.name]);
+                      }}>
+                        <option value="">Choose a concept and relation…</option>
+                        {countableConcepts.filter((row) => row.id !== target.id).map((row) => (
+                          <optgroup key={row.id} label={row.name}>
+                            {zones.map((zone) => <option key={zone.field} value={`${zone.field}::${row.id}`}>{row.name} · {zone.title.toLowerCase()}</option>)}
                           </optgroup>
                         ))}
                       </select>
+                        </div>
+                      </details>
                     </section>
                   );
                 })()}
@@ -1647,9 +1679,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex-1">
                   <div className="flex gap-2 items-start">
-                    <h2 className="font-headline text-xl font-bold flex-1 group-hover:text-accent transition-colors leading-tight">{name}</h2>
+                    <h2 className="font-headline text-xl font-bold flex-1 group-hover:text-accent transition-colors leading-tight"><button type="button" className="text-left focus-visible:outline-ring" onClick={(event) => { event.stopPropagation(); openConceptDetail(name, concept); }}>{name}</button></h2>
                     {concept && (
-                      <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} className="size-10 opacity-100 transition-opacity rounded-full md:size-9 md:opacity-0 md:group-hover:opacity-100" onClick={(event) => { event.stopPropagation(); openEditor(concept); }}>
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} className="size-10 opacity-100 transition-opacity rounded-full md:size-9 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" onClick={(event) => { event.stopPropagation(); openEditor(concept); }}>
                         <Edit className="size-3" />
                       </Button>
                     )}
@@ -1660,7 +1692,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                       {diag.level}
                     </span>
                     <span className="font-code text-[9px] uppercase tracking-widest text-muted-foreground font-bold">
-                      {connectionCount} {connectionCount === 1 ? 'link' : 'links'}
+                      {connectionCount} {connectionCount === 1 ? 'record' : 'records'}
                     </span>
                   </div>
                 </div>
@@ -1684,22 +1716,18 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
               <div className="border-t border-border/30 pt-3">
                 <ConceptDiagnosisBars diagnosis={diag} compact />
-                <div className="mt-2 font-code text-[8px] uppercase tracking-wider text-muted-foreground">
-                  {related.sources.length} sources · {related.beliefs.length} positions · {related.drafts.length} works
-                </div>
+                <div className="mt-3"><RelatedRecordCounts related={related} /></div>
               </div>
             </Card>
           );
         })}
 
-        {conceptRows.length === 0 && (
-          <div className="col-span-full py-24 text-center opacity-40">
-            <BookOpen className="size-16 mx-auto mb-6" />
-            <h3 className="text-2xl font-headline italic">No concepts discovered</h3>
-            <p className="text-sm font-body mt-2">Refine your search, change the concept view, or add new intellectual artifacts to the vault.</p>
-          </div>
-        )}
       </div>
+      {conceptRows.length === 0 && (
+        <PageEmptyState icon={BookOpen} title={conceptFiltersActive ? 'No matching concepts' : 'No concepts yet'}
+          description={conceptFiltersActive ? 'Try a different term or clear your filters.' : 'Add a concept and give it a working definition.'}
+          action={<Button variant="outline" onClick={conceptFiltersActive ? clearConceptFilters : () => openEditor()}>{conceptFiltersActive ? 'Clear filters' : 'Add concept'}</Button>} />
+      )}
 
       {conceptEditorDialog}
       {conceptDeleteDialog}

@@ -212,6 +212,7 @@ export function taggedItemsForConcept(name: string, media: Media[], insights: In
 }
 
 export function conceptRelated(name: string, data: {
+  concept?: Pick<Concept, 'id' | 'sourceIds'>;
   media: Media[];
   insights: Insight[];
   vault: VaultEntry[];
@@ -221,7 +222,7 @@ export function conceptRelated(name: string, data: {
   timeline: TimelineEvent[];
 }) {
   const key = conceptKey(name);
-  const sourceIds = new Set<string>();
+  const sourceIds = new Set(data.concept?.sourceIds || []);
   const directSources = data.media.filter((item) => (item.tags || []).map(conceptKey).includes(key));
   directSources.forEach((item) => sourceIds.add(item.id));
 
@@ -239,9 +240,24 @@ export function conceptRelated(name: string, data: {
 
   const sources = data.media.filter((item) => sourceIds.has(item.id) || (item.tags || []).map(conceptKey).includes(key));
   const annotations = allAnnotations(data.media).filter((annotation) => sourceIds.has(annotation.source.id) || (annotation.conceptTags || []).map(conceptKey).includes(key));
-  const questions = allQuestions(data.media, data.questions).filter((question) => (question.conceptIds || []).map(conceptKey).includes(key) || inquirySourceIds(question).some((id) => sourceIds.has(id)));
+  const questions = allQuestions(data.media, data.questions).filter((question) =>
+    (question.conceptIds || []).some((id) => id === data.concept?.id || conceptKey(id) === key)
+    || inquirySourceIds(question).some((id) => sourceIds.has(id)));
   const relatedIds = new Set([...sources.map((x) => x.id), ...ideas.map((x) => x.id), ...beliefs.map((x) => x.id), ...drafts.map((x) => x.id), ...practices.map((x) => x.id)]);
   const events = data.timeline.filter((event) => relatedIds.has(event.entityId) || (event.influencedBy || []).some((id) => relatedIds.has(id)));
 
   return { sources, annotations, questions, ideas, beliefs, drafts, practices, events };
+}
+
+/** Keep totals aligned with the six groups available in the concept workbench. */
+export function conceptRecordGroups(related: ReturnType<typeof conceptRelated>) {
+  const groups = [
+    { label: 'Sources', count: related.sources.length, tone: 'encounter' },
+    { label: 'Annotations', count: related.annotations.length, tone: 'encounter' },
+    { label: 'Inquiries', count: related.questions.length, tone: 'examine' },
+    { label: 'Positions', count: related.beliefs.length, tone: 'claim' },
+    { label: 'Works', count: related.drafts.length, tone: 'more' },
+    { label: 'Practices', count: related.practices.length, tone: 'act' },
+  ].filter((group) => group.count > 0);
+  return { groups, total: groups.reduce((sum, group) => sum + group.count, 0) };
 }

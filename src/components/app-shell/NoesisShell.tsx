@@ -40,6 +40,9 @@ interface NoesisShellProps {
   exportReviewArchitecture: () => void;
   linkCount: number;
   loadWorkspaceCommandItems: (signal: AbortSignal) => Promise<{ items: CommandPaletteItem[]; cached?: boolean }>;
+  quickAskEnabled: boolean;
+  quickAskDemo: boolean;
+  workspaceKey: string;
   onOpenCommandItem?: (item: CommandPaletteItem) => void;
 }
 
@@ -61,6 +64,9 @@ export function NoesisShell({
   exportReviewArchitecture,
   linkCount,
   loadWorkspaceCommandItems,
+  quickAskEnabled,
+  quickAskDemo,
+  workspaceKey,
   onOpenCommandItem,
 }: NoesisShellProps) {
   const [reviewDetailsOpen, setReviewDetailsOpen] = React.useState(false);
@@ -84,10 +90,13 @@ export function NoesisShell({
       }}
       workspaceMode={workspaceMode}
       loadCommandItems={loadWorkspaceCommandItems}
+      quickAskEnabled={quickAskEnabled}
+      quickAskDemo={quickAskDemo}
+      quickAskWorkspaceKey={workspaceKey}
       onCommandSelect={onOpenCommandItem}
     >
       {isReviewWorkspace && (
-        <div className="noesis-gutter border-b border-accent/20 bg-accent/10 py-2">
+        <div className="noesis-gutter border-b border-accent/20 bg-accent/10 md:py-2">
           <div>
             <div className="flex min-w-0 items-center gap-2">
               <Badge className="shrink-0 rounded-full bg-accent text-accent-foreground">Demo</Badge>

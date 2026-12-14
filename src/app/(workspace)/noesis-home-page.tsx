@@ -1,6 +1,9 @@
 
 "use client";
 
+import { forgetRecentlyOpened } from '@/lib/recently-opened';
+import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
+import { ToastAction } from '@/components/ui/toast';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { NoesisExperienceSetup } from '@/components/Settings/NoesisExperienceSetup';
@@ -13,7 +16,7 @@ import {
   useFirebase,
 } from '@/firebase';
 import type { MovementMetrics } from '@/components/Shell';
-import { navigateWorkspace, workspaceScrollRoute } from '@/lib/workspace-navigation';
+import { navigateWorkspace, pendingWorkspaceSaves, workspaceScrollRoute } from '@/lib/workspace-navigation';
 import { positionRevisionHistory } from '@/lib/position-revisions';
 import { practiceStartDateForSave } from '@/lib/practice-state';
 import { localDateKey } from '@/lib/calendar';
@@ -121,7 +124,7 @@ import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
 import { publishProfileSelection } from '@/lib/public-profile-publication';
 import { addedAiReviewEvent } from '@/lib/accepted-ai-event';
-import { deletedAnnotationSource, recentRecoverableDeletions, sourceRecoveryAnnotations } from '@/lib/deleted-items';
+import { RECENTLY_DELETED_HASH, deletedAnnotationSource, recentRecoverableDeletions, sourceRecoveryAnnotations } from '@/lib/deleted-items';
 import { inquiryPositionEvidence, inquirySourceIds, isInquiryClosed } from '@/lib/inquiry-state';
 import { inquiryAiReviewPatch, inquiryHistorySnapshot, makeInquiryAiProvenance, writeInquiryAiReview, type InquiryAiReview } from '@/lib/inquiry-ai-review';
 import { acceptedTextHash, promotedAnnotationOrigins, type AiProvenanceRecord } from '@/lib/ai-provenance';
@@ -173,6 +176,7 @@ export function ReadexWorkspace({
   const settingsDraftCache = useRef<SettingsDraftCache | null>(null);
   const retryWorkspaceReads = useCallback(() => setRetryVersion((current) => current + 1), []);
   const [goalState, setGoalState] = useState<GoalSettings>(DEFAULT_GOAL_SETTINGS);
+  const recentWorkspaceKey = React.useContext(NoesisWorkspaceKeyContext);
   const effectiveUid = uid;
   const isOfflineReviewPreview = reviewMode && !user;
   const routeState = useMemo(() => routeStateOverride ?? parseNoesisRoute(pathname), [pathname, routeStateOverride]);
@@ -207,6 +211,8 @@ export function ReadexWorkspace({
   }, []);
 
   const navigateToView = useCallback(async (view: NoesisView, options?: {
+    recentlyDeleted?: boolean;
+    create?: boolean;
     conceptId?: string | null;
     questionId?: string | null;
     sourceId?: string | null;
@@ -217,7 +223,7 @@ export function ReadexWorkspace({
     annotationSourceId?: string | null;
     annotationId?: string | null;
   }) => {
-    const destination = viewToPath(view, {
+    const path = viewToPath(view, {
       reviewMode,
       conceptId: options?.conceptId,
       questionId: options?.questionId,
@@ -229,6 +235,8 @@ export function ReadexWorkspace({
       annotationSourceId: options?.annotationSourceId,
       annotationId: options?.annotationId,
     });
+    const query = options?.create ? `?create=${view}` : '';
+    const destination = path + query + (options?.recentlyDeleted ? RECENTLY_DELETED_HASH : '');
     if (destination === pathname || pendingNavigationRef.current === destination) return;
     pendingNavigationRef.current = destination;
     setPendingPath(destination);
@@ -237,10 +245,7 @@ export function ReadexWorkspace({
       return;
     }
 
-    const saves: Promise<boolean>[] = [];
-    window.dispatchEvent(new CustomEvent('noesis:before-navigation', {
-      detail: { waitUntil: (save: Promise<boolean>) => saves.push(save) },
-    }));
+    const saves = pendingWorkspaceSaves(window);
     if (saves.length) {
       const outcomes = await Promise.allSettled(saves);
       if (pendingNavigationRef.current !== destination) return;
@@ -1028,7 +1033,20 @@ export function ReadexWorkspace({
       });
       commitDemoChanges(effectiveUid, changes);
     };
-    return commit().catch((error) => {
+    return commit().then(() => {
+      const event = input.thinkingEvent;
+      if (event?.eventType === 'deleted' && event.before) {
+        forgetRecentlyOpened(recentWorkspaceKey, event.entityType, event.entityId, event.relatedEntityIds?.sourceIds?.[0]);
+        const deleted = event.entityType.charAt(0).toUpperCase() + event.entityType.slice(1);
+        toast({
+          title: `${deleted} deleted`,
+          duration: 8000,
+          action: <ToastAction altText="Open recently deleted items in Settings" onClick={() => {
+            void navigateToView('settings', { recentlyDeleted: true });
+          }}>Recently deleted</ToastAction>,
+        });
+      }
+    }).catch((error) => {
       emitError(
         input.ref.path,
         context?.operation || (input.operation === 'delete' ? 'delete' : input.operation === 'update' ? 'update' : 'write'),
@@ -3610,7 +3628,14 @@ export function ReadexWorkspace({
       exportReviewArchitecture={exportReviewArchitecture}
       linkCount={links.length}
       loadWorkspaceCommandItems={loadWorkspaceCommandItems}
+      quickAskEnabled={aiSettings.aiAssistanceEnabled}
+      quickAskDemo={isOfflineReviewPreview}
+      workspaceKey={effectiveUid}
       onOpenCommandItem={(item) => {
+        if (item.kind === 'create') {
+          void navigateToView(item.view as NoesisView, { create: true });
+          return;
+        }
         if (item.targetType && item.targetId) {
           navigateToView(item.view as NoesisView, viewOptionsForNoesisRouteTarget({
             type: item.targetType,

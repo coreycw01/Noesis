@@ -32,7 +32,20 @@ export function readRecentlyOpened(workspaceKey: string | null): RecentlyOpenedI
 }
 
 export function mergeRecentlyOpened(list: RecentlyOpenedItem[], item: RecentlyOpenedItem, limit = LIMIT) {
-  return [item, ...list.filter((entry) => !(entry.type === item.type && entry.id === item.id))].slice(0, limit);
+  return [item, ...list.filter((entry) => !(entry.type === item.type && entry.id === item.id && entry.annotationSourceId === item.annotationSourceId))].slice(0, limit);
+}
+
+export function forgetRecentlyOpened(workspaceKey: string | null, type: string, id: string, sourceId?: string) {
+  const key = recentlyOpenedKey(workspaceKey);
+  if (!key) return;
+  const items = readRecentlyOpened(workspaceKey);
+  const kept = items.filter(item => {
+    if (type === 'source' && item.type === 'annotation' && item.annotationSourceId === id) return false;
+    return item.type !== type || item.id !== id || (type === 'annotation' && item.annotationSourceId !== sourceId);
+  });
+  if (kept.length === items.length) return;
+  writeBrowserPreference(key, JSON.stringify(kept));
+  window.dispatchEvent(new CustomEvent(RECENTLY_OPENED_EVENT));
 }
 
 export function recordRecentlyOpened(workspaceKey: string | null, item: Omit<RecentlyOpenedItem, 'at'>, now = new Date()) {

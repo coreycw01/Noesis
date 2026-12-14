@@ -1,51 +1,36 @@
 "use client";
 
-import type { Practice, VaultEntry } from '@/lib/types';
-import { evidenceBalance } from '@/components/Vault/PositionCalibration';
+import type { Media, Practice, VaultEntry } from '@/lib/types';
+import { evidenceBalance, positionEvidenceCounts } from '@/lib/position-card-summary';
+import { normalizePositionConfidence } from '@/lib/workflow-integrity';
+import { isLivePosition } from '@/lib/position-state';
 import { PraxisDayStrip, PraxisMethodShape, praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
 
-export interface PositionHeat { position: VaultEntry; gap: number; confidence: number; challenges: number }
+export function PositionComparison({ positions, sources, onOpen }: { positions: VaultEntry[]; sources: Media[]; onOpen: (id: string) => void }) {
+  const sourceIds = new Set(sources.map(source => source.id));
+  const comparisons = positions.filter(isLivePosition).flatMap(position => {
+    const { supportCount, challengeCount } = positionEvidenceCounts(position, sourceIds);
+    const balance = evidenceBalance(supportCount, challengeCount);
+    if (!supportCount || !challengeCount || balance === null) return [];
+    const confidence = normalizePositionConfidence(position.confidence);
+    return [{ position, confidence, balance, gap: Math.abs(confidence - balance) }];
+  }).sort((a, b) => b.gap - a.gap).slice(0, 5);
 
-/** Stated confidence minus what the recorded evidence supports, for live positions. */
-export function positionHeat(positions: VaultEntry[]): PositionHeat[] {
-  return positions
-    .filter((position) => !['abandoned', 'rejected', 'replaced'].includes(position.status))
-    .map((position) => {
-      const support = (position.evidenceFor || []).length + (position.sourceIds || []).length;
-      const challenges = (position.evidenceAgainst || []).length;
-      const earned = evidenceBalance(support, challenges);
-      const confidence = Math.round(position.confidence || 0);
-      return { position, confidence, challenges, gap: earned === null ? confidence : confidence - earned };
-    })
-    .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
-}
-
-/** An ember: size is confidence, the halo grows with unanswered heat. */
-function Ember({ confidence, gap }: { confidence: number; gap: number }) {
-  const core = 4 + (confidence / 100) * 6;
-  const halo = Math.min(17, core + Math.abs(gap) / 6);
   return (
-    <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true" data-stage-tone="claim">
-      <circle cx="18" cy="18" r={halo} fill="hsl(var(--stage) / .18)" />
-      <circle cx="18" cy="18" r={core} fill="hsl(var(--stage))" />
-    </svg>
-  );
-}
-
-export function PositionsUnderHeat({ positions, onOpen }: { positions: VaultEntry[]; onOpen: (id: string) => void }) {
-  const heat = positionHeat(positions).slice(0, 5);
-  return (
-    <section className="noesis-instrument" aria-labelledby="heat-heading">
-      <div id="heat-heading" className="noesis-instrument__label">Positions under heat</div>
-      {heat.map(({ position, gap, confidence }) => (
+    <section className="noesis-instrument" aria-labelledby="comparison-heading">
+      <div id="comparison-heading" className="noesis-instrument__label">Confidence and evidence</div>
+      {comparisons.map(({ position, confidence, balance }) => (
         <button key={position.id} type="button" onClick={() => onOpen(position.id)} className="noesis-heat-row">
-          <Ember confidence={confidence} gap={gap} />
-          <span className="min-w-0 truncate font-headline text-[1rem] font-semibold italic">{position.title}</span>
-          <span className="font-code text-xs tabular-nums" data-stage-tone={Math.abs(gap) > 12 ? 'claim' : 'act'} style={{ color: 'hsl(var(--stage))' }}>{gap > 0 ? '+' : ''}{gap}</span>
+          <span className="min-w-0 truncate font-headline text-base font-semibold italic">{position.title || position.statement}</span>
+          <span className="grid text-right text-xs tabular-nums text-muted-foreground">
+            <span>{confidence}% confident</span>
+            <span>{balance}% in support</span>
+          </span>
         </button>
       ))}
-      {!heat.length && <p className="text-sm text-muted-foreground">State a position to see where confidence and evidence part ways.</p>}
-      <p className="text-xs text-muted-foreground">Gap = stated confidence minus what your evidence supports.</p>
+      <p className="text-xs text-muted-foreground">{comparisons.length
+        ? 'Compare your confidence with the share of recorded evidence in support.'
+        : 'A comparison appears once a position has both support and a challenge.'}</p>
     </section>
   );
 }

@@ -25,6 +25,7 @@ export interface AnnotationsRoutePageProps {
   onCreateLink: (data: Partial<PhilosophicalLink>) => void;
   onAddPractice?: (data: Partial<Practice>) => unknown;
   onNavigate: (view: NoesisView, options?: {
+    create?: boolean;
     questionId?: string | null;
     sourceId?: string | null;
     positionId?: string | null;
@@ -61,6 +62,7 @@ export function AnnotationsRoutePage({
       inquiries={inquiries}
       onUpdateAnnotation={onUpdateAnnotation}
       onDeleteAnnotation={onDeleteAnnotation}
+      onAddSource={() => onNavigate('library', { create: true })}
       onOpenSource={(sourceId) => onNavigate('library', { sourceId })}
       onCreatePosition={onCreatePosition}
       onCreateInquiry={onCreateInquiry}

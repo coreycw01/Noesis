@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { MediaLibrary } from '@/components/Library/MediaLibrary';
@@ -50,21 +51,25 @@ export function LibraryRoutePage({
   onNavigate,
   aiSettings,
 }: LibraryRoutePageProps) {
+  const creating = useSearchParams().get('create') === 'library';
   const [surface, setSurface] = useState<'library' | 'index'>('library');
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('create') === 'library') return;
     try {
       const saved = window.localStorage.getItem('noesis:library-surface');
       if (saved === 'index' || saved === 'library') setSurface(saved);
     } catch { /* The Library remains usable when browser storage is unavailable. */ }
   }, []);
 
+  useEffect(() => { if (creating) setSurface('library'); }, [creating]);
+
   const chooseSurface = (next: 'library' | 'index') => {
     setSurface(next);
     try { window.localStorage.setItem('noesis:library-surface', next); } catch { /* Saving a view preference is optional. */ }
   };
 
-  if (!focusedSourceId && surface === 'index') {
+  if (!creating && !focusedSourceId && surface === 'index') {
     return (
       <>
         <SourceIndex

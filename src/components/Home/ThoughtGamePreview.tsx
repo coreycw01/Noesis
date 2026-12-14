@@ -1,31 +1,35 @@
-"use client";
+'use client';
 
 import { useMemo } from 'react';
-import { ArrowRight, Puzzle } from 'lucide-react';
+import { ArrowUpRight, Check } from 'lucide-react';
+import { ExerciseCard } from '@/components/Exercises/ExerciseCard';
 import { Button } from '@/components/ui/button';
-import { buildThoughtGames, thoughtGameDayKey } from '@/lib/thought-games';
+import { useThoughtGameCompletion } from '@/hooks/use-thought-game-completion';
+import { buildDailyThoughtGame } from '@/lib/thought-games';
+import { NOESIS_ICONS } from '@/lib/noesis-icons';
+import type { HomeHistoryTarget } from '@/lib/home-history';
 
-export function ThoughtGamePreview({ onOpen, concepts, inquiries, positions, media, links }: Omit<Parameters<typeof buildThoughtGames>[0], 'dayKey'> & { onOpen: () => void }) {
-  const dayKey = thoughtGameDayKey();
-  const [game] = useMemo(
-    () => buildThoughtGames({ concepts, inquiries, positions, media, links, dayKey }),
-    [concepts, inquiries, positions, media, links, dayKey],
-  );
+export function DailyThoughtGame({ day, onNavigate }: { day: string; onNavigate: (target: HomeHistoryTarget) => void }) {
+  const game = useMemo(() => buildDailyThoughtGame(day), [day]);
+  const { done, markDone } = useThoughtGameCompletion(day);
   if (!game) return null;
+  const completed = done.includes(game.id);
+
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between" aria-label={"Today\u2019s exercise"}>
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 font-code text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
-          <Puzzle className="size-4 stroke-[2.4]" aria-hidden="true" />
-          Today&apos;s exercise
-        </div>
-        <h2 className="mt-2 font-headline text-lg font-semibold italic leading-tight text-foreground">{game.title}</h2>
-        <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{game.instruction}</p>
+    <section className="noesis-today__panel noesis-today__daily min-w-0" aria-labelledby="today-game-heading">
+      <div className="noesis-today__panel-header">
+        <h2 id="today-game-heading" className="flex items-center gap-2 text-sm font-semibold">
+          <NOESIS_ICONS.exercise className="size-[18px] shrink-0 text-[hsl(var(--stage-integrate))]" aria-hidden="true" />
+          Daily game
+          {completed && <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
+            <Check className="size-3.5" aria-hidden="true" /> Done today
+          </span>}
+        </h2>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate({ view: 'exercises' })} className="min-h-11 text-xs">
+          All exercises <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </Button>
       </div>
-      <Button type="button" size="sm" onClick={onOpen} className="shrink-0 rounded-md">
-        Open exercises
-        <ArrowRight className="ml-1 size-4" aria-hidden="true" />
-      </Button>
+      <ExerciseCard key={`${day}:${game.id}`} game={game} completed={completed} onComplete={() => markDone(game.id)} onFollow={() => onNavigate(game.target)} />
     </section>
   );
 }

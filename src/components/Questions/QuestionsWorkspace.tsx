@@ -1,6 +1,9 @@
 
 "use client";
 
+import { useCreateRequest } from '@/hooks/use-create-request';
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
+import { CopyRecordLink, CopyTextItem } from '@/components/shared/RecordCopyActions';
 import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, HelpCircle, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -17,10 +20,9 @@ import type { Concept, Draft, InquiryEvidence, Media, Practice, Question, VaultE
 import { allQuestions, conceptKey, today, uid } from '@/lib/readex';
 import { cn } from '@/lib/utils';
 import { InquiryLean } from '@/components/Questions/InquiryLean';
-import { InquiryBalance, answerWeight } from '@/components/Questions/InquiryBalance';
+import { InquiryBalance } from '@/components/Questions/InquiryBalance';
 import { SuggestionChain, chainTitle } from '@/components/shared/SuggestionChain';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
-import { StageBadge } from '@/components/shared/StageBadge';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import { DetailLabel, PageHeader } from '@/components/shared/PageHeader';
@@ -38,15 +40,16 @@ import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { PromotedAnnotationOrigins } from '@/components/ai/AiProvenanceBadge';
 import type { AiContextEnvelope } from '@/lib/contextual-ai';
 import type { InquiryAiReview } from '@/lib/inquiry-ai-review';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   assignInquiryEvidence,
   inquiryHasRecordedObjection,
   MAX_INQUIRY_EVIDENCE,
   inquiryAiItemMemory,
+  inquiryCanCompare,
   inquiryCandidateCount,
   inquiryFormation,
-  inquiryFrameGaps,
+  inquiryLean,
   inquiryNeedsAssumptions,
   inquiryNeedsCandidateAnswers,
   inquiryNeedsEvidence,
@@ -88,14 +91,14 @@ type FilterType = 'all' | 'active' | 'complete' | 'needs_frame' | 'awaiting_evid
 
 const INQUIRY_FILTER_LABELS: Record<FilterType, string> = {
   all: 'All',
-  active: 'Active Investigations',
+  active: 'Active inquiries',
   complete: 'Complete',
-  needs_frame: 'Needs Frame',
-  awaiting_evidence: 'Awaiting Evidence',
-  needs_assumptions: 'Needs Assumptions',
-  needs_candidates: 'Needs Candidate Answers',
-  ready_to_resolve: 'Ready To Resolve',
-  comparing_answers: 'Comparing Answers',
+  needs_frame: 'Frame a question',
+  awaiting_evidence: 'Gather evidence',
+  needs_assumptions: 'Explore assumptions',
+  needs_candidates: 'Draft an answer',
+  ready_to_resolve: 'Ready to resolve',
+  comparing_answers: 'Compare answers',
   enduring: 'Enduring Questions',
   partially_answered: 'Partially Answered',
   suspended: 'Suspended / Archived',
@@ -106,10 +109,14 @@ const INQUIRY_FILTER_LABELS: Record<FilterType, string> = {
 const PRIMARY_INQUIRY_FILTERS: FilterType[] = [
   'all',
   'active',
+  'comparing_answers',
+  'ready_to_resolve',
+  'resolved',
   'complete',
   'needs_frame',
+  'needs_assumptions',
   'awaiting_evidence',
-  'ready_to_resolve',
+  'needs_candidates',
 ];
 
 const RESOLUTION_OPTIONS: Array<{ status: Question['status']; label: string; description: string }> = [
@@ -120,8 +127,12 @@ const RESOLUTION_OPTIONS: Array<{ status: Question['status']; label: string; des
   { status: 'resolved', label: 'Resolved', description: 'A resolution summary exists and the current investigation can close.' },
 ];
 
-function inquiryCardNextStep(question: Question) {
-  return inquiryNextMove(question);
+function InquiryStatus({ question }: { question: Question }) {
+  return (
+    <Badge variant="outline" className="max-w-full whitespace-normal rounded-full text-xs font-normal">
+      <span className="first-letter:uppercase">{question.status.replace(/_/g, ' ')}</span>
+    </Badge>
+  );
 }
 
 function conceptReferenceLabel(reference: string, concepts: Concept[]) {
@@ -134,7 +145,7 @@ function conceptReferenceLabel(reference: string, concepts: Concept[]) {
 }
 
 export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:inquiries');
   const [viewMode, setViewMode] = useEntityViewPreference('inquiries');
   const [filter, setFilter] = usePersistentView<FilterType>('noesis:inquiries-filter', 'all', Object.keys(INQUIRY_FILTER_LABELS) as FilterType[]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -159,12 +170,12 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     let typeOk = true;
     if (filter === 'active') typeOk = isInquiryActive(question);
     if (filter === 'complete') typeOk = inquiryFormation(question).fullyFormed;
-    if (filter === 'needs_frame') typeOk = inquiryFrameGaps(question).length > 0 && !isInquiryClosed(question);
+    if (filter === 'needs_frame') typeOk = isInquiryActive(question) && !question.answer?.trim() && (!question.whyItMatters?.trim() || !question.currentIntuition?.trim());
     if (filter === 'awaiting_evidence') typeOk = question.status === 'gathering_evidence' || inquiryNeedsEvidence(question);
     if (filter === 'needs_assumptions') typeOk = inquiryNeedsAssumptions(question);
     if (filter === 'needs_candidates') typeOk = inquiryNeedsCandidateAnswers(question);
     if (filter === 'ready_to_resolve') typeOk = inquiryReadyToResolve(question);
-    if (filter === 'comparing_answers') typeOk = question.status === 'comparing_answers' || inquiryCandidateCount(question) > 1;
+    if (filter === 'comparing_answers') typeOk = inquiryCanCompare(question);
     if (filter === 'enduring') typeOk = question.status === 'enduring';
     if (filter === 'partially_answered') typeOk = question.status === 'partially_answered' || question.status === 'provisionally_answered';
     if (filter === 'suspended') typeOk = question.status === 'suspended' || question.status === 'archived';
@@ -224,6 +235,8 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     });
   };
 
+  useCreateRequest('questions', () => setIsAddOpen(true));
+
   if (selected) {
     const sourceIds = inquirySourceIds(selected);
     const relatedSources = media.filter((item) => sourceIds.includes(item.id));
@@ -249,10 +262,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
           onBack={closeQuestion}
           onUpdateQuestion={onUpdateQuestion}
           onSaveAiReview={onSaveAiReview}
-          onDeleteQuestion={(id) => {
-            onDeleteQuestion(id);
-            closeQuestion();
-          }}
+          onDeleteQuestion={onDeleteQuestion}
           onAddDraft={onAddDraft}
           onLinkItem={onLinkItem}
           onAddPractice={onAddPractice}
@@ -267,11 +277,12 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     );
   }
 
-  const needsFrameCount = all.filter((q) => inquiryFrameGaps(q).length > 0 && !isInquiryClosed(q)).length;
-  const needsAssumptionsCount = all.filter(inquiryNeedsAssumptions).length;
-  const needsEvidenceCount = all.filter(inquiryNeedsEvidence).length;
-  const readyToResolveCount = all.filter(inquiryReadyToResolve).length;
-  const completeCount = all.filter((question) => inquiryFormation(question).fullyFormed).length;
+  const summaryFilters: Array<{ filter: FilterType; value: number }> = [
+    { filter: 'active', value: all.filter(isInquiryActive).length },
+    { filter: 'comparing_answers', value: all.filter(inquiryCanCompare).length },
+    { filter: 'ready_to_resolve', value: all.filter(inquiryReadyToResolve).length },
+    { filter: 'resolved', value: all.filter(isInquiryClosed).length },
+  ];
   const linkedDraftCount = drafts.filter(d => (d.questionIds || []).length > 0).length;
   const clearInquiryFilters = () => {
     setSearch('');
@@ -287,11 +298,12 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     <div className="noesis-page">
       <PageHeader
         title="Inquiries"
+        actionsInMobileToolbar
         description="Work through returning questions as structured investigations with evidence, provisional answers, and resolution summaries."
         actions={
           <>
             <Button onClick={() => setIsAddOpen(true)} size="sm" className="bg-accent hover:bg-accent/90 rounded-full h-9 px-6 font-bold">
-              <Plus className="size-4 mr-1.5" /> Add Inquiry
+              <Plus className="size-4 mr-1.5" /> Add inquiry
             </Button>
           </>
         }
@@ -299,6 +311,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => setIsAddOpen(true)} aria-label="Add inquiry" title="Add inquiry"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search inquiries, answers, evidence..."
         resultCount={filtered.length}
@@ -324,27 +337,21 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         </div>
       </FilterToolbar>
 
-      <section className="scrollbar-hide mb-5 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0" aria-label="Inquiry summary filters">
-        {[
-          { label: 'Needs frame', value: needsFrameCount, filter: 'needs_frame' as FilterType },
-          { label: 'Needs assumptions', value: needsAssumptionsCount, filter: 'needs_assumptions' as FilterType },
-          { label: 'Needs evidence', value: needsEvidenceCount, filter: 'awaiting_evidence' as FilterType },
-          { label: 'Ready to resolve', value: readyToResolveCount, filter: 'ready_to_resolve' as FilterType },
-          { label: 'Complete', value: completeCount, filter: 'complete' as FilterType },
-        ].filter((item) => item.value > 0).map((item) => (
+      <section className="mb-5 hidden flex-wrap gap-2 md:flex" aria-label="Inquiry summary filters">
+        {summaryFilters.filter((item) => item.value > 0).map((item) => (
           <button
             key={item.filter}
             type="button"
             onClick={() => setFilter(filter === item.filter ? 'all' : item.filter)}
             aria-pressed={filter === item.filter}
             className={cn(
-              'shrink-0 rounded-full border px-3 py-1.5 font-code text-[9px] uppercase tracking-widest transition-colors',
+              'min-h-11 rounded-full border px-3 py-1.5 md:min-h-0 text-xs transition-colors',
               filter === item.filter
                 ? 'border-accent bg-accent text-accent-foreground'
                 : 'border-border bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground'
             )}
           >
-            {item.label} ({item.value})
+            {INQUIRY_FILTER_LABELS[item.filter]} ({item.value})
           </button>
         ))}
       </section>
@@ -358,10 +365,10 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
               const sources = media.filter((source) => inquirySourceIds(question).includes(source.id));
               const closed = isInquiryClosed(question);
               return <TableRow key={question.id} className="cursor-pointer" onClick={(event) => { if (isEntitySurfaceClick(event)) openQuestion(question.id); }}>
-                <TableCell className="max-w-xl py-2 font-headline text-base font-semibold leading-6"><button type="button" className="min-h-11 w-full rounded-sm text-left [overflow-wrap:anywhere] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => openQuestion(question.id)} onKeyDown={(event) => activateEntityOnKey(event, () => openQuestion(question.id))}>{question.text}</button><p className="pb-2 text-xs font-normal text-muted-foreground xl:hidden">{inquiryCardNextStep(question)}</p></TableCell>
-                <TableCell><StageBadge type="inquiry" stage={question.stage} status={question.status} /></TableCell>
+                <TableCell className="max-w-xl py-2 font-headline text-base font-semibold leading-6"><button type="button" className="min-h-11 w-full rounded-sm text-left [overflow-wrap:anywhere] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => openQuestion(question.id)} onKeyDown={(event) => activateEntityOnKey(event, () => openQuestion(question.id))}>{question.text}</button><p className="pb-2 text-xs font-normal text-muted-foreground xl:hidden">{inquiryNextMove(question)}</p></TableCell>
+                <TableCell><InquiryStatus question={question} /></TableCell>
                 <TableCell className="hidden text-xs leading-5 text-muted-foreground xl:table-cell">{sources.length ? sources.map((source) => source.title).join(', ') : 'No source linked'}</TableCell>
-                <TableCell className="hidden text-xs leading-5 text-muted-foreground xl:table-cell">{inquiryCardNextStep(question)}</TableCell>
+                <TableCell className="hidden text-xs leading-5 text-muted-foreground xl:table-cell">{inquiryNextMove(question)}</TableCell>
                 <TableCell className="hidden xl:table-cell"><Button size="sm" variant={closed ? 'outline' : 'default'} onClick={() => openQuestion(question.id, closed ? 'answer' : 'investigation')} className="min-h-9 rounded-full px-4 font-code text-[8px] uppercase tracking-widest">{closed ? 'Review' : 'Investigate'}</Button></TableCell>
               </TableRow>;
             })}</TableBody>
@@ -372,29 +379,22 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {viewMode !== 'table' && filtered.map((question) => {
           const sources = media.filter(m => inquirySourceIds(question).includes(m.id));
-          const nextStep = inquiryCardNextStep(question);
           const closed = isInquiryClosed(question);
 
           return (
-            <Card key={question.id} className="noesis-inquiry-card p-4">
-              <StageBadge type="inquiry" stage={question.stage} status={question.status} className="mb-2" />
-              <h2 className="mb-3 font-headline text-xl font-bold italic leading-snug text-primary">
+            <Card key={question.id} className="noesis-inquiry-card flex min-w-0 flex-col items-start gap-3 p-4">
+              <InquiryStatus question={question} />
+              <h2 className="w-full break-words font-headline text-xl font-bold italic leading-snug text-primary">
                 <button type="button" className="w-full text-left transition-colors hover:text-accent" onClick={() => openQuestion(question.id)}>{question.text}</button>
               </h2>
 
-              <div className="font-body text-xs text-muted-foreground italic flex items-center gap-2 border-t border-border/20 pt-3 mb-3">
-                {sources.length > 0 ? (
-                  <span className="truncate">From {sources.map(s => s.title).join(', ')}</span>
-                ) : (
-                  <span>Synthesized from various internal connections</span>
-                )}
-              </div>
-
-              <div className="mb-4" title={nextStep}>
-                <InquiryLean question={question} />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/50 pt-3">
+              {sources.length > 0 && (
+                <p className="w-full break-words font-body text-xs italic leading-5 text-muted-foreground">
+                  From {sources[0].title}{sources.length > 1 && ` and ${sources.length - 1} more`}
+                </p>
+              )}
+              <InquiryLean question={question} />
+              <div className="mt-auto flex w-full flex-wrap items-center justify-end gap-3 border-t border-border/50 pt-3">
                 <div className="flex flex-wrap gap-2">
                   {closed ? (
                     <Button size="sm" variant="outline" onClick={() => openQuestion(question.id, 'answer')} className="h-8 rounded-full px-4 font-code text-[8px] uppercase tracking-widest">
@@ -427,7 +427,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
               icon={HelpCircle}
               title="No inquiries found"
               description="Refine your search, clear the current view, or open a new investigation."
-              action={inquiryFiltersActive ? <Button variant="outline" onClick={clearInquiryFilters} className="rounded-full">Clear filters</Button> : undefined}
+              action={inquiryFiltersActive ? <Button variant="outline" onClick={clearInquiryFilters} className="rounded-full">Clear filters</Button> : <Button onClick={() => setIsAddOpen(true)}>Add inquiry</Button>}
             />
           </div>
         )}
@@ -967,6 +967,9 @@ function QuestionDetail({ aiSettings, question, sources, concepts, beliefs, draf
                   <DropdownMenuItem onSelect={() => setEditingQuestion(true)}>
                     <Pencil className="mr-2 size-4" /> Edit inquiry
                   </DropdownMenuItem>
+                  <CopyTextItem label="Copy question" text={question.text} confirmation="Question copied" />
+                  <CopyRecordLink target={{ type: 'inquiry', view: 'questions', id: question.id }} />
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">
                     <Trash2 className="mr-2 size-4" /> Delete inquiry
                   </DropdownMenuItem>
@@ -1033,9 +1036,7 @@ function QuestionDetail({ aiSettings, question, sources, concepts, beliefs, draf
         />
 
       {(() => {
-        const weights = candidateAnswers.map((candidate) => answerWeight(evidenceRecords, candidate.id));
-        const leadIndex = weights.length ? weights.indexOf(Math.max(...weights)) : -1;
-        const lead = leadIndex >= 0 ? candidateAnswers[leadIndex] : null;
+        const { lean: lead } = inquiryLean(question);
         const claim = question.answer?.trim() || lead?.statement || '';
         return (
           <SuggestionChain suggestions={[

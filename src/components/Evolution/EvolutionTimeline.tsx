@@ -1,5 +1,6 @@
 "use client";
 
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { BeliefRivers, beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -66,6 +67,7 @@ type DisplayEvent = {
   title: string;
   detail: string;
   date: string;
+  showTime: boolean;
   filter: EvolutionFilter;
   chips: string[];
   isTurningPoint?: boolean;
@@ -268,6 +270,13 @@ function displayEventMeaning(event: DisplayEvent) {
   return { turningPoint, trigger, significance };
 }
 
+function eventDateFields(record: object, value: unknown) {
+  const date = normalizeEvolutionDate(value) || '';
+  // Seed times preserve event ordering, but were never observed clock times.
+  const seeded = 'demoSeed' in record && record.demoSeed === true;
+  return { date, showTime: !seeded && !isEvolutionDateOnly(date) };
+}
+
 function eventTime(value: string) {
   const time = evolutionDisplayDate(value).getTime();
   return Number.isNaN(time) ? 0 : time;
@@ -383,7 +392,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
     : section === 'compare' && ['before_after', 'change_map'].includes(option.value));
   const [explainedRiver, setExplainedRiver] = useState<string | null>(null);
   const [timelineLayout, setTimelineLayout] = useEntityViewPreference('evolution');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:evolution');
   const [filter, setFilter] = useState<EvolutionFilter>('all');
   const [visibleCount, setVisibleCount] = useState(12);
   const [scrubberDate, setScrubberDate] = useState(() => localDateKey());
@@ -401,7 +410,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: String(event.entityType || event.targetType || 'evolution'),
       title: event.summary || 'Recorded intellectual milestone',
       detail: event.userReason || event.aiReason || event.systemReason || '',
-      date: normalizeEvolutionDate(event.createdAt ?? event.updatedAt) || '',
+      ...eventDateFields(event, event.createdAt ?? event.updatedAt),
       filter: mapThinkingEventToFilter(event.eventType || event.actionType || '', String(event.entityType || event.targetType || '')),
       chips: [String(event.actionType || event.eventType || 'revised').replace(/_/g, ' '), event.sourceType || event.origin || 'system', String(event.targetType || event.entityType || 'evolution')],
       isTurningPoint: isEvolutionTurningPoint(String(event.eventType || event.actionType || ''), event.confidenceBefore, event.confidenceAfter),
@@ -421,7 +430,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: event.entityType || 'evolution',
       title: event.entityTitle || 'Recorded milestone',
       detail: event.reason || (event.synthesisProvenance ? '' : 'Legacy intellectual milestone.'),
-      date: normalizeEvolutionDate(event.date) || '',
+      ...eventDateFields(event, event.date),
       filter: mapThinkingEventToFilter(event.eventType, event.entityType),
       chips: [event.eventType, isEvolutionSynthesis(event) ? 'ai-assisted' : event.entityType],
       synthesisProvenance: event.synthesisProvenance,
@@ -440,7 +449,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: 'unknown',
       title: item.title,
       detail: item.resolutionSummary || item.description || 'Unknown recorded in the system.',
-      date: normalizeEvolutionDate(item.resolvedAt || item.dateUpdated || item.dateCreated) || '',
+      ...eventDateFields(item, item.resolvedAt || item.dateUpdated || item.dateCreated),
       filter: 'unknowns' as const,
       chips: [item.status, item.importance, item.createdFrom],
       sourceIds: item.sourceIds,
@@ -453,7 +462,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: 'thinking_pattern',
       title: pattern.label,
       detail: pattern.description,
-      date: normalizeEvolutionDate(pattern.dateUpdated || pattern.dateCreated) || '',
+      ...eventDateFields(pattern, pattern.dateUpdated || pattern.dateCreated),
       filter: 'patterns' as const,
       chips: [String(pattern.patternType || 'pattern').replace(/_/g, ' '), pattern.status, pattern.trendDirection],
     })).filter((event) => Boolean(event.date));
@@ -649,7 +658,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
             value={section}
             onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next); }}
             label="Evolution views"
-            items={[{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
+            items={[{ id: 'timeline', label: 'History' }, { id: 'belief_rivers', label: 'Belief river' }, { id: 'compare', label: 'Compare' }]}
           />
         )}
       />
@@ -679,7 +688,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                     <Badge variant="secondary" className="rounded-full font-code text-[8px] uppercase tracking-widest">{event.targetType.replace(/_/g, ' ')}</Badge>
                   </div>
                   <h3 className="mt-3 font-headline text-xl font-bold italic leading-tight text-primary">{event.title}</h3>
-                  {meaning.significance && <p className="mt-2 line-clamp-3 text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
+                  {meaning.significance && <p className="mt-2 break-words text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
                   <div className="mt-4 border-t border-border/50 pt-3">
                     <div className="font-code text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">Trigger</div>
                     <p className="mt-1 line-clamp-2 text-sm italic text-muted-foreground">{meaning.trigger}</p>
@@ -790,7 +799,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
             aria-label="Compare history through date"
             value={scrubberDate}
             onChange={(event) => setScrubberDate(event.target.value)}
-            className="h-10 rounded-full border border-border/60 bg-background px-4 font-code text-[10px] uppercase tracking-widest text-foreground shadow-sm"
+            className="min-h-11 max-w-full rounded-full border border-border bg-surface px-4 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:[color-scheme:dark]"
           />
         </div>
 
@@ -952,7 +961,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               onChange={(event) => setPeriodStart(event.target.value)}
               aria-invalid={!dateRangeIsValid}
               aria-describedby={!dateRangeIsValid ? periodErrorId : undefined}
-              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
+              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none dark:[color-scheme:dark] sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
             />
           </label>
           <label className="flex min-h-11 max-w-full items-center gap-1.5 rounded-[var(--button-radius)] border border-border bg-surface px-2 text-muted-foreground focus-within:ring-2 focus-within:ring-ring sm:min-h-8">
@@ -964,7 +973,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               onChange={(event) => setPeriodEnd(event.target.value)}
               aria-invalid={!dateRangeIsValid}
               aria-describedby={!dateRangeIsValid ? periodErrorId : undefined}
-              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
+              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none dark:[color-scheme:dark] sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
             />
           </label>
           {!dateRangeIsValid && <p id={periodErrorId} className="basis-full text-xs text-destructive" role="alert">The end date must be on or after the start date.</p>}
@@ -1079,7 +1088,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       )}
                     </TableCell>
                     <TableCell className="hidden align-top text-sm leading-5 text-foreground/75 xl:table-cell">
-                      <p className="line-clamp-3">{meaning.significance || 'No significance note recorded.'}</p>
+                      <p className="break-words">{meaning.significance || 'No significance note recorded.'}</p>
                     </TableCell>
                   </TableRow>
                 );
@@ -1115,7 +1124,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                         <span className="block font-bold text-foreground/80">
                           {eventDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </span>
-                        {!isEvolutionDateOnly(event.date) && <span className="block">
+                        {event.showTime && <span className="block">
                           {eventDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                         </span>}
                       </time>
@@ -1139,7 +1148,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       {meaning.significance && (
                         <div className="border-t border-border/40 pt-3 sm:col-start-2 sm:col-end-3 sm:row-start-2 lg:col-auto lg:row-auto lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
                           <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Why it matters</div>
-                          <p className="mt-1 line-clamp-2 text-sm leading-5 text-foreground/75">{meaning.significance}</p>
+                          <p className="mt-1 break-words text-sm leading-5 text-foreground/75">{meaning.significance}</p>
                         </div>
                       )}
                       <ChevronDown className="absolute right-1 top-5 size-4 stroke-[2.4] text-muted-foreground transition-transform group-open:rotate-180 sm:static sm:col-start-3 sm:row-start-1 sm:mt-1 lg:col-auto lg:row-auto" aria-hidden="true" />

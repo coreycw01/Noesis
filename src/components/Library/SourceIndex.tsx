@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
 import React, { useMemo, useState } from 'react';
 import { Download, Copy, ArrowUpDown, ExternalLink, MessageSquare, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { Checkbox } from '@/components/ui/checkbox';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
+import { apaCitation, publicationYear, sourceWebsite } from '@/lib/source-citation';
 import { sourceBibtex } from '@/lib/source-bibtex';
 
 const SourceIcon = NOESIS_ICONS.source;
@@ -73,31 +75,8 @@ const SOURCE_SORT_LABELS: Record<SortOption, string> = {
   manual: 'Column Sort',
 };
 
-const APA_MEDIA_LABELS: Partial<Record<MediaType, string>> = {
-  audiobook: 'Audiobook',
-  podcast: 'Audio podcast',
-  video: 'Video',
-  movie: 'Film',
-  course: 'Course',
-  lecture: 'Lecture',
-  documentary: 'Documentary',
-  interview: 'Interview',
-  conversation: 'Conversation',
-};
-
-function terminalPeriod(value: string) {
-  const trimmed = value.trim();
-  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-}
-
 function countLabel(count: number, singular: string, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
-}
-
-function sourceCreator(source: Media) {
-  const creators = (source.creators || []).map((creator) => creator.trim()).filter(Boolean);
-  if (creators.length) return creators.join(', ');
-  return source.creator?.trim() || 'Unknown author';
 }
 
 function creatorSortKey(source: Media) {
@@ -106,31 +85,6 @@ function creatorSortKey(source: Media) {
   return `${words.at(-1) || firstCreator} ${firstCreator}`.toLocaleLowerCase();
 }
 
-function publicationYear(source: Media) {
-  const year = source.year?.trim();
-  const bce = year?.match(/^-(\d+)$/);
-  if (bce) return `${bce[1]} BCE`;
-  return year || 'n.d.';
-}
-
-function sourceLocator(source: Media) {
-  if (source.doi) return source.doi.startsWith('http') ? source.doi : `https://doi.org/${source.doi.replace(/^doi:\s*/i, '')}`;
-  return source.url?.trim() || '';
-}
-
-function apaCitation(source: Media) {
-  const creator = sourceCreator(source);
-  const year = publicationYear(source);
-  const title = source.title.trim();
-  const mediaLabel = APA_MEDIA_LABELS[source.type];
-  const publisher = source.publisher?.trim() || source.platform?.trim() || '';
-  const locator = sourceLocator(source);
-  return [
-    `${creator} (${year}). ${mediaLabel ? `${title} [${mediaLabel}].` : terminalPeriod(title)}`,
-    publisher ? terminalPeriod(publisher) : '',
-    locator,
-  ].filter(Boolean).join(' ');
-}
 const HIGH_INFLUENCE_SCORE = 10;
 
 function sourceMetadataGaps(m: Media) {
@@ -214,7 +168,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
     }
     setSpecializedView(nextView);
   };
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:sources');
   const [filterType, setFilterType] = usePersistentView<MediaType | 'all'>('noesis:source-index-type', 'all', ['all', ...PRIMARY_SOURCE_TYPE_FILTERS]);
   const [filterStatus, setFilterStatus] = usePersistentView<MediaStatus | 'all'>('noesis:source-index-status', 'all', ['all', ...statuses]);
   const [filterConcept, setFilterConcept] = useState<string>('all');
@@ -526,6 +480,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
     <div className="noesis-page noesis-source-ledger" data-noesis-identity="citation-ledger">
       <PageHeader
         title="Source Index"
+        actionsInMobileToolbar
         description="Browse, cite, and manage every source feeding your thinking."
         tabs={headerTabs}
         meta={
@@ -547,6 +502,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" variant="outline" size="icon" className="size-11" onClick={() => setExportPreviewOpen(true)} aria-label="Export sources" title="Export sources"><Download aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search registry by title, creator, identifiers, concepts..."
         resultCount={filtered.length}
@@ -606,10 +562,11 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
           aria-label={allVisibleSelected ? 'Clear visible source selection' : 'Select all visible sources'}
         />
         <span role="status" className="text-sm text-foreground">
-          {selectedSourceIds.length ? `${selectedSources.length} selected for export${missingSelectedCount > 0 ? ` · ${missingSelectedCount} unavailable` : ''}` : 'Select sources to export, or export the current filtered view.'}
+          {selectedSourceIds.length === 0 && <span className="md:hidden">Select for export</span>}
+          {selectedSourceIds.length ? `${selectedSources.length} selected for export${missingSelectedCount > 0 ? ` · ${missingSelectedCount} unavailable` : ''}` : <span className="hidden md:inline">Select sources to export, or export the current filtered view.</span>}
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={toggleVisibleSelection} disabled={!visibleSourceIds.length} className="rounded-full text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={toggleVisibleSelection} disabled={!visibleSourceIds.length} className="hidden rounded-full text-xs md:inline-flex">
             {allVisibleSelected ? 'Clear visible' : `Select visible (${visibleSourceIds.length})`}
           </Button>
           {selectedSourceIds.length > 0 && (
@@ -620,7 +577,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
         </div>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div className="mb-5 hidden flex-wrap items-center gap-2 md:flex">
         <span className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">Quick views:</span>
         {[
           { label: 'Needs cleanup', value: media.filter((item) => sourceMetadataGaps(item).length > 0).length, filter: 'missing_metadata' as CatalogFilter },
@@ -801,6 +758,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
           </TableHeader>
           <TableBody className="font-body text-[13px]">
             {sourceRows.map(({ source: m, influence, connected, progress, metadataGaps, health, catalogState, linkedPositions, linkedWorks, linkedPractices, linkedQuestions }) => {
+              const website = sourceWebsite(m);
               return (
                 <TableRow key={m.id} data-state={selectedSourceSet.has(m.id) ? 'selected' : undefined} className="group h-16 cursor-pointer transition-colors hover:bg-muted/5" onClick={(event) => { if (isEntitySurfaceClick(event)) previewSource(m); }}>
                   <TableCell className="w-12 py-2.5" onClick={(event) => event.stopPropagation()}>
@@ -879,9 +837,9 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
                       <Button variant="ghost" size="icon" className="size-11 rounded-full" onClick={() => copyCitation(m)} aria-label={`Copy citation for ${m.title}`} title="Copy citation">
                         <Copy className="size-3.5" />
                       </Button>
-                      {m.url && (
+                      {website && (
                         <Button variant="ghost" size="icon" className="size-11 rounded-full" asChild title="Open URL" aria-label={`Open website for ${m.title}`}>
-                          <a href={m.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3.5" /></a>
+                          <a href={website} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3.5" /></a>
                         </Button>
                       )}
                     </div>

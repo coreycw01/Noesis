@@ -1,5 +1,6 @@
 "use client";
 
+import { CopyRecordLink } from '@/components/shared/RecordCopyActions';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
 import './work-tool-window.css';
@@ -118,7 +119,7 @@ interface AtelierProps {
   writingDefaults: UserPreferences['writingDefaults'];
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
   onUpdateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
-  onDeleteDraft: (id: string) => void;
+  onDeleteDraft: (id: string) => Promise<void>;
   onAddConcept: (data: Partial<Concept>) => void;
   focusedDraftId?: string | null;
   onOpenDraftRoute?: (id: string | null) => void;
@@ -1410,6 +1411,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
+                    <CopyRecordLink target={{ type: 'work', view: 'writing', id: active.id }} />
                     {activeCategory === 'writing' && (
                       <>
                         <DropdownMenuItem className="md:hidden" onSelect={() => setIsVersionHistoryOpen(true)}><History className="mr-2 size-4" /> Version history</DropdownMenuItem>
@@ -1817,15 +1819,23 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           onConfirm={async () => {
             if (!deleteTarget) return;
             const target = deleteTarget;
-            if (activeId === target.id) {
-              autosavePausedRef.current = true;
+            const deletingActive = activeId === target.id;
+            const wasPaused = autosavePausedRef.current;
+            if (deletingActive) autosavePausedRef.current = true;
+            try {
+              await saveQueueRef.current;
+              await onDeleteDraft(target.id);
+            } catch (error) {
+              if (deletingActive) autosavePausedRef.current = wasPaused;
+              throw error;
+            }
+            if (deletingActive) {
               latestDraftRef.current = null;
               setDraftBuffer(null);
               setDirty(false);
               setSaveStatus('saved');
               closeDraft();
             }
-            await onDeleteDraft(target.id);
             setDeleteTarget(null);
           }}
         />
@@ -1845,7 +1855,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         }
         actions={
           <Button onClick={() => setIsWorkTypeOpen(true)} size="sm" className="h-9 px-6 font-code text-[10px] tracking-widest rounded-full uppercase font-bold shadow-sm shadow-accent/20">
-            <Plus className="mr-2 size-4" /> Add Work
+            <Plus className="mr-2 size-4" /> Add work
           </Button>
         }
       />

@@ -24,7 +24,7 @@ export interface WorksRoutePageProps {
   focusedDraftId?: string | null;
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
   onUpdateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
-  onDeleteDraft: (id: string) => void;
+  onDeleteDraft: (id: string) => Promise<void>;
   onMarkDraftOpened: (draft: Draft) => void | Promise<void>;
   onAddConcept: (data: Partial<Concept>) => void;
   onNavigate: (view: NoesisView, options?: { workId?: string | null }) => void;
@@ -70,6 +70,7 @@ export function WorksRoutePage({
         questions={questions}
         writingDefaults={writingDefaults}
         onAddDraft={onAddDraft}
+        onUpdateDraft={onUpdateDraft}
         onDeleteDraft={onDeleteDraft}
         onNavigate={onNavigate}
       />

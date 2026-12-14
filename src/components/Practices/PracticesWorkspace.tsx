@@ -1,6 +1,9 @@
 
 "use client";
 
+import { useCreateRequest } from '@/hooks/use-create-request';
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
+import { CopyRecordLink } from '@/components/shared/RecordCopyActions';
 import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useMemo, useState } from 'react';
 import { useLocalDay } from '@/hooks/use-local-day';
@@ -12,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import type { Concept, Draft, Media, PhilosophicalLink, Practice, PracticeLog, PracticeStatus, PracticeType, Question, VaultEntry } from '@/lib/types';
 import { allQuestions, normalizeConceptTags, PRACTICE_LABELS, today, uid } from '@/lib/readex';
@@ -148,7 +151,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
   const savingRef = React.useRef(false);
   const [savingPractice, setSavingPractice] = useState(false);
   const [statusFilter, setStatusFilter] = useState<PracticeStatus | 'all'>('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:praxis');
   const [viewMode, setViewMode] = useEntityViewPreference('practices');
   const [editorOpen, setEditorOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Practice | null>(null);
@@ -229,6 +232,8 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
     setEditorOpen(true);
   };
 
+  useCreateRequest('labs', () => openEditor(undefined, 'practice'));
+
   const openedPracticeId = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!focusedPracticeId) {
@@ -292,13 +297,14 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <PraxisMethodPicker method={labTool} onChange={method => { clearPracticeFilters(); onPickMethod(method); }} />
-            <Button onClick={() => openEditor()}><Plus className="size-4" /> New {noun}</Button>
+            <Button onClick={() => openEditor()} className="max-md:hidden"><Plus className="size-4" /> New {noun}</Button>
           </div>
         )}
       />
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label={`New ${noun}`} title={`New ${noun}`}><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder={labTool === 'experiments' ? 'Search experiments, hypotheses, outcomes...' : 'Search practices, actions, observations...'}
         searchLabel={`Search ${labTool}`}
@@ -330,7 +336,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         <p className="py-1">Filled: kept. Dashed: missed. Faint outline: no check-in.</p>
       </details>
 
-      {viewMode === 'table' && (
+      {viewMode === 'table' && filtered.length > 0 && (
         <section className="mb-6 min-w-0 rounded-lg border border-border/60 bg-card">
           <Table className="table-fixed xl:table-auto" aria-label={`${labTool} table`}>
             <TableHeader><TableRow className="bg-muted/25 hover:bg-muted/25"><TableHead>{labTool === 'experiments' ? 'Experiment' : 'Practice'}</TableHead><TableHead className="hidden w-36 xl:table-cell">Type</TableHead><TableHead className="hidden w-36 lg:table-cell">Status</TableHead><TableHead className="hidden xl:table-cell">Action or hypothesis</TableHead><TableHead className="hidden w-40 xl:table-cell">Progress</TableHead><TableHead className="w-20 sm:w-24"><span className="sr-only">Action</span></TableHead></TableRow></TableHeader>
@@ -347,7 +353,6 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
                 <TableCell className="px-1 sm:px-4"><Button size="sm" variant="outline" className="min-h-11 rounded-full" onClick={open} onKeyDown={(event) => activateEntityOnKey(event, open)}>Open</Button></TableCell>
               </TableRow>;
             })}
-            {!filtered.length && <TableRow><TableCell colSpan={6}>No {labTool} match this view.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </section>
@@ -364,7 +369,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
           </p>
         </div>
         <div className="space-y-4">
-          <ActiveLoopGroup title="Needs attention" practices={needsAttentionLoops} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
+          <ActiveLoopGroup title="Ready to review" practices={needsAttentionLoops} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
           <ActiveLoopGroup title="Today" practices={todayLoops.filter((practice) => !needsAttentionLoops.some((item) => item.id === practice.id))} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
           <ActiveLoopGroup title="Ongoing" practices={ongoingLoops} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
         </div>
@@ -385,7 +390,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         </div>
       </section>}
 
-      {viewMode !== 'table' && !filtered.length && <PageEmptyState icon={isExperiment ? NOESIS_ICONS.lab : PracticeIcon}
+      {!filtered.length && <PageEmptyState icon={isExperiment ? NOESIS_ICONS.lab : PracticeIcon}
         title={`No ${labTool} found`}
         description={practiceFiltersActive ? 'Try a different search or status.' : isExperiment ? 'Start with a question and one observation that could help answer it.' : 'Start with one repeatable action, such as taking ten quiet minutes after work.'}
         action={practiceFiltersActive ? <Button variant="outline" onClick={clearPracticeFilters}>Clear filters</Button> : <Button onClick={() => openEditor()}>New {noun}</Button>}
@@ -640,7 +645,7 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Button size="sm" variant={nextAction.tone === 'open' ? 'outline' : 'default'} onClick={(event) => { event.stopPropagation(); void nextAction.handler(); }} className="h-10 rounded-full px-4">
+          <Button size="sm" variant={nextAction.tone === 'review' ? 'secondary' : nextAction.tone === 'open' ? 'outline' : 'default'} onClick={(event) => { event.stopPropagation(); void nextAction.handler(); }} className="h-10 rounded-full px-4">
             {nextAction.tone === 'log' ? <CheckCircle2 className="size-4" /> : nextAction.tone === 'start' ? <Play className="size-4" /> : nextAction.tone === 'review' ? <ClipboardList className="size-4" /> : nextAction.tone === 'open' ? <Eye className="size-4" /> : <Edit className="size-4" />} {nextAction.label}
           </Button>
           <DropdownMenu>
@@ -648,6 +653,8 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={onEdit}><Edit className="mr-2 size-4" /> Edit practice</DropdownMenuItem>
               {visibleStatus === 'active' && <DropdownMenuItem onSelect={() => setStatus('paused')}><PauseCircle className="mr-2 size-4" /> Pause</DropdownMenuItem>}
+              <CopyRecordLink target={{ type: 'practice', view: 'labs', id: practice.id }} />
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete practice</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -63,14 +63,14 @@
   --stage-examine: 184 32% 34%;
   --stage-claim: 12 62% 43%;
   --stage-act: 95 41% 33%;
-  --stage-integrate: 270 29% 43%;
+  --stage-integrate: 270 46% 43%;
   --stage-more: 225 41% 42%;
   /* The sidebar is always dark, so it keeps the bright stage set in both themes. */
   --sidebar-stage-encounter: 35 73% 55%;
   --sidebar-stage-examine: 182 21% 63%;
   --sidebar-stage-claim: 15 65% 61%;
   --sidebar-stage-act: 87 30% 63%;
-  --sidebar-stage-integrate: 275 28% 71%;
+  --sidebar-stage-integrate: 275 55% 72%;
   --sidebar-stage-more: 223 45% 71%;
   --sidebar-ring: 262 73% 46%;
 }
@@ -97,7 +97,7 @@
   --stage-examine: 182 21% 63%;
   --stage-claim: 15 65% 61%;
   --stage-act: 87 30% 63%;
-  --stage-integrate: 275 28% 71%;
+  --stage-integrate: 275 55% 72%;
   --stage-more: 223 45% 71%;
 }
 
@@ -142,7 +142,8 @@
 }
 
 :root[data-theme="violet"] {
-  --accent: 262 73% 46%;
+  --appearance-accent: 262 73% 46%;
+  --accent: var(--appearance-accent);
   --accent-muted: 262 60% 95%;
   --accent-border: 262 38% 82%;
   --background: 260 28% 98%;
@@ -164,7 +165,8 @@
 }
 
 :root[data-theme="sage"] {
-  --accent: 155 42% 34%;
+  --appearance-accent: 155 42% 34%;
+  --accent: var(--appearance-accent);
   --accent-muted: 150 34% 93%;
   --accent-border: 153 24% 76%;
   --background: 145 20% 97%;
@@ -188,7 +190,8 @@
 }
 
 :root[data-theme="blue"] {
-  --accent: 215 72% 45%;
+  --appearance-accent: 215 72% 45%;
+  --accent: var(--appearance-accent);
   --accent-muted: 214 62% 94%;
   --accent-border: 214 36% 80%;
   --background: 210 30% 98%;
@@ -212,7 +215,8 @@
 }
 
 :root[data-theme="amber"] {
-  --accent: 34 88% 30%;
+  --appearance-accent: 34 88% 30%;
+  --accent: var(--appearance-accent);
   --accent-muted: 40 70% 92%;
   --accent-border: 38 42% 76%;
   --background: 42 34% 97%;
@@ -237,7 +241,8 @@
 }
 
 :root[data-theme="rose"] {
-  --accent: 346 70% 46%;
+  --appearance-accent: 346 70% 46%;
+  --accent: var(--appearance-accent);
   --accent-muted: 347 64% 94%;
   --accent-border: 346 35% 80%;
   --background: 348 31% 98%;
@@ -261,7 +266,8 @@
 }
 
 :root[data-theme="mono"] {
-  --accent: 30 6% 22%;
+  --appearance-accent: 30 6% 22%;
+  --accent: var(--appearance-accent);
   --accent-muted: 30 8% 92%;
   --accent-border: 30 7% 72%;
   --background: 30 8% 97%;
@@ -300,7 +306,8 @@
 }
 
 :root.dark[data-theme="violet"] {
-  --accent: 262 70% 74%;
+  --appearance-accent: 262 70% 74%;
+  --accent: var(--appearance-accent);
   --accent-foreground: 264 16% 8%;
   --ring: var(--accent);
   --background: 264 16% 8%;
@@ -317,7 +324,8 @@
 }
 
 :root.dark[data-theme="sage"] {
-  --accent: 155 44% 65%;
+  --appearance-accent: 155 44% 65%;
+  --accent: var(--appearance-accent);
   --accent-foreground: 153 15% 8%;
   --ring: var(--accent);
   --background: 153 15% 8%;
@@ -334,7 +342,8 @@
 }
 
 :root.dark[data-theme="blue"] {
-  --accent: 215 78% 73%;
+  --appearance-accent: 215 78% 73%;
+  --accent: var(--appearance-accent);
   --accent-foreground: 216 17% 8%;
   --ring: var(--accent);
   --background: 216 17% 8%;
@@ -351,7 +360,8 @@
 }
 
 :root.dark[data-theme="amber"] {
-  --accent: 36 85% 43%;
+  --appearance-accent: 36 85% 43%;
+  --accent: var(--appearance-accent);
   --accent-foreground: 32 24% 9%;
   --background: 34 15% 8%;
   --card: 34 12% 11%;
@@ -367,7 +377,8 @@
 }
 
 :root.dark[data-theme="rose"] {
-  --accent: 346 67% 73%;
+  --appearance-accent: 346 67% 73%;
+  --accent: var(--appearance-accent);
   --accent-foreground: 346 16% 8%;
   --ring: var(--accent);
   --background: 346 16% 8%;
@@ -393,7 +404,8 @@
   --input: 30 3% 24%;
   --surface: 30 4% 10%;
   --page-tint: 30 4% 8%;
-  --accent: 30 8% 72%;
+  --appearance-accent: 30 8% 72%;
+  --accent: var(--appearance-accent);
   --accent-foreground: 30 6% 8%;
   --accent-muted: 30 5% 17%;
   --accent-border: 30 5% 31%;
@@ -640,10 +652,6 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-loop__stage-button[aria-current="true"] { color: hsl(var(--nav-stage)); }
 .noesis-loop__stage-button[aria-current="true"] .noesis-loop__ring { background: hsl(var(--nav-stage) / .18); border-color: hsl(var(--nav-stage)); }
 .noesis-loop__today[aria-current="page"] { background: hsl(var(--nav-stage) / .16); }
-.noesis-loop__badge {
-  min-width: 1rem; padding: 0 .25rem; border-radius: 999px; font-size: .55rem; letter-spacing: 0;
-  background: hsl(var(--nav-stage)); color: hsl(var(--sidebar-background));
-}
 .noesis-loop__pop {
   position: absolute; bottom: calc(100% + .7rem); left: 50%; transform: translateX(-50%);
   min-width: 13rem; padding: .4rem; border-radius: 14px;
@@ -752,7 +760,7 @@ h1, h2, h3, h4, h5, h6 {
 /* "Last opened" quick links under index page headers. */
 .noesis-recent-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .9rem; }
 .noesis-recent-strip__label { display: inline-flex; align-items: center; gap: .35rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-right: .2rem; }
-.noesis-recent-strip__item { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1.75rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: .78rem; color: hsl(var(--foreground) / .85); }
+.noesis-recent-strip__item { display: inline-block; align-content: center; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1.75rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: .78rem; color: hsl(var(--foreground) / .85); }
 .noesis-recent-strip__item:hover { border-color: hsl(var(--stage, var(--accent)) / .6); }
 
 /* Works rail: Studio Reel / Mark tabs, and mark kinds. */

@@ -8,7 +8,7 @@ import {
   MapPinned,
   Network,
   Repeat2,
-  ScanEye,
+  Orbit,
   Target,
   UserCircle2,
 } from 'lucide-react';
@@ -146,7 +146,7 @@ export const NOESIS_ICONS: Record<NoesisIconKey, LucideIcon> = {
   annotation: InkTrail,
   position: PlantedFlag,
   work: WorkSheet,
-  context: ScanEye,
+  context: Orbit,
   lab: FlaskConical,
   praxis: PraxisTarget,
   practice: Repeat2,

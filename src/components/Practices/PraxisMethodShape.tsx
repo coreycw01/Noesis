@@ -1,35 +1,37 @@
 import type { PracticeType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-export type PraxisShape = 'circle' | 'triangle' | 'square';
+export type PraxisShape = 'circle' | 'x' | 'square';
 
 /**
  * Each way of acting has one shape, used everywhere a Praxis record appears:
- * a circle for upholding a principle (commitments and rules), a triangle for
+ * a circle for upholding a principle (commitments and rules), an X for
  * testing an idea (experiments), and a square for building consistency
  * (practices and habits).
  */
 export function praxisShapeFor(type: PracticeType | string): { shape: PraxisShape; tone: string; intent: string } {
-  if (type === 'experiment' || type === 'observation' || type === 'challenge' || type === 'exposure') return { shape: 'triangle', tone: 'examine', intent: 'Test an idea' };
+  if (type === 'experiment' || type === 'observation' || type === 'challenge' || type === 'exposure') return { shape: 'x', tone: 'examine', intent: 'Test an idea' };
   if (type === 'commitment' || type === 'rule' || type === 'decision_rule' || type === 'restraint') return { shape: 'circle', tone: 'act', intent: 'Uphold a principle' };
   return { shape: 'square', tone: 'encounter', intent: 'Build consistency' };
 }
 
-export function PraxisMethodShape({ shape, state = 'kept', size = 18, className, title }: {
+export function PraxisMethodShape({ shape, state, size = 18, className, title }: {
   shape: PraxisShape;
   state?: 'kept' | 'missed' | 'empty';
   size?: number;
   className?: string;
   title?: string;
 }) {
-  const fill = state === 'kept' ? 'hsl(var(--stage))' : 'none';
-  const stroke = state === 'empty' ? 'hsl(var(--border))' : 'hsl(var(--stage))';
+  const isMethodMark = state === undefined;
+  const praxisGreen = 'hsl(var(--stage-act))';
+  const fill = isMethodMark || state === 'kept' ? praxisGreen : 'none';
+  const stroke = state === 'empty' ? 'hsl(var(--border))' : praxisGreen;
   const dash = state === 'missed' ? '3 2' : undefined;
-  const common = { fill, stroke, strokeWidth: 1.6, strokeDasharray: dash, strokeLinejoin: 'round' as const };
+  const common = { fill, stroke, strokeWidth: isMethodMark ? 2 : 1.6, strokeDasharray: dash, strokeLinejoin: 'round' as const };
   return (
     <svg viewBox="0 0 20 20" width={size} height={size} className={cn('shrink-0', className)} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       {shape === 'circle' && <circle cx="10" cy="10" r="7.5" {...common} />}
-      {shape === 'triangle' && <path d="M10 2.5 17.5 16.5h-15Z" {...common} />}
+      {shape === 'x' && <path d="M5 2.5 10 7.5 15 2.5 17.5 5 12.5 10 17.5 15 15 17.5 10 12.5 5 17.5 2.5 15 7.5 10 2.5 5Z" {...common} />}
       {shape === 'square' && <rect x="3" y="3" width="14" height="14" rx="2" {...common} />}
     </svg>
   );

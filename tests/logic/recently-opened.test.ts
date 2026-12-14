@@ -19,3 +19,9 @@ test('the list is capped', () => {
   for (let index = 0; index < 30; index += 1) list = mergeRecentlyOpened(list, { type: 'inquiry', id: String(index), label: 'q', at: String(index) }, 5);
   assert.deepEqual(list.map((item) => item.id), ['29', '28', '27', '26', '25']);
 });
+
+test('annotations with the same id stay distinct across sources', () => {
+  const first = { type: 'annotation' as const, annotationSourceId: 'source-1', id: 'note', at: '1', label: 'First' };
+  const second = { ...first, annotationSourceId: 'source-2', label: 'Second' };
+  assert.deepEqual(mergeRecentlyOpened([second, first], first), [first, second]);
+});

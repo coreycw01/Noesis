@@ -500,3 +500,11 @@ export function buildThoughtGames({ concepts, inquiries, positions, media, links
 export function thoughtGameDayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
 }
+
+/** Rotate the daily reasoning card independently of workspace edits. */
+export function buildDailyThoughtGame(dayKey: string) {
+  const dayNumber = Math.floor(Date.parse(`${dayKey}T00:00:00Z`) / 86_400_000);
+  const index = ((dayNumber % GENERAL_KINDS.length) + GENERAL_KINDS.length) % GENERAL_KINDS.length;
+  return buildThoughtGames({ concepts: [], inquiries: [], positions: [], media: [], links: [], dayKey })
+    .find((game) => game.kind === GENERAL_KINDS[index]);
+}

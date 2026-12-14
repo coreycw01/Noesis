@@ -151,19 +151,26 @@
 
   .high-contrast .noesis-app-main { background: hsl(var(--background)); }
 
+  .noesis-app {
+    --mobile-header-height: 3rem;
+    --mobile-nav-bottom: max(.375rem, env(safe-area-inset-bottom));
+    --mobile-nav-height: calc(2.75rem + .375rem + var(--mobile-nav-bottom) + 1px);
+  }
+
   .noesis-mobile-header {
-    height: calc(3.5rem + env(safe-area-inset-top));
+    height: calc(var(--mobile-header-height) + env(safe-area-inset-top));
     padding-top: env(safe-area-inset-top);
   }
 
   .noesis-mobile-nav {
-    padding-bottom: max(.375rem, env(safe-area-inset-bottom));
+    padding-bottom: var(--mobile-nav-bottom);
   }
 
   @media (max-width: 767px) {
     .noesis-app-main {
-      padding-top: calc(3.5rem + env(safe-area-inset-top));
-      padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+      --page-top: .5rem;
+      padding-top: calc(var(--mobile-header-height) + env(safe-area-inset-top));
+      padding-bottom: var(--mobile-nav-height);
     }
 
     /* Avoid iOS zooming the entire app when an editor or search input receives focus. */
@@ -194,30 +201,16 @@
   .noesis-page-header {
     position: relative;
     isolation: isolate;
-    margin-bottom: 1.75rem !important;
-    padding-bottom: 1.5rem;
+    margin-bottom: .875rem;
+    padding-bottom: .75rem;
     border-bottom: 1px solid var(--hairline);
   }
-
-  @media (min-width: 768px) {
-    .noesis-page-header { margin-bottom: 2.25rem !important; }
-  }
-
-  .noesis-page-header--with-tabs { padding-bottom: 0; }
-
-  .noesis-page-header__tabs {
-    margin-top: 1.5rem;
-    margin-bottom: -1px;
-  }
-
-  .noesis-page-header__tabs [role="tablist"] { border-bottom: 0; }
 
   .noesis-page-header__meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .25rem .5rem;
-    margin-top: .9rem;
   }
 
   .noesis-page-header__meta,
@@ -225,7 +218,7 @@
     border: 0 !important;
     background: none !important;
     padding: 0 !important;
-    color: hsl(var(--muted-foreground)) !important;
+    color: hsl(var(--noesis-page-meta-color, var(--muted-foreground))) !important;
     font-family: "JetBrains Mono", ui-monospace, monospace !important;
     font-size: var(--label-size) !important;
     font-style: normal !important;
@@ -241,13 +234,6 @@
   }
 
   .noesis-page-header__meta > * > * + * { margin-left: .4em; }
-
-  /* Header actions: one height, one shape, one voice. */
-  .noesis-page-header-actions [data-noesis-button] {
-    height: 2.25rem !important;
-    padding-inline: 1rem !important;
-    box-shadow: none !important;
-  }
 
   /* Each route carries a faint motif in the header margin: one shared
      grammar, a different intellectual instrument per page. The motif sits

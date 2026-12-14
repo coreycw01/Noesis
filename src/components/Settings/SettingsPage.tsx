@@ -1,5 +1,6 @@
 "use client";
 
+import { RECENTLY_DELETED_HASH } from '@/lib/deleted-items';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
@@ -121,7 +122,7 @@ const SETTINGS_PANELS: Array<{ id: SettingsPanelId; label: string; description: 
   { id: 'appearance', label: 'Appearance', description: 'Theme, typography, layout, navigation, and what appears on Today.' },
   { id: 'works', label: 'Work Defaults', description: 'Starting type, status, paper, and editor feel for new Works.' },
   { id: 'ai', label: 'AI Assistance', description: 'Manual, bounded assistance and context privacy.' },
-  { id: 'data', label: 'Data', description: 'Workspace export and demo refresh tools.' },
+  { id: 'data', label: 'Data', description: 'Workspace export, recently deleted items, and demo refresh.' },
 ];
 
 const PANEL_SECTION_MAP: Record<SettingsPanelId, SettingsSectionKey[]> = {
@@ -330,14 +331,19 @@ export function SettingsPage({
     try {
       const saved = window.localStorage.getItem(SETTINGS_SECTION_STORAGE_KEY) as SettingsPanelId | null;
       // Today settings now live under Appearance.
-      const resolved = saved === 'notifications' ? 'appearance' : saved;
+      const resolved = window.location.hash === RECENTLY_DELETED_HASH ? 'data' : saved === 'notifications' ? 'appearance' : saved;
       if (resolved && SETTINGS_PANELS.some((panel) => panel.id === resolved)) setActivePanel(resolved);
     } catch { /* Section preference is optional. */ }
+    if (window.location.hash === RECENTLY_DELETED_HASH) setActivePanel('data');
     setPanelPreferenceLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!panelPreferenceLoaded) return;
+    if (activePanel === 'data' && window.location.hash === RECENTLY_DELETED_HASH) {
+      recoveryListHeading.current?.focus({ preventScroll: true });
+      recoveryListHeading.current?.scrollIntoView({ block: 'start' });
+    }
     try { window.localStorage.setItem(SETTINGS_SECTION_STORAGE_KEY, activePanel); } catch { /* Keep settings usable without storage. */ }
   }, [activePanel, panelPreferenceLoaded]);
 
@@ -1169,7 +1175,7 @@ export function SettingsPage({
             <div className="xl:hidden">
               <Field label="Settings Section">
                 <Select value={activePanel} onValueChange={(value) => setActivePanel(value as SettingsPanelId)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Settings section"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SETTINGS_PANELS.map((panel) => (
                       <SelectItem key={panel.id} value={panel.id}>{panel.label}</SelectItem>
@@ -1186,6 +1192,7 @@ export function SettingsPage({
                   <button
                     key={panel.id}
                     type="button"
+                    aria-current={activePanel === panel.id ? 'page' : undefined}
                     onClick={() => setActivePanel(panel.id)}
                     className={`w-full rounded-xl px-3 py-3 text-left transition-colors ${
                       activePanel === panel.id
@@ -1381,7 +1388,7 @@ function LoopNavigationRow() {
   return (
     <div className="grid gap-1">
       <SwitchRow label="Use the Loop dock (turn off for the classic sidebar)" checked={style === 'loop'} onCheckedChange={(checked) => writeNavStyle(checked ? 'loop' : 'sidebar')} />
-      <p className="px-1 text-xs text-muted-foreground">A floating dock that lays pages out as Notice, Outline, Examine, Stand, Implement, Survey: N·O·E·S·I·S. Desktop only; applies on this device immediately.</p>
+      <p className="px-1 text-xs text-muted-foreground">A floating dock organized around Encounter, Examine, Claim, Act, and Reflect. Desktop only; applies on this device immediately.</p>
     </div>
   );
 }

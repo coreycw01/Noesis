@@ -1,5 +1,8 @@
 "use client";
 
+import { useCreateRequest } from '@/hooks/use-create-request';
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
+import { CopyRecordLink } from '@/components/shared/RecordCopyActions';
 import React, { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -26,7 +29,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { FilterToolbar, ViewModeToggle } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -37,6 +40,7 @@ import { compareLatestWorkTimestamp, workTimestamp } from '@/lib/work-activity';
 import { cn } from '@/lib/utils';
 import { usePrivateAssetUrl } from '@/hooks/use-private-asset-url';
 import { StageBadge } from '@/components/shared/StageBadge';
+import { noesisUserError } from '@/lib/user-facing-errors';
 
 type HubCategory = WorkCategory | 'all';
 type HubStatus = 'all' | 'needs_revision' | 'external_docs' | DraftStatus;
@@ -50,7 +54,8 @@ interface WorksHubProps {
   questions: Question[];
   writingDefaults: UserPreferences['writingDefaults'];
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
-  onDeleteDraft: (id: string) => void;
+  onUpdateDraft: (draft: Draft, expectedVersion: Draft) => Promise<Draft>;
+  onDeleteDraft: (id: string) => Promise<void>;
   onNavigate: (view: 'writing', options?: { workId?: string | null }) => void;
 }
 
@@ -190,10 +195,10 @@ function createDraftPayload(type: DraftType, defaults: UserPreferences['writingD
   };
 }
 
-export function WorksHub({ drafts, media, vault, questions, writingDefaults, onAddDraft, onDeleteDraft, onNavigate }: WorksHubProps) {
+export function WorksHub({ drafts, media, vault, questions, writingDefaults, onAddDraft, onUpdateDraft, onDeleteDraft, onNavigate }: WorksHubProps) {
   const { toast } = useToast();
   const creatingRef = React.useRef(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useWorkspaceTabText('search:works');
   const [category, setCategory] = useState<HubCategory>('all');
   const [status, setStatus] = useState<HubStatus>('all');
   const [sort, setSort] = useState<HubSort>('activity');
@@ -201,7 +206,36 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
   const [view, setView] = useEntityViewPreference('works');
   const [addOpen, setAddOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  useCreateRequest('writing', () => setAddOpen(true));
+
   const [deleteTarget, setDeleteTarget] = useState<Draft | null>(null);
+  const [renameTarget, setRenameTarget] = useState<Draft | null>(null);
+  const [titleInput, setTitleInput] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState('');
+  const renameTrigger = React.useRef<HTMLButtonElement | null>(null);
+
+  function startRename(draft: Draft) {
+    setTitleInput(draft.title || '');
+    setRenameError('');
+    setRenameTarget(draft);
+  }
+
+  async function saveTitle(event: React.FormEvent) {
+    event.preventDefault();
+    const title = titleInput.trim();
+    if (!renameTarget || !title || renaming || title === renameTarget.title) return;
+    setRenaming(true);
+    try {
+      await onUpdateDraft({ ...renameTarget, title }, renameTarget);
+      setRenameTarget(null);
+      toast({ title: 'Work renamed' });
+    } catch (error) {
+      setRenameError(noesisUserError(error, 'Could not save the title. Try again.'));
+    } finally {
+      setRenaming(false);
+    }
+  }
 
   const counts = useMemo(() => ({
     total: drafts.length,
@@ -298,6 +332,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
     <div className="noesis-page noesis-works-studio max-w-none text-foreground" data-noesis-identity="studio">
       <PageHeader
         title="Works"
+        actionsInMobileToolbar
         description="Develop ideas through documents, notes, recordings, and visual thinking on the page."
         meta={(
           <span className="font-code text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
@@ -313,6 +348,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
 
       <FilterToolbar
         search={search}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => setAddOpen(true)} aria-label="Add work" title="Add work"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search works, concepts, sources..."
         resultCount={visibleDrafts.length}
@@ -477,11 +513,14 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                         <TableCell className="px-1">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button type="button" variant="ghost" size="icon" className="size-11 rounded-md text-muted-foreground" aria-label={`More actions for ${draft.title || 'work'}`}>
+                              <Button onFocus={(event) => { renameTrigger.current = event.currentTarget; }} type="button" variant="ghost" size="icon" className="size-11 rounded-md text-muted-foreground" aria-label={`More actions for ${draft.title || 'work'}`}>
                                 <MoreVertical className="size-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => startRename(draft)}><PencilLine className="mr-2 size-4" /> Rename</DropdownMenuItem>
+                              <CopyRecordLink target={{ type: 'work', view: 'writing', id: draft.id }} />
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(draft)}>
                                 <Trash2 className="mr-2 size-4" /> Delete work
                               </DropdownMenuItem>
@@ -524,8 +563,17 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                     </div>
                   )}
                   {view === 'cards' && !hasVisualPreview && linkCount > 0 && (
-                    <div className="noesis-work-roots" role="img" aria-label={`Draws on ${(draft.sourceIds || []).length} sources, ${(draft.conceptTags || []).length} concepts, ${(draft.questionIds || []).length} inquiries, ${(draft.beliefIds || []).length} positions`}>
-                      {([['encounter', (draft.sourceIds || []).length], ['examine', (draft.conceptTags || []).length + (draft.questionIds || []).length], ['claim', (draft.beliefIds || []).length]] as Array<[string, number]>).flatMap(([tone, count]) => Array.from({ length: Math.min(count, 12) }, (_, index) => <i key={`${tone}${index}`} data-stage-tone={tone} />))}
+                    <div className="noesis-work-roots">
+                      {[
+                        { tone: 'encounter', count: draft.sourceIds?.length, noun: 'source' },
+                        { tone: 'outline', count: draft.conceptTags?.length, noun: 'concept' },
+                        { tone: 'examine', count: draft.questionIds?.length, noun: 'inquiry' },
+                        { tone: 'claim', count: draft.beliefIds?.length, noun: 'position' },
+                      ].map(({ tone, count, noun }) => count ? (
+                        <span key={noun} data-stage-tone={tone}>
+                          {count} {count === 1 ? noun : noun === 'inquiry' ? 'inquiries' : noun + 's'}
+                        </span>
+                      ) : null)}
                     </div>
                   )}
                   <div className={cn('min-w-0 flex-1', view === 'cards' ? 'p-4' : 'py-1')}>
@@ -549,7 +597,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                     <div className="mt-4 flex flex-wrap items-center gap-2 font-code text-[9px] uppercase tracking-wider text-muted-foreground">
                       {categoryLabel === 'Writing' || draft.workCategory === 'writing' ? <span>{wordCount(draft)} words</span> : null}
                       {isRecording ? <span>{durationLabel(draft.durationSeconds)}</span> : null}
-                      {linkCount > 0 && <span>{linkCount} linked</span>}
+                      {linkCount > 0 && (view !== 'cards' || hasVisualPreview) && <span>{linkCount} linked</span>}
                       <span>{updatedLabel(draft.dateUpdated)}</span>
                     </div>
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/40 pt-3">
@@ -559,11 +607,14 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button type="button" variant="ghost" size="icon" className="relative z-10 size-10 shrink-0 rounded-md text-muted-foreground" aria-label={`More actions for ${draft.title || 'work'}`}>
+                          <Button onFocus={(event) => { renameTrigger.current = event.currentTarget; }} type="button" variant="ghost" size="icon" className="relative z-10 size-10 shrink-0 rounded-md text-muted-foreground" aria-label={`More actions for ${draft.title || 'work'}`}>
                             <MoreVertical className="size-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                          <DropdownMenuItem onSelect={() => startRename(draft)}><PencilLine className="mr-2 size-4" /> Rename</DropdownMenuItem>
+                          <CopyRecordLink target={{ type: 'work', view: 'writing', id: draft.id }} />
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(draft)}>
                             <Trash2 className="mr-2 size-4" /> Delete work
                           </DropdownMenuItem>
@@ -578,6 +629,31 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
           </div>
         </>
       )}
+
+      <Dialog open={Boolean(renameTarget)} onOpenChange={(open) => { if (!open && !renaming) setRenameTarget(null); }}>
+        <DialogContent aria-describedby={undefined} onCloseAutoFocus={(event) => {
+          if (renameTrigger.current?.isConnected) {
+            event.preventDefault();
+            renameTrigger.current.focus();
+          }
+        }}>
+          <DialogHeader><DialogTitle>Rename work</DialogTitle></DialogHeader>
+          <form onSubmit={saveTitle} className="grid gap-4">
+            <label className="grid gap-2 text-sm font-medium">
+              Title
+              <Input value={titleInput} onFocus={(event) => event.target.select()} disabled={renaming}
+                onChange={(event) => setTitleInput(event.target.value)} />
+            </label>
+            {renameError && <p role="alert" className="text-sm text-destructive">{renameError}</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" disabled={renaming} onClick={() => setRenameTarget(null)}>Cancel</Button>
+              <Button type="submit" disabled={renaming || !titleInput.trim() || titleInput.trim() === renameTarget?.title}>
+                {renaming ? 'Saving…' : 'Save title'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="max-w-2xl rounded-lg border-border/60 bg-card">

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import type { PraxisMethod } from '@/components/Practices/PraxisMethodPicker';
@@ -48,7 +50,9 @@ export function PracticesRoutePage({
 }: PracticesRoutePageProps) {
   const [method, setMethod] = usePersistentView<PraxisMethod>('noesis:labs-tool', 'practices', ['practices', 'experiments', 'commitments']);
   const focused = focusedPracticeId ? practices.find(item => item.id === focusedPracticeId) : undefined;
-  const active = focused ? practicePraxisMethod(focused.type) : method;
+  const creating = useSearchParams().get('create') === 'labs';
+  useEffect(() => { if (creating) setMethod('practices'); }, [creating, setMethod]);
+  const active = creating ? 'practices' : focused ? practicePraxisMethod(focused.type) : method;
   if (active === 'commitments') return <>{renderCommitments(setMethod)}</>;
   return (
     <PracticesWorkspace

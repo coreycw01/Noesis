@@ -7,14 +7,36 @@ import {
 } from '@/lib/noesis-routes';
 import type { Metadata } from 'next';
 
-/**
- * The thinking loop the navigation is organized around. Its stages spell the
- * app's name: Notice material, Outline what it means, Examine the questions it
- * raises, take a Stand, Implement it in how you live, then Survey the whole.
- */
-export const NOESIS_LOOP_STAGES = ['Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey'] as const;
-export const NOESIS_NAV_SECTIONS = ['Today', ...NOESIS_LOOP_STAGES, 'More'] as const;
+export const NOESIS_NAV_SECTIONS = ['Today', 'Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey', 'More'] as const;
 export type NoesisNavSection = typeof NOESIS_NAV_SECTIONS[number];
+
+/** Ribbon labels explain the process without changing page sections or their appearance. */
+export const NOESIS_LOOP_STAGES = [
+  { label: 'Encounter', description: 'Collect sources and capture what stands out.' },
+  { label: 'Examine', description: 'Clarify concepts and investigate questions.' },
+  { label: 'Claim', description: 'Form a position and record why you hold it.' },
+  { label: 'Act', description: 'Test, practice, or live by an idea in Praxis.' },
+  { label: 'Reflect', description: 'See what changed and reconsider what you hold.' },
+] as const;
+
+export type NoesisLoopSection = typeof NOESIS_LOOP_STAGES[number]['label'] | 'Today' | 'More';
+
+const LOOP_SECTION_FOR_NAV: Record<NoesisNavSection, NoesisLoopSection> = {
+  Today: 'Today',
+  Notice: 'Encounter',
+  Outline: 'Examine',
+  Examine: 'Examine',
+  Stand: 'Claim',
+  Implement: 'Act',
+  Survey: 'Reflect',
+  More: 'More',
+};
+
+export function noesisLoopSection(view: string): NoesisLoopSection | undefined {
+  if (view === 'writing') return 'More';
+  const page = NOESIS_PAGE_BY_VIEW[view as NoesisView];
+  return page ? LOOP_SECTION_FOR_NAV[page.section] : undefined;
+}
 
 /** Stage color token for each section (defined in theme.css as --stage-*). */
 export const NOESIS_NAV_SECTION_TONE: Record<NoesisNavSection, string> = {

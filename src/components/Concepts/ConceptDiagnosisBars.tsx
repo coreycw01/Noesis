@@ -17,13 +17,17 @@ export function ConceptDiagnosisBars({ diagnosis, compact = false }: { diagnosis
   const bars = conceptDiagnosisBars(diagnosis);
   if (compact) {
     return (
-      <div className="noesis-diag-mini" role="img" aria-label={bars.map((bar) => `${bar.label} ${bar.word}`).join(', ')}>
+      <dl className="grid grid-cols-[auto_minmax(1rem,1fr)_auto] items-center gap-x-2 gap-y-1 text-xs">
         {bars.map((bar) => (
-          <span key={bar.key} data-stage-tone={bar.tone} title={`${bar.label}: ${bar.word}`}>
-            <i style={{ width: `${Math.round(bar.value * 100)}%` }} />
-          </span>
+          <div className="contents" key={bar.key} data-stage-tone={bar.tone}>
+            <dt>{bar.label}</dt>
+            <dd className="col-span-2 grid grid-cols-subgrid items-center">
+              <span className="noesis-diag__track" aria-hidden="true"><i style={{ width: `${Math.round(bar.value * 100)}%` }} /></span>
+              <span className="text-right text-muted-foreground">{bar.word}</span>
+            </dd>
+          </div>
         ))}
-      </div>
+      </dl>
     );
   }
   return (

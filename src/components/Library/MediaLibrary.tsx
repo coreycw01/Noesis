@@ -1,6 +1,10 @@
 
 "use client";
 
+import { useCreateRequest } from '@/hooks/use-create-request';
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
+import { CopyRecordLink, CopyTextItem } from '@/components/shared/RecordCopyActions';
+import { apaCitation, sourceWebsite } from '@/lib/source-citation';
 import { markupTone } from '@/lib/markup-kinds';
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { MarkupVoice } from '@/components/shared/MarkupVoice';
@@ -9,7 +13,7 @@ import React, { useEffect, useMemo, useState, useRef, useId } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, ChevronDown, Edit, Plus, Trash2, MessageSquare, Triangle, BookOpen, Link2, Clock, Pause, Play, Square, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Edit, Plus, Trash2, MessageSquare, Triangle, BookOpen, Link2, Clock, Pause, Play, Square, ExternalLink, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -45,7 +49,7 @@ import { sourceReviewTarget, type SourceReviewApproval } from '@/lib/source-ai-r
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { inquirySourceIds } from '@/lib/inquiry-state';
 import { viewToPath } from '@/lib/noesis-routes';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ConceptDetailDialog } from '@/components/Concepts/ConceptDetailDialog';
 
 const MarkupIcon = iconForNoesisView('annotations');
@@ -172,7 +176,7 @@ export function MediaLibrary({
   const [filter, setFilter] = usePersistentView<MediaType | 'all'>('noesis:library-type', 'all', ['all', ...MEDIA_TYPES]);
   const [statusFilter, setStatusFilter] = usePersistentView<MediaStatus | 'active' | 'all'>('noesis:library-status', 'all', ['all', 'active', ...statuses]);
   const [viewFilter, setViewFilter] = usePersistentView<LibraryViewFilter>('noesis:library-view-filter', 'all', Object.keys(LIBRARY_VIEW_LABELS) as LibraryViewFilter[]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useWorkspaceTabText('search:library');
   const [viewMode, setViewMode] = useEntityViewPreference('library');
   const [readingRoomOpen, setReadingRoomOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -190,7 +194,6 @@ export function MediaLibrary({
   const [savingSource, setSavingSource] = useState(false);
   const sourceSaveRef = useRef(false);
   const [draft, setDraft] = useState<Partial<Media>>({ type: 'book', title: '', creator: '', status: 'Want to Read', tags: [] });
-  const [annotationDraft, setAnnotationDraft] = useState('');
   const [markupSelection, setMarkupSelection] = useState('');
   const [savingMark, setSavingMark] = useState(false);
   const markLock = useRef(false);
@@ -204,6 +207,9 @@ export function MediaLibrary({
   const { toast } = useToast();
 
   const selected = media.find((item) => item.id === (onOpenSourceRoute ? focusedSourceId : selectedId)) || null;
+  const [annotationDraft, setAnnotationDraft, clearSavedDraft] = useWorkspaceTabText(selected ? `markup:${selected.id}` : null);
+  const passageInput = useRef<HTMLTextAreaElement>(null);
+  const focusPassage = useRef(false);
   const selectedRef = useRef<Media | null>(selected);
   selectedRef.current = selected;
   const [captureDraft, setCaptureDraft] = useState<Media['capture'] | null>(null);
@@ -303,6 +309,8 @@ export function MediaLibrary({
     setDraft(item ? { ...item } : { type: 'book', title: '', creator: '', status: 'Want to Read', tags: [] });
     setEditorOpen(true);
   };
+
+  useCreateRequest('library', () => openEditor());
 
   const saveMedia = async () => {
     if (!draft.title?.trim()) return;
@@ -463,28 +471,36 @@ export function MediaLibrary({
     onOpenSourceRoute?.(null);
   };
 
-  useEffect(() => { setAnnotationDraft(''); setMarkupSelection(''); }, [selected?.id]);
+  useEffect(() => { setMarkupSelection(''); }, [selected?.id]);
+
+  useEffect(() => {
+    if (sourceWorkbenchStep === 'annotations' && focusPassage.current) {
+      focusPassage.current = false;
+      passageInput.current?.focus();
+    }
+  }, [sourceWorkbenchStep]);
 
   const addAnnotation = async (kind: Annotation['type'] | 'evidence', text: string, clearDraft = false) => {
     if (!selected || !text.trim() || markLock.current) return;
     markLock.current = true;
     setSavingMark(true);
     try {
-    const type = kind === 'evidence' ? 'excerpt' : kind;
-    const annotation: Annotation = {
-      id: uid(),
-      type,
-      ...(kind === 'evidence' ? { consequenceKind: 'evidence' as const } : {}),
-      text: text.trim(),
-      date: today(),
-      conceptTags: selected.tags,
-      philosophyStatus: type === 'question' ? 'questioned' : 'raw',
-    };
-    if (!await updateSelected({ annotations: [annotation, ...(selected.annotations || [])] })) return;
-    if (selectedRef.current?.id === selected.id) {
-      if (clearDraft) setAnnotationDraft(current => current === text ? '' : current);
-      setMarkupSelection('');
-    }
+      const type = kind === 'evidence' ? 'excerpt' : kind;
+      const annotation: Annotation = {
+        id: uid(),
+        type,
+        ...(kind === 'evidence' ? { consequenceKind: 'evidence' as const } : {}),
+        text: text.trim(),
+        date: today(),
+        conceptTags: selected.tags,
+        philosophyStatus: type === 'question' ? 'questioned' : 'raw',
+      };
+      if (!await updateSelected({ annotations: [annotation, ...(selected.annotations || [])] })) return;
+      if (clearDraft) clearSavedDraft(text);
+      if (selectedRef.current?.id === selected.id) {
+        setMarkupSelection('');
+        toast({ title: 'Annotation saved' });
+      }
     } finally { markLock.current = false; setSavingMark(false); }
   };
 
@@ -514,6 +530,7 @@ export function MediaLibrary({
     const relatedQuestions = questions.filter((question) => inquirySourceIds(question).includes(selected.id));
     const relatedDrafts = drafts.filter((draft) => (draft.sourceIds || []).includes(selected.id));
     const relatedPractices = practices.filter((practice) => (practice.sourceIds || []).includes(selected.id));
+    const website = sourceWebsite(selected);
     const catalogSummary = selected.catalogSummary || buildCatalogSummary(selected.description);
     const sourcePurpose = capture.before?.reasonForAdding || capture.before?.openQuestion || capture.before?.expectation || selected.sourceNotes || 'This source still needs a clear reason for being studied.';
     
@@ -566,6 +583,18 @@ export function MediaLibrary({
               <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Source actions" className="size-10 rounded-md bg-card"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => openEditor(selected)}><Edit className="mr-2 size-4" /> Edit source</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => {
+                  if (sourceWorkbenchStep === 'annotations') requestAnimationFrame(() => passageInput.current?.focus());
+                  else { focusPassage.current = true; setSourceWorkbenchStep('annotations'); }
+                }}><Plus className="mr-2 size-4" /> {annotationDraft.trim() ? 'Continue annotation' : 'Add annotation'}</DropdownMenuItem>
+                <CopyTextItem label="Copy citation" text={apaCitation(selected)} confirmation="Citation copied" />
+                <CopyRecordLink target={{ type: 'source', view: 'library', id: selected.id }} />
+                {website && (
+                  <DropdownMenuItem asChild>
+                    <a href={website} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" /> Open original source<span className="sr-only"> in a new tab</span></a>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => setDeleteTarget({ type: 'source', item: selected })} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete source</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -929,22 +958,32 @@ export function MediaLibrary({
           <TabsContent value="annotations">
             <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)]">
               <section className="min-w-0 space-y-4" aria-label="Passage">
-                <SourcePagePhotos key={selected.id} sourceId={selected.id} photos={selected.pagePhotos || []} allowSave={!/^\/(demo|review)(\/|$)/.test(pathname)} onSave={async photo => {
+                <SourcePagePhotos key={`photos:${selected.id}`} sourceId={selected.id} photos={selected.pagePhotos || []} allowSave={!/^\/(demo|review)(\/|$)/.test(pathname)} onSave={async photo => {
                   const source = selectedRef.current;
                   if (!source || source.id !== selected.id) return false;
                   return Boolean(await updateSelected({ pagePhotos: [...(source.pagePhotos || []), photo] }));
                 }} onText={text => { setMarkupSelection(''); setAnnotationDraft(prev => [prev.trim(), text].filter(Boolean).join('\n\n')); }} />
                 <div>
                   <label htmlFor="source-markup-passage" className="mb-2 block text-sm font-medium">Passage or note</label>
-                  <Textarea id="source-markup-passage" value={annotationDraft}
+                  <Textarea ref={passageInput} id="source-markup-passage" value={annotationDraft}
                     onSelect={event => { const node = event.currentTarget; setMarkupSelection(node.value.slice(node.selectionStart, node.selectionEnd).trim()); }}
                     onChange={event => { setMarkupSelection(''); setAnnotationDraft(event.target.value); }}
                     placeholder="Paste a passage, extract text from a photo, or write a note."
                     className="min-h-52 font-body text-base leading-7" />
                 </div>
                 {(selected.description || selected.catalogSummary) && !annotationDraft && <Button variant="outline" size="sm" onClick={() => setAnnotationDraft(selected.description || selected.catalogSummary || '')}>Use source description</Button>}
-                <MarkupVoice key={selected.id} text={markupSelection || annotationDraft} onTranscript={words => { setMarkupSelection(''); setAnnotationDraft(prev => [prev.trimEnd(), words].filter(Boolean).join(' ')); }} />
-                <Button variant="outline" size="sm" onClick={() => void addAnnotation('thought', annotationDraft, true)} disabled={savingMark || !annotationDraft.trim()}>Save as note</Button>
+                <MarkupVoice key={`voice:${selected.id}`} text={markupSelection || annotationDraft} onTranscript={words => { setMarkupSelection(''); setAnnotationDraft(prev => [prev.trimEnd(), words].filter(Boolean).join(' ')); }} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => void addAnnotation('thought', annotationDraft, true)} disabled={savingMark || !annotationDraft.trim()}>{savingMark ? 'Saving…' : 'Save as note'}</Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button variant="outline" size="sm" disabled={savingMark || !annotationDraft.trim()}>Save as… <ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" aria-label="Save whole passage as">
+                      {(['highlight', 'evidence', 'question', 'claim', 'definition', 'objection', 'connection'] as const).map(kind => (
+                        <DropdownMenuItem key={kind} className="capitalize" onSelect={() => void addAnnotation(kind, annotationDraft, true)}>{kind}</DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </section>
 
               <aside className="min-w-0 space-y-4 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0" aria-label="Markup rail">
@@ -1069,22 +1108,13 @@ export function MediaLibrary({
           onConfirm={async () => {
             if (!deleteTarget) return;
             const target = deleteTarget;
-            setDeleteTarget(null);
-            try {
-              if (target.type === 'source') {
-                onDeleteMedia(target.item.id);
-                if (selectedId === target.item.id) closeSelectedSource();
-              } else {
-                await onDeleteVaultEntry(target.item.id);
-                toast({ title: 'Extracted claim deleted.' });
-              }
-            } catch (error) {
-              toast({
-                variant: 'destructive',
-                title: 'Item could not be deleted',
-                description: noesisUserError(error, 'delete this item'),
-              });
+            if (target.type === 'source') {
+              await onDeleteMedia(target.item.id);
+              closeSelectedSource();
+            } else {
+              await onDeleteVaultEntry(target.item.id);
             }
+            setDeleteTarget(null);
           }}
         />
         {editorOpen && <MediaEditor open onOpenChange={setEditorOpen} draft={draft} setDraft={setDraft} onSave={saveMedia} saving={savingSource} />}
@@ -1096,6 +1126,7 @@ export function MediaLibrary({
     <div className="noesis-page noesis-library-index" data-noesis-identity="research-library">
       <PageHeader
         title="Library"
+        actionsInMobileToolbar
         description="Engage actively, capture what matters, and trace what each source changes."
         tabs={headerTabs}
         meta={
@@ -1105,13 +1136,14 @@ export function MediaLibrary({
         }
         actions={
           <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 h-9 px-6 shadow-md shadow-accent/20 rounded-full font-bold">
-            <Plus className="size-4 mr-1.5" /> Add Source
+            <Plus className="size-4 mr-1.5" /> Add source
           </Button>
         }
       />
 
       <FilterToolbar
         search={searchQuery}
+        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="Add source" title="Add source"><Plus aria-hidden="true" /></Button>}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search active sources..."
         resultCount={filtered.length}
@@ -1156,16 +1188,16 @@ export function MediaLibrary({
         </Select>
       </FilterToolbar>
 
-      <section className="mb-6 rounded-xl border border-border/50 bg-card/70 shadow-sm">
+      <section className="mb-3 rounded-xl border border-border/50 bg-card/70 shadow-sm md:mb-6">
         <button
           type="button"
           onClick={() => setReadingRoomOpen((open) => !open)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left"
+          className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left md:p-4"
           aria-expanded={readingRoomOpen}
         >
           <div>
             <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Source activity</div>
-            <p className="mt-1 text-xs text-muted-foreground">Continue, reflect, or develop active source threads.</p>
+            <p className="mt-1 hidden text-xs text-muted-foreground md:block">Continue, reflect, or develop active source threads.</p>
           </div>
           <span className="flex items-center gap-2">
             <Badge variant="outline" className="rounded-full">{readingRoomQueue.continueConsuming.length} to continue</Badge>

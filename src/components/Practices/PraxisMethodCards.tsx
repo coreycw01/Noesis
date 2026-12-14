@@ -1,13 +1,13 @@
 "use client";
 
-import { PraxisMethodShape, type PraxisShape } from '@/components/Practices/PraxisMethodShape';
+import { PraxisMethodShape, praxisShapeFor, type PraxisShape } from '@/components/Practices/PraxisMethodShape';
 
 export type PraxisMethodId = 'practices' | 'experiments' | 'commitments';
 
 const METHODS: Array<{ id: PraxisMethodId; shape: PraxisShape; tone: string; name: string; line: string }> = [
-  { id: 'practices', shape: 'square', tone: 'encounter', name: 'Practices', line: 'Build consistency: repeat an action and learn from the pattern.' },
-  { id: 'experiments', shape: 'triangle', tone: 'examine', name: 'Experiments', line: 'Test an idea: a bounded trial with a prediction to check.' },
-  { id: 'commitments', shape: 'circle', tone: 'act', name: 'Commitments', line: 'Uphold a principle: see whether conduct matches what you say.' },
+  { id: 'practices', ...praxisShapeFor('habit'), name: 'Practices', line: 'Build consistency: repeat an action and learn from the pattern.' },
+  { id: 'experiments', ...praxisShapeFor('experiment'), name: 'Experiments', line: 'Test an idea: a bounded trial with a prediction to check.' },
+  { id: 'commitments', ...praxisShapeFor('commitment'), name: 'Commitments', line: 'Uphold a principle: see whether conduct matches what you say.' },
 ];
 
 /**

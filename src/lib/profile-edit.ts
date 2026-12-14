@@ -82,7 +82,8 @@ export function profileEditPatch(saved: UserProfile, draft: UserProfile): Partia
     if ((draft[field] ?? '') !== (saved[field] ?? '')) Object.assign(patch, { [field]: draft[field] ?? '' });
   }
   const avatar = draft.avatarUrl ?? draft.photoURL ?? '';
-  if (avatar !== (saved.avatarUrl ?? saved.photoURL ?? '')) {
+  // A legacy profile may have an empty avatarUrl and a visible photoURL.
+  if (avatar !== (saved.avatarUrl ?? saved.photoURL ?? '') || (draft.photoURL === '' && saved.photoURL)) {
     patch.avatarUrl = avatar;
     patch.photoURL = avatar;
   }

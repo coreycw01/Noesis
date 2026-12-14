@@ -1,6 +1,6 @@
 /*
  * Prototype skin. Makes the app look like the Noesis prototype: its ink and
- * paper palette, centered headers, monospace pill controls, hairline cards,
+ * paper palette, compact headers, pill controls, hairline cards,
  * the Loop dock, and each page tinted in its stage color. Loaded after
  * theme.css and unlayered, so it wins over the older look.
  */
@@ -55,6 +55,7 @@ body { background: hsl(var(--background)); font-family: "Spectral", Georgia, ser
 
 /* Each page takes its stage color as its accent: buttons, tabs, focus, links. */
 main[data-stage-tone="encounter"] { --accent: var(--stage-encounter); --ring: var(--stage-encounter); }
+main[data-stage-tone="outline"] { --accent: var(--stage-outline); --ring: var(--stage-outline); }
 main[data-stage-tone="examine"] { --accent: var(--stage-examine); --ring: var(--stage-examine); }
 main[data-stage-tone="claim"] { --accent: var(--stage-claim); --ring: var(--stage-claim); }
 main[data-stage-tone="act"] { --accent: var(--stage-act); --ring: var(--stage-act); }
@@ -62,36 +63,36 @@ main[data-stage-tone="integrate"] { --accent: var(--stage-integrate); --ring: va
 main[data-stage-tone="more"] { --accent: var(--stage-more); --ring: var(--stage-more); }
 main[data-stage-tone="today"] { --accent: var(--proto-amber); --ring: var(--proto-amber); }
 
-/* Page header: centered, stage eyebrow, large italic title, actions underneath. */
-/* Page header, as in the prototype: centred eyebrow, title and one line of
-   description, kept compact; actions and sub-view tabs share one row below. */
-.noesis-page-header { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2px 0 12px !important; margin-bottom: 20px !important; border-bottom: 1px solid hsl(var(--border)); }
-.noesis-page-header::before, .noesis-page-header::after { display: none !important; }
-.noesis-page-header > .noesis-page-header__rule { display: none; }
-.noesis-page-header > div.flex { display: contents !important; }
-.noesis-page-header > div.flex > div:first-child { display: grid; justify-items: center; gap: 2px; max-width: 72ch; min-width: 0; }
-.noesis-page-header > div.flex > div:first-child > div.mb-2 { margin-bottom: 0 !important; }
-.noesis-page-header .noesis-margin-marker { display: none; }
-.noesis-page-header .noesis-route-label { display: inline-flex; align-items: center; gap: 8px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--accent)); }
-.noesis-page-header .noesis-route-label::before { content: ""; width: 2px; height: 12px; background: hsl(var(--accent)); }
-.noesis-page-header .noesis-route-label__section { color: inherit; }
-.noesis-page-header .noesis-route-label__divider { width: auto; height: auto; background: none; }
-.noesis-page-header .noesis-route-label__divider::before { content: "·"; }
-.noesis-page-title { font-family: "Playfair Display", Georgia, serif !important; font-style: italic; font-weight: 600 !important; font-size: clamp(1.8rem, 3.2vw, 2.5rem) !important; line-height: 1.1 !important; text-align: center; }
-.noesis-page-description { margin: 2px auto 0 !important; text-align: center; color: hsl(var(--muted-foreground)); font-size: .92rem !important; line-height: 1.45 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.noesis-page-header__meta { justify-content: center; }
-.noesis-page-header-actions { order: 3; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; }
-.noesis-page-header > div.mt-4 { order: 4; width: 100%; margin-top: 10px !important; }
-.noesis-page-header__tabs { order: 3; display: flex; justify-content: center; margin-top: 10px; }
-.noesis-recent-strip { justify-content: center; }
-.noesis-page-header[data-stage-tone] .noesis-route-label__section, .noesis-page-header[data-stage-tone] .noesis-route-label { color: hsl(var(--stage)); }
-.noesis-page-header[data-stage-tone] .noesis-route-label::before { background: hsl(var(--stage)); }
-
-/* Segmented tabs, as in the prototype: one hairline pill, the current tab filled. */
-.noesis-page-header__tabs [role="tablist"] { display: inline-flex; gap: 0; padding: 2px; border: 1px solid hsl(var(--border)) !important; border-radius: 999px; }
-.noesis-page-header__tabs [role="tab"] { border: 0 !important; border-radius: 999px; padding: 5px 12px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); box-shadow: none !important; }
-.noesis-page-header__tabs [role="tab"]::after { display: none !important; }
+/* Keep the title, stage, sub-views and main action together when space allows. */
+.noesis-page-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .625rem 1rem;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.noesis-page-header::before, .noesis-page-header::after { display: none; }
+.noesis-page-header__intro { flex: 1 1 22rem; min-width: 0; }
+.noesis-page-header .noesis-route-label {
+  border-left: 2px solid currentColor;
+  padding-left: .625rem;
+  color: hsl(var(--stage));
+  font-size: .625rem;
+  letter-spacing: .1em;
+}
+.noesis-page-title { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(1.625rem, 2.5vw, 2rem); line-height: 1.15; }
+.noesis-page-description { margin-top: .25rem; color: hsl(var(--muted-foreground)); font-size: .9rem; line-height: 1.4; }
+.noesis-page-header-actions, .noesis-page-header__tabs { max-width: 100%; min-width: 0; display: flex; align-items: center; gap: .5rem; }
+.noesis-page-header__extra, .noesis-page-header .noesis-recent-strip { width: 100%; min-width: 0; }
+.noesis-page-header .noesis-recent-strip { margin-top: 0; flex-wrap: nowrap; overflow-x: auto; }
+.noesis-recent-strip > * { flex-shrink: 0; }
+.noesis-page-header__tabs > * { max-width: 100%; min-width: 0; }
+.noesis-page-header__tabs [role="tablist"] { display: inline-flex; gap: 0; padding: 2px; border: 1px solid hsl(var(--border)); border-radius: 999px; }
+.noesis-page-header__tabs [role="tab"] { border: 0; min-height: 2.125rem; border-radius: 999px; padding: .25rem .75rem; font-size: .875rem; letter-spacing: normal; text-transform: none; color: hsl(var(--muted-foreground)); }
 .noesis-page-header__tabs [role="tab"][aria-selected="true"] { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+@media (pointer: coarse), (max-width: 767px) {
+  .noesis-page-header__tabs [role="tab"] { min-height: 2.75rem; }
+}
 
 /* Cards and panels: hairline, 14px, flat. */
 .noesis-workbench-panel, .noesis-recommendation, [class*="rounded-3xl"], [class*="rounded-2xl"].border { border-radius: 14px !important; box-shadow: none !important; }
@@ -114,7 +115,8 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-app-main--loop { padding-top: 48px; }
 
 /* The Loop dock in the prototype's light card style. */
-.noesis-loop { --dock-bg: hsl(var(--card) / .92); background: var(--dock-bg); color: hsl(var(--foreground)); border-color: hsl(var(--border)); box-shadow: 0 18px 40px -16px hsl(0 0% 0% / .35); }
+.noesis-loop { --dock-bg: hsl(var(--card) / .92); background: var(--dock-bg); color: hsl(var(--foreground)); box-shadow: 0 18px 40px -16px hsl(0 0% 0% / .35); }
+.noesis-loop, .noesis-mobile-nav { border-color: hsl(var(--appearance-accent, var(--proto-amber))); }
 .noesis-loop [data-stage], .noesis-loop[data-stage] { --nav-stage: var(--stage-encounter); }
 .noesis-loop [data-stage="examine"], .noesis-loop[data-stage="examine"] { --nav-stage: var(--stage-examine); }
 .noesis-loop [data-stage="claim"], .noesis-loop[data-stage="claim"] { --nav-stage: var(--stage-claim); }
@@ -123,6 +125,7 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-loop [data-stage="more"], .noesis-loop[data-stage="more"] { --nav-stage: var(--stage-more); }
 .noesis-loop__divider { background: hsl(var(--border)); }
 .noesis-loop__link { background: hsl(var(--border)); }
+.noesis-loop__stage, .noesis-loop--folded { --nav-stage: var(--foreground); }
 .noesis-loop__stage-button, .noesis-loop__today, .noesis-loop__fold { font-family: "Spectral", Georgia, serif; font-size: .92rem; letter-spacing: 0; text-transform: none; color: hsl(var(--muted-foreground)); padding: .3rem .6rem; }
 .noesis-loop__ring { width: .7rem; height: .7rem; border-width: 1.5px; border-color: hsl(var(--nav-stage)); }
 .noesis-loop__ring svg { display: none; }
@@ -132,22 +135,37 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-loop__today { color: hsl(var(--foreground)); }
 .noesis-loop__today[aria-current="page"] { background: hsl(var(--muted)); }
 .noesis-loop__pop { background: hsl(var(--card)); border-color: hsl(var(--nav-stage) / .45); }
+.noesis-loop__stage--more .noesis-loop__pop { left: auto; right: 0; transform: none; animation: none; }
+.noesis-loop__pop-description { max-width: 16rem; margin: 0 .55rem .4rem; color: hsl(var(--muted-foreground)); font-size: .82rem; line-height: 1.35; }
 .noesis-loop__pop-item { color: hsl(var(--foreground) / .85); }
 .noesis-loop__pop-item:hover, .noesis-loop__pop-item[aria-current="page"] { color: hsl(var(--foreground)); }
-.noesis-loop__badge { color: hsl(var(--card)); background: hsl(var(--proto-amber)); }
-@media (max-width: 1100px) { .noesis-loop__stage-name { display: inline; } }
-@media (max-width: 860px) { .noesis-loop__stage-name { display: none; } }
-
-/* Buttons speak in the prototype's voice: monospace, uppercase, tracked. */
-.noesis-app [data-noesis-button], .noesis-app [data-noesis-button]:is(.font-code, .uppercase) {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+.noesis-loop__stage-name { display: inline; white-space: nowrap; }
+@media (max-width: 860px) {
+  .noesis-loop { gap: .2rem; }
+  .noesis-loop__divider { margin-inline: .05rem; }
+  .noesis-loop__stage-button, .noesis-loop__today, .noesis-loop__fold { padding-inline: .4rem; }
+  .noesis-loop__link { width: .3rem; }
 }
-.noesis-app [data-noesis-button][class*="underline-offset"] { font-family: "Spectral", Georgia, serif; font-size: .9rem; letter-spacing: 0; text-transform: none; }
-.noesis-page-header-actions [data-noesis-button] { height: 2rem !important; padding-inline: 1rem !important; }
+
+/* Stage colors stay local to the page. All actions use the same sentence case. */
+.noesis-app [data-noesis-button] {
+  font-family: var(--font-interface);
+  font-size: .8125rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.noesis-page-header-actions [data-noesis-button],
+.noesis-today__daily [data-noesis-button][data-variant="default"] {
+  min-height: 2.375rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  box-shadow: none;
+  font-weight: 600;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .noesis-app [data-noesis-button] { min-height: 2.75rem; }
+}
 
 /* Pages sit in the prototype's 1240px column, centered. Atlas keeps its canvas. */
 .noesis-app-main .noesis-page,
@@ -161,7 +179,7 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 /* Visual instruments (Today and beyond). */
 .noesis-instrument { display: grid; gap: .35rem; }
 .noesis-instrument__label { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-bottom: .35rem; }
-.noesis-heat-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .35rem .5rem; border-radius: 10px; text-align: left; background: none; border: 0; }
+.noesis-heat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .35rem .5rem; border-radius: 10px; text-align: left; background: none; border: 0; }
 .noesis-heat-row:hover, .noesis-checkin-row:hover { background: hsl(var(--muted) / .6); }
 .noesis-checkin-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .6rem .5rem; border-top: 1px solid hsl(var(--border)); text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; }
 
@@ -189,12 +207,6 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 
 /* Positions: ember, mini calibration scale, and a claim-tinted card. */
 .noesis-position-card { background: linear-gradient(180deg, hsl(var(--stage-claim) / .07), transparent 55%), hsl(var(--card)) !important; }
-.noesis-ember { width: 40px; height: 40px; flex: none; border-radius: 999px; background: radial-gradient(circle, hsl(var(--stage)) 0 calc(var(--ember) * 34%), hsl(var(--stage) / .2) calc(var(--ember) * 34% + 1px)); }
-.noesis-mini-scale { position: relative; height: 8px; border-radius: 999px; background: hsl(var(--muted)); }
-.noesis-mini-scale__gap { position: absolute; top: 0; bottom: 0; background: hsl(var(--stage) / .4); }
-.noesis-mini-scale__stated, .noesis-mini-scale__earned { position: absolute; top: -3px; width: 3px; height: 14px; border-radius: 2px; transform: translateX(-50%); }
-.noesis-mini-scale__stated { background: hsl(var(--stage)); }
-.noesis-mini-scale__earned { background: hsl(var(--stage-act)); }
 .noesis-inquiry-card { background: linear-gradient(180deg, hsl(var(--stage-examine) / .07), transparent 55%), hsl(var(--card)) !important; }
 
 /* Praxis: Say/Do numbers and a 7-day grid of method shapes. */
@@ -328,8 +340,9 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-flowbar:has(> .noesis-flowbar__seg) { display: flex; gap: 3px; padding: 4px; }
 .noesis-flowbar__seg { min-width: 72px; flex-basis: 0; height: 34px; border: 0; border-radius: 9px; background: hsl(var(--stage) / .22); color: hsl(var(--foreground)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; overflow: hidden; white-space: nowrap; padding: 0 8px; border-left: 4px solid hsl(var(--stage)); }
 .noesis-flowbar__seg[aria-pressed="true"] { background: hsl(var(--stage) / .5); }
-.noesis-work-roots { display: flex; flex-wrap: wrap; gap: 5px; padding: 14px 16px 0; }
-.noesis-work-roots i { width: 10px; height: 10px; border-radius: 999px; background: hsl(var(--stage)); box-shadow: 0 0 0 3px hsl(var(--stage) / .18); }
+.noesis-work-roots { display: flex; flex-wrap: wrap; gap: .375rem .875rem; padding: 0 1rem; font-size: .8rem; color: hsl(var(--muted-foreground)); }
+.noesis-work-roots span { display: inline-flex; gap: .375rem; align-items: center; }
+.noesis-work-roots span::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: hsl(var(--stage)); }
 .noesis-pattern-meter { position: relative; display: flex; gap: 3px; width: 160px; padding-bottom: 6px; }
 .noesis-pattern-meter i { flex: 1; height: 8px; border-radius: 2px; background: hsl(var(--muted)); }
 .noesis-pattern-meter i[data-on] { background: hsl(var(--stage-examine)); }
@@ -353,10 +366,11 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 [data-stage-tone="outline"] { --stage: var(--stage-outline); }
 .noesis-nav-section[data-stage="outline"] { --nav-stage: var(--sidebar-stage-outline); }
 .noesis-loop__stage[data-stage="outline"], [data-stage="outline"] { --loop-stage: var(--stage-outline); --stage: var(--stage-outline); }
-.noesis-loop__initial { font-weight: 700; color: hsl(var(--nav-stage, var(--accent))); }
 .noesis-loop [data-stage="outline"] { --nav-stage: var(--sidebar-stage-outline); }
-.noesis-loop__ask { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 8px; border-radius: 999px; border: 1.5px solid hsl(var(--revise)); background: hsl(var(--revise) / .1); color: hsl(var(--revise)); font-size: .9rem; white-space: nowrap; box-shadow: 0 0 0 3px hsl(var(--revise) / .14); }
-.noesis-loop__ask:hover, .noesis-loop__ask[aria-current="page"] { background: hsl(var(--revise) / .2); }
+.noesis-loop__ai, .noesis-loop__ask { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; height: 36px; border: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); }
+.noesis-loop__ai { gap: 6px; padding-inline: .6rem; border-radius: var(--button-radius); font-size: .85rem; white-space: nowrap; }
+.noesis-loop__ask { width: 36px; border-radius: 50%; }
+.noesis-loop__ai:hover, .noesis-loop__ai[aria-current="page"], .noesis-loop__ask:hover { background: hsl(var(--muted)); }
 
 /* Pills stay pills on one line and become rounded rectangles when their text
    wraps, so nothing is clipped by, or spills past, an oval edge. */
@@ -380,6 +394,49 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
 .noesis-gopt--right { border-color: hsl(var(--stage-act)) !important; background: hsl(var(--stage-act) / .15) !important; }
 .noesis-gopt--wrong { border-color: hsl(var(--stage-claim)) !important; background: hsl(var(--stage-claim) / .12) !important; }
 .noesis-gcard__reveal { display: grid; gap: 10px; margin-top: 8px; padding: 14px 16px; border-radius: 12px; border: 1px dashed hsl(var(--deck) / .6); background: hsl(var(--deck) / .06); }
+
+/* Today: a playable card, paired instruments, and a quieter ledger. */
+.noesis-page.noesis-today { padding-bottom: 5rem; }
+.noesis-app-main--loop .noesis-page.noesis-today { padding-bottom: 5.5rem; }
+.noesis-today__inner { max-width: var(--page-measure); margin-inline: auto; }
+.noesis-today .noesis-page-header { margin-bottom: 1rem; }
+.noesis-today__focus { --noesis-page-meta-color: var(--proto-amber); }
+.noesis-today__focus::before { color: hsl(var(--muted-foreground)); }
+.noesis-today__board { display: grid; gap: 1.5rem; }
+.noesis-today__feature, .noesis-today__instruments, .noesis-today__ledger { display: grid; align-items: start; gap: 1rem; }
+.noesis-today__panel, .noesis-today__shortcut { border: 1px solid hsl(var(--border)); border-radius: var(--card-radius); background: hsl(var(--card)); }
+.noesis-today__next { border-top: 2px solid hsl(var(--accent)); }
+.noesis-today__daily { border-top: 2px solid hsl(var(--stage-integrate)); }
+.noesis-today__panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem .75rem; min-height: 3.375rem; padding: .25rem 1rem; border-bottom: 1px solid hsl(var(--border)); }
+.noesis-today__practice { border-top: 2px solid hsl(var(--stage-act)); }
+.noesis-today__heat { border-top: 2px solid hsl(var(--stage-claim)); }
+.noesis-today__shortcut:hover, .noesis-today__shortcut:focus-visible { border-color: hsl(var(--accent)); background: hsl(var(--accent) / .08); }
+.noesis-today__daily .noesis-gcard { width: 100%; padding: 1rem; border: 0; border-radius: 0; background: transparent; }
+.noesis-today__daily .noesis-gcard__prompt { padding: .55rem .75rem; }
+.noesis-today__daily [aria-label="Answer choices"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.noesis-today .noesis-checkin-row { grid-template-columns: 18px minmax(0, 1fr); row-gap: .25rem; }
+.noesis-today .noesis-checkin-row > [role="img"] { grid-column: 2; flex-wrap: wrap; }
+.noesis-today .noesis-checkin-row .truncate, .noesis-today .noesis-heat-row .truncate { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .noesis-page.noesis-today { padding-top: .75rem; }
+  .noesis-today .noesis-page-header { margin-bottom: .625rem; }
+  .noesis-today .noesis-page-header .noesis-route-label { display: none; }
+}
+@media (min-width: 960px) {
+  .noesis-today__feature, .noesis-today__instruments { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
+  .noesis-today__panel-header, .noesis-today__daily .noesis-gcard { padding-inline: 1.25rem; }
+  .noesis-today__ledger { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .noesis-today :is(.noesis-gcard__reveal, .noesis-today__next-move) { animation: noesis-today-turn .22s ease-out both; }
+  :root:not(.reduce-motion) .noesis-today__shortcut { transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+  :root:not(.reduce-motion) .noesis-today__shortcut:hover { transform: translateY(-2px); }
+}
+@keyframes noesis-today-turn {
+  from { opacity: .6; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Praxis: three ways of acting as distinct cards instead of tabs. */
 .noesis-method-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); width: 100%; }
 .noesis-method-card { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; text-align: left; border-radius: 14px; border: 1px solid hsl(var(--stage) / .35); background: hsl(var(--stage) / .05); color: hsl(var(--foreground)); transition: background .15s ease, border-color .15s ease; }
@@ -422,6 +479,7 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
 .noesis-chain__go:disabled { opacity: .7; }
 /* Works: each written work shows as a page, as in the prototype. */
 .noesis-work-paper { display: grid; align-content: start; gap: 6px; height: 150px; margin: 12px 12px 0; padding: 14px 16px; overflow: hidden; border-radius: 6px; background: hsl(40 40% 96%); color: hsl(30 20% 18%); box-shadow: 0 1px 0 hsl(30 20% 70%), 0 8px 18px -12px hsl(0 0% 0% / .6); -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
+.dark .noesis-work-paper { background: hsl(35 13% 20%); color: hsl(40 25% 83%); box-shadow: inset 0 0 0 1px hsl(var(--border)); }
 .noesis-work-paper__title { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; font-size: .95rem; }
 .noesis-work-paper__text { font-family: Spectral, Georgia, serif; font-size: .78rem; line-height: 1.5; }
 /* Annotations: each note carries its kind as a colour edge, as in the prototype. */
@@ -494,3 +552,58 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
 .noesis-praxis-checkin button { padding: 5px 14px; border-radius: 999px; border: 1px solid hsl(var(--stage)); color: hsl(var(--stage)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
 .noesis-praxis-checkin button + button { border-color: hsl(var(--border)); color: hsl(var(--muted-foreground)); }
 .noesis-praxis-checkin button:hover { background: hsl(var(--stage) / .12); }
+
+@media (max-width: 767px) {
+  .noesis-mobile-title-source-index,
+  .noesis-app:has(.noesis-source-ledger) .noesis-mobile-title-library { display: none; }
+  .noesis-app:has(.noesis-source-ledger) .noesis-mobile-title-source-index { display: inline; }
+
+  .noesis-app-main .noesis-page-header {
+    align-items: flex-start;
+    gap: .375rem;
+    padding: 0 !important;
+    margin-bottom: .5rem !important;
+    border: 0;
+    text-align: left;
+  }
+
+  .noesis-page-header__intro { flex-basis: 100%; }
+  .noesis-page-header--mobile-compact .noesis-page-header__intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .noesis-page-header--mobile-compact :is(.noesis-route-label, .noesis-page-description, .noesis-page-header__meta, .noesis-recent-strip) {
+    display: none;
+  }
+
+  .noesis-app-main .noesis-page-header--mobile-compact:not(:has(.noesis-page-header-actions:not(.noesis-page-header-actions--desktop), .noesis-page-header__tabs, > .noesis-page-header__extra)) {
+    margin-bottom: 0 !important;
+  }
+
+  .noesis-app-main .noesis-page-header > .noesis-page-header__extra,
+  .noesis-page-header-actions,
+  .noesis-page-header__tabs {
+    margin-top: 0 !important;
+    justify-content: flex-start;
+  }
+
+  .noesis-app-main .noesis-page-header-actions [data-noesis-button] {
+    min-height: 2.75rem;
+    height: auto !important;
+    padding-inline: .75rem !important;
+  }
+
+  .noesis-page-header-actions--desktop { display: none; }
+
+  .noesis-page-header:not(.noesis-page-header--mobile-compact) .noesis-page-title {
+    font-size: 1.3rem !important;
+    text-align: left;
+  }
+
+  .noesis-page-header:not(.noesis-page-header--mobile-compact) .noesis-route-label { display: none; }
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NOESIS_ICONS, NOESIS_VIEW_ICON_KEYS } from '../../src/lib/noesis-icons';
-import { dataRequirementsForNoesisRoute, metadataForNoesisRouteState, NOESIS_LOOP_STAGES, NOESIS_NAV_SECTIONS, NOESIS_PAGE_BY_VIEW, NOESIS_PAGE_DEFINITIONS, pageNeedsData } from '../../src/lib/noesis-page-definitions';
+import { dataRequirementsForNoesisRoute, metadataForNoesisRouteState, NOESIS_LOOP_STAGES, NOESIS_NAV_SECTIONS, NOESIS_PAGE_BY_VIEW, NOESIS_PAGE_DEFINITIONS, noesisLoopSection, pageNeedsData } from '../../src/lib/noesis-page-definitions';
 
 test('Today loads its saved commitment visibility without visiting Settings first', () => {
   assert.ok(dataRequirementsForNoesisRoute(parseNoesisRoute('/home')).includes('goalPreferences'));
@@ -33,9 +33,8 @@ test('Implement is the user-facing stage for lived action; the page keeps the Pr
   assert.equal(NOESIS_PAGE_DEFINITIONS.some((page) => ['Test', 'Praxis'].includes(page.section as string)), false);
 });
 
-test('the navigation spells NOESIS: Notice, Outline, Examine, Stand, Implement, Survey', () => {
+test('page and sidebar groups stay stable when the ribbon labels change', () => {
   assert.deepEqual([...NOESIS_NAV_SECTIONS], ['Today', 'Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey', 'More']);
-  assert.equal(NOESIS_LOOP_STAGES.map((stage) => stage[0]).join(''), 'NOESIS');
   assert.equal(NOESIS_PAGE_BY_VIEW.library.section, 'Notice');
   assert.equal(NOESIS_PAGE_BY_VIEW.concepts.section, 'Outline');
   assert.equal(NOESIS_PAGE_BY_VIEW.questions.section, 'Examine');
@@ -45,6 +44,21 @@ test('the navigation spells NOESIS: Notice, Outline, Examine, Stand, Implement, 
   assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'Survey');
   assert.equal(NOESIS_PAGE_BY_VIEW.atlas.section, 'Survey');
   for (const page of NOESIS_PAGE_DEFINITIONS) assert.ok(NOESIS_NAV_SECTIONS.includes(page.section), page.view);
+});
+
+test('the ribbon uses the original five-stage loop and keeps its destinations reachable', () => {
+  assert.deepEqual(NOESIS_LOOP_STAGES.map(({ label }) => label), ['Encounter', 'Examine', 'Claim', 'Act', 'Reflect']);
+  assert.ok(NOESIS_LOOP_STAGES.every(({ description }) => description.trim()));
+  assert.equal(noesisLoopSection('library'), 'Encounter');
+  assert.equal(noesisLoopSection('concepts'), 'Examine');
+  assert.equal(noesisLoopSection('questions'), 'Examine');
+  assert.equal(noesisLoopSection('vault'), 'Claim');
+  assert.equal(noesisLoopSection('labs'), 'Act');
+  assert.equal(noesisLoopSection('goals'), 'Act');
+  assert.equal(noesisLoopSection('atlas'), 'Reflect');
+  assert.equal(noesisLoopSection('evolution'), 'Reflect');
+  assert.equal(noesisLoopSection('writing'), 'More');
+  for (const page of NOESIS_PAGE_DEFINITIONS) assert.ok(noesisLoopSection(page.view), page.view);
 });
 
 test('Context Desk keeps its own lightweight route identity', () => {

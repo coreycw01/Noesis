@@ -1,5 +1,6 @@
 "use client";
 
+import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
 import { SavedContextDesks } from '@/components/ai/SavedContextDesks';
 import { MAX_DESK_ITEMS, readDeskMembership } from '@/lib/saved-context-desks';
 import { aiDepthFor } from '@/lib/ai-depth';
@@ -116,18 +117,12 @@ export function ContextDeskRoutePage({
   onNavigate,
 }: ContextDeskRoutePageProps) {
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
-  // Noesis AI holds two surfaces: the history of every kept result, and the desk.
   const [surface, setSurface] = useState<'history' | 'desk'>('desk');
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const recordBrowser = useRef<HTMLElement>(null);
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem('noesis:ai-surface');
-      if (saved === 'history' || saved === 'desk') setSurface(saved);
-    } catch { /* View preference is optional. */ }
-  }, []);
-  const chooseSurface = (next: 'history' | 'desk') => {
-    setSurface(next);
-    try { window.localStorage.setItem('noesis:ai-surface', next); } catch { /* View preference is optional. */ }
-  };
+    if (browserOpen && surface === 'desk') recordBrowser.current?.focus();
+  }, [browserOpen, surface]);
   const aiHistory = useMemo(() => collectAiHistory({ media, concepts, questions, positions, works, practices }), [media, concepts, questions, positions, works, practices]);
   const storageKeys = useMemo(() => workspaceKey ? contextDeskStorageKeys(workspaceKey) : null, [workspaceKey]);
   const conceptNameById = useMemo(() => new Map(concepts.map((concept) => [concept.id, concept.name])), [concepts]);
@@ -275,7 +270,7 @@ export function ContextDeskRoutePage({
     })),
   ], [conceptNameById, concepts, knownSourceIds, media, positions, practices, questions, sourceByAnnotation, works]);
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useWorkspaceTabText('search:context-desk');
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [typeFilter, setTypeFilter] = useState<ContextRecordType | 'all'>('all');
   const [sourceFilter, setSourceFilter] = useState('all');
@@ -350,6 +345,15 @@ export function ContextDeskRoutePage({
       });
   }, [conceptFilter, conceptNameById, dateFilter, exclusionRules, query, records, sortBy, sourceFilter, typeFilter]);
   const visibleRecords = filtered.slice(0, visibleLimit);
+  const starterRecords = useMemo(() => {
+    const eligible = records
+      .filter((record) => !contextDeskRecordIsExcluded(record, exclusionRules))
+      .sort((a, b) => dateValue(b.updatedAt) - dateValue(a.updatedAt));
+    return (['inquiry', 'source', 'position'] as const).flatMap((type) => {
+      const record = eligible.find((item) => item.type === type);
+      return record ? [record] : [];
+    });
+  }, [exclusionRules, records]);
 
   const activeFilterCount = [typeFilter !== 'all', sourceFilter !== 'all', conceptFilter !== 'all', dateFilter !== 'all'].filter(Boolean).length;
   const exclusionCount = excludedKeys.length + excludedTypes.length + excludedSourceIds.length;
@@ -440,15 +444,15 @@ export function ContextDeskRoutePage({
         title="Noesis AI"
         description={surface === 'history'
           ? 'Everything the assistant produced that you chose to keep, gathered from every page.'
-          : 'Choose the records Noesis may consider. Nothing else in your workspace is included, and no result is saved until you review it.'}
+          : 'A workspace for examining selected records together.'}
         tabs={(
           <WorkspaceTabs
             value={surface}
-            onChange={chooseSurface}
+            onChange={setSurface}
             label="Noesis AI views"
             items={[
+              { id: 'desk', label: 'Context desk', icon: ScanSearch },
               { id: 'history', label: 'History', icon: History, count: aiHistory.length },
-              { id: 'desk', label: 'Context Desk', icon: ScanSearch },
             ]}
           />
         )}
@@ -461,11 +465,95 @@ export function ContextDeskRoutePage({
         }}
       />}
       {surface === 'history' ? <NoesisAiHistory items={aiHistory} onNavigate={onNavigate} /> : (
-      <div className="grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.72fr)]">
-        <section aria-labelledby="context-library-heading" className="min-w-0">
+      <div className={cn("grid gap-6 py-6", browserOpen && "lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]")}>
+        <section aria-labelledby="selected-context-heading" className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="selected-context-heading" className="font-headline text-2xl font-semibold">On this desk</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Gather the records you want to examine together.</p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={() => setBrowserOpen((open) => !open)} aria-expanded={browserOpen} aria-controls={browserOpen ? 'context-record-browser' : undefined}>{!browserOpen && <Plus className="mr-1.5 size-4" aria-hidden="true" />}{browserOpen ? 'Hide records' : 'Add records'}</Button>
+          </div>
+
+          <div className="mt-4 divide-y divide-border border-y border-border">
+            {selected.slice(0, memberLimit).map((record, index) => {
+              const Icon = iconForNoesisView(viewForType[record.type]);
+              return (
+                <div key={record.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)_2.5rem] items-start gap-2 py-3">
+                  <Icon className="mt-1 size-4 text-muted-foreground" aria-hidden="true" />
+                  <button type="button" className="min-w-0 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onNavigate(viewForType[record.type], record.id, record.type === 'annotation' ? record.sourceIds[0] : undefined)}>
+                    <span className="block text-sm font-medium leading-5 text-foreground">{record.label}</span>
+                    <span className="mt-0.5 block text-[10px] uppercase text-muted-foreground">{record.type}</span>
+                    <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{index < MAX_CONTEXT_ITEMS ? 'Next review: ' : 'On desk: '}{record.summary}</span>
+                  </button>
+                  <div className="grid justify-items-end">
+                  {index >= MAX_CONTEXT_ITEMS && <Button type="button" variant="ghost" size="icon" className="size-9" title="Send with next review" aria-label={`Prioritize ${record.label} for the next review`} onClick={() => setSelectedKeys(keys => [record.key, ...keys.filter(key => key !== record.key)])}><Plus className="size-4" /></Button>}
+                  <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => toggleRecord(record)} aria-label={`Remove ${record.label} from context`}><X className="size-4" /></Button>
+                  </div>
+                </div>
+              );
+            })}
+            {selected.length > memberLimit && <Button type="button" variant="outline" onClick={() => setMemberLimit(limit => limit + 40)}>Show more desk items</Button>}
+            {!selected.length && (storageReady && starterRecords.length ? (
+              <div className="space-y-2 py-4">
+                <h3 className="text-sm font-semibold">Suggested starting points</h3>
+                <ul className="space-y-2">
+                  {starterRecords.map((record) => (
+                    <li key={record.key} className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg border border-border px-3 py-1">
+                      <span className="min-w-0 break-words text-sm">{record.label}</span>
+                      <Button type="button" size="sm" variant="secondary" aria-label={`Add ${record.label} to the desk`} onClick={() => toggleRecord(record)}>Add to desk</Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : <p className="py-6 text-sm text-muted-foreground">Add a record to start a desk.</p>)}
+          </div>
+
+          {staleSelectionCount > 0 && (
+            <div className="mt-3 flex items-center justify-between gap-3 border-l-2 border-destructive/60 pl-3 text-xs leading-5 text-muted-foreground">
+              <span>{staleSelectionCount} previously selected {staleSelectionCount === 1 ? 'record is' : 'records are'} no longer available and will not be sent.</span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedKeys(keys => keys.filter(key => recordsByKey.has(key)))}>Remove stale</Button>
+            </div>
+          )}
+          {selectedKeys.length >= MAX_DESK_ITEMS && (
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">Selection limit reached. Remove an item before adding another; no unselected records will be included.</p>
+          )}
+
+          {selected.length > 0 && <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setSelectedKeys([])}>Clear desk</Button>}
+          <Separator className="my-5" />
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold">Review</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{selected.length} selected · {exclusionCount} exclusion{exclusionCount === 1 ? '' : 's'}</p>
+                {selected.length > 0 && <p className="mt-1 text-xs text-muted-foreground">The next review uses excerpts from the first {analysisRecords.length} of {selected.length} available desk items.</p>}
+              </div>
+              <Button disabled={!selected.length && !exclusionCount} ref={reviewButton} type="button" variant="outline" size="sm" onClick={() => setReviewOpen(true)}>Review Context</Button>
+            </div>
+            {selected.length > 0 && <p className="text-xs leading-5 text-muted-foreground">Approved findings become a new Work. The selected records stay unchanged.</p>}
+            <ContextualAiPanel
+              actions={['review_selected_context']}
+              enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
+              showContextBeforeSending={aiSettings.showContextBeforeSending}
+              reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
+              reviewContextKey={contextDeskReviewKey(analysisRecords)}
+              buttonLabel={selected.length ? 'Analyze next review' : 'Select context first'}
+              promptLabel="What should Noesis examine across these records?"
+              promptPlaceholder="For example: Where do these records contradict each other, and what should I investigate next?"
+              buildEnvelope={buildEnvelope}
+              onAccept={async (result, content) => {
+                const created = await onAddDraft(contextDeskWorkDraft(result, content, analysisRecords), { result, records: analysisRecords });
+                onNavigate('writing', created.id);
+              }}
+            />
+            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is disabled in Settings.</p>}
+          </div>
+        </section>
+        {browserOpen && (
+        <section ref={recordBrowser} tabIndex={-1} aria-labelledby="context-library-heading" id="context-record-browser" className="min-w-0 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 id="context-library-heading" className="text-lg font-semibold">Choose context</h2>
+              <h2 id="context-library-heading" className="text-lg font-semibold">Browse records</h2>
               <p className="mt-1 text-sm text-muted-foreground">Search your records, then add only what this review needs.</p>
             </div>
             <span className="font-code text-xs text-muted-foreground">{selectedKeys.length}/{MAX_DESK_ITEMS}</span>
@@ -609,79 +697,7 @@ export function ContextDeskRoutePage({
             </div>
           </ScrollArea>
         </section>
-
-        <section aria-labelledby="selected-context-heading" className="min-w-0 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <h2 id="selected-context-heading" className="text-lg font-semibold">Selected context</h2>
-              <p className="mt-1 text-sm text-muted-foreground">This exact set is sent for review.</p>
-            </div>
-            {selected.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedKeys([])}>Clear</Button>}
-          </div>
-
-          <div className="mt-4 min-h-36 divide-y divide-border overflow-hidden rounded-[var(--card-radius)] border border-border bg-card/25 px-3">
-            {selected.slice(0, memberLimit).map((record, index) => {
-              const Icon = iconForNoesisView(viewForType[record.type]);
-              return (
-                <div key={record.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)_2.5rem] items-start gap-2 py-3">
-                  <Icon className="mt-1 size-4 text-muted-foreground" aria-hidden="true" />
-                  <button type="button" className="min-w-0 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onNavigate(viewForType[record.type], record.id, record.type === 'annotation' ? record.sourceIds[0] : undefined)}>
-                    <span className="block text-sm font-medium leading-5 text-foreground">{record.label}</span>
-                    <span className="mt-0.5 block text-[10px] uppercase text-muted-foreground">{record.type}</span>
-                    <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{index < MAX_CONTEXT_ITEMS ? 'Next review: ' : 'On desk: '}{record.summary}</span>
-                  </button>
-                  <div className="grid justify-items-end">
-                  {index >= MAX_CONTEXT_ITEMS && <Button type="button" variant="ghost" size="icon" className="size-9" title="Send with next review" aria-label={`Prioritize ${record.label} for the next review`} onClick={() => setSelectedKeys(keys => [record.key, ...keys.filter(key => key !== record.key)])}><Plus className="size-4" /></Button>}
-                  <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => toggleRecord(record)} aria-label={`Remove ${record.label} from context`}><X className="size-4" /></Button>
-                  </div>
-                </div>
-              );
-            })}
-            {selected.length > memberLimit && <Button type="button" variant="outline" onClick={() => setMemberLimit(limit => limit + 40)}>Show more desk items</Button>}
-            {!selected.length && <div className="flex min-h-36 items-center justify-center px-5 text-center text-sm leading-6 text-muted-foreground">Select at least one record to begin. Two or more records are best for comparison and contradiction checks.</div>}
-          </div>
-
-          {staleSelectionCount > 0 && (
-            <div className="mt-3 flex items-center justify-between gap-3 border-l-2 border-destructive/60 pl-3 text-xs leading-5 text-muted-foreground">
-              <span>{staleSelectionCount} previously selected {staleSelectionCount === 1 ? 'record is' : 'records are'} no longer available and will not be sent.</span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedKeys(keys => keys.filter(key => recordsByKey.has(key)))}>Remove stale</Button>
-            </div>
-          )}
-          {selectedKeys.length >= MAX_DESK_ITEMS && (
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">Selection limit reached. Remove an item before adding another; no unselected records will be included.</p>
-          )}
-
-          <Separator className="my-5" />
-          <div className="sticky bottom-3 z-10 space-y-3 rounded-[var(--card-radius)] border border-border bg-background/95 p-4 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/88">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold">{selected.length} selected · {exclusionCount} exclusion{exclusionCount === 1 ? '' : 's'}</p>
-                <p className="mt-1 text-xs text-muted-foreground">The next review uses excerpts from the first {analysisRecords.length} of {selected.length} available desk items.</p>
-              </div>
-              <Button ref={reviewButton} type="button" variant="outline" size="sm" onClick={() => setReviewOpen(true)}>Review Context</Button>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold">Review destination</h3>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">Approved findings become a new editable Work. The selected records remain unchanged.</p>
-            </div>
-            <ContextualAiPanel
-              actions={['review_selected_context']}
-              enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
-              showContextBeforeSending={aiSettings.showContextBeforeSending}
-              reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
-              reviewContextKey={contextDeskReviewKey(analysisRecords)}
-              buttonLabel={selected.length ? 'Analyze next review' : 'Select context first'}
-              promptLabel="What should Noesis examine across these records?"
-              promptPlaceholder="For example: Where do these records contradict each other, and what should I investigate next?"
-              buildEnvelope={buildEnvelope}
-              onAccept={async (result, content) => {
-                const created = await onAddDraft(contextDeskWorkDraft(result, content, analysisRecords), { result, records: analysisRecords });
-                onNavigate('writing', created.id);
-              }}
-            />
-            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is disabled in Settings.</p>}
-          </div>
-        </section>
+        )}
       </div>
       )}
       </div>

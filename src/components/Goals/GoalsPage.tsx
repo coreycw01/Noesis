@@ -446,10 +446,11 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
     <div className="noesis-page noesis-commitments-page" data-noesis-identity="commitment-ledger">
       <div className="noesis-page-inner">
         <PageHeader
-          title={focusedGoalId ? focusedGoal?.title || 'Commitment unavailable' : 'Praxis'}
+          keepMobileTitle={Boolean(focusedGoalId)}
+          title={focusedGoalId ? focusedGoal?.title || 'Commitment unavailable' : 'Commitments'}
           description={focusedGoalId
             ? focusedGoal ? `${focusedGoal.currentProgress} of ${focusedGoal.targetProgress} toward this commitment` : 'This commitment may have been removed.'
-            : 'Commitments help you uphold a chosen principle and compare what you say matters with what you repeatedly do.'}
+            : 'Compare what matters to you with what you put into practice.'}
           tabs={!focusedGoalId && (
             <div className="space-y-2">
               <WorkspaceTabs

@@ -43,13 +43,13 @@ export function ConfirmActionDialog({
   onAlternate,
 }: ConfirmActionDialogProps) {
   const busy = React.useRef(false);
-  const [pending, setPending] = React.useState(false);
+  const [pending, setPending] = React.useState<'confirm' | 'alternate' | null>(null);
   const [error, setError] = React.useState('');
   React.useEffect(() => { if (open) setError(''); }, [open]);
-  const perform = async (action: () => void | Promise<void>) => {
+  const perform = async (kind: 'confirm' | 'alternate', action: () => void | Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
-    setPending(true);
+    setPending(kind);
     setError('');
     try {
       await action();
@@ -58,7 +58,7 @@ export function ConfirmActionDialog({
       setError(cause instanceof Error ? cause.message : 'The action could not be completed. Please try again.');
     } finally {
       busy.current = false;
-      setPending(false);
+      setPending(null);
     }
   };
   return (
@@ -76,22 +76,22 @@ export function ConfirmActionDialog({
         {children}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={Boolean(pending)}>{cancelLabel}</AlertDialogCancel>
           {alternateLabel && onAlternate && (
             <AlertDialogAction
-              disabled={pending}
-              onClick={(event) => { event.preventDefault(); void perform(onAlternate); }}
+              disabled={Boolean(pending)}
+              onClick={(event) => { event.preventDefault(); void perform('alternate', onAlternate); }}
               className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
             >
-              {alternateLabel}
+              {pending === 'alternate' ? 'Working…' : alternateLabel}
             </AlertDialogAction>
           )}
           <AlertDialogAction
-            disabled={pending}
-            onClick={(event) => { event.preventDefault(); void perform(onConfirm); }}
+            disabled={Boolean(pending)}
+            onClick={(event) => { event.preventDefault(); void perform('confirm', onConfirm); }}
             className={cn(destructive && 'bg-destructive text-destructive-foreground hover:bg-destructive/90')}
           >
-            {pending ? 'Working...' : confirmLabel}
+            {pending === 'confirm' ? 'Working…' : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

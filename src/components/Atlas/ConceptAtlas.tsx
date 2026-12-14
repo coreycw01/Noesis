@@ -2536,20 +2536,19 @@ export function ConceptAtlas({
     )}>
       {!isFullScreen && (
         <header className="noesis-gutter shrink-0 space-y-2 pb-2 pt-2 sm:pt-3" data-stage-tone="integrate">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <AtlasIcon className="size-5 text-accent" aria-hidden="true" />
-            <h1 className="font-headline text-2xl font-semibold">Atlas</h1>
-            <span className="border-l border-border pl-2 text-xs text-muted-foreground">Survey · Map</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <WorkspaceTabs value={atlasSection} onChange={setAtlasSection} label="Atlas views" items={[
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:gap-x-4">
+            <h1 className="flex shrink-0 items-center gap-2 font-headline text-2xl font-semibold max-md:[.noesis-mobile-header_~_main_&]:sr-only">
+              <AtlasIcon className="size-5 text-accent" aria-hidden="true" />
+              Atlas
+            </h1>
+            <WorkspaceTabs value={atlasSection} onChange={setAtlasSection} label="Atlas views" className="max-md:order-last max-md:w-full max-md:justify-between max-md:[&_button]:px-1 max-sm:[&_button]:text-xs" items={[
               { id: 'map', label: 'Map' },
               { id: 'territory', label: 'Regions', count: newRegionIds.length || undefined },
               { id: 'connections', label: 'Connections' },
               { id: 'review', label: 'Review' },
             ]} />
             {atlasSection === 'map' && <>
-              <div className="relative min-w-28 flex-1 sm:max-w-64">
+              <div className="relative min-w-28 flex-1 sm:max-w-64 md:ml-auto">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input aria-label="Search map" placeholder="Search map…" value={search} onChange={event => setSearch(event.target.value)}
                   onKeyDown={event => { if (event.key === 'Enter' && mapSearchResults[0]) { event.preventDefault(); pickMapSearchResult(mapSearchResults[0]); } }}
@@ -2720,7 +2719,7 @@ export function ConceptAtlas({
       )}
 
       {atlasSection === 'map' && mode === 'auto' && (
-        <div className={cn("flex min-h-0 flex-1 flex-col", !isFullScreen && "noesis-gutter pb-3")}>
+        <div className={cn("flex min-h-0 flex-1 flex-col", !isFullScreen && "noesis-gutter pb-3 max-md:min-h-[22rem]")}>
           <AtlasTerritoryCanvas
             focus={atlasFocus}
             fullScreen={isFullScreen}

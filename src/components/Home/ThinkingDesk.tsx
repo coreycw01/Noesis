@@ -22,13 +22,12 @@ import { PageEmptyState } from '@/components/shared/PageState';
 import { Progress } from '@/components/ui/progress';
 import { allAnnotations } from '@/lib/readex';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
-import { NOESIS_ICONS } from '@/lib/noesis-icons';
+import { iconForNoesisView, NOESIS_ICONS } from '@/lib/noesis-icons';
 
 const BookOpen = NOESIS_ICONS.source;
 const ClipboardCheck = NOESIS_ICONS.annotation;
 const Lightbulb = NOESIS_ICONS.concept;
 const HelpCircle = NOESIS_ICONS.inquiry;
-const ShieldCheck = NOESIS_ICONS.position;
 const PenTool = NOESIS_ICONS.work;
 const Repeat = NOESIS_ICONS.practice;
 const Target = NOESIS_ICONS.commitment;
@@ -52,8 +51,8 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { weeklyReviewEvents } from '@/lib/weekly-review';
 import { homeHistoryTarget, recentHomeHistory, type HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
-import { ThoughtGamePreview } from '@/components/Home/ThoughtGamePreview';
-import { PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { DailyThoughtGame } from '@/components/Home/ThoughtGamePreview';
+import { PositionComparison, PraxisCheckIn } from '@/components/Home/TodayInstruments';
 
 type HomeTarget = HomeHistoryTarget;
 
@@ -64,17 +63,8 @@ type DeskItem = HomeTarget & {
   reason: string;
   action: string;
   priority: number;
+  changed: number;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-};
-
-type HomeMode = 'continue' | 'challenge' | 'unfinished' | 'recent' | 'neglected' | 'rediscover';
-
-type PulseObservation = HomeTarget & {
-  id: string;
-  title: string;
-  observation: string;
-  evidence: string;
-  tone: 'pressure' | 'balance' | 'movement';
 };
 
 type ReturnMoment = HomeTarget & {
@@ -136,7 +126,6 @@ export function ThinkingDesk({
   timeline,
   thinkingEvents,
   unknowns,
-  links,
   goal,
   showCommitments,
   goalProgress,
@@ -144,7 +133,6 @@ export function ThinkingDesk({
   onCreateInquiry,
 }: ThinkingDeskProps) {
   const day = useLocalDay();
-  const mode = useMemo<HomeMode>(() => 'continue', []);
   const [provocationAngle, setProvocationAngle] = useState(0);
   const [briefAnswer, setBriefAnswer] = useState('');
   const [creatingInquiry, setCreatingInquiry] = useState(false);
@@ -197,32 +185,17 @@ export function ThinkingDesk({
 
   const continueItems = useMemo<DeskItem[]>(() => {
     const items: DeskItem[] = [];
-    const addPositionPressure = (priority = 95) => attention.currentPositions
-      .filter((item) => (item.evidenceAgainst || []).length === 0 || (item.sourceIds || []).length === 0)
-      .forEach((item) => items.push({
-          id: `position-${item.id}`,
-          label: item.title || item.statement,
-          eyebrow: (item.evidenceAgainst || []).length === 0 ? 'Position needs opposition' : 'Position needs evidence',
-          reason: (item.evidenceAgainst || []).length === 0
-            ? 'This position has not faced a serious recorded objection yet.'
-            : 'This position needs clearer source evidence before it should feel stable.',
-          action: 'Open position',
-          priority,
-          icon: ShieldCheck,
-          view: 'vault',
-          targetId: item.id,
-        } as DeskItem));
-
     const addOpenInquiries = (priority = 88) => attention.openInquiries
       .forEach((item) => items.push({
           id: `inquiry-${item.id}`,
           label: item.text,
-          eyebrow: 'Inquiry awaiting development',
+          eyebrow: item.answer?.trim() ? 'Working answer' : 'Open inquiry',
           reason: item.answer?.trim()
             ? 'A working answer is saved. Review what supports it and decide what remains open.'
-            : 'This question is still open and can collect evidence, assumptions, or a working answer.',
+            : 'What would help you choose between possible answers?',
           action: item.answer?.trim() ? 'Review answer' : 'Investigate',
           priority,
+          changed: recentDate(item.dateUpdated || item.dateCreated),
           icon: HelpCircle,
           view: 'questions',
           targetId: item.id,
@@ -233,10 +206,11 @@ export function ThinkingDesk({
       .forEach((item) => items.push({
           id: `source-${item.id}`,
           label: item.title,
-          eyebrow: 'Source awaiting reflection',
-          reason: 'This source is finished, but its reflection on what changed is still incomplete.',
+          eyebrow: 'Finished source',
+          reason: 'Which idea stayed with you after you finished this source?',
           action: 'Reflect on source',
           priority,
+          changed: recentDate(item.dateUpdated || item.dateAdded),
           icon: BookOpen,
           view: 'library',
           targetId: item.id,
@@ -246,10 +220,11 @@ export function ThinkingDesk({
       .forEach((item) => items.push({
           id: `practice-${item.id}`,
           label: item.title,
-          eyebrow: 'Practice awaiting observation',
-          reason: 'This active practice has no log for today, so its lived evidence may go missing.',
+          eyebrow: 'Today’s practice',
+          reason: 'Record what you noticed when you tried this.',
           action: 'Log practice',
           priority,
+          changed: recentDate(item.dateUpdated || item.dateCreated),
           icon: Repeat,
           view: 'labs',
           targetId: item.id,
@@ -260,10 +235,11 @@ export function ThinkingDesk({
       .forEach((item) => items.push({
           id: `work-${item.id}`,
           label: item.title,
-          eyebrow: 'Work still forming',
-          reason: 'Return to this unfinished work when you want to develop it further.',
+          eyebrow: 'Work in progress',
+          reason: 'Pick up where you left off.',
           action: 'Continue work',
           priority,
+          changed: recentDate(item.dateUpdated || item.dateCreated),
           icon: PenTool,
           view: 'writing',
           targetId: item.id,
@@ -274,119 +250,27 @@ export function ThinkingDesk({
       .forEach((item) => items.push({
           id: `concept-${item.id}`,
           label: item.name,
-          eyebrow: 'Concept needs definition',
-          reason: 'This concept appears in the system without a working definition.',
+          eyebrow: 'Develop a concept',
+          reason: 'How would you explain this idea in one sentence?',
           action: 'Clarify concept',
           priority,
+          changed: recentDate(item.dateUpdated || item.dateCreated),
           icon: Lightbulb,
           view: 'concepts',
           targetId: item.id,
         } as DeskItem));
 
-    if (mode === 'challenge') {
-      positions
-        .filter((item) => {
-          if (item.status === 'abandoned' || item.status === 'rejected') return false;
-          const challengeCount = (item.evidenceAgainst || []).length + links.filter((link) =>
-            ['challenges', 'contradicts', 'weakens', 'questions'].includes(link.type) &&
-            (link.fromId === item.id || link.toId === item.id)
-          ).length;
-          return challengeCount < 2 || ((item.confidence || 0) >= 4 && challengeCount < 3);
-        })
-        .forEach((item) => items.push({
-          id: `challenge-${item.id}`,
-          label: item.title || item.statement,
-          eyebrow: (item.evidenceAgainst || []).length === 0 ? 'No recorded opposition' : 'Opposition still thin',
-          reason: 'This position needs a stronger opposing case, counterexample, or stress test before it should feel settled.',
-          action: 'Stress test',
-          priority: ((item.confidence || 0) >= 4 ? 100 : 90) - (item.evidenceAgainst || []).length,
-          icon: ShieldCheck,
-          view: 'vault',
-          targetId: item.id,
-        } as DeskItem));
-    } else if (mode === 'unfinished') {
-      addOpenInquiries(96);
-      addSourceReflection(90);
-      addOpenWorks(84);
-      addPracticeLogs(78);
-    } else if (mode === 'recent') {
-      [
-        ...positions.map((item) => ({ id: item.id, label: item.title || item.statement, date: item.dateUpdated || item.dateCreated, view: 'vault' as NoesisView, icon: ShieldCheck, type: 'Position' })),
-        ...inquiries.map((item) => ({ id: item.id, label: item.text, date: item.dateUpdated || item.dateCreated, view: 'questions' as NoesisView, icon: HelpCircle, type: 'Inquiry' })),
-        ...works.map((item) => ({ id: item.id, label: item.title, date: item.dateUpdated || item.dateCreated, view: 'writing' as NoesisView, icon: PenTool, type: 'Work' })),
-        ...media.map((item) => ({ id: item.id, label: item.title, date: item.dateUpdated || item.dateAdded, view: 'library' as NoesisView, icon: BookOpen, type: 'Source' })),
-      ]
-        .sort((a, b) => recentDate(b.date) - recentDate(a.date))
-        .slice(0, 6)
-        .forEach((item, index) => items.push({
-          id: `recent-${item.view}-${item.id}`,
-          label: item.label,
-          eyebrow: `${item.type} recently changed`,
-          reason: 'This object moved recently and may deserve a follow-up before the thread cools.',
-          action: 'Reopen',
-          priority: 90 - index,
-          icon: item.icon,
-          view: item.view,
-          targetId: item.id,
-        } as DeskItem));
-    } else if (mode === 'neglected') {
-      const staleCutoff = Date.now() - 1000 * 60 * 60 * 24 * 45;
-      [
-        ...positions.map((item) => ({ id: item.id, label: item.title || item.statement, date: item.dateUpdated || item.dateCreated, view: 'vault' as NoesisView, icon: ShieldCheck, type: 'Position' })),
-        ...inquiries.map((item) => ({ id: item.id, label: item.text, date: item.dateUpdated || item.dateCreated, view: 'questions' as NoesisView, icon: HelpCircle, type: 'Inquiry' })),
-        ...concepts.map((item) => ({ id: item.id, label: item.name, date: item.dateUpdated || item.dateCreated, view: 'concepts' as NoesisView, icon: Lightbulb, type: 'Concept' })),
-      ]
-        .filter((item) => (recentDate(item.date) || 0) < staleCutoff)
-        .sort((a, b) => recentDate(a.date) - recentDate(b.date))
-        .slice(0, 6)
-        .forEach((item, index) => items.push({
-          id: `neglected-${item.view}-${item.id}`,
-          label: item.label,
-          eyebrow: `${item.type} gone quiet`,
-          reason: 'This object has not seen meaningful movement in a while.',
-          action: 'Revisit',
-          priority: 85 - index,
-          icon: item.icon,
-          view: item.view,
-          targetId: item.id,
-        } as DeskItem));
-    } else if (mode === 'rediscover') {
-      const pool = [
-        ...concepts.map((item) => ({ id: item.id, label: item.name, view: 'concepts' as NoesisView, icon: Lightbulb, type: 'Concept' })),
-        ...media.map((item) => ({ id: item.id, label: item.title, view: 'library' as NoesisView, icon: BookOpen, type: 'Source' })),
-        ...works.map((item) => ({ id: item.id, label: item.title, view: 'writing' as NoesisView, icon: PenTool, type: 'Work' })),
-      ];
-      pool
-        .filter((_, index) => index % 3 === new Date().getDate() % 3)
-        .slice(0, 6)
-        .forEach((item, index) => items.push({
-          id: `rediscover-${item.view}-${item.id}`,
-          label: item.label,
-          eyebrow: `Rediscover ${item.type.toLowerCase()}`,
-          reason: 'This is a low-pressure rediscovery path back into your older material.',
-          action: 'Rediscover',
-          priority: 70 - index,
-          icon: item.icon,
-          view: item.view,
-          targetId: item.id,
-        } as DeskItem));
-    } else {
-      addOpenWorks(100);
-      addOpenInquiries(92);
-      addSourceReflection(84);
-      addPracticeLogs(78);
-      addUndefinedConcepts(62);
-    }
+    addOpenWorks(100);
+    addOpenInquiries(92);
+    addSourceReflection(84);
+    addPracticeLogs(78);
+    addUndefinedConcepts(62);
 
-    const sorted = uniqueDeskItems(items)
-      .sort((a, b) => b.priority - a.priority || a.label.localeCompare(b.label));
-    const longestWaitingInquiry = [...attention.openInquiries]
-      .sort((a, b) => recentDate(a.dateCreated) - recentDate(b.dateCreated))[0];
-    const oldestInquiryItem = longestWaitingInquiry
-      ? sorted.find((item) => item.view === 'questions' && item.targetId === longestWaitingInquiry.id)
-      : undefined;
-    return uniqueDeskItems([sorted[0], oldestInquiryItem].filter(Boolean) as DeskItem[]).slice(0, 2);
-  }, [attention, concepts, inquiries, links, media, mode, positions, works]);
+    // Offer different kinds of work, newest first within each kind.
+    const sorted = uniqueDeskItems(items).sort((a, b) => b.priority - a.priority || b.changed - a.changed);
+    const other = sorted.find(item => item.view !== sorted[0]?.view);
+    return other ? [sorted[0], other] : sorted.slice(0, 2);
+  }, [attention, concepts, media, works]);
 
   const provocation = useMemo(() => {
     const untested = attention.untestedPositions[0];
@@ -432,86 +316,6 @@ export function ThinkingDesk({
     }
     return angles[provocationAngle % angles.length];
   }, [attention, provocationAngle]);
-
-  const pulseObservations = useMemo<PulseObservation[]>(() => {
-    const { currentPositions, rawAnnotations, unsupportedPositions, untestedPositions, openInquiries } = attention;
-    const finishedUnreflectedSources = media.filter((item) => item.status === 'Finished' && !item.capture?.after?.coreArgument && !item.capture?.after?.beliefChange);
-    const observations: PulseObservation[] = [];
-
-    if (currentPositions.length > openInquiries.length + 2) {
-      observations.push({
-        id: 'positions-ahead-of-inquiries',
-        title: 'Judgment is ahead of questioning',
-        observation: 'You have more stated positions than active inquiries. This may be a good moment to add opposition or reopen a question.',
-        evidence: `${currentPositions.length} current positions vs ${openInquiries.length} active inquiries`,
-        tone: 'pressure',
-        view: 'vault',
-      });
-    }
-    if (rawAnnotations.length > 4) {
-      observations.push({
-        id: 'raw-annotations',
-        title: 'Capture is outrunning interpretation',
-        observation: 'Several annotations are still waiting to become concepts, inquiries, positions, or evidence.',
-        evidence: `${rawAnnotations.length} raw annotations across ${new Set(rawAnnotations.map((item) => item.source.id)).size} sources`,
-        tone: 'pressure',
-        view: 'annotations',
-      });
-    }
-    if (practices.length < Math.max(1, Math.floor(positions.length / 4))) {
-      observations.push({
-        id: 'beliefs-ahead-of-tests',
-        title: 'Belief is ahead of testing',
-        observation: 'Your belief layer is ahead of your testing layer. A position may be ready to become a practice.',
-        evidence: `${untestedPositions.length} positions have no linked practice`,
-        tone: 'balance',
-        view: 'labs',
-      });
-    }
-    if (finishedUnreflectedSources.length) {
-      observations.push({
-        id: 'finished-sources',
-        title: 'Finished sources need reflection',
-        observation: 'Some finished sources still need reflection before they can change the rest of the system.',
-        evidence: `${finishedUnreflectedSources.length} finished sources without a core argument or belief-change note`,
-        tone: 'pressure',
-        view: 'library',
-        targetId: finishedUnreflectedSources[0]?.id,
-      });
-    }
-    if (openInquiries.length) {
-      observations.push({
-        id: 'open-inquiries',
-        title: 'Questions are still live',
-        observation: 'Your inquiry layer has unresolved questions that could become evidence requests, definitions, or positions.',
-        evidence: `${openInquiries.length} active ${openInquiries.length === 1 ? 'inquiry' : 'inquiries'}`,
-        tone: 'movement',
-        view: 'questions',
-        targetId: openInquiries[0]?.id,
-      });
-    }
-    if (thinkingEvents.length) {
-      observations.push({
-        id: 'meaningful-events',
-        title: 'There is traceable movement',
-        observation: 'Recent activity shows meaningful movement. Evolution can now explain what changed instead of only listing what happened.',
-        evidence: `${thinkingEvents.length} thinking events recorded`,
-        tone: 'movement',
-        view: 'evolution',
-      });
-    }
-    if (!observations.length) {
-      observations.push({
-        id: 'first-links',
-        title: 'Build the chain',
-        observation: 'Noesis becomes more useful as sources, questions, positions, works, and practices begin to affect each other.',
-        evidence: `${links.length} relationships currently recorded`,
-        tone: 'balance',
-        view: 'atlas',
-      });
-    }
-    return observations.slice(0, 3);
-  }, [attention, links.length, media, positions.length, practices.length, thinkingEvents.length]);
 
   const historyDestination = useCallback((event: ThinkingEvent | TimelineEvent): HomeTarget => {
     const target = homeHistoryTarget(event, media);
@@ -564,7 +368,7 @@ export function ThinkingDesk({
       .map((practice) => ({
         id: `practice-${practice.id}`,
         label: `Check in on ${practice.title}`,
-        detail: 'This active practice has not recorded a recent observation.',
+        detail: 'What have you noticed since your last check-in?',
         kind: 'practice' as const,
         view: 'labs' as NoesisView,
         targetId: practice.id,
@@ -587,22 +391,22 @@ export function ThinkingDesk({
     const openInquiries = attention.metrics.openInquiries;
     const unprocessedAnnotations = attention.metrics.rawAnnotations;
     const undefinedConcepts = concepts.filter((item) => !item.description?.trim() || item.philosophyStatus === 'undefined').length;
-    const positionsNeedingEvidence = attention.metrics.unsupportedPositions;
+    const currentPositions = attention.currentPositions.length;
     const activeWorks = works.filter((item) => !['final', 'complete', 'completed', 'published', 'archived', 'abandoned'].includes(item.status)).length;
     const activePractices = practices.filter((item) => item.status === 'active').length;
     const activeSources = media.filter((item) => ['Consuming', 'Want to Read', 'Paused'].includes(item.status)).length;
     const openUnknowns = unknowns.filter((item) => item.status === 'active' || item.status === 'exploring').length;
 
     return [
-      { label: 'Sources in motion', value: activeSources, view: 'library' as NoesisView, icon: NOESIS_ICONS.source },
-      { label: 'Annotations to process', value: unprocessedAnnotations, view: 'annotations' as NoesisView, icon: NOESIS_ICONS.annotation },
-      { label: 'Concepts to define', value: undefinedConcepts, view: 'concepts' as NoesisView, icon: NOESIS_ICONS.concept },
-      { label: 'Active inquiries', value: openInquiries, view: 'questions' as NoesisView, icon: NOESIS_ICONS.inquiry },
-      { label: 'Positions needing evidence', value: positionsNeedingEvidence, view: 'vault' as NoesisView, icon: NOESIS_ICONS.position },
-      { label: 'Works in progress', value: activeWorks, view: 'writing' as NoesisView, icon: NOESIS_ICONS.work },
-      { label: 'Active practices', value: activePractices, view: 'labs' as NoesisView, icon: NOESIS_ICONS.practice },
-      { label: 'Open unknowns', value: openUnknowns, view: 'profile' as NoesisView, icon: Compass },
-    ];
+      { label: 'Sources in motion', value: activeSources, view: 'library' },
+      { label: 'Annotations to process', value: unprocessedAnnotations, view: 'annotations' },
+      { label: 'Concepts to define', value: undefinedConcepts, view: 'concepts' },
+      { label: 'Active inquiries', value: openInquiries, view: 'questions' },
+      { label: 'Active positions', value: currentPositions, view: 'vault' },
+      { label: 'Works in progress', value: activeWorks, view: 'writing' },
+      { label: 'Active practices', value: activePractices, view: 'labs' },
+      { label: 'Open unknowns', value: openUnknowns, view: 'profile' },
+    ] satisfies { label: string; value: number; view: NoesisView }[];
   }, [attention, concepts, media, practices, unknowns, works]);
 
   const hasWorkspace = media.length + concepts.length + inquiries.length + positions.length + works.length + practices.length > 0;
@@ -639,7 +443,7 @@ export function ThinkingDesk({
           intellectualStage: fallback?.stage || 'Judge',
           hierarchyLevel: 'Judgment',
           currentState: position.status,
-          summary: position.statement || position.description || fallback?.reason || 'A position needing attention.',
+          summary: position.statement || position.description || fallback?.reason || 'A position to revisit.',
           matchedBecause: fallback?.reason || 'Home selected this position as an unfinished intellectual edge.',
           connectedConcepts: position.tags || [],
           relatedObjects: [
@@ -676,7 +480,7 @@ export function ThinkingDesk({
           intellectualStage: fallback?.stage || 'Question',
           hierarchyLevel: 'Interpretive',
           currentState: inquiry.status,
-          summary: inquiry.answer || fallback?.reason || 'An inquiry needing development.',
+          summary: inquiry.answer || fallback?.reason || 'An open inquiry.',
           matchedBecause: fallback?.reason || 'Home selected this inquiry as an open investigation.',
           connectedConcepts: concepts.filter((concept) => inquiry.conceptIds?.includes(concept.id)).map((concept) => concept.name),
           relatedObjects: [
@@ -712,7 +516,7 @@ export function ThinkingDesk({
           intellectualStage: fallback?.stage || 'Encounter',
           hierarchyLevel: 'Raw',
           currentState: source.status,
-          summary: source.description || source.capture?.after?.coreArgument || source.capture?.before?.openQuestion || fallback?.reason || 'A source needing reflection.',
+          summary: source.description || source.capture?.after?.coreArgument || source.capture?.before?.openQuestion || fallback?.reason || 'A source to revisit.',
           matchedBecause: fallback?.reason || 'Home selected this source as a source-work item.',
           connectedConcepts: source.tags || [],
           relatedObjects: [
@@ -748,7 +552,7 @@ export function ThinkingDesk({
           intellectualStage: fallback?.stage || 'Express',
           hierarchyLevel: 'Expression',
           currentState: work.status,
-          summary: work.body || work.draftContent || fallback?.reason || 'A work needing continuation.',
+          summary: work.body || work.draftContent || fallback?.reason || 'A work in progress.',
           matchedBecause: fallback?.reason || 'Home selected this work as unfinished expression.',
           connectedConcepts: work.conceptTags || [],
           relatedObjects: [
@@ -784,8 +588,8 @@ export function ThinkingDesk({
           intellectualStage: fallback?.stage || 'Test',
           hierarchyLevel: 'Expression',
           currentState: practice.status,
-          summary: practice.description || practice.notes || fallback?.reason || 'A practice needing observation.',
-          matchedBecause: fallback?.reason || 'Home selected this practice as lived evidence that needs attention.',
+          summary: practice.description || practice.notes || fallback?.reason || 'An active practice.',
+          matchedBecause: fallback?.reason || 'Record an observation from this practice.',
           connectedConcepts: practice.conceptTags || [],
           relatedObjects: [
             `${practice.positionIds?.length || 0} positions tested`,
@@ -837,7 +641,7 @@ export function ThinkingDesk({
 
   if (!hasWorkspace) {
     return (
-      <div className="noesis-page">
+      <div className="noesis-page noesis-today">
         <PageHeader
           title="Today"
           description="Noesis becomes useful when it has something real to think with."
@@ -865,60 +669,55 @@ export function ThinkingDesk({
             </div>
           )}
         />
+        <div className="mx-auto mt-5 max-w-xl">
+          <DailyThoughtGame day={day} onNavigate={onNavigate} />
+        </div>
       </div>
     );
   }
 
-  const hottest = positionHeat(positions)[0];
   return (
-    <div className="noesis-page">
-      <div className="noesis-page-inner">
+    <div className="noesis-page noesis-today">
+      <div className="noesis-page-inner noesis-today__inner">
         <PageHeader
           title={`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, ${firstName(profile)}.`}
-          description={hottest && Math.abs(hottest.gap) > 5
-            ? `Tension is building around “${hottest.position.title}”: your confidence sits ${Math.abs(hottest.gap)} points ${hottest.gap > 0 ? 'above' : 'below'} your evidence.`
-            : currentThemes.length
-              ? `Your recent thinking is converging around ${currentThemes.join(', ')}.`
-              : 'Home chooses the next useful act from your unfinished thinking.'}
+          description={recentMovement[0]?.title || ''}
           meta={currentThemes.length ? [
             <span key="focus-label" className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">Current focus</span>,
             ...currentThemes.map((theme) => (
-              <span key={theme} className="border-l border-border pl-2 text-sm font-medium text-foreground/75">{theme}</span>
+              <span key={theme} className="noesis-today__focus">{theme}</span>
             )),
           ] : undefined}
         />
 
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)]">
-          <section className="space-y-5">
-            <section className="overflow-hidden rounded-lg border border-border bg-card">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-code text-[10px] font-bold uppercase tracking-[0.18em] text-accent">What to do next</div>
-                    <p className="mt-1 text-xs text-muted-foreground">One recommended move, followed by your longest-waiting unanswered question.</p>
-                  </div>
+        <div className="noesis-today__board">
+          <div className="noesis-today__feature">
+            <DailyThoughtGame day={day} onNavigate={onNavigate} />
+            <div className="grid min-w-0 content-start gap-3">
+            <section className="noesis-today__panel noesis-today__next min-w-0">
+              <div className="noesis-today__panel-header">
+                  <h2 className="text-sm font-semibold">Pick up where you left off</h2>
                   {rotation.length > 1 && (
                     <Button type="button" variant="ghost" size="sm" className="h-8 rounded-full text-xs" onClick={() => setEdgeOffset((current) => current + 1)}>
                       Show another · {(edgeOffset % rotation.length) + 1}/{rotation.length}
                     </Button>
                   )}
-                </div>
               </div>
-              <div className="p-5">
+              <div key={primaryEdge?.id ?? 'idle'} className="noesis-today__next-move p-4 sm:p-5">
                 {primaryEdge ? (
                   <>
                     <button
                       type="button"
                       onClick={() => onNavigate({ view: primaryEdge.view, targetId: primaryEdge.targetId })}
-                      className="group w-full border-b border-border/70 pb-5 text-left outline-none transition-colors hover:bg-muted/15 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="group w-full border-b border-border/70 pb-3 text-left outline-none transition-colors hover:bg-muted/15 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      <div className="flex items-start gap-4 px-1 pt-1">
+                      <div className="flex items-start gap-3 px-1">
                         <primaryEdge.icon className="mt-1 size-5 shrink-0 stroke-[2.4] text-accent" aria-hidden="true" />
                         <div className="min-w-0 flex-1">
                           <div className="font-code text-[9px] font-bold uppercase tracking-[0.16em] text-accent">{primaryEdge.eyebrow}</div>
-                          <h2 className="mt-1 font-headline text-2xl font-semibold italic leading-tight text-foreground">{primaryEdge.label}</h2>
+                          <span className="mt-1 block font-headline text-2xl font-semibold italic leading-tight text-foreground">{primaryEdge.label}</span>
                           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{primaryEdge.reason}</p>
-                          <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-accent">
+                          <span className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-accent">
                             {primaryEdge.action}
                             <ArrowRight className="size-4 stroke-[2.4] transition-transform group-hover:translate-x-1" aria-hidden="true" />
                           </span>
@@ -926,13 +725,13 @@ export function ThinkingDesk({
                       </div>
                     </button>
                     {secondaryEdges.length > 0 && (
-                      <div className="grid md:grid-cols-2 md:divide-x md:divide-border/70">
+                      <div className="grid 2xl:grid-cols-2 2xl:divide-x 2xl:divide-border/70">
                         {secondaryEdges.map((item) => (
                           <button
                             key={item.id}
                             type="button"
                             onClick={() => onNavigate({ view: item.view, targetId: item.targetId })}
-                            className="flex min-w-0 items-center gap-3 border-b border-border/70 px-2 py-4 text-left outline-none transition-colors last:border-b-0 hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:border-b-0 md:px-4 md:first:pl-2"
+                            className="flex min-w-0 items-center gap-3 border-b border-border/70 px-2 py-4 text-left outline-none transition-colors last:border-b-0 hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring 2xl:border-b-0 2xl:px-4 2xl:first:pl-2"
                           >
                             <item.icon className="size-[18px] shrink-0 stroke-[2.4] text-accent" aria-hidden="true" />
                             <span className="min-w-0 flex-1">
@@ -948,62 +747,24 @@ export function ThinkingDesk({
                 ) : (
                   <div className="border-y border-dashed border-border py-6 text-center">
                     <ClipboardCheck className="mx-auto size-6 stroke-[2.4] text-accent" aria-hidden="true" />
-                    <h2 className="mt-3 font-headline text-xl font-semibold italic">Nothing urgent is waiting</h2>
+                    <h2 className="mt-3 font-headline text-xl font-semibold italic">A fresh start</h2>
                     <p className="mt-1 text-sm text-muted-foreground">Capture something new or review a recent milestone.</p>
                   </div>
                 )}
               </div>
             </section>
-
-            <div className="rounded-[14px] border border-border bg-card p-5">
-              <PraxisCheckIn practices={practices} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} />
-            </div>
-
-            <section className="rounded-lg border border-border bg-card p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Workspace at a glance</div>
-                  <p className="mt-1 text-xs text-muted-foreground">Open any area that needs attention.</p>
-                </div>
-                <Compass className="size-5 stroke-[2.4] text-accent" aria-hidden="true" />
-              </div>
-              <div className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r">
-                {workspaceSnapshot.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => onNavigate({ view: item.view })}
-                    className="group flex min-h-14 min-w-0 items-center gap-3 border-b border-border px-2 py-3 text-left outline-none transition-colors hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-3"
-                  >
-                    <item.icon className="size-5 shrink-0 stroke-[2.4] text-accent" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 text-sm leading-5 text-foreground/80">{item.label}</span>
-                    <span className="shrink-0 font-code text-lg font-bold text-foreground">{item.value}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <ThoughtGamePreview
-              concepts={concepts}
-              inquiries={inquiries}
-              positions={positions}
-              media={media}
-              links={links}
-              onOpen={() => onNavigate({ view: 'exercises' })}
-            />
-
-            <section className="rounded-lg border border-border bg-card p-5">
+            <section className="noesis-today__panel min-w-0 p-4 sm:p-5">
               <div className="flex items-start gap-4">
                 <Lightbulb className="mt-0.5 size-5 shrink-0 stroke-[2.4] text-accent" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Think on this</div>
+                  <div className="text-sm font-semibold text-foreground">Think on this</div>
                   {provocationDismissed ? (
                     <button type="button" onClick={() => setProvocationDismissed(false)} className="mt-2 text-sm text-accent hover:underline">
                       Restore today&apos;s reflection prompt
                     </button>
                   ) : (
                     <>
-                      <p className="mt-1 font-headline text-xl italic leading-snug text-foreground/85">{provocation.question}</p>
+                      <p className="mt-1 font-headline text-lg italic leading-snug text-foreground/85">{provocation.question}</p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">{provocation.evidence}</p>
                       <details className="mt-3">
                         <summary className="cursor-pointer text-sm font-medium text-accent">Write a response</summary>
@@ -1036,14 +797,45 @@ export function ThinkingDesk({
                 </div>
               </div>
             </section>
-          </section>
-
-        <aside className="overflow-hidden rounded-lg border border-border bg-card">
-          <div className="border-b border-border p-5">
-            <PositionsUnderHeat positions={positions} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} />
+            </div>
           </div>
 
-          <section className="border-b border-border p-5">
+          <div className="noesis-today__instruments" aria-label="Check in on your thinking">
+            <div className="noesis-today__panel noesis-today__practice min-w-0 p-4 sm:p-5">
+              <PraxisCheckIn practices={practices} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} />
+            </div>
+            <div className="noesis-today__panel noesis-today__heat min-w-0 p-4 sm:p-5">
+              <PositionComparison positions={positions} sources={media} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} />
+            </div>
+          </div>
+
+          <section aria-labelledby="today-workspace-heading">
+            <div className="mb-2 flex items-center gap-2">
+              <h2 id="today-workspace-heading" className="text-sm font-semibold">Workspace at a glance</h2>
+            </div>
+            <div className="noesis-today__shortcuts grid grid-cols-2 gap-2 md:grid-cols-4">
+              {workspaceSnapshot.map((item) => {
+                const Icon = iconForNoesisView(item.view);
+                return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => onNavigate({ view: item.view })}
+                  className="noesis-today__shortcut group flex min-h-[4.5rem] min-w-0 flex-col items-start justify-center gap-1 px-3 py-2 text-left"
+                >
+                  <span className="flex w-full items-center justify-between gap-1">
+                    <Icon className="size-[18px] shrink-0 text-accent" aria-hidden="true" />
+                    <span className="font-code text-lg font-bold tabular-nums">{item.value}</span>
+                  </span>
+                  <span className="text-sm leading-tight text-foreground/85">{item.label}</span>
+                </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="noesis-today__ledger">
+          <section className="noesis-today__notes min-w-0 border-t border-border pt-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Since you last visited</div>
@@ -1079,7 +871,7 @@ export function ThinkingDesk({
             )}
           </section>
 
-          {showCommitments && <section className="border-b border-border p-5" aria-label="Active commitments">
+          {showCommitments && <section className="noesis-today__notes min-w-0 border-t border-border pt-4" aria-label="Active commitments">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Active Commitments</div>
@@ -1125,8 +917,8 @@ export function ThinkingDesk({
             )}
           </section>}
 
-          <section className="p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
+          <section className="noesis-today__notes min-w-0 border-t border-border pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Recent Change</div>
               <Button variant="ghost" size="sm" onClick={() => onNavigate({ view: 'evolution' })} className="rounded-md">View full evolution</Button>
             </div>
@@ -1158,8 +950,8 @@ export function ThinkingDesk({
               )}
             </div>
           </section>
-        </aside>
-      </div>
+          </div>
+        </div>
       </div>
     </div>
   );

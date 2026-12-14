@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { conceptRelated, MEDIA_ICONS_COMP } from '@/lib/readex';
+import { conceptKey, conceptRelated, MEDIA_ICONS_COMP } from '@/lib/readex';
 import type { Concept, Draft, Media, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -24,7 +24,10 @@ export function ConceptDetailDialog({ name, onClose, concepts, media, vault, dra
   practices: Practice[];
 }) {
   const [activeTab, setActiveTab] = useState('sources');
-  const related = useMemo(() => name ? conceptRelated(name, { media, insights: [], vault, drafts, questions, timeline, practices }) : null, [name, media, vault, drafts, questions, timeline, practices]);
+  const related = useMemo(() => name ? conceptRelated(name, {
+    concept: concepts.find((item) => conceptKey(item.name) === conceptKey(name)),
+    media, insights: [], vault, drafts, questions, timeline, practices,
+  }) : null, [name, concepts, media, vault, drafts, questions, timeline, practices]);
 
   if (!name || !related) return null;
 

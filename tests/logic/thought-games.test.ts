@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildDefinitionRound, buildInquiryExercise, buildThoughtGames, THOUGHT_GAME_TYPES, THOUGHT_GAME_KIND_LABELS, thoughtGameFamily } from '../../src/lib/thought-games';
+import { buildDailyThoughtGame, buildDefinitionRound, buildInquiryExercise, buildThoughtGames, THOUGHT_GAME_TYPES, THOUGHT_GAME_KIND_LABELS, thoughtGameFamily } from '../../src/lib/thought-games';
 import type { Concept, Media, VaultEntry } from '../../src/lib/types';
+
+test('Today rotates one stable general card that also exists in Exercises', () => {
+  const dayKey = '2026-11-20';
+  const today = buildDailyThoughtGame(dayKey);
+  assert.ok(today);
+  assert.equal(thoughtGameFamily(today.kind), 'general');
+  assert.deepEqual(buildDailyThoughtGame(dayKey), today);
+  assert.notEqual(buildDailyThoughtGame('2026-11-21')?.kind, today.kind);
+  const games = buildThoughtGames({ concepts: [], inquiries: [], media: [], positions: [], links: [], dayKey });
+  assert.ok(games.some((game) => game.id === today.id));
+});
 
 const concept = (id: string, name: string, description: string): Concept => ({
   id,

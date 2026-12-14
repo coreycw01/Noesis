@@ -2,16 +2,10 @@
 
 import { useState } from 'react';
 import type { InquiryEvidence, Question } from '@/lib/types';
+import { answerWeight, inquiryLean, INQUIRY_EVIDENCE_WEIGHTS as WEIGHT } from '@/lib/inquiry-state';
 import { cn } from '@/lib/utils';
 
-const WEIGHT: Record<InquiryEvidence['strength'], number> = { weak: 1, moderate: 2, strong: 3 };
 const letter = (index: number) => String.fromCharCode(65 + index);
-
-/** Net weight on an answer: support presses down, challenges lift, context weighs nothing. */
-export function answerWeight(evidence: InquiryEvidence[], candidateId: string) {
-  return evidence.filter((item) => item.candidateId === candidateId)
-    .reduce((sum, item) => sum + (item.direction === 'challenges' ? -1 : item.direction === 'contextualizes' ? 0 : 1) * WEIGHT[item.strength], 0);
-}
 
 function Pan({ x, y, label, statement, weight, evidence, candidateId, maxLabel = 26 }: { x: number; y: number; label: string; statement: string; weight: number; evidence: InquiryEvidence[]; candidateId: string; maxLabel?: number }) {
   const weights = evidence.filter((item) => item.candidateId === candidateId && item.direction !== 'challenges');
@@ -123,8 +117,7 @@ export function InquiryBalance({ question, onAssign, onAddAnswer, disabled }: { 
       </svg>
     );
   }
-  const leader = weights.indexOf(Math.max(...weights));
-  const lead = weights[leader] - Math.max(...weights.filter((_, index) => index !== leader));
+  const { lean, margin } = inquiryLean(question);
   return (
     <div className="grid gap-3">
     <PossibleAnswers question={question} onAddAnswer={onAddAnswer} disabled={disabled} />
@@ -149,7 +142,7 @@ export function InquiryBalance({ question, onAssign, onAddAnswer, disabled }: { 
         </ul>
         <div className="grid content-start gap-2">
           {scale}
-          <p className="text-sm text-muted-foreground">{lead >= 2 ? <>Leaning toward <span className="text-foreground">{letter(leader)}</span> by {lead}.</> : 'No clear lean yet.'}</p>
+          <p className="text-sm text-muted-foreground">{lean ? <>Leaning toward <span className="text-foreground">{letter(candidates.indexOf(lean))}</span> by {margin} points.</> : 'No clear lean yet.'}</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="hsl(var(--stage-examine))" /></svg>supports: weighs down</span>
             <span className="inline-flex items-center gap-1.5"><svg width="12" height="14" aria-hidden="true"><ellipse cx="6" cy="7" rx="4.5" ry="5.5" fill="hsl(var(--stage-claim))" /></svg>challenges: lifts</span>

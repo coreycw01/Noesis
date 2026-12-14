@@ -1,3 +1,4 @@
+import { localDateKey } from './calendar';
 import { noesisGuide } from './noesis-guide';
 import {
   DEFAULT_GOAL_PREFERENCE_SETTINGS,
@@ -47,7 +48,7 @@ import type {
 
 import { REVIEW_ACCOUNT_EMAIL, REVIEW_FEATURE_FLAGS, REVIEW_WORKSPACE_UID } from './review-workspace-config';
 export { REVIEW_ACCOUNT_EMAIL, REVIEW_FEATURE_FLAGS, REVIEW_WORKSPACE_UID } from './review-workspace-config';
-export const DEMO_SEED_VERSION = 2;
+export const DEMO_SEED_VERSION = 3;
 
 type DemoWorkspaceData = {
   profile: UserProfile;
@@ -85,10 +86,6 @@ type DemoWorkspaceData = {
   settingsDeveloper: DeveloperSettings;
 };
 
-function iso(day: number, hour = 12) {
-  return new Date(Date.UTC(2026, 5, day, hour, 0, 0)).toISOString();
-}
-
 function withDemoSeed<T extends Record<string, any>>(value: T): T & { demoSeed: true; seedVersion: number } {
   return {
     ...value,
@@ -97,9 +94,18 @@ function withDemoSeed<T extends Record<string, any>>(value: T): T & { demoSeed: 
   };
 }
 
-export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
+export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspaceData {
+  // Day 26 is the last day of activity. Later days are scheduled practices.
+  // Use local calendar arithmetic across DST and keep today's timestamps stable
+  // across session reads, even when the workspace opens before noon.
+  const today = 26;
+  const onDay = (day: number, hour = day === today ? 0 : 12) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + day - today, hour);
+  const iso = (day: number, hour?: number) => onDay(day, hour).toISOString();
+  const dayKey = (day: number) => localDateKey(onDay(day));
+
   const concepts: Concept[] = [
-    { id: 'c_identity', name: 'Identity', description: 'Identity is partly inherited and partly practiced; it hardens through repeated choices and social feedback.', links: ['Narrative Self', 'Discipline', 'Responsibility'], sourceIds: ['m_aurelius', 'm_berlin', 'm_paper_identity'], dateCreated: iso(1), dateUpdated: iso(21), x: 48, y: 23, createdFrom: 'manual', philosophyStatus: 'core' },
+    { id: 'c_identity', name: 'Identity', description: 'Identity is partly inherited and partly practiced; it hardens through repeated choices and social feedback.', notSameAs: ['Reputation'], counterexamples: ['Changing how others see you does not necessarily change who you are.'], links: ['Narrative Self', 'Discipline', 'Responsibility'], sourceIds: ['m_aurelius', 'm_berlin', 'm_paper_identity'], dateCreated: iso(1), dateUpdated: iso(21), x: 48, y: 23, createdFrom: 'manual', philosophyStatus: 'core' },
     { id: 'c_discipline', name: 'Discipline', description: 'Discipline is a form of self-governance that becomes meaningful when tied to a valued end.', links: ['Identity', 'Attention', 'Responsibility'], sourceIds: ['m_aurelius', 'm_podcast_huberman'], dateCreated: iso(2), dateUpdated: iso(20), x: 63, y: 31, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_attention', name: 'Attention', description: 'Attention decides which realities become vivid enough to shape action.', links: ['Discipline', 'Perception', 'Meaning'], sourceIds: ['m_video_dreyfus', 'm_podcast_huberman'], dateCreated: iso(3), dateUpdated: iso(18), x: 73, y: 47, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_meaning', name: 'Meaning', description: 'Meaning emerges when actions, values, and interpretation converge into something that feels worth sustaining.', links: ['Attention', 'Responsibility', 'Narrative Self'], sourceIds: ['m_berlin', 'm_article_meaning'], dateCreated: iso(4), dateUpdated: iso(19), x: 56, y: 60, createdFrom: 'manual', philosophyStatus: 'core' },
@@ -153,7 +159,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Philosophy',
       description: 'An essay on the difference between borrowed meaning and enacted meaning.',
       url: 'https://example.com/meaning-crisis',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Theoria Review',
       platform: 'Web',
       sourceProvider: 'url_metadata',
@@ -182,7 +188,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Cognitive Science',
       description: 'A paper on narrative continuity, agency, and meaning-making under unstable conditions.',
       url: 'https://openalex.org/W1234567890',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Journal of Mind and Culture',
       doi: '10.1234/noesis.identity.2024',
       platform: 'OpenAlex',
@@ -212,7 +218,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Behavioral Science',
       description: 'Conversation about ritual, environment design, and protecting deep work from distraction loops.',
       url: 'https://example.com/podcast-attention',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Noesis Review',
       platform: 'Podcast Feed',
       sourceProvider: 'manual',
@@ -241,7 +247,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Phenomenology',
       description: 'A lecture connecting perception, embodiment, and practical skill.',
       url: 'https://www.youtube.com/watch?v=noesis-embodiment',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'YouTube',
       platform: 'YouTube',
       sourceProvider: 'manual',
@@ -269,7 +275,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Documentary',
       description: 'A documentary following how deliberate ritual reshapes purpose, habit, and identity across seasons of change.',
       url: 'https://example.com/documentary-examined-lives',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Aster Documentary Studio',
       platform: 'Streaming',
       sourceProvider: 'manual',
@@ -298,7 +304,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Drama',
       description: 'A film about repetition, attention, and quiet forms of meaning inside an ordinary life.',
       url: 'https://example.com/paterson-film',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Amazon Studios',
       platform: 'Streaming',
       sourceProvider: 'manual',
@@ -325,12 +331,78 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   ];
 
   const questions: Question[] = [
-    { id: 'q_identity_excuse', text: 'What part of my current identity is maintained by excuses rather than commitments?', status: 'open', answer: '', evidenceIds: ['m_aurelius'], conceptIds: ['c_identity', 'c_responsibility'], sourceIds: ['m_aurelius'], beliefIds: ['v_identity_action'], draftIds: ['d_identity_essay'], type: 'annotation', sourceAnnotationId: 'a2', dateCreated: iso(8), dateUpdated: iso(20) },
-    { id: 'q_narrative_distort', text: 'Does narrative coherence help or distort agency?', status: 'partially_answered', answer: 'It stabilizes action, but it can also protect the self from corrective evidence.', evidenceIds: ['m_paper_identity'], conceptIds: ['c_narrative', 'c_identity'], sourceIds: ['m_paper_identity'], beliefIds: ['v_identity_action'], draftIds: ['d_identity_essay'], type: 'annotation', sourceAnnotationId: 'a7', dateCreated: iso(11), dateUpdated: iso(22) },
-    { id: 'q_discipline_without_meaning', text: 'Can discipline exist without meaning, or does it collapse into control for its own sake?', status: 'gathering_evidence', answer: '', evidenceIds: ['m_aurelius', 'm_article_meaning'], conceptIds: ['c_discipline', 'c_meaning'], sourceIds: ['m_aurelius', 'm_article_meaning'], beliefIds: ['v_attention_rule'], draftIds: ['d_field_notes'], type: 'manual', dateCreated: iso(9), dateUpdated: iso(21) },
-    { id: 'q_responsibility_before_certainty', text: 'When should responsibility outrun clarity?', status: 'answered', answer: 'When values are strong enough that waiting for certainty becomes disguised avoidance.', evidenceIds: ['m_article_meaning', 'm_podcast_huberman'], conceptIds: ['c_responsibility', 'c_meaning', 'c_practice'], sourceIds: ['m_article_meaning', 'm_podcast_huberman'], beliefIds: ['v_commit_before_clarity'], draftIds: ['d_source_analysis'], type: 'manual', dateCreated: iso(10), dateUpdated: iso(23) },
-    { id: 'q_ordinary_meaning', text: 'Why do I keep associating seriousness with drama rather than sustained attention?', status: 'under_tension', answer: '', evidenceIds: ['m_movie_paterson', 'm_video_dreyfus'], conceptIds: ['c_attention', 'c_meaning'], sourceIds: ['m_movie_paterson', 'm_video_dreyfus'], beliefIds: ['v_commit_before_clarity'], draftIds: ['d_field_notes'], type: 'annotation', sourceAnnotationId: 'a14', dateCreated: iso(15), dateUpdated: iso(24) },
-    { id: 'q_archived_stoic', text: 'Is Stoic detachment the same thing as emotional maturity?', status: 'archived', answer: 'No. Detachment can be defensive; maturity keeps contact with feeling while choosing well.', evidenceIds: ['m_aurelius'], conceptIds: ['c_identity', 'c_discipline'], sourceIds: ['m_aurelius'], beliefIds: [], draftIds: [], type: 'manual', dateCreated: iso(8), dateUpdated: iso(19) },
+    {
+      id: 'q_identity_excuse', text: 'What part of my current identity is maintained by excuses rather than commitments?', status: 'open', answer: '',
+      evidenceIds: ['m_aurelius'], conceptIds: ['c_identity', 'c_responsibility'], sourceIds: ['m_aurelius'], beliefIds: ['v_identity_action'], draftIds: ['d_identity_essay'], type: 'annotation', sourceAnnotationId: 'a2', dateCreated: iso(8), dateUpdated: iso(20),
+      whyItMatters: 'I keep calling myself a writer while finding reasons to keep the draft private.',
+      currentIntuition: 'I may be protecting my idea of my talent by postponing feedback.',
+      uncertainty: 'Do I still avoid sending a draft after a good night of sleep?',
+      assumptions: ['I have time to share one short passage.'],
+      candidateAnswers: [
+        { id: 'feedback', statement: 'Delaying feedback protects my image of myself as a writer.', support: 'I can edit for hours, then hesitate to press send.', objection: 'A half-finished draft can also benefit from another day.' },
+        { id: 'energy', statement: 'I delay sharing when I am too tired to handle a reply.' },
+      ],
+      evidenceRecords: [
+        { id: 'draft', candidateId: 'feedback', claim: 'I spent an hour polishing a paragraph that a friend had already offered to read.', type: 'personal observation', direction: 'supports', strength: 'moderate', reliability: 'high', origin: 'Writing notes', notes: '', date: iso(18) },
+        { id: 'rest', candidateId: 'energy', claim: 'On a rested morning, I still put off sending the draft.', type: 'counterexample', direction: 'challenges', strength: 'weak', reliability: 'moderate', origin: 'Writing notes', notes: 'Try again with a smaller passage.', date: iso(20) },
+      ],
+    },
+    {
+      id: 'q_narrative_distort', text: 'Does narrative coherence help or distort agency?', status: 'partially_answered', answer: 'It stabilizes action, but it can also protect the self from corrective evidence.',
+      evidenceIds: ['m_paper_identity'], conceptIds: ['c_narrative', 'c_identity'], sourceIds: ['m_paper_identity'], beliefIds: ['v_identity_action'], draftIds: ['d_identity_essay'], type: 'annotation', sourceAnnotationId: 'a7', dateCreated: iso(11), dateUpdated: iso(22),
+      whyItMatters: 'The story I tell about a mistake shapes what I try next.',
+      currentIntuition: 'A good story can make a setback easier to face.',
+      uncertainty: 'How do I spot a story that explains away every mistake?',
+      assumptions: ['A personal story can change after a setback.'],
+      candidateAnswers: [
+        { id: 'continuity', statement: 'A coherent story helps me keep a promise after a setback.' },
+        { id: 'blind-spot', statement: 'A coherent story can make me overlook evidence that I should change direction.' },
+      ],
+    },
+    {
+      id: 'q_discipline_without_meaning', text: 'Can discipline exist without meaning, or does it collapse into control for its own sake?', status: 'gathering_evidence', answer: '',
+      evidenceIds: ['m_aurelius', 'm_article_meaning'], conceptIds: ['c_discipline', 'c_meaning'], sourceIds: ['m_aurelius', 'm_article_meaning'], beliefIds: ['v_attention_rule'], draftIds: ['d_field_notes'], type: 'manual', dateCreated: iso(9), dateUpdated: iso(21),
+      whyItMatters: 'I kept my morning routine even after the project it served ended.',
+      currentIntuition: 'A routine can help me discover what still matters.',
+      uncertainty: 'What would tell me to stop?',
+      assumptions: ['The value of a routine can change over time.'],
+      candidateAnswers: [
+        { id: 'habit', statement: 'A regular practice can outlast its first purpose and reveal a new one.' },
+        { id: 'rigidity', statement: 'Without a purpose, keeping the rule can become the whole point.' },
+      ],
+    },
+    {
+      id: 'q_responsibility_before_certainty', text: 'When should responsibility outrun clarity?', status: 'answered', answer: 'When values are strong enough that waiting for certainty becomes disguised avoidance.',
+      evidenceIds: ['m_article_meaning', 'm_podcast_huberman'], conceptIds: ['c_responsibility', 'c_meaning', 'c_practice'], sourceIds: ['m_article_meaning', 'm_podcast_huberman'], beliefIds: ['v_commit_before_clarity'], draftIds: ['d_source_analysis'], type: 'manual', dateCreated: iso(10), dateUpdated: iso(23),
+      whyItMatters: 'Someone else may be waiting on a decision I can safely revise.',
+      currentIntuition: 'Taking a small step may teach me what I need to know.',
+      uncertainty: 'Which decisions are genuinely reversible?',
+      assumptions: ['Waiting has consequences for other people.'],
+      candidateAnswers: [{ id: 'step', statement: 'Take a reversible step when delay costs someone else time.' }],
+      resolutionSummary: 'Make the smallest useful commitment and agree on when to revisit it.',
+    },
+    {
+      id: 'q_ordinary_meaning', text: 'Why do I keep associating seriousness with drama rather than sustained attention?', status: 'under_tension', answer: '',
+      evidenceIds: ['m_movie_paterson', 'm_video_dreyfus'], conceptIds: ['c_attention', 'c_meaning'], sourceIds: ['m_movie_paterson', 'm_video_dreyfus'], beliefIds: ['v_commit_before_clarity'], draftIds: ['d_field_notes'], type: 'annotation', sourceAnnotationId: 'a14', dateCreated: iso(15), dateUpdated: iso(24),
+      whyItMatters: 'I rarely remember the ordinary days I would most like to repeat.',
+      currentIntuition: 'Drama may simply be easier to recall.',
+      uncertainty: 'Would keeping a daily record change which days stand out?',
+      assumptions: ['What I remember affects what I choose to repeat.'],
+      candidateAnswers: [
+        { id: 'memory', statement: 'A crisis leaves a vivid memory even when an ordinary day matters more.' },
+        { id: 'recognition', statement: 'I give more weight to experiences that are easy to describe to other people.' },
+      ],
+    },
+    {
+      id: 'q_archived_stoic', text: 'Is Stoic detachment the same thing as emotional maturity?', status: 'archived', answer: 'No. Detachment can be defensive; maturity keeps contact with feeling while choosing well.',
+      evidenceIds: ['m_aurelius'], conceptIds: ['c_identity', 'c_discipline'], sourceIds: ['m_aurelius'], beliefIds: [], draftIds: [], type: 'manual', dateCreated: iso(8), dateUpdated: iso(19),
+      whyItMatters: 'I sometimes call silence self-control when a friend needs a response.',
+      currentIntuition: 'A calm response can still acknowledge hurt.',
+      uncertainty: 'How long a pause helps before it becomes withdrawal?',
+      assumptions: ['A calm appearance can conceal different motives.'],
+      candidateAnswers: [{ id: 'response', statement: 'Maturity means choosing how to respond while staying aware of the feeling.' }],
+      resolutionSummary: 'I can pause to name the feeling and then return to the conversation.',
+    },
   ];
 
   const vault: VaultEntry[] = [
@@ -353,9 +425,9 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   ];
 
   const practices: Practice[] = [
-    { id: 'p_attention_fast', title: 'Begin work before consuming media', description: 'For 7 days, start the highest-value task before checking news, messages, or social feeds.', type: 'challenge', status: 'active', durationDays: 7, startDate: iso(24), endDate: iso(30), conceptTags: ['Attention', 'Discipline', 'Practice'], sourceIds: ['m_podcast_huberman'], questionIds: ['q_discipline_without_meaning'], positionIds: ['v_attention_rule'], draftIds: ['d_field_notes'], notes: 'This is the practice test attached to the attention-protection principle.', logDates: [iso(24), iso(25), iso(26)], dateCreated: iso(24), dateUpdated: iso(26) },
-    { id: 'p_failure_log', title: 'Log identity-protective avoidance', description: 'For one week, note moments where avoidance seems designed to protect self-image from failure.', type: 'observation', status: 'active', durationDays: 7, startDate: iso(23), endDate: iso(29), conceptTags: ['Identity', 'Meaning'], sourceIds: ['m_article_meaning'], questionIds: ['q_identity_excuse'], positionIds: ['v_withdrawal_rule'], draftIds: ['d_field_notes'], notes: 'Use this to test whether avoidance is really about identity or sometimes just overload.', logDates: [iso(23), iso(24)], dateCreated: iso(23), dateUpdated: iso(25) },
-    { id: 'p_responsibility_block', title: 'Weekly responsibility review', description: 'End the week by naming one obligation you avoided and one obligation you carried well.', type: 'reflection_prompt', status: 'planned', durationDays: 21, startDate: iso(27), endDate: iso(48), conceptTags: ['Responsibility', 'Meaning', 'Practice'], sourceIds: ['m_aurelius', 'm_article_meaning'], questionIds: ['q_responsibility_before_certainty'], positionIds: ['v_commit_before_clarity', 'v_character_in_motion'], draftIds: ['d_source_analysis'], notes: 'Designed to close the loop between thought and action.', logDates: [], dateCreated: iso(25), dateUpdated: iso(25) },
+    { id: 'p_attention_fast', title: 'Begin work before consuming media', description: 'For 7 days, start the highest-value task before checking news, messages, or social feeds.', type: 'challenge', status: 'active', durationDays: 7, startDate: dayKey(24), endDate: dayKey(30), conceptTags: ['Attention', 'Discipline', 'Practice'], sourceIds: ['m_podcast_huberman'], questionIds: ['q_discipline_without_meaning'], positionIds: ['v_attention_rule'], draftIds: ['d_field_notes'], notes: 'This is the practice test attached to the attention-protection principle.', logDates: [24, 25, 26].map(dayKey), dateCreated: iso(24), dateUpdated: iso(26) },
+    { id: 'p_failure_log', title: 'Log identity-protective avoidance', description: 'For one week, note moments where avoidance seems designed to protect self-image from failure.', type: 'observation', status: 'active', durationDays: 7, startDate: dayKey(23), endDate: dayKey(29), conceptTags: ['Identity', 'Meaning'], sourceIds: ['m_article_meaning'], questionIds: ['q_identity_excuse'], positionIds: ['v_withdrawal_rule'], draftIds: ['d_field_notes'], notes: 'Use this to test whether avoidance is really about identity or sometimes just overload.', logDates: [23, 24].map(dayKey), dateCreated: iso(23), dateUpdated: iso(25) },
+    { id: 'p_responsibility_block', title: 'Weekly responsibility review', description: 'End the week by naming one obligation you avoided and one obligation you carried well.', type: 'reflection_prompt', status: 'planned', durationDays: 21, startDate: dayKey(27), endDate: dayKey(47), conceptTags: ['Responsibility', 'Meaning', 'Practice'], sourceIds: ['m_aurelius', 'm_article_meaning'], questionIds: ['q_responsibility_before_certainty'], positionIds: ['v_commit_before_clarity', 'v_character_in_motion'], draftIds: ['d_source_analysis'], notes: 'Designed to close the loop between thought and action.', logDates: [], dateCreated: iso(25), dateUpdated: iso(25) },
   ];
 
   const links: PhilosophicalLink[] = [
@@ -629,8 +701,8 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
     publicProfileEnabled: false,
     shareSlug: 'noesis-review-workspace',
     role: 'demo',
-    dailyActivityDates: [iso(18), iso(19), iso(20), iso(21), iso(22), iso(23), iso(24)],
-    lastActiveDate: iso(24),
+    dailyActivityDates: [18, 19, 20, 21, 22, 23, 24, 25, 26].map(dayKey),
+    lastActiveDate: dayKey(today),
     createdAt: iso(1),
     dateUpdated: iso(24),
   };
@@ -839,7 +911,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Stoicism',
       description: 'Compact handbook on what is and is not within one’s control.',
       url: 'https://books.google.com/books?id=enchiridion-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Public Domain',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -868,7 +940,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Political Philosophy',
       description: 'Dialogue on justice, education, desire, and the ordering of the soul.',
       url: 'https://books.google.com/books?id=republic-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Public Domain',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -897,7 +969,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Ethics',
       description: 'A systematic treatment of virtue, habit, friendship, and flourishing.',
       url: 'https://books.google.com/books?id=ethics-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Public Domain',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -926,7 +998,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Philosophy',
       description: 'A genealogical critique of morality, ressentiment, and inherited values.',
       url: 'https://books.google.com/books?id=genealogy-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Public Domain',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -955,7 +1027,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Existentialism',
       description: 'A study of despair, selfhood, and the failure to become oneself honestly.',
       url: 'https://books.google.com/books?id=sickness-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Public Domain',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -984,7 +1056,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Existentialism',
       description: 'An inquiry into absurdity, revolt, and living without metaphysical guarantees.',
       url: 'https://books.google.com/books?id=sisyphus-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Public Domain',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -1013,7 +1085,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Behavioral Design',
       description: 'Practical account of identity, systems, and small behavioral change.',
       url: 'https://books.google.com/books?id=atomic-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1513258496099-48168024aec0?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Avery',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -1042,7 +1114,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Productivity',
       description: 'Argument for concentration, depth, and attention as economic and intellectual assets.',
       url: 'https://books.google.com/books?id=deep-work-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1456324504439-367cee3b3c32?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Grand Central',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -1071,7 +1143,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Cultural Critique',
       description: 'Diagnosis of self-exploitation, achievement culture, and psychic overload.',
       url: 'https://books.google.com/books?id=burnout-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Stanford',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -1100,7 +1172,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Media Critique',
       description: 'Classic argument that media forms reshape public reason and attention.',
       url: 'https://books.google.com/books?id=postman-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'Penguin',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -1129,7 +1201,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
       genre: 'Ethics',
       description: 'An account of love as practice, care, truthfulness, and shared responsibility.',
       url: 'https://books.google.com/books?id=hooks-demo',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1516908205727-40afad9449a0?auto=format&fit=crop&w=900&q=80',
+      thumbnailUrl: '',
       publisher: 'William Morrow',
       platform: 'Google Books',
       sourceProvider: 'google_books',
@@ -1150,7 +1222,7 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   );
 
   concepts.push(
-    { id: 'c_agency', name: 'Agency', description: 'Agency is the felt and practiced capacity to direct action under constraints.', links: ['Freedom', 'Responsibility', 'Attention'], sourceIds: ['m_epictetus', 'm_deep_work'], dateCreated: iso(16), dateUpdated: iso(26), x: 23, y: 20, createdFrom: 'manual', philosophyStatus: 'developed' },
+    { id: 'c_agency', name: 'Agency', description: 'Agency is the felt and practiced capacity to direct action under constraints.', aliases: ['Self-direction'], opposedTo: ['Coercion', 'Helplessness'], notSameAs: ['Freedom', 'Power'], examples: ['Turning off alerts to protect time for a difficult conversation.'], counterexamples: ['Having several choices on paper while someone else decides for you.'], links: ['Freedom', 'Responsibility', 'Attention'], sourceIds: ['m_epictetus', 'm_deep_work'], dateCreated: iso(16), dateUpdated: iso(26), x: 23, y: 20, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_freedom', name: 'Freedom', description: 'Freedom is less raw possibility than rightly ordered action amid limits.', links: ['Agency', 'Discipline', 'Meaning'], sourceIds: ['m_epictetus', 'm_camus'], dateCreated: iso(16), dateUpdated: iso(26), x: 17, y: 28, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_desire', name: 'Desire', description: 'Desire shapes attention, identity, and the kinds of order a person ends up serving.', links: ['Habit', 'Power', 'Meaning'], sourceIds: ['m_republic', 'm_burnout'], dateCreated: iso(17), dateUpdated: iso(26), x: 12, y: 46, createdFrom: 'manual', philosophyStatus: 'contested' },
     { id: 'c_habit', name: 'Habit', description: 'Habit is repeated form solidifying into character and expectation.', links: ['Virtue', 'Identity', 'Practice'], sourceIds: ['m_ethics', 'm_atomic_habits'], dateCreated: iso(18), dateUpdated: iso(26), x: 58, y: 80, createdFrom: 'manual', philosophyStatus: 'developed' },
@@ -1171,15 +1243,109 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   );
 
   questions.push(
-    { id: 'q_control_moral', text: 'Does control become a moral category before it becomes a psychological one?', status: 'open', answer: '', evidenceIds: ['m_epictetus'], conceptIds: ['c_agency', 'c_responsibility'], sourceIds: ['m_epictetus'], beliefIds: ['v_attention_rule'], draftIds: ['d_agency_notes'], type: 'annotation', sourceAnnotationId: 'a16', dateCreated: iso(16), dateUpdated: iso(26) },
-    { id: 'q_order_plurality', text: 'What is lost when order is pursued without room for human plurality?', status: 'gathering_evidence', answer: '', evidenceIds: ['m_republic', 'm_hooks'], conceptIds: ['c_power', 'c_community'], sourceIds: ['m_republic', 'm_hooks'], beliefIds: ['v_technology_trains_self'], draftIds: ['d_technology_notes'], type: 'annotation', sourceAnnotationId: 'a18', dateCreated: iso(17), dateUpdated: iso(26) },
-    { id: 'q_moral_seriousness', text: 'When does moral seriousness become a strategy for avoiding vulnerability?', status: 'under_tension', answer: '', evidenceIds: ['m_nietzsche', 'm_kierkegaard'], conceptIds: ['c_self_deception', 'c_truth'], sourceIds: ['m_nietzsche', 'm_kierkegaard'], beliefIds: ['v_worldview_editable'], draftIds: ['d_belief_biography'], type: 'annotation', sourceAnnotationId: 'a22', dateCreated: iso(18), dateUpdated: iso(26) },
-    { id: 'q_revolt_pride', text: 'Can revolt be ethically constructive without becoming just another form of pride?', status: 'open', answer: '', evidenceIds: ['m_camus'], conceptIds: ['c_freedom', 'c_humility'], sourceIds: ['m_camus'], beliefIds: ['v_responsibility_uncertainty'], draftIds: ['d_responsibility_without_certainty'], type: 'annotation', sourceAnnotationId: 'a26', dateCreated: iso(20), dateUpdated: iso(26) },
-    { id: 'q_truth_entertainment', text: 'What does truth become when entertainment is the default delivery system?', status: 'investigating', answer: '', evidenceIds: ['m_postman', 'm_deep_work'], conceptIds: ['c_truth', 'c_technology', 'c_attention'], sourceIds: ['m_postman', 'm_deep_work'], beliefIds: ['v_technology_trains_self'], draftIds: ['d_technology_notes'], type: 'annotation', sourceAnnotationId: 'a34', dateCreated: iso(24), dateUpdated: iso(26) },
-    { id: 'q_honest_community', text: 'What kind of community makes a person more honest rather than merely more comfortable?', status: 'partially_answered', answer: 'One that invites evidence, correction, and care without making belonging conditional on agreement.', evidenceIds: ['m_hooks', 'm_ethics'], conceptIds: ['c_community', 'c_care', 'c_truth'], sourceIds: ['m_hooks', 'm_ethics'], beliefIds: ['v_community_honesty'], draftIds: ['d_fragments_solitude'], type: 'annotation', sourceAnnotationId: 'a36', dateCreated: iso(24), dateUpdated: iso(26) },
-    { id: 'q_comfort_growth', text: 'Is comfort quietly hostile to growth, or can comfort also be restorative and truthful?', status: 'gathering_evidence', answer: '', evidenceIds: ['m_burnout', 'm_movie_paterson'], conceptIds: ['c_desire', 'c_care', 'c_meaning'], sourceIds: ['m_burnout', 'm_movie_paterson'], beliefIds: ['v_comfort_reality'], draftIds: ['d_passive_learning'], type: 'manual', dateCreated: iso(23), dateUpdated: iso(26) },
-    { id: 'q_belief_worth_keeping', text: 'What makes a belief worth keeping after it has been seriously challenged?', status: 'resolved', answer: 'It must survive challenge by becoming more precise, more accountable, and more testable in practice.', evidenceIds: ['m_aurelius', 'm_nietzsche', 'm_hooks'], conceptIds: ['c_truth', 'c_practice', 'c_humility'], sourceIds: ['m_aurelius', 'm_nietzsche', 'm_hooks'], beliefIds: ['v_worldview_editable'], draftIds: ['d_belief_biography'], type: 'manual', dateCreated: iso(22), dateUpdated: iso(26) },
-    { id: 'q_solitude_bias', text: 'When does solitude sharpen self-knowledge and when does it simply reinforce private bias?', status: 'reopened', answer: 'Solitude helps when it returns to shared reality and challenge, not when it becomes self-sealing.', evidenceIds: ['m_movie_paterson', 'm_hooks', 'm_kierkegaard'], conceptIds: ['c_solitude', 'c_community', 'c_truth'], sourceIds: ['m_movie_paterson', 'm_hooks', 'm_kierkegaard'], beliefIds: ['v_solitude_isolation'], draftIds: ['d_fragments_solitude'], type: 'manual', dateCreated: iso(21), dateUpdated: iso(26) }
+    {
+      id: 'q_control_moral', text: 'Does control become a moral category before it becomes a psychological one?', status: 'open', answer: '',
+      evidenceIds: ['m_epictetus'], conceptIds: ['c_agency', 'c_responsibility'], sourceIds: ['m_epictetus'], beliefIds: ['v_attention_rule'], draftIds: ['d_agency_notes'], type: 'annotation', sourceAnnotationId: 'a16', dateCreated: iso(16), dateUpdated: iso(26),
+      whyItMatters: 'I sometimes blame myself for outcomes that depended on other people.',
+      currentIntuition: 'I can take responsibility for how I prepare even when I cannot control the outcome.',
+      uncertainty: 'Where does responsibility end when choices are shared?',
+    },
+    {
+      id: 'q_order_plurality', text: 'What is lost when order is pursued without room for human plurality?', status: 'gathering_evidence', answer: '',
+      evidenceIds: ['m_republic', 'm_hooks'], conceptIds: ['c_power', 'c_community'], sourceIds: ['m_republic', 'm_hooks'], beliefIds: ['v_technology_trains_self'], draftIds: ['d_technology_notes'], type: 'annotation', sourceAnnotationId: 'a18', dateCreated: iso(17), dateUpdated: iso(26),
+      whyItMatters: 'Our meetings run on time, but the same three people do most of the talking.',
+      currentIntuition: 'A predictable agenda can make some kinds of disagreement hard to raise.',
+      uncertainty: 'Would an open discussion actually give more people a voice?',
+      assumptions: ['Silence in a group can mean more than agreement.'],
+      candidateAnswers: [
+        { id: 'voices', statement: 'An orderly meeting can hide objections that do not fit the agenda.' },
+        { id: 'structure', statement: 'Agreed speaking turns can protect quieter voices.' },
+      ],
+    },
+    {
+      id: 'q_moral_seriousness', text: 'When does moral seriousness become a strategy for avoiding vulnerability?', status: 'under_tension', answer: '',
+      evidenceIds: ['m_nietzsche', 'm_kierkegaard'], conceptIds: ['c_self_deception', 'c_truth'], sourceIds: ['m_nietzsche', 'm_kierkegaard'], beliefIds: ['v_worldview_editable'], draftIds: ['d_belief_biography'], type: 'annotation', sourceAnnotationId: 'a22', dateCreated: iso(18), dateUpdated: iso(26),
+      whyItMatters: 'When I feel hurt, I often start a debate about fairness.',
+      currentIntuition: 'Naming the principle feels safer than naming the hurt.',
+      uncertainty: 'Can I admit the hurt and still make a fair objection?',
+      assumptions: ['A sincere objection can also serve a private purpose.'],
+      candidateAnswers: [{ id: 'protection', statement: 'I use a principle as cover when I would rather win the argument than describe what hurt.' }],
+    },
+    {
+      id: 'q_revolt_pride', text: 'Can revolt be ethically constructive without becoming just another form of pride?', status: 'open', answer: '',
+      evidenceIds: ['m_camus'], conceptIds: ['c_freedom', 'c_humility'], sourceIds: ['m_camus'], beliefIds: ['v_responsibility_uncertainty'], draftIds: ['d_responsibility_without_certainty'], type: 'annotation', sourceAnnotationId: 'a26', dateCreated: iso(20), dateUpdated: iso(26),
+      whyItMatters: 'I want my objection to help the people who bear the cost of a decision.',
+      currentIntuition: 'It matters who gets to decide what a successful protest looks like.',
+      uncertainty: 'Would I still object if my role stayed anonymous?',
+      assumptions: ['Motives can change once other people start paying attention.'],
+      candidateAnswers: [{ id: 'accountability', statement: 'Those affected can keep a protest accountable by choosing its goals.' }],
+    },
+    {
+      id: 'q_truth_entertainment', text: 'What does truth become when entertainment is the default delivery system?', status: 'comparing_answers', answer: '',
+      evidenceIds: ['m_postman', 'm_deep_work'], conceptIds: ['c_truth', 'c_technology', 'c_attention'], sourceIds: ['m_postman', 'm_deep_work'], beliefIds: ['v_technology_trains_self'], draftIds: ['d_technology_notes'], type: 'annotation', sourceAnnotationId: 'a34', dateCreated: iso(24), dateUpdated: iso(26),
+      whyItMatters: 'I can recite the punchline of a news clip and still be unable to explain the claim.',
+      currentIntuition: 'What makes a clip memorable may also make it harder to check.',
+      uncertainty: 'Can a short clip prompt someone to read the full report?',
+      assumptions: ['Recall and understanding can come apart.'],
+      candidateAnswers: [
+        { id: 'selection', statement: 'The most entertaining claim gets remembered, whatever the evidence.' },
+        { id: 'invitation', statement: 'An entertaining introduction can lead people to a careful explanation.' },
+      ],
+      evidenceRecords: [
+        { id: 'recall', candidateId: 'selection', claim: 'I remembered the host’s joke the next morning and had to look up the numbers again.', type: 'personal observation', direction: 'supports', strength: 'moderate', reliability: 'moderate', origin: 'Viewing notes', notes: '', date: iso(25) },
+        { id: 'reading', candidateId: 'invitation', claim: 'A short interview led me to read the entire paper over breakfast.', type: 'personal observation', direction: 'supports', strength: 'weak', reliability: 'high', origin: 'Reading notes', notes: '', date: iso(26) },
+      ],
+    },
+    {
+      id: 'q_honest_community', text: 'What kind of community makes a person more honest rather than merely more comfortable?', status: 'partially_answered', answer: 'One that invites evidence, correction, and care without making belonging conditional on agreement.',
+      evidenceIds: ['m_hooks', 'm_ethics'], conceptIds: ['c_community', 'c_care', 'c_truth'], sourceIds: ['m_hooks', 'm_ethics'], beliefIds: ['v_community_honesty'], draftIds: ['d_fragments_solitude'], type: 'annotation', sourceAnnotationId: 'a36', dateCreated: iso(24), dateUpdated: iso(26),
+      whyItMatters: 'Before sharing a draft, I want to know who will point out where my argument breaks.',
+      currentIntuition: 'It is easier to hear criticism when I know I will be welcome next week.',
+      uncertainty: 'Does trust make close friends too reluctant to criticize?',
+      assumptions: ['People who feel secure can risk a disagreement.'],
+      candidateAnswers: [
+        { id: 'trust', statement: 'Stable friendships make disagreement less costly.' },
+        { id: 'ritual', statement: 'A regular invitation to object gives everyone permission to be honest.' },
+      ],
+    },
+    {
+      id: 'q_comfort_growth', text: 'Is comfort quietly hostile to growth, or can comfort also be restorative and truthful?', status: 'gathering_evidence', answer: '',
+      evidenceIds: ['m_burnout', 'm_movie_paterson'], conceptIds: ['c_desire', 'c_care', 'c_meaning'], sourceIds: ['m_burnout', 'm_movie_paterson'], beliefIds: ['v_comfort_reality'], draftIds: ['d_passive_learning'], type: 'manual', dateCreated: iso(23), dateUpdated: iso(26),
+      whyItMatters: 'I keep treating a needed break as a failure of discipline.',
+      currentIntuition: 'What I do after resting may tell me what the break was for.',
+      uncertainty: 'How long does it take to tell recovery from avoidance?',
+      assumptions: ['I can observe whether I return to a difficult task.'],
+      candidateAnswers: [
+        { id: 'rest', statement: 'Rest helps me return to the work I care about.' },
+        { id: 'avoidance', statement: 'Comfort becomes a habit of leaving when the work gets hard.' },
+      ],
+      evidenceRecords: [
+        { id: 'walk', candidateId: 'rest', claim: 'After a short walk I returned to the essay and finished the paragraph.', type: 'personal observation', direction: 'supports', strength: 'moderate', reliability: 'high', origin: 'Field notes', notes: '', date: iso(24) },
+        { id: 'break', candidateId: 'rest', claim: 'A second reading session went better after a break away from my desk.', type: 'personal observation', direction: 'supports', strength: 'weak', reliability: 'moderate', origin: 'Reading notes', notes: '', date: iso(25) },
+      ],
+    },
+    {
+      id: 'q_belief_worth_keeping', text: 'What makes a belief worth keeping after it has been seriously challenged?', status: 'resolved', answer: 'It must survive challenge by becoming more precise, more accountable, and more testable in practice.',
+      evidenceIds: ['m_aurelius', 'm_nietzsche', 'm_hooks'], conceptIds: ['c_truth', 'c_practice', 'c_humility'], sourceIds: ['m_aurelius', 'm_nietzsche', 'm_hooks'], beliefIds: ['v_worldview_editable'], draftIds: ['d_belief_biography'], type: 'manual', dateCreated: iso(22), dateUpdated: iso(26),
+      whyItMatters: 'I want to notice when I keep changing a claim just to defend it.',
+      currentIntuition: 'A useful revision should make a prediction I can check.',
+      uncertainty: 'What would count as a decisive test?',
+      assumptions: ['A belief can have a narrower scope and still be useful.'],
+      candidateAnswers: [{ id: 'test', statement: 'Keep the revised claim if it makes a specific prediction I can test.' }],
+      resolutionSummary: 'Record what changed, what I expect to see and what would change my mind again.',
+    },
+    {
+      id: 'q_solitude_bias', text: 'When does solitude sharpen self-knowledge and when does it simply reinforce private bias?', status: 'reopened', answer: 'Solitude helps when it returns to shared reality and challenge, not when it becomes self-sealing.',
+      evidenceIds: ['m_movie_paterson', 'm_hooks', 'm_kierkegaard'], conceptIds: ['c_solitude', 'c_community', 'c_truth'], sourceIds: ['m_movie_paterson', 'm_hooks', 'm_kierkegaard'], beliefIds: ['v_solitude_isolation'], draftIds: ['d_fragments_solitude'], type: 'manual', dateCreated: iso(21), dateUpdated: iso(26),
+      whyItMatters: 'An idea that feels obvious on a walk often changes when I explain it to a friend.',
+      currentIntuition: 'A walk gives me time to notice what I think. A conversation tests it.',
+      uncertainty: 'Which ideas benefit most from an early challenge?',
+      assumptions: ['Another person can spot a gap in my reasoning.'],
+      candidateAnswers: [
+        { id: 'distance', statement: 'Solitude helps me separate my own judgment from the last opinion I heard.' },
+        { id: 'rehearsal', statement: 'Alone, I can rehearse an attractive argument until it feels true.' },
+      ],
+    }
   );
 
   vault.push(
@@ -1223,38 +1389,12 @@ export function buildDemoWorkspace(uid: string): DemoWorkspaceData {
   });
 
   practices.push(
-    { id: 'p_deep_reading_block', title: 'One-hour deep reading block', description: 'Reserve one uninterrupted hour for slow reading before reactive work begins.', type: 'discipline', status: 'active', durationDays: 14, startDate: iso(22), endDate: iso(36), conceptTags: ['Attention', 'Discipline', 'Technology'], sourceIds: ['m_deep_work'], questionIds: ['q_truth_entertainment'], positionIds: ['v_attention_rule', 'v_technology_trains_self'], draftIds: ['d_technology_notes'], notes: 'Tracks whether protected reading changes the quality of later thinking.', logDates: [iso(22), iso(23), iso(24), iso(25)], dateCreated: iso(22), dateUpdated: iso(26) },
-    { id: 'p_solitude_walk', title: 'Solitude walk without phone', description: 'Walk alone for thirty minutes without a device, then write one honest note about what surfaced.', type: 'habit', status: 'active', durationDays: 10, startDate: iso(23), endDate: iso(33), conceptTags: ['Solitude', 'Attention', 'Truth'], sourceIds: ['m_movie_paterson', 'm_kierkegaard'], questionIds: ['q_solitude_bias'], positionIds: ['v_solitude_isolation'], draftIds: ['d_fragments_solitude'], notes: 'Separates performative stillness from actual contact with thought.', logDates: [iso(23), iso(24), iso(26)], dateCreated: iso(23), dateUpdated: iso(26) },
-    { id: 'p_desire_journal', title: 'Desire journal', description: 'Log one recurring desire per day and ask what kind of self it is training.', type: 'observation', status: 'planned', durationDays: 14, startDate: iso(27), endDate: iso(41), conceptTags: ['Desire', 'Identity', 'Self-Deception'], sourceIds: ['m_republic', 'm_burnout'], questionIds: ['q_moral_seriousness'], positionIds: ['v_worldview_editable'], draftIds: ['d_agency_notes'], notes: 'Helps distinguish aspiration from admiration-driven compulsion.', logDates: [], dateCreated: iso(26), dateUpdated: iso(26) },
-    { id: 'p_community_feedback', title: 'Community feedback session', description: 'Present one live position to another person and ask what evidence they think is missing.', type: 'commitment', status: 'planned', durationDays: 30, startDate: iso(28), endDate: iso(58), conceptTags: ['Community', 'Truth', 'Care'], sourceIds: ['m_hooks'], questionIds: ['q_honest_community'], positionIds: ['v_community_honesty', 'v_worldview_editable'], draftIds: ['d_belief_biography'], notes: 'Designed to prevent private certainty from becoming sealed conviction.', logDates: [], dateCreated: iso(26), dateUpdated: iso(26) },
-    { id: 'p_belief_challenge', title: 'Weekly belief challenge', description: 'Choose one live position each week and write the strongest case against it.', type: 'reflection_prompt', status: 'active', durationDays: 28, startDate: iso(24), endDate: iso(52), conceptTags: ['Truth', 'Humility', 'Practice'], sourceIds: ['m_nietzsche', 'm_hooks'], questionIds: ['q_belief_worth_keeping'], positionIds: ['v_worldview_editable', 'v_practice_before_claim'], draftIds: ['d_belief_biography'], notes: 'This is the main anti-decorative-philosophy practice in the demo workspace.', logDates: [iso(24), iso(25)], dateCreated: iso(24), dateUpdated: iso(26) }
+    { id: 'p_deep_reading_block', title: 'One-hour deep reading block', description: 'Reserve one uninterrupted hour for slow reading before reactive work begins.', type: 'discipline', status: 'active', durationDays: 14, startDate: dayKey(22), endDate: dayKey(35), conceptTags: ['Attention', 'Discipline', 'Technology'], sourceIds: ['m_deep_work'], questionIds: ['q_truth_entertainment'], positionIds: ['v_attention_rule', 'v_technology_trains_self'], draftIds: ['d_technology_notes'], notes: 'Tracks whether protected reading changes the quality of later thinking.', logDates: [22, 23, 24, 25].map(dayKey), dateCreated: iso(22), dateUpdated: iso(26) },
+    { id: 'p_solitude_walk', title: 'Solitude walk without phone', description: 'Walk alone for thirty minutes without a device, then write one honest note about what surfaced.', type: 'habit', status: 'active', durationDays: 10, startDate: dayKey(23), endDate: dayKey(32), conceptTags: ['Solitude', 'Attention', 'Truth'], sourceIds: ['m_movie_paterson', 'm_kierkegaard'], questionIds: ['q_solitude_bias'], positionIds: ['v_solitude_isolation'], draftIds: ['d_fragments_solitude'], notes: 'Separates performative stillness from actual contact with thought.', logDates: [23, 24, 26].map(dayKey), dateCreated: iso(23), dateUpdated: iso(26) },
+    { id: 'p_desire_journal', title: 'Desire journal', description: 'Log one recurring desire per day and ask what kind of self it is training.', type: 'observation', status: 'planned', durationDays: 14, startDate: dayKey(27), endDate: dayKey(40), conceptTags: ['Desire', 'Identity', 'Self-Deception'], sourceIds: ['m_republic', 'm_burnout'], questionIds: ['q_moral_seriousness'], positionIds: ['v_worldview_editable'], draftIds: ['d_agency_notes'], notes: 'Helps distinguish aspiration from admiration-driven compulsion.', logDates: [], dateCreated: iso(26), dateUpdated: iso(26) },
+    { id: 'p_community_feedback', title: 'Community feedback session', description: 'Present one live position to another person and ask what evidence they think is missing.', type: 'commitment', status: 'planned', durationDays: 30, startDate: dayKey(28), endDate: dayKey(57), conceptTags: ['Community', 'Truth', 'Care'], sourceIds: ['m_hooks'], questionIds: ['q_honest_community'], positionIds: ['v_community_honesty', 'v_worldview_editable'], draftIds: ['d_belief_biography'], notes: 'Designed to prevent private certainty from becoming sealed conviction.', logDates: [], dateCreated: iso(26), dateUpdated: iso(26) },
+    { id: 'p_belief_challenge', title: 'Weekly belief challenge', description: 'Choose one live position each week and write the strongest case against it.', type: 'reflection_prompt', status: 'active', durationDays: 28, startDate: dayKey(24), endDate: dayKey(51), conceptTags: ['Truth', 'Humility', 'Practice'], sourceIds: ['m_nietzsche', 'm_hooks'], questionIds: ['q_belief_worth_keeping'], positionIds: ['v_worldview_editable', 'v_practice_before_claim'], draftIds: ['d_belief_biography'], notes: 'This is the main anti-decorative-philosophy practice in the demo workspace.', logDates: [24, 25].map(dayKey), dateCreated: iso(24), dateUpdated: iso(26) }
   );
-
-  const conceptNamesById = new Map(concepts.map((concept) => [concept.id, concept.name]));
-  const positionTitlesById = new Map(vault.map((position) => [position.id, position.title]));
-  const sourceTitlesById = new Map(media.map((source) => [source.id, source.title]));
-
-  questions.forEach((question) => {
-    const conceptNames = question.conceptIds
-      .map((conceptId) => conceptNamesById.get(conceptId))
-      .filter((name): name is string => Boolean(name));
-    const sourceNames = (question.sourceIds || [])
-      .map((sourceId) => sourceTitlesById.get(sourceId))
-      .filter((name): name is string => Boolean(name));
-    const positionTitle = (question.beliefIds || [])
-      .map((positionId) => positionTitlesById.get(positionId))
-      .find((title): title is string => Boolean(title));
-    const conceptPhrase = conceptNames.length > 1
-      ? `${conceptNames.slice(0, -1).join(', ')} and ${conceptNames.at(-1)}`
-      : conceptNames[0] || 'the connected ideas';
-    const sourcePhrase = sourceNames.length > 1
-      ? `${sourceNames.slice(0, -1).join(' and ')} and ${sourceNames.at(-1)}`
-      : sourceNames[0] || 'the linked evidence';
-
-    question.whyItMatters ||= `This inquiry tests how ${conceptPhrase} should shape ${positionTitle ? `the position “${positionTitle}”` : 'the next judgment'} instead of remaining an abstract concern.`;
-    question.currentIntuition ||= question.answer || `The working view is that ${conceptPhrase} should be examined in relation to lived consequences before a conclusion is adopted.`;
-    question.uncertainty ||= `It remains unclear whether ${sourcePhrase} support a durable conclusion or only a context-specific interpretation.`;
-  });
 
   practices.forEach((practice) => {
     practice.intellectualBasis ||= 'Tests whether the linked position or inquiry survives contact with repeated action.';
