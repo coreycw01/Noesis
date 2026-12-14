@@ -73,6 +73,7 @@ type DisplayEvent = {
   title: string;
   detail: string;
   date: string;
+  showClockTime: boolean;
   filter: EvolutionFilter;
   chips: string[];
   isTurningPoint?: boolean;
@@ -414,6 +415,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: event.summary || 'Recorded intellectual milestone',
       detail: event.userReason || event.aiReason || event.systemReason || '',
       date: normalizeEvolutionDate(event.createdAt ?? event.updatedAt) || '',
+      showClockTime: !('demoSeed' in event && event.demoSeed === true),
       filter: mapThinkingEventToFilter(event.eventType || event.actionType || '', String(event.entityType || event.targetType || '')),
       chips: [String(event.actionType || event.eventType || 'revised').replace(/_/g, ' '), event.sourceType || event.origin || 'system', String(event.targetType || event.entityType || 'evolution')],
       isTurningPoint: isEvolutionTurningPoint(String(event.eventType || event.actionType || ''), event.confidenceBefore, event.confidenceAfter),
@@ -434,6 +436,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: event.entityTitle || 'Recorded milestone',
       detail: event.reason || (event.synthesisProvenance ? '' : 'Legacy intellectual milestone.'),
       date: normalizeEvolutionDate(event.date) || '',
+      showClockTime: !('demoSeed' in event && event.demoSeed === true),
       filter: mapThinkingEventToFilter(event.eventType, event.entityType),
       chips: [event.eventType, isEvolutionSynthesis(event) ? 'ai-assisted' : event.entityType],
       synthesisProvenance: event.synthesisProvenance,
@@ -453,6 +456,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: item.title,
       detail: item.resolutionSummary || item.description || 'Unknown recorded in the system.',
       date: normalizeEvolutionDate(item.resolvedAt || item.dateUpdated || item.dateCreated) || '',
+      showClockTime: !('demoSeed' in item && item.demoSeed === true),
       filter: 'unknowns' as const,
       chips: [item.status, item.importance, item.createdFrom],
       sourceIds: item.sourceIds,
@@ -466,6 +470,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: pattern.label,
       detail: pattern.description,
       date: normalizeEvolutionDate(pattern.dateUpdated || pattern.dateCreated) || '',
+      showClockTime: !('demoSeed' in pattern && pattern.demoSeed === true),
       filter: 'patterns' as const,
       chips: [String(pattern.patternType || 'pattern').replace(/_/g, ' '), 'acknowledged pattern', 'demoSeed' in pattern && pattern.demoSeed === true ? 'sample data' : pattern.createdFrom === 'ai' ? 'AI-labeled' : 'system-labeled'],
       trigger: pattern.evidence?.length ? `Recorded basis: ${pattern.evidence.join('; ')}` : 'This saved pattern has no recorded basis.',
@@ -682,7 +687,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                     <Badge variant="secondary" className="rounded-full noesis-eyebrow noesis-eyebrow--sm">{event.targetType.replace(/_/g, ' ')}</Badge>
                   </div>
                   <h3 className="mt-3 font-headline text-xl font-bold italic leading-tight text-primary">{event.title}</h3>
-                  {meaning.significance && <p className="mt-2 line-clamp-3 text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
+                  {meaning.significance && <p className="mt-2 break-words text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
                   <div className="mt-4 border-t border-border/50 pt-3">
                     <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground/60">Trigger</div>
                     <p className="mt-1 line-clamp-2 text-sm italic text-muted-foreground">{meaning.trigger}</p>
@@ -1033,7 +1038,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       )}
                     </TableCell>
                     <TableCell className="hidden align-top text-sm leading-5 text-foreground/75 xl:table-cell">
-                      <p className="line-clamp-3">{meaning.significance || 'No significance note recorded.'}</p>
+                      <p className="break-words">{meaning.significance || 'No significance note recorded.'}</p>
                     </TableCell>
                   </TableRow>
                 );
@@ -1069,7 +1074,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                         <span className="block font-bold text-foreground/80">
                           {eventDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </span>
-                        {!isEvolutionDateOnly(event.date) && <span className="block">
+                        {event.showClockTime && !isEvolutionDateOnly(event.date) && <span className="block">
                           {eventDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                         </span>}
                       </time>
@@ -1093,7 +1098,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       {meaning.significance && (
                         <div className="border-t border-border/40 pt-3 sm:col-start-2 sm:col-end-3 sm:row-start-2 lg:col-auto lg:row-auto lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
                           <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Why it matters</div>
-                          <p className="mt-1 line-clamp-2 text-sm leading-5 text-foreground/75">{meaning.significance}</p>
+                          <p className="mt-1 break-words text-sm leading-5 text-foreground/75">{meaning.significance}</p>
                         </div>
                       )}
                       <ChevronDown className="absolute right-1 top-5 size-4 stroke-[2.4] text-muted-foreground transition-transform group-open:rotate-180 sm:static sm:col-start-3 sm:row-start-1 sm:mt-1 lg:col-auto lg:row-auto" aria-hidden="true" />

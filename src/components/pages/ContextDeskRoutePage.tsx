@@ -736,7 +736,7 @@ export function ContextDeskRoutePage({
 
             <div className="grid gap-1.5">
               <p className="text-xs leading-5 text-muted-foreground">
-                {query.trim() ? 'Matching records' : proposed.length ? 'Or pick from recent' : 'Recently edited'}
+                {query.trim() ? 'Matching records' : proposed.length ? 'Or pick from recent' : 'Suggested starting points from recent edits'}
               </p>
               {askCandidates.map((record) => {
                 const active = selectedKeys.includes(record.key);

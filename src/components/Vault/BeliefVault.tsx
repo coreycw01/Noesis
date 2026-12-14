@@ -28,7 +28,6 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from '@/components/ui/popover';
 import { Card } from '@/components/ui/card';
-import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -64,7 +63,7 @@ import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { itemAiHistory } from '@/lib/item-ai-history';
 import { PositionMiniScale, PullEvidenceDialog, zoneLabel } from '@/components/Vault/PositionCalibration';
-import { distinctPositionStatement, evidenceBalance, resolvePositionGrounds } from '@/lib/position-grounds';
+import { distinctPositionStatement, evidenceBalance, hasConfidenceGap, resolvePositionGrounds } from '@/lib/position-grounds';
 import { positionReviewInputs } from '@/lib/position-review-inputs';
 import { positionConfidenceTrace, positionHistoryDateMatches, type PositionHistoryRange } from '@/lib/position-revisions';
 import { formatPositionScopeCheck, scopeCheckIsCurrent } from '@/lib/position-scope-check';
@@ -202,7 +201,7 @@ const POSITION_VIEW_LABELS: Record<PositionViewFilter, string> = {
   under_review: 'Under Review',
   developing: 'Developing',
   retired: 'Retired',
-  needs_attention: 'Needs Attention',
+  needs_attention: 'Confidence gap',
   emerging: 'Emerging',
   needs_evidence: 'Needs Evidence',
   needs_opposition: 'Needs Opposition',
@@ -462,7 +461,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       (viewFilter === 'developing' && derivePositionLifecycleStage(e.status) === 'developing') ||
       (viewFilter === 'retired' && derivePositionLifecycleStage(e.status) === 'retired') ||
       (viewFilter === 'under_review' && derivePositionLifecycleStage(e.status) === 'under_review') ||
-      (viewFilter === 'needs_attention' && (diagnostic.flags.length > 0 || diagnostic.completeness < 70 || diagnostic.assessmentScore < 45)) ||
+      (viewFilter === 'needs_attention' && derivePositionLifecycleStage(e.status) !== 'retired' && hasConfidenceGap(confidencePercent(e.confidence), diagnostic.supportCount, diagnostic.challengeCount)) ||
       (viewFilter === 'emerging' && (['draft', 'tentative', 'developing'].includes(e.status) || e.confidence <= 40)) ||
       (viewFilter === 'needs_evidence' && !hasSupport) ||
       (viewFilter === 'needs_opposition' && diagnostic.challengeCount === 0) ||
@@ -514,7 +513,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       underReview: safeEntries.filter((entry) => derivePositionLifecycleStage(entry.status) === 'under_review').length,
       needsAttention: safeEntries.filter((entry) => {
         const diagnostic = positionDiagnostics.get(entry.id);
-        return Boolean(diagnostic && (diagnostic.flags.length > 0 || diagnostic.completeness < 70 || diagnostic.assessmentScore < 45));
+        return Boolean(diagnostic && derivePositionLifecycleStage(entry.status) !== 'retired' && hasConfidenceGap(confidencePercent(entry.confidence), diagnostic.supportCount, diagnostic.challengeCount));
       }).length,
       unsupported: safeEntries.filter((entry) => positionDiagnostics.get(entry.id)?.supportCount === 0).length,
       needsPractice: safeEntries.filter((entry) => positionDiagnostics.get(entry.id)?.flags.includes('untested')).length,
@@ -1486,7 +1485,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           { label: 'Complete', value: positionStats.complete, filter: 'complete' as PositionViewFilter },
           { label: 'Developing', value: positionStats.developing, filter: 'developing' as PositionViewFilter },
           { label: 'Retired', value: positionStats.retired, filter: 'retired' as PositionViewFilter },
-          { label: 'Needs attention', value: positionStats.needsAttention, filter: 'needs_attention' as PositionViewFilter },
+          { label: 'Confidence gap', value: positionStats.needsAttention, filter: 'needs_attention' as PositionViewFilter },
         ].filter((item) => item.filter === 'complete' || item.value > 0).map((item) => (
           <button
             key={item.filter}
@@ -1527,9 +1526,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
                   <button type="button" className="text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => openEntry(entry.id)}>{entry.title}</button>
                 </h2>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <ConfidenceEmber confidence={confidencePercent(entry.confidence)} size={42} decorative />
-              </div>
             </div>
 
             {statement && <p className="mb-4 break-words text-xs italic leading-relaxed text-muted-foreground">{statement}</p>}
@@ -1538,7 +1534,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
             {(entry.tags || []).length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <Pill look="mono" tone="concept" onClick={() => setConceptPopupName((entry.tags || [])[0])}>{(entry.tags || [])[0]}</Pill>
-                {diagnostic.flags[0] && <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground" title={diagnostic.flags.join(', ')}>{diagnostic.flags[0]}{diagnostic.flags.length > 1 ? ` +${diagnostic.flags.length - 1}` : ''}</span>}
               </div>
             )}
           </Card>

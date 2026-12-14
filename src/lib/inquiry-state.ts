@@ -164,6 +164,33 @@ export function inquiryCandidateCount(question: Question) {
   return saved || (question.answer?.trim() ? 1 : 0);
 }
 
+export function inquiryCanCompare(question: Question) {
+  return !isInquiryClosed(question) && inquiryCandidateCount(question) >= 2;
+}
+
+export const INQUIRY_EVIDENCE_WEIGHTS = { weak: 1, moderate: 2, strong: 3 };
+
+export function answerWeight(evidence: InquiryEvidence[], candidateId: string) {
+  return evidence.reduce((score, item) => {
+    if (item.candidateId !== candidateId || item.type === 'unknown' || !item.claim.trim() || item.direction === 'contextualizes') return score;
+    const weight = INQUIRY_EVIDENCE_WEIGHTS[item.strength];
+    return score + (item.direction === 'challenges' ? -weight : weight);
+  }, 0);
+}
+
+/** Use the same weighted comparison for the card, the scales and the suggested position. */
+export function inquiryLean(question: Question) {
+  const evidence = (question.evidenceRecords || []).filter((item) => item.type !== 'unknown' && item.claim.trim());
+  const candidates = (question.candidateAnswers || []).filter((item) => item.statement.trim());
+  const scores = candidates.map((candidate) => ({
+    candidate,
+    score: answerWeight(evidence, candidate.id),
+  })).sort((a, b) => b.score - a.score);
+  const margin = scores.length > 1 ? scores[0].score - scores[1].score : 0;
+  const lean = margin >= 2 && scores[0].score > 0 ? scores[0].candidate : null;
+  return { candidates: candidates.length, evidence: evidence.length, lean, margin };
+}
+
 export function inquiryNeedsEvidence(question: Question) {
   return !inquiryHasEvidence(question) && !isInquiryClosed(question);
 }
@@ -225,11 +252,11 @@ export function inquiryFrameGaps(question: Question) {
 
 export function inquiryNextMove(question: Question) {
   if (isInquiryClosed(question)) return 'Review the saved answer or reopen this inquiry when new evidence appears.';
+  if (inquiryReadyToResolve(question)) return 'Write the resolution summary and choose an outcome.';
   if (!question.whyItMatters?.trim()) return 'Clarify why this question matters.';
   if (inquiryNeedsEvidence(question)) return 'Add one source, observation, or counterexample.';
   if (inquiryNeedsCandidateAnswers(question)) return 'Draft a possible answer to examine.';
   if (inquiryCandidateCount(question) > 1) return 'Compare the strongest candidate answers.';
-  if (inquiryReadyToResolve(question)) return 'Write the resolution summary and choose an outcome.';
   return 'Continue developing the strongest unanswered part.';
 }
 

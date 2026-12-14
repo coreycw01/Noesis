@@ -4,7 +4,7 @@ import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { signOut } from 'firebase/auth';
-import { Brain, ChevronDown, ExternalLink, Globe, LogOut, Save, UserCircle2 } from 'lucide-react';
+import { Brain, ChevronDown, ExternalLink, Globe, ImagePlus, LogOut, Save, UserCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -25,7 +25,8 @@ import { REVIEW_WORKSPACE_UID } from '@/lib/review-workspace-config';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { LabeledField as Field } from '@/components/shared/LabeledField';
 import { profileEditPatch, profileReviewTarget, type ProfileReviewApproval } from '@/lib/profile-edit';
-import { persistedConceptRecords } from '@/lib/workspace-counts';
+import { PROFILE_PHOTO_TYPES, profilePhotoThumbnail } from '@/lib/profile-photo';
+import { countPersistedRecords, persistedConceptRecords } from '@/lib/workspace-counts';
 import { buildPublicProfileSnapshot, isValidPublicProfileSlug, PUBLIC_PROFILE_SECTION_LIMIT, publicProfilePickerResults, publicProfileSaveMode, publicProfileSections, publicProfileSelectedIds } from '@/lib/public-profile';
 import { PUBLIC_PROFILE_ACCENTS, PUBLIC_PROFILE_HEADINGS, publicProfileAccent, publicProfileHeading } from '@/lib/public-profile-theme';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
@@ -72,6 +73,10 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
   const auth = useAuth();
   const { toast } = useToast();
   const [profileDraft, setProfileDraft] = useState<UserProfile>(profile);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const avatarUrl = profileDraft.avatarUrl || profileDraft.photoURL;
   const savedReviews = resolvedAiHistory(profileDraft.aiReviewHistory, {
     id: 'legacy-philosophy-review', action: 'synthesize_profile_philosophy', title: 'Philosophy review',
     content: profileDraft.philosophySynthesisReview || '', date: profileDraft.philosophySynthesisReviewedAt || profileDraft.dateUpdated || '',
@@ -123,8 +128,8 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     const activePracticeCount = practices.filter((item) => item.status === 'active').length;
     const revisionCount = thinkingEvents.filter((event) => ['position_revised', 'confidence_changed', 'stress_test_answered'].includes(event.eventType)).length;
     const season = activePracticeCount > 0 ? 'Testing ideas in practice' : revisionCount > 1 ? 'Revising established positions' : openInquiries.length > activePositions.length ? 'Exploring open questions' : works.length > 0 ? 'Turning thought into expression' : concepts.length > 0 ? 'Building a philosophical vocabulary' : 'Beginning a philosophy workspace';
-    return { themes, season, leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${activePositions.length} active positions, ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
-  }, [activePositions, concepts.length, openInquiries.length, practices, rankedConcepts, thinkingEvents, works.length]);
+    return { themes, season, leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${countPersistedRecords(positions)} positions (${countPersistedRecords(activePositions)} active), ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
+  }, [activePositions, concepts.length, openInquiries.length, positions, practices, rankedConcepts, thinkingEvents, works.length]);
 
   const openEdges = useMemo(() => ({
     tensions: positions.filter((position) => (position.evidenceAgainst || []).length > 0 || position.status === 'questioning').slice(0, 5).map((position) => position.statement || position.title),
@@ -142,6 +147,26 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     + inquiries.filter((item) => item.answer?.trim() || item.currentIntuition?.trim()).length
     + practices.filter((item) => item.observedOutcome?.trim() || item.logs?.length).length
     + works.filter((item) => (item.body || item.draftContent || '').trim()).length;
+
+  const setPhoto = (url: string) => {
+    setPhotoError('');
+    setProfileDraft((previous) => ({ ...previous, avatarUrl: url, photoURL: url }));
+  };
+
+  const choosePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setPreparingPhoto(true);
+    setPhotoError('');
+    try {
+      setPhoto(await profilePhotoThumbnail(file));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : 'Could not prepare this photo.');
+    } finally {
+      setPreparingPhoto(false);
+    }
+  };
 
   const saveProfile = async () => {
     const patch = profileEditPatch(profileBaselineRef.current, profileDraft);
@@ -256,14 +281,14 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
         />
       )}
       <div className="noesis-page-inner flex flex-col gap-5">
-        <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<><Button variant="outline" onClick={handleSignOut} className="text-destructive hover:text-destructive"><LogOut className="mr-2 size-4" />Sign Out</Button>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile'}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
+        <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile' || preparingPhoto}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
 
         <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
-          <ThinkingPortrait avatarUrl={profileDraft.photoURL || profileDraft.avatarUrl} parts={[
+          <ThinkingPortrait avatarUrl={avatarUrl} parts={[
             { label: 'Sources', tone: 'source', count: sources.length },
             { label: 'Concepts', tone: 'concept', count: concepts.length },
             { label: 'Inquiries', tone: 'inquiry', count: inquiries.length },
-            { label: 'Positions', tone: 'position', count: activePositions.length },
+            { label: 'Positions', tone: 'position', count: countPersistedRecords(positions) },
             { label: 'Practices', tone: 'practice', count: practices.length },
             { label: 'Works', tone: 'work', count: works.length },
           ]} />
@@ -288,7 +313,18 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
           />
 
           <TabsContent value="profile" className="mt-0"><div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-            <SectionCard title="Your Identity" description="Only the details Noesis cannot infer responsibly."><div className="grid gap-4 sm:grid-cols-2"><Field label="Display name"><Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} /></Field><Field label="Avatar URL"><Input value={profileDraft.avatarUrl || profileDraft.photoURL || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, avatarUrl: event.target.value, photoURL: event.target.value }))} placeholder="https://..." /></Field></div><Field label="Public introduction"><Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." /></Field><p className="mt-3 text-xs leading-5 text-muted-foreground">Your email is private and never included in the public profile.</p></SectionCard>
+            <SectionCard title="Your Identity" description="Only the details Noesis cannot infer responsibly."><div className="grid gap-4 sm:grid-cols-2"><Field label="Display name"><Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} /></Field><div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input ref={photoInput} type="file" hidden accept={PROFILE_PHOTO_TYPES.join(',')} aria-label="Profile photo" onChange={choosePhoto} disabled={preparingPhoto || saving === 'profile'} />
+                <Button type="button" variant="outline" onClick={() => photoInput.current?.click()} disabled={preparingPhoto || saving === 'profile'}>
+                  <ImagePlus aria-hidden="true" />{preparingPhoto ? 'Preparing photo…' : avatarUrl ? 'Change photo' : 'Upload photo'}
+                </Button>
+                {avatarUrl && <Button type="button" variant="ghost" onClick={() => setPhoto('')} disabled={preparingPhoto || saving === 'profile'}>Remove photo</Button>}
+              </div>
+              {photoError
+                ? <p role="alert" className="max-w-xs text-xs text-destructive">{photoError}</p>
+                : <p role="status" className="text-xs text-muted-foreground">{avatarUrl !== (profile.avatarUrl || profile.photoURL) ? 'Save to apply your photo change.' : 'JPEG, PNG or WebP up to 10 MB. Cropped to a square.'}</p>}
+              </div></div><Field label="Public introduction"><Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." /></Field><p className="mt-3 text-xs leading-5 text-muted-foreground">Your email is private and never included in the public profile.</p>{user && <Button type="button" variant="ghost" className="mt-3" onClick={handleSignOut}><LogOut aria-hidden="true" />Sign out</Button>}</SectionCard>
             <SectionCard title="Current Snapshot" description="A compact summary derived from your saved work.">
               <div className="grid gap-3 sm:grid-cols-2">
                 <DerivedField label="Current season" value={derivedIdentity.season} />

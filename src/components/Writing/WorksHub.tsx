@@ -520,8 +520,15 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                     </div>
                   )}
                   {view === 'cards' && !hasVisualPreview && linkCount > 0 && (
-                    <div className="noesis-work-roots" role="img" aria-label={`Draws on ${(draft.sourceIds || []).length} sources, ${(draft.conceptTags || []).length} concepts, ${(draft.questionIds || []).length} inquiries, ${(draft.beliefIds || []).length} positions`}>
-                      {([['encounter', (draft.sourceIds || []).length], ['examine', (draft.conceptTags || []).length + (draft.questionIds || []).length], ['claim', (draft.beliefIds || []).length]] as Array<[string, number]>).flatMap(([tone, count]) => Array.from({ length: Math.min(count, 12) }, (_, index) => <i key={`${tone}${index}`} data-stage-tone={tone} />))}
+                    <div className="noesis-work-roots">
+                      {[
+                        [draft.sourceIds?.length, 'source', 'sources'],
+                        [draft.conceptTags?.length, 'concept', 'concepts'],
+                        [draft.questionIds?.length, 'inquiry', 'inquiries'],
+                        [draft.beliefIds?.length, 'position', 'positions'],
+                      ].map(([count, singular, plural]) => count ? (
+                        <span key={plural} className="text-xs text-muted-foreground">{count} {count === 1 ? singular : plural}</span>
+                      ) : null)}
                     </div>
                   )}
                   <div className={cn('flex min-w-0 flex-1 flex-col', view === 'cards' ? 'p-4' : 'py-1')}>
@@ -545,7 +552,7 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
                     <div className="mt-4 flex flex-wrap items-center gap-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
                       {categoryLabel === 'Writing' || draft.workCategory === 'writing' ? <span>{wordCount(draft)} words</span> : null}
                       {isRecording ? <span>{durationLabel(draft.durationSeconds)}</span> : null}
-                      {linkCount > 0 && <span>{linkCount} linked</span>}
+                      {linkCount > 0 && (view !== 'cards' || hasVisualPreview) && <span>{linkCount} linked</span>}
                       <span>{updatedLabel(draft.dateUpdated)}</span>
                     </div>
                     <div className="h-4" aria-hidden="true" />

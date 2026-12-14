@@ -80,10 +80,9 @@ const LOOP_STAGES: NoesisNavSection[] = [...NOESIS_LOOP_STAGES];
  * More (Works, Noesis AI, Settings, Profile, Find) on the right, and the
  * whole dock folds down to a single pill when it is in the way.
  */
-export function LoopDock({ items, activeView, attention, onNavigate, onFind, onOpenProfile }: {
+export function LoopDock({ items, activeView, onNavigate, onFind, onOpenProfile }: {
   items: LoopItem[];
   activeView: string;
-  attention: number;
   onNavigate: (view: string) => void;
   onFind: (opener: HTMLElement) => void;
   onOpenProfile: () => void;
@@ -201,7 +200,6 @@ export function LoopDock({ items, activeView, attention, onNavigate, onFind, onO
         <button type="button" className="noesis-loop__today" data-stage="encounter" aria-current={activeView === 'home' ? 'page' : undefined} onClick={() => go('home')}>
           <today.icon className="size-4" aria-hidden="true" />
           <span>{NOESIS_PAGE_BY_VIEW.home.title}</span>
-          {attention > 0 && <span className="noesis-loop__badge" aria-label={`${attention} items need attention`}>{attention > 9 ? '9+' : attention}</span>}
         </button>
       )}
       <span className="noesis-loop__divider" aria-hidden="true" />

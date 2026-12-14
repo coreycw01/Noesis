@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
-  AlertTriangle,
+  Compass,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -606,35 +606,20 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
   const previewThoughtPath = thoughtPathFor(previewItem);
   const previewActivityClass = normalizeActivityClass(previewItem);
   const previewThinkingEventHint = normalizeThinkingEventHint(previewItem);
-  const activePageView = activeView === 'goals' ? 'labs' : activeView;
+  const activePageView = activeView;
   const activePage = NOESIS_PAGE_BY_VIEW[activePageView as keyof typeof NOESIS_PAGE_BY_VIEW] || NOESIS_PAGE_BY_VIEW.home;
-  const mobilePrimaryViews = new Set(['home', 'library', 'questions', 'vault']);
   /* The sheet is the phone's full map: every page, including the five on the
      tab bar, so nothing is reachable only from a tab. */
   const mobileMoreItems = [
     ...navItems,
     { id: 'profile', icon: iconForNoesisView('profile') },
   ];
-  /* The tab bar owns its own highlight, so More only lights up for a page
-     that has no tab of its own. */
-  const activeMobileMoreItem = mobileMoreItems.find((item) => !mobilePrimaryViews.has(item.id)
-    && (item.id === activeView || (item.id === 'labs' && activeView === 'goals')));
-  const activeMobileMorePage = activeMobileMoreItem
-    ? NOESIS_PAGE_BY_VIEW[activeMobileMoreItem.id as keyof typeof NOESIS_PAGE_BY_VIEW]
-    : null;
-  /**
-   * The phone's four destinations, in the order the work actually runs:
-   * open the Desk to see what is waiting, then develop an inquiry, a
-   * position, or a practice. The Library is not one of them — a source is
-   * where thinking starts, not somewhere you go between sessions — so it is
-   * reached from the Desk instead, which keeps a slot for Praxis.
-   */
-  const mobilePrimaryNav = [
-    { id: 'home', label: NOESIS_PAGE_BY_VIEW.home.title, icon: iconForNoesisView('home'), view: 'home' },
-    { id: 'questions', label: NOESIS_PAGE_BY_VIEW.questions.title, icon: iconForNoesisView('questions'), view: 'questions' },
-    { id: 'vault', label: NOESIS_PAGE_BY_VIEW.vault.title, icon: iconForNoesisView('vault'), view: 'vault' },
-    { id: 'labs', label: NOESIS_PAGE_BY_VIEW.labs.title, icon: iconForNoesisView('labs'), view: 'labs' },
-  ];
+  const mobilePrimaryNav = (['home', 'library', 'concepts', 'questions', 'vault'] as const).map(view => ({
+    id: view, label: NOESIS_PAGE_BY_VIEW[view].title, icon: iconForNoesisView(view), view,
+  }));
+  const activeMobileMoreItem = mobileMoreItems.find((item) => !mobilePrimaryNav.some(tab => tab.view === activeView)
+    && activeView !== 'context-desk' && (item.id === activeView || (item.id === 'labs' && activeView === 'goals')));
+  const activeMobileMorePage = activeMobileMoreItem ? activePage : null;
   const attentionTotal = movement?.uniqueTotal || 0;
   const attentionItems = [
     {
@@ -794,20 +779,10 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               "group flex w-full items-center rounded-full border border-accent/30 bg-accent/10 text-sidebar-foreground transition-colors hover:border-accent/45 hover:bg-accent/15",
               collapsed && !isMobile ? "justify-center p-2.5" : "gap-2 px-3 py-2"
             )}
-            title={`${attentionTotal} item${attentionTotal === 1 ? '' : 's'} need attention`}
+            title="Ways to continue"
           >
-            <span className="relative" aria-hidden="true">
-              <AlertTriangle className="size-4 text-sidebar-primary" />
-              <span className="absolute -right-2 -top-2 grid min-w-4 place-items-center rounded-full bg-accent px-1 noesis-figure noesis-figure--sm font-bold text-accent-foreground">
-                {attentionTotal > 9 ? '9+' : attentionTotal}
-              </span>
-            </span>
-            {(!collapsed || isMobile) ? (
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block truncate noesis-eyebrow noesis-eyebrow--sm font-bold text-sidebar-primary">Attention</span>
-                <span className="block truncate text-xs text-sidebar-foreground/55">{attentionTotal} item{attentionTotal === 1 ? '' : 's'} to review</span>
-              </span>
-            ) : <span className="sr-only">Attention {attentionTotal} item{attentionTotal === 1 ? '' : 's'} to review</span>}
+            <Compass className="size-4 text-sidebar-primary" aria-hidden="true" />
+            <span className={collapsed && !isMobile ? 'sr-only' : 'text-sm'}>Ways to continue</span>
           </button>
         </div>
       )}
@@ -987,7 +962,6 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
             <LoopDock
               items={navItems}
               activeView={activeView}
-              attention={attentionTotal}
               onNavigate={handleNavChange}
               onFind={(opener) => openCommand('find', opener)}
               onOpenProfile={onOpenProfile || (() => handleNavChange('profile'))}
@@ -1018,7 +992,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                     )}
                   >
                     <item.icon className="size-[19px]" aria-hidden="true" />
-                    <span className="mt-0.5 max-w-full truncate noesis-eyebrow noesis-eyebrow--sm">{item.label}</span>
+                    <span className="mt-0.5 max-w-full truncate text-[10px] normal-case">{item.label}</span>
                   </button>
                 );
                 if (index !== 1) return slot;
@@ -1058,9 +1032,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
         <Dialog open={attentionOpen} onOpenChange={setAttentionOpen}>
           <DialogContent onCloseAutoFocus={(event) => restoreOverlayFocus(attentionOpener, event)} className="max-w-lg rounded-3xl border-border bg-card shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="font-headline text-2xl font-semibold italic">Needs Attention</DialogTitle>
+              <DialogTitle className="font-headline text-2xl font-semibold italic">Ways to continue</DialogTitle>
               <DialogDescription>
-                {attentionTotal} distinct items need a next move. An item can appear in more than one category below.
+                Choose a record to revisit. Some records appear in more than one group.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
@@ -1089,7 +1063,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               )) : (
                 <div className="rounded-2xl border border-dashed border-border p-6 text-center">
                   <div className="noesis-eyebrow font-bold text-muted-foreground">Clear</div>
-                  <p className="mt-2 text-sm text-muted-foreground">Nothing currently needs attention.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">No suggestions right now.</p>
                 </div>
               )}
             </div>

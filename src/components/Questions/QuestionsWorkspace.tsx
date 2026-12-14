@@ -91,7 +91,7 @@ const INQUIRY_FILTER_LABELS: Record<FilterType, string> = {
   all: 'All',
   active: 'Active Investigations',
   complete: 'Complete',
-  needs_frame: 'Needs Frame',
+  needs_frame: 'Framing',
   awaiting_evidence: 'Awaiting Evidence',
   needs_assumptions: 'Needs Assumptions',
   needs_candidates: 'Needs Candidate Answers',
@@ -339,7 +339,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
 
       <section className="mb-5 hidden flex-wrap gap-2 md:flex" aria-label="Inquiry summary filters">
         {[
-          { label: 'Needs frame', value: needsFrameCount, filter: 'needs_frame' as FilterType },
+          { label: 'Framing', value: needsFrameCount, filter: 'needs_frame' as FilterType },
           { label: 'Needs assumptions', value: needsAssumptionsCount, filter: 'needs_assumptions' as FilterType },
           { label: 'Needs evidence', value: needsEvidenceCount, filter: 'awaiting_evidence' as FilterType },
           { label: 'Ready to resolve', value: readyToResolveCount, filter: 'ready_to_resolve' as FilterType },

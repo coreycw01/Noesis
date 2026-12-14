@@ -196,11 +196,8 @@ export function ThinkingDesk({
       const hasAnswer = Boolean(inquiry.answer?.trim());
       items.push({
         id: `inquiry-${inquiry.id}`, label: inquiry.text, kind: 'inquiry', view: 'questions', targetId: inquiry.id,
-        eyebrow: age >= 14 ? 'Inquiry gone quiet' : 'Open inquiry',
-        reason: [
-          age >= 14 ? `No recorded update in ${age} days.` : '',
-          hasAnswer ? 'A working answer is saved. Check it against the evidence.' : 'No working answer is recorded. Consider what evidence would move it forward.',
-        ].filter(Boolean).join(' '),
+        eyebrow: hasAnswer ? 'Working answer' : 'Open inquiry',
+        reason: hasAnswer ? 'Compare the working answer with the evidence.' : 'What evidence would help you choose between possible answers?',
         action: hasAnswer ? 'Review answer' : 'Investigate',
         priority: age >= 14 ? 80 + Math.min(15, age / 4) : 58,
       });
@@ -214,8 +211,8 @@ export function ThinkingDesk({
       if (age < 14 && !revisited) continue;
       items.push({
         id: `work-${work.id}`, label: work.title, kind: 'work', view: 'writing', targetId: work.id,
-        eyebrow: revisited ? 'Work you keep returning to' : 'Draft gone quiet',
-        reason: revisited ? `You saved revisions on ${revisionDays.size} different days in the last two weeks. Review what still needs to change.` : `This draft is unfinished and hasn’t been updated in ${age} days.`,
+        eyebrow: revisited ? 'Recently revisited' : 'Work in progress',
+        reason: revisited ? `You saved revisions on ${revisionDays.size} different days in the last two weeks. Review what still needs to change.` : 'Pick up where you left off.',
         action: revisited ? 'Review draft' : 'Reopen draft',
         priority: revisited ? 96 + Math.min(8, revisionDays.size) : 76 + Math.min(14, age / 5),
       });
@@ -545,7 +542,7 @@ export function ThinkingDesk({
           hierarchyLevel: 'Expression',
           currentState: practice.status,
           summary: practice.description || practice.notes || fallback?.reason || 'A practice needing observation.',
-          matchedBecause: fallback?.reason || 'Home selected this practice as lived evidence that needs attention.',
+          matchedBecause: fallback?.reason || 'Record an observation from this practice.',
           connectedConcepts: practice.conceptTags || [],
           relatedObjects: [
             `${practice.positionIds?.length || 0} positions tested`,
