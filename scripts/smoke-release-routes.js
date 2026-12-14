@@ -2,10 +2,10 @@ async (page) => {
   const base = new URL(page.url());
   if (!['127.0.0.1', 'localhost'].includes(base.hostname)) throw new Error('Use a local production build.');
   const routes = {
-    home: /^Good /, atlas: /Atlas/i, evolution: /Evolution/i, goals: /Commitments/i,
+    home: /Desk|Today/i, atlas: /Atlas/i, evolution: /Evolution/i, goals: /Commitments/i,
     profile: /Profile/i, settings: /Settings/i, 'context-desk': /Noesis AI/i,
     library: /Library/i, works: /Works/i, concepts: /Concepts/i,
-    inquiries: /Inquiries/i, positions: /Positions/i, labs: /Praxis/i,
+    inquiries: /Inquiries/i, positions: /Positions/i, labs: /Praxis|Routines|Experiments/i, exercises: /Thinking Room/i, worlds: /Worlds/i, artifacts: /Artifacts/i,
   };
   const errors = [];
   const onError = (error) => errors.push(error.message);
@@ -23,7 +23,7 @@ async (page) => {
       }
     }
     if (errors.length) throw new Error(errors.join('; '));
-    return '26 production route checks passed.';
+    return `${Object.keys(routes).length * 2} production route checks passed.`;
   } finally {
     page.off('pageerror', onError);
   }

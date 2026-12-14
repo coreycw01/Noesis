@@ -59,19 +59,27 @@
   --sidebar-border: 30 4% 16%;
   /* Thinking-loop stage colors. Pages, nav groups, and badges take their tone
      from the stage they belong to, so the loop reads at a glance. */
-  --stage-encounter: 33 87% 35%;
-  --stage-examine: 184 32% 34%;
+  --stage-encounter: 45 92% 29%;
+  /* Examine is a question, and a question is blue leaning into purple. */
+  --stage-examine: 244 43% 45%;
   --stage-claim: 12 62% 43%;
-  --stage-act: 95 41% 33%;
-  --stage-integrate: 270 46% 43%;
-  --stage-more: 225 41% 42%;
+  --stage-act: 151 55% 28%;
+  /* Review moves on round to a warm violet: with Question now a blue-purple,
+     a plain purple here left the two reading as one colour. */
+  --stage-integrate: 308 30% 45%;
+  /* More — Works, Atlas and Evolution — is a plain blue. It sits 40 degrees
+     off Question's blue-purple, which is 30.3 apart in Lab: far enough that a
+     Work and an Inquiry never read as the same kind. The blue-green that used
+     to live here is now spoken for by nothing, and that is fine: an unused
+     colour costs nothing, a confusable pair costs a misread. */
+  --stage-more: 212 52% 38%;
   /* The sidebar is always dark, so it keeps the bright stage set in both themes. */
-  --sidebar-stage-encounter: 35 73% 55%;
-  --sidebar-stage-examine: 182 21% 63%;
+  --sidebar-stage-encounter: 48 85% 59%;
+  --sidebar-stage-examine: 242 54% 75%;
   --sidebar-stage-claim: 15 65% 61%;
-  --sidebar-stage-act: 87 30% 63%;
-  --sidebar-stage-integrate: 275 55% 72%;
-  --sidebar-stage-more: 223 45% 71%;
+  --sidebar-stage-act: 151 48% 49%;
+  --sidebar-stage-integrate: 306 30% 72%;
+  --sidebar-stage-more: 211 45% 70%;
   --sidebar-ring: 262 73% 46%;
 }
 
@@ -93,12 +101,12 @@
   --sidebar-background: 30 6% 7%;
   --sidebar-foreground: 45 18% 84%;
   --sidebar-border: 30 5% 15%;
-  --stage-encounter: 35 73% 55%;
-  --stage-examine: 182 21% 63%;
+  --stage-encounter: 48 85% 59%;
+  --stage-examine: 242 54% 75%;
   --stage-claim: 15 65% 61%;
-  --stage-act: 87 30% 63%;
-  --stage-integrate: 275 55% 72%;
-  --stage-more: 223 45% 71%;
+  --stage-act: 151 48% 49%;
+  --stage-integrate: 306 30% 72%;
+  --stage-more: 211 45% 70%;
 }
 
 .high-contrast {
@@ -141,9 +149,8 @@
   --sidebar-border: 0 0% 70%;
 }
 
-:root[data-theme="violet"] {
-  --appearance-accent: 262 73% 46%;
-  --accent: var(--appearance-accent);
+:root[data-theme="violet"], [data-noesis-theme="violet"] {
+  --accent: 262 73% 46%;
   --accent-muted: 262 60% 95%;
   --accent-border: 262 38% 82%;
   --background: 260 28% 98%;
@@ -164,9 +171,8 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="sage"] {
-  --appearance-accent: 155 42% 34%;
-  --accent: var(--appearance-accent);
+:root[data-theme="sage"], [data-noesis-theme="sage"] {
+  --accent: 155 42% 34%;
   --accent-muted: 150 34% 93%;
   --accent-border: 153 24% 76%;
   --background: 145 20% 97%;
@@ -189,9 +195,8 @@
   --shadow-strength: 0.06;
 }
 
-:root[data-theme="blue"] {
-  --appearance-accent: 215 72% 45%;
-  --accent: var(--appearance-accent);
+:root[data-theme="blue"], [data-noesis-theme="blue"] {
+  --accent: 215 72% 45%;
   --accent-muted: 214 62% 94%;
   --accent-border: 214 36% 80%;
   --background: 210 30% 98%;
@@ -214,9 +219,8 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="amber"] {
-  --appearance-accent: 34 88% 30%;
-  --accent: var(--appearance-accent);
+:root[data-theme="amber"], [data-noesis-theme="amber"] {
+  --accent: 34 88% 30%;
   --accent-muted: 40 70% 92%;
   --accent-border: 38 42% 76%;
   --background: 42 34% 97%;
@@ -240,9 +244,8 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="rose"] {
-  --appearance-accent: 346 70% 46%;
-  --accent: var(--appearance-accent);
+:root[data-theme="rose"], [data-noesis-theme="rose"] {
+  --accent: 346 70% 46%;
   --accent-muted: 347 64% 94%;
   --accent-border: 346 35% 80%;
   --background: 348 31% 98%;
@@ -265,9 +268,8 @@
   --shadow-strength: 0.08;
 }
 
-:root[data-theme="mono"] {
-  --appearance-accent: 30 6% 22%;
-  --accent: var(--appearance-accent);
+:root[data-theme="mono"], [data-noesis-theme="mono"] {
+  --accent: 30 6% 22%;
   --accent-muted: 30 8% 92%;
   --accent-border: 30 7% 72%;
   --background: 30 8% 97%;
@@ -305,9 +307,8 @@
   --shadow-strength: 0.24;
 }
 
-:root.dark[data-theme="violet"] {
-  --appearance-accent: 262 70% 74%;
-  --accent: var(--appearance-accent);
+:root.dark[data-theme="violet"], .dark [data-noesis-theme="violet"] {
+  --accent: 262 70% 74%;
   --accent-foreground: 264 16% 8%;
   --ring: var(--accent);
   --background: 264 16% 8%;
@@ -323,9 +324,8 @@
   --accent-border: 262 31% 34%;
 }
 
-:root.dark[data-theme="sage"] {
-  --appearance-accent: 155 44% 65%;
-  --accent: var(--appearance-accent);
+:root.dark[data-theme="sage"], .dark [data-noesis-theme="sage"] {
+  --accent: 155 44% 65%;
   --accent-foreground: 153 15% 8%;
   --ring: var(--accent);
   --background: 153 15% 8%;
@@ -341,9 +341,8 @@
   --accent-border: 155 24% 32%;
 }
 
-:root.dark[data-theme="blue"] {
-  --appearance-accent: 215 78% 73%;
-  --accent: var(--appearance-accent);
+:root.dark[data-theme="blue"], .dark [data-noesis-theme="blue"] {
+  --accent: 215 78% 73%;
   --accent-foreground: 216 17% 8%;
   --ring: var(--accent);
   --background: 216 17% 8%;
@@ -359,9 +358,8 @@
   --accent-border: 215 28% 34%;
 }
 
-:root.dark[data-theme="amber"] {
-  --appearance-accent: 36 85% 43%;
-  --accent: var(--appearance-accent);
+:root.dark[data-theme="amber"], .dark [data-noesis-theme="amber"] {
+  --accent: 36 85% 43%;
   --accent-foreground: 32 24% 9%;
   --background: 34 15% 8%;
   --card: 34 12% 11%;
@@ -376,9 +374,8 @@
   --accent-border: 36 27% 32%;
 }
 
-:root.dark[data-theme="rose"] {
-  --appearance-accent: 346 67% 73%;
-  --accent: var(--appearance-accent);
+:root.dark[data-theme="rose"], .dark [data-noesis-theme="rose"] {
+  --accent: 346 67% 73%;
   --accent-foreground: 346 16% 8%;
   --ring: var(--accent);
   --background: 346 16% 8%;
@@ -394,7 +391,7 @@
   --accent-border: 346 28% 34%;
 }
 
-:root.dark[data-theme="mono"] {
+:root.dark[data-theme="mono"], .dark [data-noesis-theme="mono"] {
   --background: 30 4% 7%;
   --card: 30 4% 10%;
   --popover: 30 4% 10%;
@@ -404,8 +401,7 @@
   --input: 30 3% 24%;
   --surface: 30 4% 10%;
   --page-tint: 30 4% 8%;
-  --appearance-accent: 30 8% 72%;
-  --accent: var(--appearance-accent);
+  --accent: 30 8% 72%;
   --accent-foreground: 30 6% 8%;
   --accent-muted: 30 5% 17%;
   --accent-border: 30 5% 31%;
@@ -480,15 +476,15 @@
   border-color: hsl(var(--border));
 }
 
-:root[data-header-font="editorial"] { --font-heading: "Playfair Display", Georgia, serif; --heading-weight: 650; --heading-style: italic; }
-:root[data-header-font="literary"] { --font-heading: "Spectral", Georgia, serif; --heading-weight: 600; --heading-style: normal; }
-:root[data-header-font="classic"] { --font-heading: Georgia, "Times New Roman", serif; --heading-weight: 600; --heading-style: normal; }
-:root[data-header-font="modern"] { --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --heading-weight: 700; --heading-style: normal; }
-:root[data-header-font="mono"] { --font-heading: "JetBrains Mono", ui-monospace, monospace; --heading-weight: 700; --heading-style: normal; --heading-tracking: .01em; }
+:root[data-header-font="editorial"], [data-noesis-heading="editorial"] { --font-heading: "Playfair Display", Georgia, serif; --heading-weight: 650; --heading-style: italic; }
+:root[data-header-font="literary"], [data-noesis-heading="literary"] { --font-heading: "Spectral", Georgia, serif; --heading-weight: 600; --heading-style: normal; }
+:root[data-header-font="classic"], [data-noesis-heading="classic"] { --font-heading: Georgia, "Times New Roman", serif; --heading-weight: 600; --heading-style: normal; }
+:root[data-header-font="modern"], [data-noesis-heading="modern"] { --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --heading-weight: 700; --heading-style: normal; }
+:root[data-header-font="mono"], [data-noesis-heading="mono"] { --font-heading: "JetBrains Mono", ui-monospace, monospace; --heading-weight: 700; --heading-style: normal; --heading-tracking: .01em; }
 
-:root[data-font-size="sm"] { font-size: 15px; }
-:root[data-font-size="md"] { font-size: 16px; }
-:root[data-font-size="lg"] { font-size: 17px; }
+:root[data-font-size="sm"] { font-size: var(--text-sm); }
+:root[data-font-size="md"] { font-size: var(--text-base); }
+:root[data-font-size="lg"] { font-size: var(--text-base); }
 :root { color-scheme: light; }
 :root.dark { color-scheme: dark; }
 .high-contrast *:focus-visible {
@@ -616,8 +612,8 @@ h1, h2, h3, h4, h5, h6 {
   --dock-bg: hsl(var(--sidebar-background) / .94);
   position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40;
   transform: translateX(-50%);
-  display: flex; align-items: center; gap: .35rem;
-  padding: .4rem .5rem; border-radius: 999px;
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: .4rem .5rem; border-radius: var(--radius-pill);
   background: var(--dock-bg); color: hsl(var(--sidebar-foreground));
   border: 1px solid hsl(var(--sidebar-border));
   box-shadow: 0 18px 40px -18px hsl(0 0% 0% / .55);
@@ -635,41 +631,45 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-loop__link { width: .9rem; height: 1px; background: hsl(var(--sidebar-foreground) / .22); }
 .noesis-loop__stage { position: relative; }
 .noesis-loop__stage-button, .noesis-loop__today, .noesis-loop__fold {
-  display: inline-flex; align-items: center; gap: .45rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-pill);
   padding: .3rem .55rem .3rem .3rem; background: transparent;
-  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .6rem; letter-spacing: .14em; text-transform: uppercase;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label); letter-spacing: .14em; text-transform: uppercase;
   color: hsl(var(--sidebar-foreground) / .7);
   transition: background var(--motion-quick) var(--ease-noesis), color var(--motion-quick) var(--ease-noesis);
 }
-.noesis-loop__today { padding-left: .6rem; color: hsl(var(--nav-stage)); position: relative; }
+.noesis-loop__today { flex-shrink: 0; white-space: nowrap; padding-left: .6rem; color: hsl(var(--nav-stage)); position: relative; }
 .noesis-loop__fold { padding: .35rem; }
 .noesis-loop__stage-button:hover, .noesis-loop__today:hover, .noesis-loop__fold:hover,
 .noesis-loop__stage-button[aria-expanded="true"] { background: hsl(var(--sidebar-foreground) / .08); color: hsl(var(--sidebar-foreground)); }
 .noesis-loop__ring {
-  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 999px;
+  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: var(--radius-pill);
   border: 1.5px solid hsl(var(--nav-stage) / .55); color: hsl(var(--nav-stage));
 }
 .noesis-loop__stage-button[aria-current="true"] { color: hsl(var(--nav-stage)); }
 .noesis-loop__stage-button[aria-current="true"] .noesis-loop__ring { background: hsl(var(--nav-stage) / .18); border-color: hsl(var(--nav-stage)); }
 .noesis-loop__today[aria-current="page"] { background: hsl(var(--nav-stage) / .16); }
+.noesis-loop__badge {
+  min-width: 1rem; padding: 0 .25rem; border-radius: var(--radius-pill); font-size: var(--text-label-sm); letter-spacing: 0;
+  background: hsl(var(--nav-stage)); color: hsl(var(--sidebar-background));
+}
 .noesis-loop__pop {
   position: absolute; bottom: calc(100% + .7rem); left: 50%; transform: translateX(-50%);
-  min-width: 13rem; padding: .4rem; border-radius: 14px;
+  min-width: 13rem; padding: .4rem; border-radius: var(--card-radius);
   background: hsl(var(--sidebar-background)); border: 1px solid hsl(var(--nav-stage) / .45);
   box-shadow: 0 18px 40px -16px hsl(0 0% 0% / .6);
   animation: noesis-loop-pop var(--motion-quick) var(--ease-noesis) both;
 }
-.noesis-loop__pop-label { padding: .3rem .55rem .35rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .55rem; letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--nav-stage)); }
+.noesis-loop__pop-label { padding: .3rem .55rem .35rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--nav-stage)); }
 .noesis-loop__pop-item {
-  display: flex; width: 100%; align-items: center; gap: .6rem; border-radius: 9px; padding: .5rem .55rem;
-  font-size: .85rem; color: hsl(var(--sidebar-foreground) / .85); background: transparent;
+  display: flex; width: 100%; align-items: center; gap: var(--space-2); border-radius: var(--radius-panel); padding: .5rem .55rem;
+  font-size: var(--text-sm); color: hsl(var(--sidebar-foreground) / .85); background: transparent;
 }
 .noesis-loop__pop-item svg { color: hsl(var(--nav-stage)); }
 .noesis-loop__pop-item:hover, .noesis-loop__pop-item[aria-current="page"] { background: hsl(var(--nav-stage) / .14); color: hsl(var(--sidebar-foreground)); }
 .noesis-loop--folded { padding: 0; }
 .noesis-loop__pill {
-  display: inline-flex; align-items: center; gap: .5rem; padding: .55rem .9rem; border-radius: 999px;
-  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: .5rem; padding: .55rem .9rem; border-radius: var(--radius-pill);
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label); letter-spacing: .14em; text-transform: uppercase;
   color: hsl(var(--nav-stage)); background: transparent;
 }
 @media (max-width: 1100px) { .noesis-loop__stage-name { display: none; } .noesis-loop__stage-button { padding-right: .3rem; } }
@@ -677,18 +677,18 @@ h1, h2, h3, h4, h5, h6 {
 @media (prefers-reduced-motion: reduce) { .noesis-loop__pop { animation: none; } }
 
 /* Positions: calibration gauge (stated confidence against the evidence balance). */
-.noesis-calibration__track { position: relative; display: flex; height: .7rem; margin-top: .6rem; border-radius: 999px; overflow: visible; }
+.noesis-calibration__track { position: relative; display: flex; height: .7rem; margin-top: .6rem; border-radius: var(--radius-pill); overflow: visible; }
 .noesis-calibration__zone { flex: 1; background: hsl(var(--stage)); }
-.noesis-calibration__zone:first-child { border-radius: 999px 0 0 999px; }
+.noesis-calibration__zone:first-child { border-radius: var(--radius-pill) 0 0 999px; }
 .noesis-calibration__zone:last-child { border-radius: 0 999px 999px 0; }
 .noesis-calibration__zone + .noesis-calibration__zone { margin-left: 2px; }
 .noesis-calibration__gap { position: absolute; top: 50%; height: 2px; transform: translateY(-50%); background: repeating-linear-gradient(90deg, hsl(var(--foreground) / .7) 0 3px, transparent 3px 6px); }
-.noesis-calibration__stated, .noesis-calibration__earned { position: absolute; top: 50%; width: .95rem; height: .95rem; border-radius: 999px; transform: translate(-50%, -50%); transition: left var(--motion-calm) var(--ease-noesis); }
+.noesis-calibration__stated, .noesis-calibration__earned { position: absolute; top: 50%; width: .95rem; height: .95rem; border-radius: var(--radius-pill); transform: translate(-50%, -50%); transition: left var(--motion-calm) var(--ease-noesis); }
 .noesis-calibration__stated { background: hsl(var(--stage)); border: 2px solid hsl(var(--card)); box-shadow: 0 0 0 1px hsl(var(--stage)); }
 .noesis-calibration__earned { background: hsl(var(--card)); border: 2px solid hsl(var(--foreground) / .75); }
-.noesis-calibration__labels { display: flex; margin-top: .35rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .5rem; letter-spacing: .06em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.noesis-calibration__labels { display: flex; margin-top: .35rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .06em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
 .noesis-calibration__labels span { flex: 1; text-align: center; }
-.noesis-calibration__key { display: inline-block; width: .5rem; height: .5rem; margin-right: .3rem; border-radius: 999px; vertical-align: middle; }
+.noesis-calibration__key { display: inline-block; width: .5rem; height: .5rem; margin-right: .3rem; border-radius: var(--radius-pill); vertical-align: middle; }
 .noesis-calibration__key--stated { background: hsl(var(--stage)); }
 .noesis-calibration__key--earned { border: 1.5px solid hsl(var(--foreground) / .75); }
 
@@ -699,75 +699,80 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-source-detail { --stage: var(--stage-encounter); }
 
 /* Atlas timeline replay. */
-.noesis-atlas-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; padding: .35rem 0 .5rem; }
-.noesis-atlas-timeline__date { display: inline-flex; align-items: center; gap: .45rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .58rem; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
-.noesis-atlas-timeline__date input { height: 2rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding: 0 .7rem; font-size: .75rem; letter-spacing: 0; color: hsl(var(--foreground)); color-scheme: inherit; }
+.noesis-atlas-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) .9rem; padding: .35rem 0 .5rem; }
+.noesis-atlas-timeline__date { display: inline-flex; align-items: center; gap: var(--space-2); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.noesis-atlas-timeline__date input { height: 2rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding: 0 .7rem; font-size: var(--text-xs); letter-spacing: 0; color: hsl(var(--foreground)); color-scheme: inherit; }
 .noesis-atlas-timeline__slider { flex: 1 1 14rem; display: flex; align-items: center; min-width: 10rem; }
 .noesis-atlas-timeline__slider input { width: 100%; accent-color: hsl(var(--stage-integrate)); }
-.noesis-atlas-timeline__readout { font-size: .8rem; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.noesis-atlas-timeline__readout { font-size: var(--text-xs); color: hsl(var(--muted-foreground)); white-space: nowrap; }
 .noesis-atlas-timeline__readout b { color: hsl(var(--foreground)); font-weight: 600; }
 [data-noesis-identity="network"] button[data-timeline="new"] { box-shadow: 0 0 0 2px hsl(var(--stage-integrate)), 0 0 22px -4px hsl(var(--stage-integrate) / .7); }
-[data-noesis-identity="network"] button[data-timeline="new"]::after { content: "new"; position: absolute; top: -.55rem; right: .6rem; padding: 0 .4rem; border-radius: 999px; background: hsl(var(--stage-integrate)); color: hsl(var(--background)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .5rem; letter-spacing: .14em; text-transform: uppercase; line-height: 1rem; }
+[data-noesis-identity="network"] button[data-timeline="new"]::after { content: "new"; position: absolute; top: -.55rem; right: .6rem; padding: 0 .4rem; border-radius: var(--radius-pill); background: hsl(var(--stage-integrate)); color: hsl(var(--background)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase; line-height: 1rem; }
 
 /* Works: a foldable ribbon and a strip naming the tools placed on this page. */
 .noesis-ribbon-row { display: flex; align-items: flex-start; flex-shrink: 0; }
 .noesis-ribbon-row[data-collapsed] { justify-content: flex-end; border-bottom: 1px solid hsl(var(--border) / .5); padding: .3rem 0; }
 .noesis-ribbon-fold__toggle {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: .3rem; margin: .65rem .75rem 0 -.25rem;
-  height: 1.6rem; padding: 0 .45rem; border-radius: 999px; border: 1px solid hsl(var(--border));
+  /* It used to be pulled .25rem back into the ribbon, where the ribbon's own
+     rounded card covered it. It sits clear of the ribbon now, and above it. */
+  position: relative; z-index: 2;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1); margin: .65rem .75rem 0 .4rem;
+  height: 1.6rem; padding: 0 .45rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border));
   background: hsl(var(--card)); color: hsl(var(--muted-foreground));
-  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .55rem; letter-spacing: .14em; text-transform: uppercase;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase;
 }
 .noesis-ribbon-row[data-collapsed] .noesis-ribbon-fold__toggle { margin-top: 0; }
 .noesis-ribbon-fold__toggle:hover { color: hsl(var(--foreground)); border-color: hsl(var(--stage-more) / .6); }
-.noesis-tool-strip { flex-wrap: wrap; align-items: center; gap: .4rem; padding: .35rem 1rem; border-bottom: 1px solid hsl(var(--border) / .45); }
-.noesis-tool-strip__label { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .55rem; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-right: .2rem; }
-.noesis-tool-strip__chip { height: 1.6rem; padding: 0 .7rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: transparent; font-size: .75rem; color: hsl(var(--foreground) / .85); }
+.noesis-tool-strip { flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: .35rem 1rem; border-bottom: 1px solid hsl(var(--border) / .45); }
+.noesis-tool-strip__label { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-right: .2rem; }
+.noesis-tool-strip__chip { height: 1.6rem; padding: 0 .7rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); background: transparent; font-size: var(--text-xs); color: hsl(var(--foreground) / .85); }
 .noesis-tool-strip__chip:hover, .noesis-tool-strip__chip[aria-pressed="true"] { border-color: hsl(var(--stage-more)); background: hsl(var(--stage-more) / .12); }
 
 /* Assistance panel: per-action reasoning depth. */
 .noesis-ai-depth { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-.noesis-ai-depth__option { display: grid; gap: .15rem; text-align: left; padding: .6rem .75rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: .9rem; }
+.noesis-ai-depth__option { display: grid; gap: var(--space-1); text-align: left; padding: .6rem .75rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: var(--text-sm); }
 .noesis-ai-depth__option:hover:not(:disabled) { border-color: hsl(var(--stage-more) / .6); }
 .noesis-ai-depth__option[aria-checked="true"] { border-color: hsl(var(--stage-more)); background: hsl(var(--stage-more) / .12); box-shadow: inset 0 0 0 1px hsl(var(--stage-more) / .5); }
 @media (max-width: 520px) { .noesis-ai-depth { grid-template-columns: 1fr; } }
 
 /* Shape My Philosophy: guided process. */
 .noesis-philosophy-launch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.25rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--stage) / .45); background: hsl(var(--stage) / .07); }
-.noesis-philosophy-steps { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0; padding: 0; }
-.noesis-philosophy-steps button { display: inline-flex; align-items: center; gap: .45rem; height: 2rem; padding: 0 .8rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: .82rem; color: hsl(var(--muted-foreground)); background: transparent; }
+.noesis-philosophy-steps { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.noesis-philosophy-steps button { display: inline-flex; align-items: center; gap: var(--space-2); height: 2rem; padding: 0 .8rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); font-size: var(--text-sm); color: hsl(var(--muted-foreground)); background: transparent; }
 .noesis-philosophy-steps button[aria-current="step"] { border-color: hsl(var(--stage)); background: hsl(var(--stage) / .14); color: hsl(var(--foreground)); }
 .noesis-philosophy-steps button:disabled { opacity: .45; }
-.noesis-philosophy-rule { border-left: 2px solid hsl(var(--stage)); padding-left: .8rem; font-size: .85rem; color: hsl(var(--muted-foreground)); }
-.noesis-philosophy-item { display: grid; gap: .6rem; padding: 1rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--background) / .5); }
-.noesis-philosophy-word { padding: .2rem .55rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: .9rem; background: transparent; }
+.noesis-philosophy-rule { border-left: 2px solid hsl(var(--stage)); padding-left: .8rem; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
+/* The process reads the whole workspace, so it opens as a window of its own
+   and keeps its steps and its finder in view while the records scroll. */
+.noesis-philosophy-dialog { max-height: min(92vh, 56rem); display: flex; flex-direction: column; }
+.noesis-philosophy-dialog .noesis-philosophy-process { min-height: 0; overflow: auto; }
+.noesis-philosophy-finder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.noesis-philosophy-finder > label { min-width: 14rem; }
+.noesis-philosophy-scroll { display: grid; gap: var(--space-3); max-height: 28rem; overflow: auto; padding-right: var(--space-1); }
+.noesis-philosophy-item { display: grid; gap: var(--space-2); padding: 1rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--background) / .5); }
+.noesis-philosophy-word { padding: .2rem .55rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); font-size: var(--text-sm); background: transparent; }
 .noesis-philosophy-word[aria-pressed="true"] { border-color: hsl(var(--stage)); background: hsl(var(--stage) / .18); }
 .noesis-philosophy-ladder { display: grid; gap: .5rem; margin: 0; padding-left: 1.1rem; }
-.noesis-philosophy-ladder li { display: grid; gap: .1rem; }
+.noesis-philosophy-ladder li { display: grid; gap: var(--space-1); }
 
 /* Evolution: each change wears its record's stage color. */
 .noesis-event-kind { color: hsl(var(--stage)); }
 
 /* Concepts: relation zones with a draggable shelf of the user's concepts. */
-.noesis-concept-shelf { margin-bottom: 1rem; display: grid; gap: .55rem; padding: .75rem; border-radius: var(--card-radius); border: 1px dashed hsl(var(--border)); }
-.noesis-concept-shelf__list { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
-.noesis-concept-shelf__chip { flex-shrink: 0; cursor: grab; user-select: none; padding: .25rem .65rem; border-radius: 999px; border: 1px solid hsl(var(--stage-examine) / .55); color: hsl(var(--foreground) / .9); font-size: .75rem; background: hsl(var(--stage-examine) / .08); }
-.noesis-concept-shelf__chip:active { cursor: grabbing; }
-.noesis-concept-zone--relation { border-left: 3px solid hsl(var(--stage) / .7); transition: background var(--motion-quick) var(--ease-noesis), border-color var(--motion-quick) var(--ease-noesis); }
-.noesis-concept-zone__title { color: hsl(var(--stage)); }
-.noesis-concept-zone[data-drop-active] { background: hsl(var(--stage) / .1); border-color: hsl(var(--stage)); }
+.noesis-concept-zone--relation { border-left: 3px solid hsl(var(--tone, var(--stage)) / .7); transition: background var(--motion-quick) var(--ease-noesis), border-color var(--motion-quick) var(--ease-noesis); }
+.noesis-concept-zone__title { color: hsl(var(--tone, var(--stage))); }
 
 /* "Last opened" quick links under index page headers. */
-.noesis-recent-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .9rem; }
-.noesis-recent-strip__label { display: inline-flex; align-items: center; gap: .35rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-right: .2rem; }
-.noesis-recent-strip__item { display: inline-block; align-content: center; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1.75rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: .78rem; color: hsl(var(--foreground) / .85); }
+.noesis-recent-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: .9rem; }
+.noesis-recent-strip__label { display: inline-flex; align-items: center; gap: var(--space-1); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-right: .2rem; }
+.noesis-recent-strip__item { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1.75rem; padding: 0 .75rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: var(--text-xs); color: hsl(var(--foreground) / .85); }
 .noesis-recent-strip__item:hover { border-color: hsl(var(--stage, var(--accent)) / .6); }
 
 /* Works rail: Studio Reel / Mark tabs, and mark kinds. */
-.noesis-rail-tabs { display: flex; gap: .25rem; padding: .2rem; border-radius: 999px; border: 1px solid hsl(var(--border)); }
-.noesis-rail-tabs button { flex: 1; height: 1.9rem; border-radius: 999px; font-size: .78rem; color: hsl(var(--muted-foreground)); background: transparent; }
-.noesis-rail-tabs button[aria-selected="true"] { background: hsl(var(--stage-more) / .16); color: hsl(var(--foreground)); }
-.noesis-mark-kind { height: 1.7rem; padding: 0 .7rem; border-radius: 999px; border: 1px solid hsl(var(--stage) / .6); color: hsl(var(--stage)); background: transparent; font-size: .75rem; }
+.noesis-rail-tabs { display: flex; gap: .25rem; padding: .2rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); }
+.noesis-rail-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; height: 1.9rem; padding: 0 .7rem; white-space: nowrap; border-radius: var(--radius-pill); font-size: var(--text-xs); color: hsl(var(--muted-foreground)); background: transparent; }
+.noesis-rail-tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: hsl(var(--stage-more) / .16); color: hsl(var(--foreground)); }
+.noesis-mark-kind { height: 1.7rem; padding: 0 .7rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--stage) / .6); color: hsl(var(--stage)); background: transparent; font-size: var(--text-xs); }
 .noesis-mark-kind:hover:not(:disabled) { background: hsl(var(--stage) / .14); }
 .noesis-mark-kind:disabled { opacity: .4; }
 
@@ -779,3 +784,37 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-apply-route[aria-pressed="true"] { background: hsl(var(--stage) / .12); border-color: hsl(var(--stage) / .55); }
 .noesis-apply-route__icon { color: hsl(var(--stage)); }
 @media (prefers-reduced-motion: reduce) { .noesis-apply-route { transition: none; } }
+
+/* Motion, kept to two ideas.
+   One: a list settles rather than appears. The cards rise in turn, a few
+   milliseconds apart, so the eye is led down the first row instead of being
+   handed the whole grid at once. The stagger stops after twelve, because past
+   that the last card would arrive late enough to feel like a loading state. */
+@keyframes noesis-settle { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.noesis-settle > * { animation: noesis-settle var(--motion-calm) var(--ease-noesis) both; }
+.noesis-settle > *:nth-child(1) { animation-delay: 0ms; }
+.noesis-settle > *:nth-child(2) { animation-delay: 24ms; }
+.noesis-settle > *:nth-child(3) { animation-delay: 48ms; }
+.noesis-settle > *:nth-child(4) { animation-delay: 72ms; }
+.noesis-settle > *:nth-child(5) { animation-delay: 96ms; }
+.noesis-settle > *:nth-child(6) { animation-delay: 120ms; }
+.noesis-settle > *:nth-child(7) { animation-delay: 144ms; }
+.noesis-settle > *:nth-child(8) { animation-delay: 168ms; }
+.noesis-settle > *:nth-child(9) { animation-delay: 192ms; }
+.noesis-settle > *:nth-child(10) { animation-delay: 216ms; }
+.noesis-settle > *:nth-child(11) { animation-delay: 240ms; }
+.noesis-settle > *:nth-child(n+12) { animation-delay: 264ms; }
+
+/* Two: the sky moves and the land does not. Artifacts are what you reach for,
+   so their stars breathe; the Atlas is the ground you stand on, so nothing
+   there drifts. The periods are prime-ish and long, so no two stars pulse
+   together and none of it reads as a spinner. */
+/* Opacity only: the star keeps its own transform, so hover can still lift it
+   and the breathing cannot fight the position it is placed at. */
+@keyframes noesis-star-breathe {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
+}
+.noesis-sky__star { animation: noesis-star-breathe 7s var(--ease-noesis) infinite; }
+.noesis-sky__star:nth-child(3n) { animation-duration: 9s; animation-delay: -2s; }
+.noesis-sky__star:nth-child(3n+1) { animation-duration: 11s; animation-delay: -5s; }

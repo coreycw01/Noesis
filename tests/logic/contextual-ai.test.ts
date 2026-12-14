@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AI_CONTEXT_MEMORY_LIMIT, aiContextMemorySize, validAiSelection } from '../../src/lib/contextual-ai';
-import { boundedAiContext, buildContextDeskMemory, CONTEXTUAL_AI_LABELS, CONTEXTUAL_AI_POLICIES, CONTEXTUAL_AI_SUGGESTED_PROMPTS, isContextualAiRequestCompatible, parseAiReviewItems, parseAssumptionSuggestions, profileStatementFromSynthesis, serializeAiReviewItems } from '../../src/lib/contextual-ai';
+import { AI_CONTEXT_MEMORY_LIMIT, aiContextMemorySize, NOESIS_THINKING_KIND, validAiSelection } from '../../src/lib/contextual-ai';
+import { boundedAiContext, buildContextDeskMemory, CONTEXTUAL_AI_LABELS, CONTEXTUAL_AI_POLICIES, CONTEXTUAL_AI_STYLES, CONTEXTUAL_AI_SUGGESTED_PROMPTS, isContextualAiRequestCompatible, parseAiReviewItems, parseAssumptionSuggestions, profileStatementFromSynthesis, serializeAiReviewItems } from '../../src/lib/contextual-ai';
 import {
   NOESIS_DETAIL_DATA_REQUIREMENTS,
   NOESIS_PAGE_DATA_REQUIREMENTS,
@@ -18,7 +18,7 @@ test('allows each contextual action only on its intended object and scope', () =
 });
 
 test('uses concise review language for selected context', () => {
-  assert.equal(CONTEXTUAL_AI_LABELS.review_selected_context, 'Review Context');
+  assert.equal(CONTEXTUAL_AI_LABELS.review_selected_context, 'Review the context');
 });
 
 test('a large first position cannot crowd the second out of the comparison budget', () => {
@@ -54,14 +54,35 @@ test('rejects cross-page or overly broad contextual action combinations', () => 
   assert.equal(isContextualAiRequestCompatible({ action: 'find_position_assumptions', targetType: 'position', scope: 'current_item' }), false);
 });
 
-test('exposes only the approved detail-level assistance tools', () => {
+test('exposes only the approved contextual assistance tools', () => {
   assert.deepEqual(Object.keys(CONTEXTUAL_AI_POLICIES).sort(), [
+    'anticipate_work_objections',
+    'apply_concept',
+    'challenge_the_passage',
+    'check_work_against_records',
     'clarify_concept_boundaries',
+    'clarify_inquiry_question',
+    'clarify_my_interpretation',
+    'clarify_work_purpose',
+    'compare_inquiry_answers',
     'compare_selected_positions',
+    'compare_source_perspectives',
+    'connect_source_to_my_records',
+    'design_practice_iteration',
+    'evaluate_inquiry_evidence',
+    'examine_my_reaction',
+    'examine_position_exceptions',
+    'examine_position_formation',
+    'examine_practice_motivation',
+    'examine_source_argument',
+    'explore_concept_implications',
+    'explore_thought_draft',
     'extract_source_claims',
     'find_position_assumptions',
+    'find_work_weak_link',
     'generate_position_counterargument',
     'identify_missing_position_evidence',
+    'identify_practice_obstacles',
     'propose_inquiry_prompts',
     'refine_concept_definition',
     'reflect_on_source',
@@ -72,12 +93,15 @@ test('exposes only the approved detail-level assistance tools', () => {
     'synthesize_evolution_period',
     'synthesize_practice_outcome',
     'synthesize_profile_philosophy',
+    'test_work_argument',
+    'trace_concept_origins',
+    'uncover_annotation_implications',
   ]);
   assert.equal('stress_test_position' in CONTEXTUAL_AI_POLICIES, false);
 });
 
 test('loads AI settings only on routes that expose contextual assistance', () => {
-  for (const view of ['concepts', 'questions', 'library', 'annotations', 'vault', 'labs', 'evolution', 'profile', 'context-desk'] as const) {
+  for (const view of ['home', 'concepts', 'questions', 'library', 'annotations', 'vault', 'labs', 'evolution', 'profile', 'context-desk'] as const) {
     assert.ok(NOESIS_PAGE_DATA_REQUIREMENTS[view].includes('aiSettings'), `${view} must load AI settings`);
   }
 
@@ -85,7 +109,6 @@ test('loads AI settings only on routes that expose contextual assistance', () =>
     assert.ok(NOESIS_DETAIL_DATA_REQUIREMENTS[target].includes('aiSettings'), `${target} details must load AI settings`);
   }
 
-  assert.equal(NOESIS_PAGE_DATA_REQUIREMENTS.home.includes('aiSettings'), false);
   assert.equal(NOESIS_PAGE_DATA_REQUIREMENTS.atlas.includes('aiSettings'), false);
   assert.equal(NOESIS_PAGE_DATA_REQUIREMENTS.writing.includes('aiSettings'), false);
 });
@@ -103,6 +126,10 @@ test('parses assumptions into independently reviewable suggestions', () => {
 test('provides a concise editable question set for every contextual action', () => {
   assert.deepEqual(Object.keys(CONTEXTUAL_AI_SUGGESTED_PROMPTS).sort(), Object.keys(CONTEXTUAL_AI_POLICIES).sort());
   for (const [action, prompts] of Object.entries(CONTEXTUAL_AI_SUGGESTED_PROMPTS)) {
+    if (action === 'explore_thought_draft') {
+      assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
+      continue;
+    }
     assert.ok(prompts.length >= 4 && prompts.length <= 6, `${action} should expose four to six suggested questions`);
     assert.equal(new Set(prompts).size, prompts.length, `${action} prompts should be unique`);
     assert.ok(prompts.every((prompt) => prompt.endsWith('?')), `${action} prompts should read as questions`);
@@ -162,4 +189,24 @@ test('profile synthesis promotes only the reviewed working statement', () => {
 
   assert.equal(profileStatementFromSynthesis(review), 'Human dignity should constrain every pursuit of control.');
   assert.equal(profileStatementFromSynthesis('## Possible names\nRevisable Humanism'), undefined);
+});
+
+test('interaction styles compose with every mode rather than multiplying them', () => {
+  // A style must never become part of the action list: four styles across the
+  // mode set would multiply every policy, label, prompt and server entry.
+  const styleIds = CONTEXTUAL_AI_STYLES.map((option) => option.id);
+  assert.deepEqual(styleIds, ['guide', 'challenge', 'teach', 'collaborate']);
+  for (const id of styleIds) {
+    assert.equal(Object.hasOwn(CONTEXTUAL_AI_POLICIES, id), false, `${id} must not be an action`);
+  }
+  for (const option of CONTEXTUAL_AI_STYLES) {
+    assert.ok(option.label.length > 0 && option.hint.length > 0);
+  }
+});
+
+test('every thinking mode names the thinking its collection is for', () => {
+  // A mode whose target type has no entry would show a blank eyebrow.
+  for (const [action, policy] of Object.entries(CONTEXTUAL_AI_POLICIES)) {
+    assert.ok(NOESIS_THINKING_KIND[policy.targetType], `${action} has no thinking kind`);
+  }
 });

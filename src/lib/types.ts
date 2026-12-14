@@ -202,13 +202,39 @@ export interface SecurityRuleContext {
   operation: 'create' | 'update' | 'delete' | 'list' | 'get' | 'write';
 }
 
+/**
+ * A part of an annotation's passage marked as one kind of thing. The kind is
+ * the destination: a claim goes to Positions, a question to Inquiries, a
+ * definition to Concepts, an action to Praxis. A reference stays where it is.
+ * Marks can nest, so the whole passage can be a question with one sentence
+ * inside it marked as a reference.
+ */
+export type AnnotationMarkKind = 'claim' | 'question' | 'definition' | 'action' | 'reference';
+
+export interface AnnotationMark {
+  id: string;
+  /** Character offsets into the annotation's text. */
+  start: number;
+  end: number;
+  kind: AnnotationMarkKind;
+  /** The marked words, kept so the mark survives an edit to the passage. */
+  text: string;
+  /** Where it was sent, once it has been. The annotation itself does not move. */
+  movedTo?: 'position' | 'inquiry' | 'concept' | 'practice';
+  movedId?: string;
+  movedText?: string;
+  date: string;
+}
+
 export interface Annotation extends NoesisStageState {
+  marks?: AnnotationMark[];
   textProvenance?: import('./ai-provenance').ProvenanceRef;
   effectProvenance?: import('./ai-provenance').ProvenanceRef;
   id: string;
   text: string;
   type: AnnotationType;
   context?: string;
+  savedReason?: string;
   date: string;
   answer?: string;
   conceptTags?: string[];
@@ -239,7 +265,14 @@ export interface ReadingSession {
   durationSeconds?: number;
   totalElapsedSeconds?: number;
   countdownTargetSeconds?: number;
+  section?: string;
+  intent?: string;
   notes?: string;
+  reflection?: {
+    takeaway?: string;
+    effect?: string;
+    openQuestion?: string;
+  };
   status?: 'active' | 'paused' | 'completed' | 'abandoned';
   pauseStartedAt?: string;
   totalPausedSeconds?: number;
@@ -345,6 +378,7 @@ export interface PositionComparisonReview {
 }
 
 export interface VaultEntry extends NoesisStageState {
+  contextDeskFindings?: import('./context-desk-handoff').DeskFinding[];
   id: string;
   title: string;
   type: VaultType;
@@ -357,6 +391,7 @@ export interface VaultEntry extends NoesisStageState {
   confidenceReasoning?: string;
   assumptions?: string[];
   falsification?: string;
+  scopeCheck?: import('./position-scope-check').PositionScopeCheck;
   consequences?: string[];
   applications?: string[];
   tags: string[];
@@ -410,6 +445,18 @@ export interface Concept extends NoesisStageState {
   opposedTo?: string[];
   examples?: string[];
   counterexamples?: string[];
+  /** Cases at the edge of the concept: neither clearly in nor clearly out. */
+  edgeCases?: string[];
+  /** Why a case was moved into or out of "fits", keyed by the case text. */
+  caseReasons?: Record<string, string>;
+  /**
+   * What the definition would need to say before it could decide a case, keyed
+   * by the case text. Written by the test bench when the person answers "my
+   * definition doesn't say", and cleared when a later verdict decides it.
+   */
+  definitionGaps?: Record<string, string>;
+  boundaryCaseNumbers?: { text: string; number: number }[];
+  boundaryNextNumber?: number;
   boundaryReview?: string;
   links: string[];
   sourceIds: string[];
@@ -436,6 +483,7 @@ export interface InquiryEvidence {
 }
 
 export interface Question extends NoesisStageState {
+  contextDeskFindings?: import('./context-desk-handoff').DeskFinding[];
   id: string;
   text: string;
   status: QuestionStatus | 'gathering_evidence' | 'under_tension' | 'partially_answered' | 'resolved' | 'reopened';
@@ -469,11 +517,13 @@ export interface Question extends NoesisStageState {
   beliefIds?: string[];
   draftIds?: string[];
   practiceIds?: string[];
+  manualConnectionKeys?: Array<`${'work' | 'practice'}:${string}`>;
   type?: 'open' | 'annotation' | 'manual';
   sourceAnnotationId?: string;
   annotationOrigins?: import('./ai-provenance').AnnotationOrigin[];
   sourceWorkId?: string;
   sourceDocumentId?: string;
+  annotationHandoffNote?: string;
   dateCreated: string;
   dateUpdated?: string;
 }
@@ -590,6 +640,7 @@ export interface ExternalDraftDocument {
 }
 
 export interface Practice extends NoesisStageState {
+  contextDeskFindings?: import('./context-desk-handoff').DeskFinding[];
   id: string;
   title: string;
   description: string;
@@ -598,6 +649,8 @@ export interface Practice extends NoesisStageState {
   durationDays: number;
   startDate: string;
   endDate: string;
+  runClosedOn?: string;
+  pastRuns?: PracticeRun[];
   intellectualBasis?: string;
   hypothesis?: string;
   action?: string;
@@ -610,7 +663,8 @@ export interface Practice extends NoesisStageState {
   effectOnPosition?: string;
   alternativeExplanation?: string;
   aiOutcomeReview?: string;
-  outcomeProvenance?: import('./ai-provenance').ProvenanceRef;
+  outcomeProvenance?: import('./ai-provenance').ProvenanceRef | null;
+  creationProvenance?: import('./ai-provenance').ProvenanceRef;
   conclusion?: {
     performedAsIntended?: string;
     whatHappened?: string;
@@ -631,6 +685,24 @@ export interface Practice extends NoesisStageState {
   logDates?: string[];
   dateCreated: string;
   dateUpdated: string;
+}
+
+export interface PracticeRun {
+  startDate: string;
+  endDate: string;
+  endDateInferred?: boolean;
+  status: PracticeStatus;
+  action?: string;
+  hypothesis?: string;
+  observationMethod?: string;
+  expectedOutcome?: string;
+  outcome?: string;
+  interpretation?: string;
+  effectOnPosition?: string;
+  alternativeExplanation?: string;
+  conclusion?: Practice['conclusion'];
+  aiOutcomeReview?: string;
+  outcomeProvenance?: Practice['outcomeProvenance'];
 }
 
 export interface DraftRevision {
@@ -837,7 +909,7 @@ export interface GoalType {
 export type IntellectualGoalKind = 'consumption' | 'understanding' | 'inquiry' | 'position' | 'expression' | 'practice' | 'transformation' | 'reflection' | 'custom';
 export type IntellectualGoalStatus = 'planned' | 'active' | 'stalled' | 'under_review' | 'completed' | 'abandoned' | 'transformed' | 'archived';
 export type SourceGoalMeasure = 'finished' | 'fully_reflected';
-export type InquiryGoalMeasure = 'active' | 'answered' | 'resolved';
+export type InquiryGoalMeasure = 'active' | 'provisional' | 'answered' | 'resolved';
 export type PositionGoalMeasure = 'reviewed' | 'revised' | 'confident';
 export type PracticeGoalMeasure = 'completed' | 'logged_days' | 'log_streak';
 export type WorkGoalMeasure = 'completed' | 'published';
@@ -850,6 +922,8 @@ export interface CommitmentCheckIn {
   status: 'completed' | 'skipped';
   note?: string;
 }
+
+export type CommitmentTracking = 'automatic' | 'manual';
 
 export interface GoalItem {
   id: string;
@@ -865,7 +939,9 @@ export interface GoalItem {
   practiceMeasure?: PracticeGoalMeasure;
   workMeasure?: WorkGoalMeasure;
   commitmentAction?: string;
+  commitmentTracking?: CommitmentTracking;
   commitmentPositionId?: string | null;
+  commitmentInquiryId?: string | null;
   commitmentFrequency?: CommitmentFrequency;
   commitmentReviewDate?: string;
   commitmentCheckIns?: CommitmentCheckIn[];
@@ -972,6 +1048,8 @@ export interface ProfilePrivacySettings {
   publicPhilosophyEnabled?: boolean;
   publicSeasonEnabled?: boolean;
   publicThemesEnabled?: boolean;
+  publicThemeAccent?: string;
+  publicThemeHeading?: string;
   publicConceptsEnabled: boolean;
   publicPositionsEnabled: boolean;
   publicWorksEnabled: boolean;
@@ -1005,6 +1083,8 @@ export interface PublicProfileSnapshot {
   philosophyStatement?: string;
   currentSeason: string;
   themes: string[];
+  themeAccent?: string;
+  themeHeading?: string;
   concepts: Array<{ id: string; name: string; description?: string }>;
   positions: Array<{ id: string; statement: string; confidence: number }>;
   works: Array<{ id: string; title: string; type: DraftType }>;
@@ -1067,7 +1147,7 @@ export interface WorkspacePreferenceSettings {
   dateUpdated?: string;
 }
 
-export type AiDepthPage = 'library' | 'annotations' | 'concepts' | 'inquiries' | 'positions' | 'praxis' | 'evolution' | 'profile' | 'context-desk';
+export type AiDepthPage = 'library' | 'annotations' | 'concepts' | 'inquiries' | 'positions' | 'praxis' | 'works' | 'evolution' | 'profile' | 'context-desk';
 
 export interface AiSettings {
   id?: string;

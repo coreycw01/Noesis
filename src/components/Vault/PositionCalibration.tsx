@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Concept, Media, Question, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { evidenceBalance, positionCardCue } from '@/lib/position-card-summary';
-
-export { evidenceBalance };
+import { evidenceBalance, positionReviewCue } from '@/lib/position-grounds';
+export { evidenceBalance } from '@/lib/position-grounds';
 
 const ZONES = [
   { upTo: 20, label: 'Tentative' },
@@ -31,11 +30,18 @@ export function zoneLabel(percent: number) {
  */
 export function PositionCalibrationGauge({ confidence, supportCount, challengeCount }: { confidence: number; supportCount: number; challengeCount: number }) {
   const earned = evidenceBalance(supportCount, challengeCount);
-  const verdict = positionCardCue(confidence, earned, supportCount, challengeCount);
+  const gap = earned === null ? null : confidence - earned;
+  const verdict = earned === null
+    ? 'Nothing recorded yet. Add support and a serious challenge to calibrate.'
+    : Math.abs(gap!) <= 10
+      ? 'Calibrated: your confidence matches the recorded evidence.'
+      : gap! > 0
+        ? `Running ${gap} points ahead of the evidence. Add support or lower confidence.`
+        : `Running ${-gap!} points behind the evidence. You may be underclaiming.`;
   return (
     <div className="noesis-calibration" data-stage-tone="claim">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="font-code text-[8px] uppercase tracking-widest text-muted-foreground">Calibration</span>
+        <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Calibration</span>
         <span className="font-headline text-lg font-semibold italic">{confidence}% <span className="text-xs not-italic text-muted-foreground">{zoneLabel(confidence).toLowerCase()}</span></span>
       </div>
       <div className="noesis-calibration__track" role="img" aria-label={`Stated confidence ${confidence} percent${earned === null ? '' : `; evidence balance ${earned} percent`}`}>
@@ -49,12 +55,12 @@ export function PositionCalibrationGauge({ confidence, supportCount, challengeCo
       <div className="noesis-calibration__labels" aria-hidden="true">
         {ZONES.map((zone) => <span key={zone.label}>{zone.label}</span>)}
       </div>
-      <div className="mt-2 flex flex-wrap justify-between gap-2 font-code text-[8px] uppercase tracking-widest text-muted-foreground">
+      <div className="mt-2 flex flex-wrap justify-between gap-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
         <span><span className="noesis-calibration__key noesis-calibration__key--stated" />Stated</span>
         <span><span className="noesis-calibration__key noesis-calibration__key--earned" />Evidence {earned === null ? '—' : `${earned}%`}</span>
         <span>{supportCount} for · {challengeCount} against</span>
       </div>
-      {verdict && <p className="mt-2 text-xs leading-5 text-muted-foreground">{verdict}</p>}
+      <p className={cn('mt-2 text-xs leading-5', earned !== null && Math.abs(gap!) > 10 ? 'text-foreground' : 'text-muted-foreground')}>{verdict}</p>
     </div>
   );
 }
@@ -155,7 +161,7 @@ export function PullEvidenceDialog({ open, onOpenChange, side, media, concepts, 
                 onClick={() => { onPick(record.text); onOpenChange(false); setQuery(''); }}
                 className="grid w-full gap-0.5 rounded-lg border border-transparent px-3 py-2 text-left transition-colors hover:border-border hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="font-code text-[9px] uppercase tracking-[0.14em] text-muted-foreground">{KIND_LABELS[record.kind]}{record.detail ? ` · ${record.detail.slice(0, 70)}` : ''}</span>
+                <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{KIND_LABELS[record.kind]}{record.detail ? ` · ${record.detail.slice(0, 70)}` : ''}</span>
                 <span className="line-clamp-2 text-sm">{record.title}</span>
               </button>
             </li>
@@ -168,33 +174,26 @@ export function PullEvidenceDialog({ open, onOpenChange, side, media, concepts, 
   );
 }
 
-/** Parallel tracks stay readable even when confidence and evidence coincide. */
-export function PositionMiniScale({ confidence, supportCount, challengeCount, showGuidance = true }: { confidence: number; supportCount: number; challengeCount: number; showGuidance?: boolean }) {
+/** Compact scale for cards: stated (solid tick) against evidence (hollow tick), gap shaded. */
+export function PositionMiniScale({ confidence, supportCount, challengeCount, showCue = true }: { confidence: number; supportCount: number; challengeCount: number; showCue?: boolean }) {
   const earned = evidenceBalance(supportCount, challengeCount);
-  const cue = showGuidance ? positionCardCue(confidence, earned, supportCount, challengeCount) : '';
+  const cue = showCue ? positionReviewCue(confidence, supportCount, challengeCount) : '';
   return (
-    <div className="mt-auto grid gap-2 border-t border-border/60 pt-3" data-stage-tone="claim">
-      {[
-        { label: 'Your confidence', value: confidence, tone: 'claim' },
-        { label: 'Evidence balance', value: earned, tone: 'act' },
-      ].map(({ label, value, tone }) => (
-        <div key={label} data-stage-tone={tone} className="grid gap-1">
-          <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span>{label}</span>
-            {value === null
-              ? <span className="text-xs text-muted-foreground">No evidence yet</span>
-              : <strong className="text-base font-semibold tabular-nums">{value}%</strong>}
-          </div>
-          {value !== null && <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-            <div className="h-full rounded-full bg-[hsl(var(--stage))]" style={{ width: `${value}%` }} />
-          </div>}
+    <div className="grid gap-1.5" data-stage-tone="claim">
+      <div className="grid gap-2">
+        <div className="flex justify-between gap-2 text-sm"><span>Your confidence</span><strong>{confidence}%</strong></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${confidence}%` }} />
         </div>
-      ))}
-      {earned !== null && <p className="text-xs text-muted-foreground">{supportCount} of {supportCount + challengeCount} items in support · {challengeCount} {challengeCount === 1 ? 'challenge' : 'challenges'}</p>}
-      {cue && <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
-        <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-[hsl(var(--stage))]" aria-hidden="true" />
-        <span>{cue}</span>
-      </p>}
+        <div className="flex justify-between gap-2 text-sm">
+          <span>Grounds in support</span><strong>{earned === null ? 'No grounds yet' : `${earned}%`}</strong>
+        </div>
+        {earned !== null && <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-[hsl(var(--stage-act))]" style={{ width: `${earned}%` }} />
+        </div>}
+      </div>
+      {earned !== null && <p className="text-xs text-muted-foreground">{supportCount} in support · {challengeCount} {challengeCount === 1 ? 'challenge' : 'challenges'}</p>}
+      {cue && <p className="text-xs font-medium text-muted-foreground">{cue}</p>}
     </div>
   );
 }
@@ -220,7 +219,11 @@ export function InteractiveCalibration({ confidence, evidenceFor, evidenceAgains
   const forOn = evidenceFor.filter((_, index) => !off.has(`f${index}`)).length;
   const againstOn = evidenceAgainst.filter((_, index) => !off.has(`a${index}`)).length;
   const earned = evidenceBalance(forOn, againstOn);
-  const verdict = positionCardCue(stated, earned, forOn, againstOn);
+  const gap = earned === null ? null : stated - earned;
+  const verdict = earned === null ? { tone: 'muted', head: 'Nothing weighed yet.', body: 'Add evidence for and against to calibrate.' }
+    : Math.abs(gap!) <= 10 ? { tone: 'act', head: 'Well calibrated.', body: `Your stated ${stated} matches the ${earned} your evidence supports.` }
+      : gap! > 0 ? { tone: 'claim', head: 'Running hot.', body: `You state ${stated}, but the evidence supports about ${earned}. Find support or lower your confidence.` }
+        : { tone: 'examine', head: 'Underclaiming.', body: `The evidence supports about ${earned}, more than your stated ${stated}.` };
   const list = (items: string[], prefix: 'f' | 'a', tone: string) => items.length ? items.map((item, index) => (
     <label key={`${prefix}${index}`} className="noesis-gauge__item" data-stage-tone={tone}>
       <input type="checkbox" checked={!off.has(`${prefix}${index}`)} onChange={() => toggle(`${prefix}${index}`)} />
@@ -245,8 +248,7 @@ export function InteractiveCalibration({ confidence, evidenceFor, evidenceAgains
         {earned !== null && <span className="noesis-gauge__mark noesis-gauge__mark--earned" style={{ left: `${earned}%` }}><em>Evidence {earned}</em></span>}
         <span className="noesis-gauge__mark noesis-gauge__mark--stated" style={{ left: `${stated}%` }}><em>Stated {stated}</em></span>
       </div>
-      <p className="text-sm text-muted-foreground">The balance shows the share of checked items that support this position. Each item counts equally.</p>
-      {verdict && <p className="text-sm">{verdict}</p>}
+      <p className="text-base"><b data-stage-tone={verdict.tone} style={{ color: verdict.tone === 'muted' ? undefined : 'hsl(var(--stage))' }}>{verdict.head}</b> {verdict.body}</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={onChallenge}>Challenge it</Button>
         <Button type="button" onClick={onRevise} className="bg-[hsl(var(--stage-integrate))] border-[hsl(var(--stage-integrate))]">Record revision</Button>

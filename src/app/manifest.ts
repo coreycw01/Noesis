@@ -14,6 +14,12 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['education', 'productivity', 'books'],
     icons: [
       {
+        src: '/noesis-install-icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
         src: '/noesis-install-icon.png',
         sizes: '512x512',
         type: 'image/png',

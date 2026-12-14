@@ -20,7 +20,10 @@ interface WorkspaceTabsProps<T extends string = string> {
   label: string;
   variant?: 'underline' | 'segmented';
   activation?: 'automatic' | 'manual';
+  iconsOnly?: boolean;
+  focusSelectedOnMount?: boolean;
   className?: string;
+  tone?: string;
 }
 
 export function WorkspaceTabs<T extends string>({
@@ -30,7 +33,10 @@ export function WorkspaceTabs<T extends string>({
   label,
   variant = 'underline',
   activation = 'automatic',
+  iconsOnly = false,
+  focusSelectedOnMount = false,
   className,
+  tone,
 }: WorkspaceTabsProps<T>) {
   const [focused, setFocused] = useState<T | null>(null);
   const enabled = items.filter((item) => !item.disabled);
@@ -39,6 +45,7 @@ export function WorkspaceTabs<T extends string>({
   return (
     <div
       role="tablist"
+      data-stage-tone={tone}
       aria-label={label}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
@@ -68,6 +75,8 @@ export function WorkspaceTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            title={iconsOnly ? itemLabel : undefined}
+            autoFocus={focusSelectedOnMount && active}
             tabIndex={entryTab?.id === id ? 0 : -1}
             onFocus={() => setFocused(id)}
             disabled={disabled}
@@ -89,9 +98,9 @@ export function WorkspaceTabs<T extends string>({
             )}
           >
             {Icon && <Icon className="size-4" aria-hidden="true" />}
-            <span>{itemLabel}</span>
+            <span className={iconsOnly && Icon ? 'sr-only' : undefined}>{itemLabel}</span>
             {typeof count === 'number' && (
-              <span className="min-w-5 rounded-full bg-muted px-1.5 py-0.5 font-code text-[9px] font-bold tabular-nums text-muted-foreground">
+              <span className="min-w-5 rounded-full bg-muted px-1.5 py-0.5 noesis-figure noesis-figure--sm font-bold tabular-nums text-muted-foreground">
                 {count}
               </span>
             )}

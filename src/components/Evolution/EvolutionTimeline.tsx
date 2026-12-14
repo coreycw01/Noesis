@@ -1,8 +1,7 @@
 "use client";
 
-import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
 import { aiDepthFor } from '@/lib/ai-depth';
-import { BeliefRivers, beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
+import { beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
@@ -15,8 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Media, ThinkingEvent, ThinkingPattern, TimelineEvent, Unknown, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
-import { FilterToolbar, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { WorkspaceTabs, type WorkspaceTabItem } from '@/components/shared/WorkspaceTabs';
+import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ContextualAiDocument, ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
@@ -24,6 +23,7 @@ import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { localDateKey } from '@/lib/calendar';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import { EVOLUTION_SYNTHESIS_SAMPLE_LIMIT, evolutionActionKey, evolutionDateMatches, evolutionDisplayDate, evolutionSynthesisExcerpt, evolutionSynthesisReviewKey, evolutionSynthesisSourceIds, evolutionValueChange, indexEvolutionSources, isEvolutionDateOnly, isEvolutionSynthesis, isEvolutionTurningPoint, normalizeEvolutionDate, olderEvolutionHistoryMayMatch, readEvolutionSynthesis, unmatchedEvolutionMilestones } from '@/lib/evolution-history';
+import { withoutDuplicateConfidenceEdits } from '@/lib/evolution-history';
 
 interface EvolutionTimelineProps {
   aiSettings: import('@/lib/types').AiSettings;
@@ -39,6 +39,12 @@ interface EvolutionTimelineProps {
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions?: import('@/lib/types').VaultEntry[];
   onOpenPosition?: (id: string) => void;
+  /* Evolution's other readings — Echoes and Capsules — ride in the same
+     strip rather than a second row of tabs above the page title. */
+  extraViews?: readonly { id: string; label: string }[];
+  /** The whole tab strip in order, when the page supplies one. */
+  views?: WorkspaceTabItem[];
+  onExtraView?: (id: string) => void;
 }
 type EvolutionFilter =
   | 'all'
@@ -57,7 +63,7 @@ type EvolutionFilter =
   | 'practices'
   | 'sources';
 
-type EvolutionView = 'turning_points' | 'timeline' | 'belief_rivers' | 'periods' | 'before_after' | 'change_map';
+type EvolutionView = 'turning_points' | 'timeline' | 'periods' | 'before_after' | 'change_map';
 
 type DisplayEvent = {
   id: string;
@@ -67,7 +73,7 @@ type DisplayEvent = {
   title: string;
   detail: string;
   date: string;
-  showTime: boolean;
+  showClockTime: boolean;
   filter: EvolutionFilter;
   chips: string[];
   isTurningPoint?: boolean;
@@ -105,11 +111,15 @@ const OBJECT_FILTERS: EvolutionFilter[] = ['positions', 'concepts', 'inquiries',
 const VIEW_OPTIONS: Array<{ value: EvolutionView; label: string; description: string }> = [
   { value: 'turning_points', label: 'Turning Points', description: 'Major revisions, discoveries, abandonments, and resolutions.' },
   { value: 'timeline', label: 'Timeline', description: 'Chronological meaningful events, paged for review.' },
-  { value: 'belief_rivers', label: 'Belief Rivers', description: 'Follow positions through origin, challenge, revision, and current state.' },
   { value: 'periods', label: 'Periods', description: 'Group events into emerging intellectual chapters.' },
   { value: 'before_after', label: 'Before / After', description: 'Use a date scrubber to compare recorded thought across time.' },
   { value: 'change_map', label: 'Change Map', description: 'See which areas gained, weakened, fractured, or stabilized.' },
 ];
+
+/* Two readings of the same history: the record of what changed, and the same
+   record read as a before and after. Belief River was a third and is gone —
+   it told you what the lines on the timeline already say. */
+const TIMELINE_READINGS = [{ id: 'timeline', label: 'Timeline' }, { id: 'compare', label: 'Compare' }];
 
 const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
   'position_created',
@@ -143,7 +153,8 @@ const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
 function eventStageTone(targetType: string) {
   const type = targetType.toLowerCase();
   if (type.includes('position') || type.includes('belief')) return 'claim';
-  if (type.includes('concept') || type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
+  if (type.includes('concept')) return 'outline';
+  if (type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
   if (type.includes('source') || type.includes('media') || type.includes('annotation')) return 'encounter';
   if (type.includes('practice') || type.includes('commitment') || type.includes('goal')) return 'act';
   if (type.includes('work') || type.includes('draft')) return 'more';
@@ -270,13 +281,6 @@ function displayEventMeaning(event: DisplayEvent) {
   return { turningPoint, trigger, significance };
 }
 
-function eventDateFields(record: object, value: unknown) {
-  const date = normalizeEvolutionDate(value) || '';
-  // Seed times preserve event ordering, but were never observed clock times.
-  const seeded = 'demoSeed' in record && record.demoSeed === true;
-  return { date, showTime: !seeded && !isEvolutionDateOnly(date) };
-}
-
 function eventTime(value: string) {
   const time = evolutionDisplayDate(value).getTime();
   return Number.isNaN(time) ? 0 : time;
@@ -384,16 +388,16 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
-  const section = view === 'belief_rivers' ? 'belief_rivers' : view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
+  const section = view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
     ? ['timeline', 'turning_points', 'periods'].includes(option.value)
     : section === 'compare' && ['before_after', 'change_map'].includes(option.value));
-  const [explainedRiver, setExplainedRiver] = useState<string | null>(null);
   const [timelineLayout, setTimelineLayout] = useEntityViewPreference('evolution');
-  const [search, setSearch] = useWorkspaceTabText('search:evolution');
+  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<EvolutionFilter>('all');
+  const [chronology, setChronology] = useState<'newest' | 'oldest'>('newest');
   const [visibleCount, setVisibleCount] = useState(12);
   const [scrubberDate, setScrubberDate] = useState(() => localDateKey());
   const [periodEnd, setPeriodEnd] = useState('');
@@ -402,7 +406,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
   const sourcesForEvent = useMemo(() => indexEvolutionSources(media), [media]);
 
   const displayEvents = useMemo<DisplayEvent[]>(() => {
-    const notableThinking = thinkingEvents.filter((event) => !readEvolutionSynthesis(event) && isNotableThinkingEvent(event));
+    const notableThinking = withoutDuplicateConfidenceEdits(thinkingEvents).filter((event) => !readEvolutionSynthesis(event) && isNotableThinkingEvent(event));
     const fromThinking = notableThinking.map((event) => ({
       id: event.eventId || event.id,
       kind: 'thinking' as const,
@@ -410,7 +414,8 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: String(event.entityType || event.targetType || 'evolution'),
       title: event.summary || 'Recorded intellectual milestone',
       detail: event.userReason || event.aiReason || event.systemReason || '',
-      ...eventDateFields(event, event.createdAt ?? event.updatedAt),
+      date: normalizeEvolutionDate(event.createdAt ?? event.updatedAt) || '',
+      showClockTime: !('demoSeed' in event && event.demoSeed === true),
       filter: mapThinkingEventToFilter(event.eventType || event.actionType || '', String(event.entityType || event.targetType || '')),
       chips: [String(event.actionType || event.eventType || 'revised').replace(/_/g, ' '), event.sourceType || event.origin || 'system', String(event.targetType || event.entityType || 'evolution')],
       isTurningPoint: isEvolutionTurningPoint(String(event.eventType || event.actionType || ''), event.confidenceBefore, event.confidenceAfter),
@@ -430,7 +435,8 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: event.entityType || 'evolution',
       title: event.entityTitle || 'Recorded milestone',
       detail: event.reason || (event.synthesisProvenance ? '' : 'Legacy intellectual milestone.'),
-      ...eventDateFields(event, event.date),
+      date: normalizeEvolutionDate(event.date) || '',
+      showClockTime: !('demoSeed' in event && event.demoSeed === true),
       filter: mapThinkingEventToFilter(event.eventType, event.entityType),
       chips: [event.eventType, isEvolutionSynthesis(event) ? 'ai-assisted' : event.entityType],
       synthesisProvenance: event.synthesisProvenance,
@@ -449,7 +455,8 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: 'unknown',
       title: item.title,
       detail: item.resolutionSummary || item.description || 'Unknown recorded in the system.',
-      ...eventDateFields(item, item.resolvedAt || item.dateUpdated || item.dateCreated),
+      date: normalizeEvolutionDate(item.resolvedAt || item.dateUpdated || item.dateCreated) || '',
+      showClockTime: !('demoSeed' in item && item.demoSeed === true),
       filter: 'unknowns' as const,
       chips: [item.status, item.importance, item.createdFrom],
       sourceIds: item.sourceIds,
@@ -462,9 +469,12 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       targetType: 'thinking_pattern',
       title: pattern.label,
       detail: pattern.description,
-      ...eventDateFields(pattern, pattern.dateUpdated || pattern.dateCreated),
+      date: normalizeEvolutionDate(pattern.dateUpdated || pattern.dateCreated) || '',
+      showClockTime: !('demoSeed' in pattern && pattern.demoSeed === true),
       filter: 'patterns' as const,
-      chips: [String(pattern.patternType || 'pattern').replace(/_/g, ' '), pattern.status, pattern.trendDirection],
+      chips: [String(pattern.patternType || 'pattern').replace(/_/g, ' '), 'acknowledged pattern', 'demoSeed' in pattern && pattern.demoSeed === true ? 'sample data' : pattern.createdFrom === 'ai' ? 'AI-labeled' : 'system-labeled'],
+      trigger: pattern.evidence?.length ? `Recorded basis: ${pattern.evidence.join('; ')}` : 'This saved pattern has no recorded basis.',
+      significance: 'A saved interpretation of workspace activity, not a verified trait or a new conclusion.',
     })).filter((event) => Boolean(event.date));
 
     return [...fromThinking, ...fromTimeline, ...fromUnknowns, ...fromPatterns].sort(
@@ -480,7 +490,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
   const filteredEvents = useMemo(() => {
     if (view !== 'timeline' || !dateRangeIsValid) return [];
     const query = searchTerm.toLowerCase();
-    return displayEvents.filter((event) => {
+    const matches = displayEvents.filter((event) => {
       const filterOk = filter === 'all' ||
         event.filter === filter ||
         (filter === 'positions' && targetTypeMatches(event, ['position', 'vault'])) ||
@@ -492,43 +502,11 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       return filterOk && (!query || `${event.title} ${event.detail} ${event.chips.join(' ')}`.toLowerCase().includes(query))
         && evolutionDateMatches(event.date, periodStart, periodEnd);
     });
-  }, [dateRangeIsValid, displayEvents, filter, periodEnd, periodStart, searchTerm, view]);
+    return chronology === 'oldest' ? matches.reverse() : matches;
+  }, [chronology, dateRangeIsValid, displayEvents, filter, periodEnd, periodStart, searchTerm, view]);
 
   const turningPoints = useMemo(() => {
     return view === 'turning_points' ? displayEvents.filter((event) => event.isTurningPoint).slice(0, 8) : [];
-  }, [displayEvents, view]);
-
-  const beliefRivers = useMemo(() => {
-    if (view !== 'belief_rivers') return [];
-    const grouped = new Map<string, DisplayEvent[]>();
-    displayEvents
-      .filter((event) => targetTypeMatches(event, ['position', 'vault']))
-      .forEach((event) => {
-        const key = event.targetId || event.title;
-        const group = grouped.get(key);
-        if (group) group.push(event);
-        else grouped.set(key, [event]);
-      });
-    return Array.from(grouped.entries())
-      .map(([id, items]) => {
-        const sorted = [...items].sort((a, b) => eventTime(a.date) - eventTime(b.date));
-        const latest = sorted[sorted.length - 1];
-        const challenges = sorted.filter((event) => `${event.chips.join(' ')} ${event.turningPoint || ''}`.toLowerCase().includes('challenge'));
-        const revisions = sorted.filter((event) => `${event.chips.join(' ')} ${event.turningPoint || ''}`.toLowerCase().includes('revis'));
-        const confidenceMoves = sorted.filter((event) => event.filter === 'confidence');
-        return {
-          id,
-          title: latest?.title || id,
-          origin: sorted[0],
-          latest,
-          events: sorted,
-          challenges,
-          revisions,
-          confidenceMoves,
-        };
-      })
-      .sort((a, b) => eventTime(b.latest.date) - eventTime(a.latest.date))
-      .slice(0, 6);
   }, [displayEvents, view]);
 
   const periods = useMemo(() => {
@@ -655,14 +633,35 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
         description="Trace meaningful changes in positions, concepts, inquiries, practices, unknowns, and thinking patterns over time."
         tabs={(
           <WorkspaceTabs
-            value={section}
-            onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next); }}
+            value={extraViews?.length ? 'timeline' : section}
+            onChange={(next) => {
+              if (extraViews?.some(({ id }) => id === next)) { onExtraView?.(next); return; }
+              if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView);
+            }}
             label="Evolution views"
-            items={[{ id: 'timeline', label: 'History' }, { id: 'belief_rivers', label: 'Belief river' }, { id: 'compare', label: 'Compare' }]}
+            variant="segmented"
+            tone="integrate"
+            className="noesis-praxis-methods"
+            items={views?.length
+              ? views
+              : TIMELINE_READINGS}
           />
         )}
       />
 
+      {/* Belief River and Compare are readings of the same timeline, so they sit
+          inside it rather than beside Echoes and Capsules, which are not. */}
+      {extraViews?.length ? (
+        <div className="mb-4">
+          <WorkspaceTabs
+            value={section}
+            onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView); }}
+            label="Timeline readings"
+            tone="integrate"
+            items={TIMELINE_READINGS}
+          />
+        </div>
+      ) : null}
       {modes.length > 0 && <label className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {section === 'compare' ? 'Comparison' : 'Show'}
         <select value={view} onChange={event => setView(event.target.value as EvolutionView)} className="min-h-10 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground">
@@ -674,7 +673,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       {view === 'turning_points' && (
         <section className="mb-8 border-y border-border/60 py-6">
           <div className="mb-5">
-            <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Turning Points</div>
+            <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Turning Points</div>
             <h2 className="mt-1 font-headline text-2xl font-bold italic text-primary">The moments that changed the system</h2>
           </div>
           {turningPoints.length > 0 && <TurningSpine events={turningPoints.map((event) => ({ id: event.id, title: event.title, date: event.date, tone: eventStageTone(event.targetType) }))} />}
@@ -684,13 +683,13 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               return (
                 <article key={event.id} className="border-l-2 border-accent/50 py-1 pl-4">
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="outline" className="rounded-full font-code text-[8px] uppercase tracking-widest">{meaning.turningPoint}</Badge>
-                    <Badge variant="secondary" className="rounded-full font-code text-[8px] uppercase tracking-widest">{event.targetType.replace(/_/g, ' ')}</Badge>
+                    <Badge variant="outline" className="rounded-full noesis-eyebrow noesis-eyebrow--sm">{meaning.turningPoint}</Badge>
+                    <Badge variant="secondary" className="rounded-full noesis-eyebrow noesis-eyebrow--sm">{event.targetType.replace(/_/g, ' ')}</Badge>
                   </div>
                   <h3 className="mt-3 font-headline text-xl font-bold italic leading-tight text-primary">{event.title}</h3>
                   {meaning.significance && <p className="mt-2 break-words text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
                   <div className="mt-4 border-t border-border/50 pt-3">
-                    <div className="font-code text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">Trigger</div>
+                    <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground/60">Trigger</div>
                     <p className="mt-1 line-clamp-2 text-sm italic text-muted-foreground">{meaning.trigger}</p>
                   </div>
                 </article>
@@ -702,65 +701,17 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
         </section>
       )}
 
-      {view === 'belief_rivers' && (
-        <section className="mb-8 border-y border-border/60 py-6">
-          <div className="mx-auto max-w-4xl">
-            <BeliefRivers positions={positions} thinkingEvents={thinkingEvents} onOpen={(id) => onOpenPosition?.(id)} onExplain={setExplainedRiver} />
-          </div>
-          {explainedRiver && (() => {
-            const position = positions.find((item) => item.id === explainedRiver);
-            const river = beliefRivers.find((item) => item.id === explainedRiver);
-            const events = river?.events || [];
-            return (
-              <div className="noesis-river-sheet" data-stage-tone="claim" role="region" aria-label={`What moved ${position?.title || 'this river'}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-code text-[9px] uppercase tracking-[0.18em] text-[hsl(var(--stage))]">What moved this river</div>
-                    <h3 className="mt-1 font-headline text-xl font-semibold italic">{position?.title || river?.title || 'Position'}</h3>
-                  </div>
-                  <div className="flex gap-2">
-                    {position && <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onOpenPosition?.(position.id)}>Open the position</Button>}
-                    <Button type="button" size="sm" variant="ghost" aria-label="Close" onClick={() => setExplainedRiver(null)}>×</Button>
-                  </div>
-                </div>
-                {river && (() => {
-                  const parts: Array<[string, string, number]> = [['Confidence changes', 'act', river.confidenceMoves.length], ['Challenges', 'claim', river.challenges.length], ['Revisions', 'integrate', river.revisions.length], ['Other events', 'more', Math.max(0, events.length - river.confidenceMoves.length - river.challenges.length - river.revisions.length)]];
-                  return (
-                    <div className="mt-3 grid gap-2">
-                      <div className="noesis-flowbar__bar" role="img" aria-label={parts.map(([label, , count]) => `${label} ${count}`).join(', ')}>
-                        {parts.filter((part) => part[2]).map(([label, tone, count]) => <span key={label} data-stage-tone={tone} style={{ flexGrow: count }} />)}
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">{parts.map(([label, tone, count]) => <span key={label} data-stage-tone={tone} className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm" style={{ background: 'hsl(var(--stage))' }} />{label} {count}</span>)}</div>
-                    </div>
-                  );
-                })()}
-                {events.length ? (
-                  <ol className="mt-3 grid max-h-[40vh] gap-2 overflow-y-auto">
-                    {[...events].reverse().map((event) => (
-                      <li key={event.id} className="border-l-2 border-[hsl(var(--stage)/.5)] py-1 pl-3">
-                        <div className="font-code text-[9px] uppercase tracking-[0.14em] text-muted-foreground">{evolutionDisplayDate(event.date).toLocaleDateString()} · {event.chips[0]}</div>
-                        <p className="mt-0.5 text-sm">{event.title}</p>
-                      </li>
-                    ))}
-                  </ol>
-                ) : <p className="mt-3 text-sm text-muted-foreground">No recorded events moved this river yet. Challenge, revise or test the position and they will appear here.</p>}
-              </div>
-            );
-          })()}
-        </section>
-      )}
-
       {view === 'periods' && (
         <section className="mb-8 border-y border-border/60 py-6">
           <div className="mb-5">
-            <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Periods</div>
+            <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Periods</div>
             <h2 className="mt-1 font-headline text-2xl font-bold italic text-primary">Emerging intellectual chapters</h2>
             <p className="mt-2 text-sm italic text-muted-foreground">These are provisional groupings from recorded events. Noesis should propose periods, not finalize them for you.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {periods.map((period) => (
               <div key={period.label} className="rounded-2xl border border-border/50 bg-background p-4">
-                <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">{period.label}</div>
+                <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{period.label}</div>
                 <h3 className="mt-2 font-headline text-xl font-bold italic text-primary">{period.tone}</h3>
                 {(() => {
                   const parts: Array<[string, string, number]> = [['Revision', 'claim', period.revisionCount], ['Inquiry', 'examine', period.uncertaintyCount], ['Structure', 'act', period.structureCount]];
@@ -769,7 +720,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       <div className="noesis-flowbar__bar" role="img" aria-label={parts.map(([label, , count]) => `${label} ${count}`).join(', ')}>
                         {parts.some((part) => part[2]) ? parts.filter((part) => part[2]).map(([label, tone, count]) => <span key={label} data-stage-tone={tone} style={{ flexGrow: count }} />) : <span style={{ flexGrow: 1, background: 'hsl(var(--muted))' }} />}
                       </div>
-                      <div className="flex flex-wrap gap-x-3 font-code text-[9px] uppercase tracking-[0.12em] text-muted-foreground">{parts.map(([label, tone, count]) => <span key={label} data-stage-tone={tone} className="inline-flex items-center gap-1"><i className="size-2 rounded-sm" style={{ background: 'hsl(var(--stage))' }} />{label} {count}</span>)}</div>
+                      <div className="flex flex-wrap gap-x-3 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{parts.map(([label, tone, count]) => <span key={label} data-stage-tone={tone} className="inline-flex items-center gap-1"><i className="size-2 rounded-sm" style={{ background: 'hsl(var(--stage))' }} />{label} {count}</span>)}</div>
                     </div>
                   );
                 })()}
@@ -788,7 +739,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       <div className="mb-8 rounded-2xl border border-border/50 bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Time Scrubber</div>
+            <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Time Scrubber</div>
             <h2 className="mt-1 font-headline text-2xl font-bold italic text-primary">Recorded thought at a selected date</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
               Counts show recorded changes through the selected date, not how many items were active at the time.
@@ -799,7 +750,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
             aria-label="Compare history through date"
             value={scrubberDate}
             onChange={(event) => setScrubberDate(event.target.value)}
-            className="min-h-11 max-w-full rounded-full border border-border bg-surface px-4 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:[color-scheme:dark]"
+            className="h-10 rounded-full border border-border/60 bg-background px-4 noesis-eyebrow text-foreground shadow-sm"
           />
         </div>
 
@@ -833,12 +784,12 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
         </div>
 
         <div className="mt-4 rounded-xl border border-border/50 bg-muted/10 p-4">
-          <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Current Differences Since Then</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Current Differences Since Then</div>
           {scrubberSummary.currentDifferences.length ? (
             <div className="mt-3 grid gap-2 md:grid-cols-2">
               {scrubberSummary.currentDifferences.map((event) => (
                 <div key={event.id} className="rounded-xl border border-border/50 bg-background px-3 py-2">
-                  <div className="font-code text-[8px] uppercase tracking-[0.18em] text-muted-foreground">{event.targetType.replace(/_/g, ' ')}</div>
+                  <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{event.targetType.replace(/_/g, ' ')}</div>
                   <p className="mt-1 text-sm font-medium text-foreground">{event.title}</p>
                 </div>
               ))}
@@ -854,13 +805,13 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
         <section className="mb-8 rounded-2xl border border-border/50 bg-card p-5 shadow-sm">
           <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <div>
-              <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Change Map</div>
+              <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Change Map</div>
               <h2 className="mt-1 font-headline text-2xl font-bold italic text-primary">Where the system is moving</h2>
               <p className="mt-2 max-w-3xl text-sm italic leading-6 text-muted-foreground">
                 This groups recorded events by area and movement. It shows evidence-backed direction, not a final diagnosis of your thinking.
               </p>
             </div>
-            <Badge variant="outline" className="w-fit rounded-full font-code text-[8px] uppercase tracking-widest">
+            <Badge variant="outline" className="w-fit rounded-full noesis-eyebrow noesis-eyebrow--sm">
               {changeMap.length} areas with recorded movement
             </Badge>
           </div>
@@ -873,16 +824,16 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                   <div key={area.area} className={cn('rounded-2xl border p-4', statusClass)}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <div className="font-code text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">System Area</div>
+                        <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground/70">System Area</div>
                         <h3 className="mt-1 font-headline text-xl font-bold italic text-primary">{area.area}</h3>
                       </div>
-                      <Badge variant="secondary" className="rounded-full font-code text-[8px] uppercase tracking-widest">
+                      <Badge variant="secondary" className="rounded-full noesis-eyebrow noesis-eyebrow--sm">
                         {area.status}
                       </Badge>
                     </div>
                     <MovementBar movements={area.movements} />
                     <div className="mt-4 rounded-xl border border-white/60 bg-card/50 p-3 dark:border-white/10 dark:bg-black/10">
-                      <div className="font-code text-[8px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">Latest Evidence</div>
+                      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground/70">Latest Evidence</div>
                       {area.latest ? (
                         <>
                           <p className="mt-1 line-clamp-2 text-sm font-semibold text-foreground">{area.latest.title}</p>
@@ -910,7 +861,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search changes..."
-        sortLabel="Newest meaningful changes first"
+        sortControl={<SortPill label="Sort timeline" value={chronology} onChange={setChronology} options={[{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest loaded first' }]} />}
         activeFilterLabels={activeEvolutionFilterLabels}
         onClear={clearEvolutionFilters}
         clearDisabled={!evolutionFiltersActive}
@@ -943,7 +894,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
 
       <div className="mb-4 flex flex-col gap-3 border-b border-border/60 pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="font-code text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Meaningful Change Feed</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Meaningful Change Feed</div>
           <p role="status" className="mt-1 font-headline text-xl font-semibold text-foreground sm:text-2xl">
             {!dateRangeIsValid ? 'Choose a valid date range' : filteredEvents.length
               ? `Showing ${rangeEnd} of ${filteredEvents.length} ${periodHasOlderMatches ? 'loaded ' : ''}${filteredEvents.length === 1 ? 'change' : 'changes'}`
@@ -961,7 +912,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               onChange={(event) => setPeriodStart(event.target.value)}
               aria-invalid={!dateRangeIsValid}
               aria-describedby={!dateRangeIsValid ? periodErrorId : undefined}
-              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none dark:[color-scheme:dark] sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
+              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
             />
           </label>
           <label className="flex min-h-11 max-w-full items-center gap-1.5 rounded-[var(--button-radius)] border border-border bg-surface px-2 text-muted-foreground focus-within:ring-2 focus-within:ring-ring sm:min-h-8">
@@ -973,7 +924,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               onChange={(event) => setPeriodEnd(event.target.value)}
               aria-invalid={!dateRangeIsValid}
               aria-describedby={!dateRangeIsValid ? periodErrorId : undefined}
-              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none dark:[color-scheme:dark] sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
+              className="min-h-10 w-[8rem] min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none sm:min-h-7 sm:w-[7.6rem] sm:text-sm"
             />
           </label>
           {!dateRangeIsValid && <p id={periodErrorId} className="basis-full text-xs text-destructive" role="alert">The end date must be on or after the start date.</p>}
@@ -1005,9 +956,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                 userPrompt,
                 itemMemory: [
                   `Selected period: ${periodStart} through ${periodEnd}`,
-                  `Provided sample: ${periodSample.length} of ${selectedPeriodEvents.length} loaded matching changes. ${periodHasOlderMatches ? 'Older history may not be loaded; do not treat the sample as exhaustive.' : 'Use only the supplied events as evidence.'}`,
-                  `Change areas in sample: ${Array.from(new Set(periodSample.map(changeAreaForEvent))).join(', ') || 'none'}`,
-                  `Event types in sample: ${Array.from(new Set(periodSample.flatMap((event) => event.chips.slice(0, 1)))).join(', ') || 'none'}`,
+                  'Use only the supplied events as evidence; the sample may not be exhaustive.',
                 ],
                 linkedMemory: periodSample.map((event) => evolutionSynthesisExcerpt({
                   ...event,
@@ -1015,9 +964,10 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                   actor: event.kind === 'thinking' ? event.chips[1] : undefined,
                 })),
               })}
-              onAccept={async (result, content) => {
+              onAccept={async (result, content, included) => {
                 if (!result.reviewId) throw new Error('This review could not be identified. Run assistance again.');
                 const id = `period-review-${result.reviewId}`;
+                const readEvents = periodSample.filter((_, index) => included.linked.has(index));
                 await onSaveSynthesis({
                   id,
                   entityId: `${periodStart}:${periodEnd}`,
@@ -1025,9 +975,9 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                   entityTitle: `Period synthesis · ${periodStart} to ${periodEnd}`,
                   eventType: 'refined',
                   reason: content,
-                  influencedBy: evolutionSynthesisSourceIds(periodSample),
+                  influencedBy: evolutionSynthesisSourceIds(readEvents),
                   date: new Date().toISOString(),
-                }, result, periodSample.map(({ id }) => id));
+                }, result, readEvents.map(({ id }) => id));
               }}
             />
           )}
@@ -1055,13 +1005,13 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                 const eventDate = evolutionDisplayDate(event.date);
                 return (
                   <TableRow key={event.id}>
-                    <TableCell className="align-top font-code text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                    <TableCell className="align-top noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
                       <time dateTime={event.date}>{eventDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
                     </TableCell>
                     <TableCell className="align-top">
                       <div className="noesis-event-kind flex items-center gap-2" data-stage-tone={eventStageTone(event.targetType)}>
                         <EventTypeIcon targetType={event.targetType} className="size-4 shrink-0 stroke-[2.4]" />
-                        <span className="font-code text-[9px] font-bold uppercase tracking-[0.14em]">
+                        <span className="noesis-eyebrow noesis-eyebrow--sm font-bold">
                           {event.chips[0] || event.targetType.replace(/_/g, ' ')}
                         </span>
                         {event.chips[1] === 'ai-assisted' && <span className="text-xs text-muted-foreground">AI-assisted</span>}
@@ -1103,7 +1053,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           <section key={group.key} className="relative ml-2 border-l border-border/70 pl-6 sm:pl-8">
             <div className="relative border-b border-border/60 py-3">
               <span className="absolute -left-[1.9rem] top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-background bg-muted-foreground/50 sm:-left-[2.15rem]" aria-hidden="true" />
-              <h2 className="font-code text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">{group.label}</h2>
+              <h2 className="noesis-eyebrow font-bold text-muted-foreground">{group.label}</h2>
             </div>
             <div>
               {group.events.map((event) => {
@@ -1120,18 +1070,18 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       aria-hidden="true"
                     />
                     <summary className="relative grid cursor-pointer list-none gap-3 py-4 pr-7 outline-none transition-colors hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:grid-cols-[7rem_minmax(0,1fr)_1.5rem] sm:items-start sm:px-3 sm:pr-3 lg:grid-cols-[7rem_minmax(0,1fr)_minmax(8rem,13rem)_1.5rem] [&::-webkit-details-marker]:hidden">
-                      <time dateTime={event.date} className="font-code text-[9px] uppercase leading-5 tracking-[0.14em] text-muted-foreground">
+                      <time dateTime={event.date} className="noesis-eyebrow noesis-eyebrow--sm leading-5 tracking-[0.14em] text-muted-foreground">
                         <span className="block font-bold text-foreground/80">
                           {eventDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </span>
-                        {event.showTime && <span className="block">
+                        {event.showClockTime && !isEvolutionDateOnly(event.date) && <span className="block">
                           {eventDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                         </span>}
                       </time>
                       <div className="min-w-0">
                         <div className="noesis-event-kind flex min-w-0 items-center gap-2" data-stage-tone={eventStageTone(event.targetType)}>
                           <EventTypeIcon targetType={event.targetType} className="size-[18px] shrink-0 stroke-[2.4]" />
-                          <span className="min-w-0 break-words font-code text-[9px] font-bold uppercase tracking-[0.16em] lg:whitespace-nowrap">
+                          <span className="min-w-0 break-words noesis-eyebrow noesis-eyebrow--sm font-bold lg:whitespace-nowrap">
                             {event.chips[0] || event.targetType.replace(/_/g, ' ')}
                           </span>
                         </div>
@@ -1147,7 +1097,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       </div>
                       {meaning.significance && (
                         <div className="border-t border-border/40 pt-3 sm:col-start-2 sm:col-end-3 sm:row-start-2 lg:col-auto lg:row-auto lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-                          <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Why it matters</div>
+                          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Why it matters</div>
                           <p className="mt-1 break-words text-sm leading-5 text-foreground/75">{meaning.significance}</p>
                         </div>
                       )}
@@ -1168,7 +1118,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               icon={History}
               title={periodHasOlderMatches ? 'No matches in loaded history' : evolutionFiltersActive ? 'No changes match these filters' : 'No evolution recorded'}
               description={periodHasOlderMatches ? 'Load older history to check for more changes.' : evolutionFiltersActive ? 'Adjust the dates or clear your filters.' : 'Revisions, resolutions, and other meaningful changes will appear here.'}
-              action={evolutionFiltersActive ? <Button variant="outline" onClick={clearEvolutionFilters} className="rounded-full">Clear filters</Button> : undefined}
+              action={evolutionFiltersActive ? <Button variant="outline" onClick={clearEvolutionFilters}>Clear filters</Button> : undefined}
             />
           </div>
         )}
@@ -1178,7 +1128,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           <Button
             variant="outline"
             onClick={() => setVisibleCount((count) => count + 12)}
-            className="rounded-full px-5 font-code text-[10px] uppercase tracking-widest"
+            className="rounded-full px-5 noesis-eyebrow"
           >
             Show more loaded changes
           </Button>
@@ -1196,26 +1146,26 @@ function EvolutionEventDetails({ event, influencedSources, className }: { event:
   return (
     <div className={cn('grid gap-4 break-words border-t border-border/45 py-4', className)}>
     <div>
-      <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Evidence quality</div>
+      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Evidence quality</div>
       <p className="mt-1 text-sm leading-5 text-foreground/75"><span className="font-semibold text-foreground">{evidence.label}.</span> {evidence.detail}</p>
     </div>
     <div>
-      <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{event.isTurningPoint ? 'Turning point' : 'Change type'}</div>
+      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{event.isTurningPoint ? 'Turning point' : 'Change type'}</div>
       <p className="mt-1 text-sm leading-5 text-foreground/75">{meaning.turningPoint}</p>
     </div>
     <div>
-      <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Trigger</div>
+      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Trigger</div>
       <p className="mt-1 text-sm leading-5 text-foreground/75">{meaning.trigger}</p>
     </div>
 
     {(event.beforeLabel || event.afterLabel) && (
       <div className="grid gap-3 border-t border-border/40 pt-4 sm:col-span-3 sm:grid-cols-2">
         <div>
-          <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Before</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Before</div>
           <p className="mt-1 text-sm leading-5 text-foreground/70">{event.beforeLabel || 'Previous state not recorded.'}</p>
         </div>
         <div>
-          <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-accent">After</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-accent">After</div>
           <p className="mt-1 text-sm leading-5 text-foreground/80">{event.afterLabel || 'Current state not recorded.'}</p>
         </div>
       </div>
@@ -1227,8 +1177,8 @@ function EvolutionEventDetails({ event, influencedSources, className }: { event:
     {event.kind === 'timeline' && event.targetType === 'evolution' && !event.synthesisProvenance && event.detail.trim() && (
       <div className="border-t border-border/40 pt-4 sm:col-span-3">
         <div className="mb-3 flex items-center gap-2">
-          <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Saved period review</div>
-          <Badge variant="outline" className="rounded-md font-code text-[8px] uppercase tracking-wider">AI-assisted</Badge>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Saved period review</div>
+          <Badge variant="outline" className="rounded-md noesis-eyebrow noesis-eyebrow--sm">AI-assisted</Badge>
         </div>
         <ContextualAiDocument content={event.detail} />
       </div>
@@ -1237,12 +1187,12 @@ function EvolutionEventDetails({ event, influencedSources, className }: { event:
     {((event.changedFields?.length ?? 0) > 0 || influencedSources.length > 0) && (
       <div className="flex flex-wrap gap-2 border-t border-border/40 pt-4 sm:col-span-3">
         {event.changedFields?.slice(0, 10).map((field) => (
-          <Badge key={field} variant="outline" className="rounded-md font-code text-[8px] uppercase tracking-widest">
+          <Badge key={field} variant="outline" className="rounded-md noesis-eyebrow noesis-eyebrow--sm">
             {field.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
           </Badge>
         ))}
         {influencedSources.map((source) => (
-          <Badge key={source.id} variant="secondary" className="flex items-center gap-1.5 rounded-md font-code text-[8px] uppercase tracking-wider">
+          <Badge key={source.id} variant="secondary" className="flex items-center gap-1.5 rounded-md noesis-eyebrow noesis-eyebrow--sm">
             <NOESIS_ICONS.source className="size-3 opacity-60" aria-hidden="true" />
             {source.title}
           </Badge>
@@ -1257,7 +1207,7 @@ function MiniEvolutionStat({ label, value }: { label: string; value: number | st
   return (
     <div className="rounded-xl border border-border/40 bg-muted/10 p-3 text-center">
       <div className="font-headline text-lg font-bold italic leading-none text-primary">{value}</div>
-      <div className="mt-1 font-code text-[7px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
+      <div className="mt-1 noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{label}</div>
     </div>
   );
 }
@@ -1266,7 +1216,7 @@ function ScrubberCard({ label, value, items, empty }: { label: string; value: nu
   return (
     <div className="rounded-xl border border-border/50 bg-background p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
-        <div className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{label}</div>
+        <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div>
         <div className="font-headline text-2xl font-bold italic text-primary">{value}</div>
       </div>
       {items.length ? (
@@ -1346,12 +1296,12 @@ function BeforeAfterTable({ positions, thinkingEvents, date, onDate, onOpenPosit
   return (
     <div className="mt-5 grid gap-3">
       <label className="flex items-center gap-3">
-        <span className="font-code text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{label(first)}</span>
+        <span className="noesis-eyebrow text-muted-foreground">{label(first)}</span>
         <input type="range" min={first} max={last} value={selected} aria-label="Slide through time" onChange={(event) => onDate(new Date(Number(event.target.value) * day).toISOString().slice(0, 10))} className="flex-1 accent-[hsl(var(--stage-integrate))]" />
-        <span className="font-code text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Now</span>
+        <span className="noesis-eyebrow text-muted-foreground">Now</span>
       </label>
       <div className="noesis-ba" role="table" aria-label={`Positions on ${label(selected)} compared with now`}>
-        <div role="row" className="contents font-code text-[9px] uppercase tracking-[0.14em]">
+        <div role="row" className="contents noesis-eyebrow noesis-eyebrow--sm">
           <span role="columnheader" />
           <span role="columnheader" className="text-[hsl(var(--stage-integrate))]">{label(selected)}</span>
           <span role="columnheader" className="text-[hsl(var(--stage-encounter))]">Now</span>

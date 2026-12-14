@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { navigateWorkspace, pendingWorkspaceSaves, workspaceRouteScrollTop } from '../../src/lib/workspace-navigation';
+import { navigateWorkspace, workspaceRouteScrollTop } from '../../src/lib/workspace-navigation';
 
 test('workspace navigation lets Next synchronize the URL without private router state', () => {
   const calls: unknown[][] = [];
@@ -22,15 +22,4 @@ test('returning to the parent list restores its own position without crossing wo
   assert.equal(workspaceRouteScrollTop('/review/inquiries/q_one/', '/review/inquiries/', positions), 200);
   assert.equal(workspaceRouteScrollTop('/review/inquiries/q_one/', '/demo/inquiries/', positions), 0);
   assert.equal(workspaceRouteScrollTop('/demo/annotations/s_one/a_one/', '/demo/annotations/', positions), 75);
-});
-
-test('navigation and refresh collect every editor save before leaving', async () => {
-  const target = new EventTarget();
-  assert.deepEqual(pendingWorkspaceSaves(target), []);
-  for (const saved of [true, false]) {
-    target.addEventListener('noesis:before-navigation', event => {
-      (event as CustomEvent).detail.waitUntil(Promise.resolve(saved));
-    });
-  }
-  assert.deepEqual(await Promise.all(pendingWorkspaceSaves(target)), [true, false]);
 });

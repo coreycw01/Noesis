@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { MoveHorizontal, ChevronDown, ChevronUp, MessageCircleQuestionMark, MoreHorizontal, Search } from 'lucide-react';
+import { MoveHorizontal, ChevronDown, ChevronUp, MoreHorizontal, Search, UserCircle2 } from 'lucide-react';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { cn } from '@/lib/utils';
-import { NOESIS_LOOP_STAGES, NOESIS_PAGE_BY_VIEW, noesisLoopSection, type NoesisLoopSection } from '@/lib/noesis-page-definitions';
+import { NOESIS_LOOP_LABELS, NOESIS_LOOP_STAGES, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_BY_VIEW, type NoesisNavSection } from '@/lib/noesis-page-definitions';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 
 export const NOESIS_NAV_STYLE_KEY = 'noesis:nav-style';
@@ -38,22 +38,56 @@ export function useNavStyle() {
   return style;
 }
 
+export const NOESIS_MOBILE_DRAWER_KEY = 'noesis:mobile-drawer';
+export const NOESIS_MOBILE_DRAWER_EVENT = 'noesis:mobile-drawer';
+
+/**
+ * The phone already carries every page: five tabs plus More. The slide-out
+ * sidebar was a second, fuller copy of the same map, so it is off unless
+ * Settings turns it back on.
+ */
+export function readMobileDrawer(): boolean {
+  return readBrowserPreference(NOESIS_MOBILE_DRAWER_KEY) === '1';
+}
+
+export function writeMobileDrawer(enabled: boolean) {
+  writeBrowserPreference(NOESIS_MOBILE_DRAWER_KEY, enabled ? '1' : '0');
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(NOESIS_MOBILE_DRAWER_EVENT, { detail: enabled }));
+}
+
+export function useMobileDrawer() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    setEnabled(readMobileDrawer());
+    const update = () => setEnabled(readMobileDrawer());
+    window.addEventListener(NOESIS_MOBILE_DRAWER_EVENT, update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener(NOESIS_MOBILE_DRAWER_EVENT, update);
+      window.removeEventListener('storage', update);
+    };
+  }, []);
+  return enabled;
+}
+
 interface LoopItem { id: string; icon: LucideIcon; count?: number }
+
+const LOOP_STAGES: NoesisNavSection[] = [...NOESIS_LOOP_STAGES];
 
 /**
  * The Loop: a floating dock that lays navigation out as the thinking cycle.
- * Each stage is a ring; opening one shows its pages. Today sits on the left,
- * Noesis AI, quick Ask, and More on the right, and the
+ * Each stage is a ring; opening one shows its pages. My Desk sits on the left,
+ * More (Works, Noesis AI, Settings, Profile, Find) on the right, and the
  * whole dock folds down to a single pill when it is in the way.
  */
-export function LoopDock({ items, activeView, onNavigate, onFind, onAsk }: {
+export function LoopDock({ items, activeView, onNavigate, onFind, onOpenProfile }: {
   items: LoopItem[];
   activeView: string;
   onNavigate: (view: string) => void;
   onFind: (opener: HTMLElement) => void;
-  onAsk: (opener: HTMLElement) => void;
+  onOpenProfile: () => void;
 }) {
-  const [open, setOpen] = useState<NoesisLoopSection | null>(null);
+  const [open, setOpen] = useState<NoesisNavSection | null>(null);
   const [folded, setFolded] = useState(false);
   const [anchor, setAnchor] = useState('center');
   const dock = useRef<HTMLDivElement>(null);
@@ -68,12 +102,7 @@ export function LoopDock({ items, activeView, onNavigate, onFind, onAsk }: {
     const close = (event: PointerEvent) => {
       if (!dock.current?.contains(event.target as Node)) setOpen(null);
     };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      const trigger = dock.current?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]');
-      if (dock.current?.contains(document.activeElement)) trigger?.focus();
-      setOpen(null);
-    };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(null); };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
     return () => {
@@ -88,8 +117,9 @@ export function LoopDock({ items, activeView, onNavigate, onFind, onAsk }: {
     writeBrowserPreference('noesis:loop-folded', next ? '1' : '0');
   };
 
-  const activeSection = activeView === 'context-desk' || activeView === 'profile' ? undefined : noesisLoopSection(activeView);
-  const itemsIn = (section: NoesisLoopSection) => items.filter((item) => noesisLoopSection(item.id) === section && item.id !== 'context-desk');
+  const pageSection = (id: string) => NOESIS_PAGE_BY_VIEW[id as keyof typeof NOESIS_PAGE_BY_VIEW]?.section;
+  const activeSection = pageSection(activeView === 'goals' ? 'labs' : activeView);
+  const itemsIn = (section: NoesisNavSection) => items.filter((item) => pageSection(item.id) === section && (section !== 'More' || item.id === 'settings'));
   const aiItem = items.find((item) => item.id === 'context-desk');
   const go = (view: string) => { setOpen(null); onNavigate(view); };
   const today = items.find((item) => item.id === 'home');
@@ -97,7 +127,7 @@ export function LoopDock({ items, activeView, onNavigate, onFind, onAsk }: {
   if (folded) {
     const ActiveIcon = items.find((item) => item.id === activeView)?.icon;
     return (
-      <div className="noesis-loop noesis-loop--folded" style={anchor === 'left' ? { left: '1rem', transform: 'none' } : anchor === 'right' ? { right: '1rem', left: 'auto', transform: 'none' } : undefined}>
+      <div className="noesis-loop noesis-loop--folded" style={anchor === 'left' ? { left: '1rem', transform: 'none' } : anchor === 'right' ? { right: '1rem', left: 'auto', transform: 'none' } : undefined} data-stage={activeSection ? NOESIS_NAV_SECTION_TONE[activeSection] : 'more'}>
         <button type="button" className="noesis-loop__pill" onClick={() => fold(false)} aria-label="Show the Loop navigation">
           {ActiveIcon && <ActiveIcon className="size-4" aria-hidden="true" />}
           <span>{NOESIS_PAGE_BY_VIEW[activeView as keyof typeof NOESIS_PAGE_BY_VIEW]?.title || 'Noesis'}</span>
@@ -108,47 +138,56 @@ export function LoopDock({ items, activeView, onNavigate, onFind, onAsk }: {
     );
   }
 
-  const stageButton = (section: NoesisLoopSection, description?: string) => {
+  const stageButton = (section: NoesisNavSection) => {
+    const tone = NOESIS_NAV_SECTION_TONE[section];
     const group = itemsIn(section);
     const isActive = activeSection === section;
-    const total = group.reduce((sum, item) => sum + (item.count || 0), 0);
+    const label = NOESIS_LOOP_LABELS[section];
+    const total = section === 'More' ? 0 : group.reduce((sum, item) => sum + (item.count || 0), 0);
     return (
-      <div key={section} className={cn('noesis-loop__stage', section === 'More' && 'noesis-loop__stage--more')}>
+      <div key={section} className="noesis-loop__stage" data-stage={tone} data-loop-section={section}>
         <button
           type="button"
           aria-expanded={open === section}
+          aria-label={total > 0 ? `${label}, ${total} records` : label}
+          title={label}
+          aria-haspopup="true"
           aria-current={isActive ? 'true' : undefined}
           onClick={() => setOpen(open === section ? null : section)}
           className="noesis-loop__stage-button"
         >
+          <span className="noesis-loop__ring" aria-hidden="true">
+            {section === 'More' && <MoreHorizontal className="size-4" />}
+          </span>
           {section === 'More'
-            ? <><MoreHorizontal className="size-4" aria-hidden="true" /><span className="sr-only">More</span></>
-            : <><span className="noesis-loop__ring" aria-hidden="true" /><span className="noesis-loop__stage-name">{section}</span></>}
-          {section !== 'More' && total > 0 && <span className="sr-only">{total} records</span>}
+            ? <span className="sr-only">More</span>
+            : <span className="noesis-loop__stage-name">{label}</span>}
         </button>
         {open === section && (
-          <div className="noesis-loop__pop">
-            <div className="noesis-loop__pop-label">{section}</div>
-            {description && <p className="noesis-loop__pop-description" id={`noesis-loop-${section.toLowerCase()}-description`}>{description}</p>}
-            <div role="group" aria-label={`${section} pages`} aria-describedby={description ? `noesis-loop-${section.toLowerCase()}-description` : undefined}>
-              {group.map((item) => {
-                const page = NOESIS_PAGE_BY_VIEW[item.id as keyof typeof NOESIS_PAGE_BY_VIEW];
-                const Icon = item.icon;
-                return (
-                  <button key={item.id} type="button" className="noesis-loop__pop-item" aria-current={activeView === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-left">{page.title}</span>
-                    {typeof item.count === 'number' && <span className="font-code text-[10px] opacity-60">{item.count}</span>}
-                  </button>
-                );
-              })}
-              {section === 'More' && (
-                  <button type="button" className="noesis-loop__pop-item" onClick={(event) => { setOpen(null); onFind(event.currentTarget); }}>
-                    <Search className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1 text-left">Find in Noesis</span>
-                    <span className="font-code text-[9px] opacity-60">Ctrl K</span>
-                  </button>
-              )}
-            </div>
+          <div className="noesis-loop__pop" role="menu" aria-label={`${label} pages`}>
+            <div className="noesis-loop__pop-label">{label}</div>
+            {section === 'More' && (
+              <>
+                <button type="button" role="menuitem" className="noesis-loop__pop-item" onClick={() => { setOpen(null); onOpenProfile(); }}>
+                  <UserCircle2 className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1 text-left">Profile</span>
+                </button>
+                <button type="button" role="menuitem" className="noesis-loop__pop-item" onClick={(event) => { setOpen(null); onFind(event.currentTarget); }}>
+                  <Search className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1 text-left">Find in Noesis</span>
+                  <span className="noesis-figure noesis-figure--sm opacity-60">Ctrl K</span>
+                </button>
+              </>
+            )}
+            {group.map((item) => {
+              const page = NOESIS_PAGE_BY_VIEW[item.id as keyof typeof NOESIS_PAGE_BY_VIEW];
+              const Icon = item.icon;
+              return (
+                <button key={item.id} type="button" role="menuitem" className="noesis-loop__pop-item" aria-current={activeView === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 text-left">{page.title}</span>
+                  {typeof item.count === 'number' && <span className="noesis-figure opacity-60">{item.count}</span>}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -160,29 +199,24 @@ export function LoopDock({ items, activeView, onNavigate, onFind, onAsk }: {
       {today && (
         <button type="button" className="noesis-loop__today" data-stage="encounter" aria-current={activeView === 'home' ? 'page' : undefined} onClick={() => go('home')}>
           <today.icon className="size-4" aria-hidden="true" />
-          <span>Today</span>
+          <span>{NOESIS_PAGE_BY_VIEW.home.title}</span>
         </button>
       )}
       <span className="noesis-loop__divider" aria-hidden="true" />
       <div className="noesis-loop__cycle">
-        {NOESIS_LOOP_STAGES.map(({ label, description }, index) => (
-          <div key={label} className="contents">
-            {stageButton(label, description)}
-            {index < NOESIS_LOOP_STAGES.length - 1 && <span className="noesis-loop__link" aria-hidden="true" />}
+        {LOOP_STAGES.map((section, index) => (
+          <div key={section} className="contents">
+            {stageButton(section)}
+            {index < LOOP_STAGES.length - 1 && <span className="noesis-loop__link" aria-hidden="true" />}
           </div>
         ))}
       </div>
       <span className="noesis-loop__divider" aria-hidden="true" />
       {aiItem && (
-        <>
-          <button type="button" className="noesis-loop__ai" aria-current={activeView === 'context-desk' ? 'page' : undefined} onClick={() => go('context-desk')}>
-            <NoesisAiMark className="size-[18px]" />
-            <span>Noesis AI</span>
-          </button>
-          <button type="button" className="noesis-loop__ask" aria-label="Ask Noesis" aria-haspopup="dialog" title="Ask Noesis" onClick={(event) => { setOpen(null); onAsk(event.currentTarget); }}>
-            <MessageCircleQuestionMark className="size-[18px]" aria-hidden="true" />
-          </button>
-        </>
+        <button type="button" className="noesis-loop__ask" aria-current={activeView === 'context-desk' ? 'page' : undefined} onClick={() => go('context-desk')}>
+          <NoesisAiMark className="size-5" />
+          <span>Noesis AI</span>
+        </button>
       )}
       {stageButton('More')}
       <button type="button" className="noesis-loop__fold" onClick={() => fold(true)} aria-label="Fold the Loop navigation">

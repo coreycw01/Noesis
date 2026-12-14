@@ -2,12 +2,43 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { WorkbenchFlow } from '../../src/components/shared/WorkbenchFlow';
+import { RecordPath } from '../../src/components/shared/record/RecordPage';
+import { InstrumentWorkbench } from '../../src/components/shared/record/InstrumentWorkbench';
 import { FilterToolbar, ViewModeToggle } from '../../src/components/shared/FilterToolbar';
 import { AlertDialogFooter } from '../../src/components/ui/alert-dialog';
 import { DialogFooter } from '../../src/components/ui/dialog';
 import { Sheet, SheetFooter, SheetTrigger } from '../../src/components/ui/sheet';
 import { workbenchFocusIndex } from '../../src/lib/workbench-keyboard';
+import { WorkbenchMarker } from '../../src/components/shared/record/WorkbenchMarker';
+import { WORKBENCH_LABEL } from '../../src/components/shared/record/workbench-landmark';
+
+test('the workbench landmark writes its word out and takes no focus of its own', () => {
+  assert.equal(WORKBENCH_LABEL, 'Workbench');
+  const html = renderToStaticMarkup(createElement(WorkbenchMarker, { note: 'Weigh what you have.' }));
+  // The symbol is never the label: the word is in the markup, and the symbol
+  // is hidden from assistive technology because the word already says it.
+  assert.match(html, />\s*Workbench\s*</);
+  assert.match(html, /aria-hidden="true"/);
+  assert.match(html, /Weigh what you have\./);
+  // No control of its own, so it cannot come before the instrument in the
+  // tab order or take focus away from it.
+  assert.doesNotMatch(html, /<button|<a |tabindex/);
+});
+
+test('a row workbench reads left to right before moving to the next row', () => {
+  const ids = ['claim', 'tools', 'grounds', 'calibrate', 'trace', 'revise'];
+  const html = renderToStaticMarkup(createElement(InstrumentWorkbench, {
+    label: 'Position workbench', layout: 'rows', defaultValue: 'claim',
+    stops: ids.map(id => ({ id, label: id })),
+    primary: ['claim', 'grounds', 'trace'], secondary: ['tools', 'calibrate', 'revise'],
+    panels: Object.fromEntries(ids.map(id => [id, createElement('div', { 'data-test-panel': id })])),
+  }));
+  assert.match(html, /data-layout="rows"/);
+  // Primary panels first, in their own order, then the secondary ones.
+  assert.deepEqual([...html.matchAll(/data-test-panel="([^"]+)"/g)].map(match => match[1]),
+    ['claim', 'grounds', 'trace', 'tools', 'calibrate', 'revise']);
+  assert.equal((html.match(/aria-selected="true"/g) || []).length, 1);
+});
 
 test('arrow keys and Home/End move focus without treating activation keys as navigation', () => {
   assert.equal(workbenchFocusIndex('ArrowRight', 3, 4), 0);
@@ -19,19 +50,26 @@ test('arrow keys and Home/End move focus without treating activation keys as nav
   assert.equal(workbenchFocusIndex('End', 0, 0), null);
 });
 
-test('workbench steps expose the current step and connect buttons to descriptions', () => {
-  const html = renderToStaticMarkup(createElement(WorkbenchFlow, {
-    label: 'Inquiry workflow',
-    activeId: 'answer',
-    onSelect: () => undefined,
-    steps: [
-      { id: 'frame', label: 'Frame', description: 'Clarify the question' },
-      { id: 'answer', label: 'Answer', description: 'Record an answer' },
+test('the record path marks exactly one stop as current and names where you are', () => {
+  const html = renderToStaticMarkup(createElement(RecordPath, {
+    label: 'Where you are in this inquiry',
+    hereId: 'weigh',
+    guide: 'Place your remaining evidence on an answer.',
+    stops: [
+      { id: 'frame', label: 'Frame' },
+      { id: 'answers', label: 'Answers' },
+      { id: 'weigh', label: 'Weigh' },
+      { id: 'conclude', label: 'Conclude' },
     ],
   }));
   assert.equal((html.match(/aria-current="step"/g) || []).length, 1);
-  for (const [, id] of html.matchAll(/aria-describedby="([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`));
-  assert.equal((html.match(/aria-describedby=/g) || []).length, 2);
+  assert.equal((html.match(/<button/g) || []).length, 4);
+  assert.match(html, /aria-label="Where you are in this inquiry"/);
+  assert.match(html, /You are here/);
+  assert.match(html, /Place your remaining evidence on an answer\./);
+  // Stops carry names, never numbers or a completion percentage.
+  assert.doesNotMatch(html, /\d+%/);
+  assert.equal((html.match(/data-state="seen"/g) || []).length, 2);
 });
 
 test('shared dialog footers keep cancel before confirmation in DOM and mobile layout', () => {

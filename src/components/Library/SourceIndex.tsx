@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
 import React, { useMemo, useState } from 'react';
 import { Download, Copy, ArrowUpDown, ExternalLink, MessageSquare, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { FilterToolbar, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
 import type { Draft, Media, MediaStatus, MediaType, Practice, Question, VaultEntry } from '@/lib/types';
 import { MEDIA_LABELS, MEDIA_STATUS_LABELS, conceptKey } from '@/lib/readex';
@@ -21,11 +20,9 @@ import { searchMatches } from '@/lib/search';
 import { inquirySourceIds } from '@/lib/inquiry-state';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { Checkbox } from '@/components/ui/checkbox';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
-import { apaCitation, publicationYear, sourceWebsite } from '@/lib/source-citation';
 import { sourceBibtex } from '@/lib/source-bibtex';
 
 const SourceIcon = NOESIS_ICONS.source;
@@ -38,45 +35,53 @@ interface SourceIndexProps {
   questions: Question[];
   onOpenSource: (sourceId: string) => void;
   /** Sub-view tabs rendered in the shared page header. */
-  headerTabs?: React.ReactNode;
+  headerActions?: React.ReactNode;
 }
 
-function SourceIndexCover({ source }: { source: Media }) {
-  const [failedUrl, setFailedUrl] = useState<string>();
-  const url = source.thumbnailUrl;
-  if (url && failedUrl !== url) {
-    return <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" onError={() => setFailedUrl(url)} />;
-  }
-  const hue = Array.from(source.title || '').reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7);
-  return (
-    <div className="noesis-proto-cover" style={{ '--h': hue } as React.CSSProperties}>
-      <span className="line-clamp-4 font-headline text-[.95rem] font-semibold italic leading-tight">{source.title}</span>
-      <span className="font-code text-[8.5px] uppercase tracking-[0.14em] opacity-80">{source.creator || source.type}</span>
-    </div>
-  );
-}
-
-type SourceIndexView = 'table' | 'covers' | 'timeline' | 'influence' | 'domains' | 'unfinished' | 'recent';
+type SourceIndexView = 'table' | 'timeline' | 'influence' | 'domains' | 'unfinished' | 'recent';
 type SortKey = 'creator' | 'dateAdded' | 'title' | 'year' | 'influence' | 'annotations' | 'connected' | 'progress';
 type SortOption = 'date_desc' | 'date_asc' | 'title_asc' | 'creator_asc' | 'connected_desc' | 'influence_desc' | 'health_asc' | 'manual';
 type CatalogFilter = 'all' | 'missing_metadata' | 'no_annotations' | 'high_influence' | 'unfinished' | 'recent';
 
 const statuses: MediaStatus[] = ['Want to Read', 'Consuming', 'Finished', 'Paused', 'Abandoned'];
 const PRIMARY_SOURCE_TYPE_FILTERS: MediaType[] = ['book', 'article', 'paper', 'video', 'podcast'];
-const PRIMARY_SOURCE_SORTS: SortOption[] = ['date_desc', 'title_asc', 'creator_asc', 'connected_desc', 'influence_desc', 'health_asc'];
+const PRIMARY_SOURCE_SORTS: SortOption[] = ['date_desc', 'date_asc', 'title_asc', 'creator_asc', 'connected_desc', 'influence_desc', 'health_asc', 'manual'];
 const SOURCE_SORT_LABELS: Record<SortOption, string> = {
   date_desc: 'Newest',
   date_asc: 'Oldest',
   title_asc: 'Title A-Z',
   creator_asc: 'Author A-Z',
   connected_desc: 'Most Connected',
-  influence_desc: 'Highest Influence',
+  influence_desc: 'Most source activity',
   health_asc: 'Catalog Health',
   manual: 'Column Sort',
 };
 
+const APA_MEDIA_LABELS: Partial<Record<MediaType, string>> = {
+  audiobook: 'Audiobook',
+  podcast: 'Audio podcast',
+  video: 'Video',
+  movie: 'Film',
+  course: 'Course',
+  lecture: 'Lecture',
+  documentary: 'Documentary',
+  interview: 'Interview',
+  conversation: 'Conversation',
+};
+
+function terminalPeriod(value: string) {
+  const trimmed = value.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
 function countLabel(count: number, singular: string, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function sourceCreator(source: Media) {
+  const creators = (source.creators || []).map((creator) => creator.trim()).filter(Boolean);
+  if (creators.length) return creators.join(', ');
+  return source.creator?.trim() || 'Unknown author';
 }
 
 function creatorSortKey(source: Media) {
@@ -85,6 +90,31 @@ function creatorSortKey(source: Media) {
   return `${words.at(-1) || firstCreator} ${firstCreator}`.toLocaleLowerCase();
 }
 
+function publicationYear(source: Media) {
+  const year = source.year?.trim();
+  const bce = year?.match(/^-(\d+)$/);
+  if (bce) return `${bce[1]} BCE`;
+  return year || 'n.d.';
+}
+
+function sourceLocator(source: Media) {
+  if (source.doi) return source.doi.startsWith('http') ? source.doi : `https://doi.org/${source.doi.replace(/^doi:\s*/i, '')}`;
+  return source.url?.trim() || '';
+}
+
+function apaCitation(source: Media) {
+  const creator = sourceCreator(source);
+  const year = publicationYear(source);
+  const title = source.title.trim();
+  const mediaLabel = APA_MEDIA_LABELS[source.type];
+  const publisher = source.publisher?.trim() || source.platform?.trim() || '';
+  const locator = sourceLocator(source);
+  return [
+    `${creator} (${year}). ${mediaLabel ? `${title} [${mediaLabel}].` : terminalPeriod(title)}`,
+    publisher ? terminalPeriod(publisher) : '',
+    locator,
+  ].filter(Boolean).join(' ');
+}
 const HIGH_INFLUENCE_SCORE = 10;
 
 function sourceMetadataGaps(m: Media) {
@@ -156,19 +186,9 @@ function sourceCatalogState(m: Media) {
   };
 }
 
-export function SourceIndex({ media, vault, drafts, practices, questions, onOpenSource, headerTabs }: SourceIndexProps) {
-  const [collectionView, setCollectionView] = useEntityViewPreference('source-index');
-  const [specializedView, setSpecializedView] = useState<Exclude<SourceIndexView, 'table' | 'covers'> | null>(null);
-  const view: SourceIndexView = specializedView || (collectionView === 'table' ? 'table' : 'covers');
-  const setView = (nextView: SourceIndexView) => {
-    if (nextView === 'table' || nextView === 'covers') {
-      setSpecializedView(null);
-      setCollectionView(nextView === 'table' ? 'table' : 'cards');
-      return;
-    }
-    setSpecializedView(nextView);
-  };
-  const [search, setSearch] = useWorkspaceTabText('search:sources');
+export function SourceIndex({ media, vault, drafts, practices, questions, onOpenSource, headerActions }: SourceIndexProps) {
+  const [view, setView] = useState<SourceIndexView>('table');
+  const [search, setSearch] = useState('');
   const [filterType, setFilterType] = usePersistentView<MediaType | 'all'>('noesis:source-index-type', 'all', ['all', ...PRIMARY_SOURCE_TYPE_FILTERS]);
   const [filterStatus, setFilterStatus] = usePersistentView<MediaStatus | 'all'>('noesis:source-index-status', 'all', ['all', ...statuses]);
   const [filterConcept, setFilterConcept] = useState<string>('all');
@@ -480,29 +500,29 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
     <div className="noesis-page noesis-source-ledger" data-noesis-identity="citation-ledger">
       <PageHeader
         title="Source Index"
-        actionsInMobileToolbar
+        mobileActionsInToolbar
         description="Browse, cite, and manage every source feeding your thinking."
-        tabs={headerTabs}
         meta={
-          <span className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60">
+          <span className="noesis-eyebrow text-muted-foreground/60">
             {media.length} sources
           </span>
         }
         actions={
           <>
-          <Button variant="outline" onClick={() => setExportPreviewOpen(true)} size="sm" className="h-9 px-6 bg-card border-border/60 shadow-sm rounded-full font-bold uppercase text-[10px] tracking-widest">
+          <Button variant="outline" onClick={() => setExportPreviewOpen(true)} size="sm" className="h-9 px-6 bg-card border-border/60 shadow-sm rounded-full font-bold uppercase text-label tracking-widest">
             <Copy className="size-4 mr-2" /> Copy Bibliography
           </Button>
-          <Button variant="outline" onClick={() => setExportPreviewOpen(true)} size="sm" className="h-9 px-6 bg-card border-border/60 shadow-sm rounded-full font-bold uppercase text-[10px] tracking-widest">
+          <Button variant="outline" onClick={() => setExportPreviewOpen(true)} size="sm" className="h-9 px-6 bg-card border-border/60 shadow-sm rounded-full font-bold uppercase text-label tracking-widest">
             <Download className="size-4 mr-2" /> Export BibTeX
           </Button>
+          {headerActions}
           </>
         }
       />
 
       <FilterToolbar
         search={search}
-        mobileAction={<Button type="button" variant="outline" size="icon" className="size-11" onClick={() => setExportPreviewOpen(true)} aria-label="Export sources" title="Export sources"><Download aria-hidden="true" /></Button>}
+        mobileAction={<Button type="button" size="icon" variant="outline" className="size-11" onClick={() => setExportPreviewOpen(true)} aria-label="Export sources" title="Export sources"><Download aria-hidden="true" /></Button>}
         onSearchChange={setSearch}
         searchPlaceholder="Search registry by title, creator, identifiers, concepts..."
         resultCount={filtered.length}
@@ -510,47 +530,33 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
         activeFilterLabels={activeFilterLabels}
         onClear={clearFilters}
         clearDisabled={!filtersActive}
-        viewControl={
-          <ViewModeToggle
-            value={view === 'table' ? 'table' : 'grid'}
-            modes={['grid', 'table']}
-            onChange={(value) => setView(value === 'table' ? 'table' : 'covers')}
-          />
-        }
+        sortControl={<SortPill label="Sort source index" value={sortOption} onChange={setSortOption} options={PRIMARY_SOURCE_SORTS.map(value => ({ value, label: SOURCE_SORT_LABELS[value] }))} />}
         className="mb-3"
       >
           <Select value={filterType} onValueChange={(v) => setFilterType(v as MediaType | 'all')}>
-            <SelectTrigger className="w-36 h-9 font-code text-[10px] uppercase rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Type" /></SelectTrigger>
+            <SelectTrigger className="w-36 h-9 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Type" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="font-code text-[10px] uppercase">Type: All</SelectItem>
-              {PRIMARY_SOURCE_TYPE_FILTERS.map(t => <SelectItem key={t} value={t} className="font-code text-[10px] uppercase">{MEDIA_LABELS[t]}</SelectItem>)}
+              <SelectItem value="all" className="noesis-eyebrow">Type: All</SelectItem>
+              {PRIMARY_SOURCE_TYPE_FILTERS.map(t => <SelectItem key={t} value={t} className="noesis-eyebrow">{MEDIA_LABELS[t]}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as MediaStatus | 'all')}>
-            <SelectTrigger className="w-40 h-9 font-code text-[10px] uppercase rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger className="w-40 h-9 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="font-code text-[10px] uppercase">Status: All</SelectItem>
-              {statuses.map(s => <SelectItem key={s} value={s} className="font-code text-[10px] uppercase">{MEDIA_STATUS_LABELS[s]}</SelectItem>)}
+              <SelectItem value="all" className="noesis-eyebrow">Status: All</SelectItem>
+              {statuses.map(s => <SelectItem key={s} value={s} className="noesis-eyebrow">{MEDIA_STATUS_LABELS[s]}</SelectItem>)}
             </SelectContent>
           </Select>
           <ConceptFilterPicker value={filterConcept} options={visibleConceptFilters} onChange={setFilterConcept} label="Filter sources by concept" allLabel="Concept: All" className="w-44" />
           <Select value={catalogFilter} onValueChange={(v) => setCatalogFilter(v as CatalogFilter)}>
-            <SelectTrigger className="w-44 h-9 font-code text-[10px] uppercase rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Catalog Health" /></SelectTrigger>
+            <SelectTrigger className="w-44 h-9 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Catalog Health" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="font-code text-[10px] uppercase">Catalog Health: All</SelectItem>
-              <SelectItem value="missing_metadata" className="font-code text-[10px] uppercase">Missing Metadata</SelectItem>
-              <SelectItem value="no_annotations" className="font-code text-[10px] uppercase">No Annotations</SelectItem>
-              <SelectItem value="high_influence" className="font-code text-[10px] uppercase">High Influence</SelectItem>
-              <SelectItem value="unfinished" className="font-code text-[10px] uppercase">Unfinished Sources</SelectItem>
-              <SelectItem value="recent" className="font-code text-[10px] uppercase">Recently Added</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={sortOption} onValueChange={(v) => setSortOption(v as SortOption)}>
-            <SelectTrigger className="w-44 h-9 font-code text-[10px] uppercase rounded-full bg-card shadow-sm border-border/60"><SelectValue placeholder="Sort" /></SelectTrigger>
-            <SelectContent>
-              {PRIMARY_SOURCE_SORTS.map((value) => (
-                <SelectItem key={value} value={value} className="font-code text-[10px] uppercase">{SOURCE_SORT_LABELS[value]}</SelectItem>
-              ))}
+              <SelectItem value="all" className="noesis-eyebrow">Catalog Health: All</SelectItem>
+              <SelectItem value="missing_metadata" className="noesis-eyebrow">Missing Metadata</SelectItem>
+              <SelectItem value="no_annotations" className="noesis-eyebrow">No Annotations</SelectItem>
+              <SelectItem value="high_influence" className="noesis-eyebrow">High source activity</SelectItem>
+              <SelectItem value="unfinished" className="noesis-eyebrow">Unfinished Sources</SelectItem>
+              <SelectItem value="recent" className="noesis-eyebrow">Recently Added</SelectItem>
             </SelectContent>
           </Select>
       </FilterToolbar>
@@ -562,11 +568,10 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
           aria-label={allVisibleSelected ? 'Clear visible source selection' : 'Select all visible sources'}
         />
         <span role="status" className="text-sm text-foreground">
-          {selectedSourceIds.length === 0 && <span className="md:hidden">Select for export</span>}
-          {selectedSourceIds.length ? `${selectedSources.length} selected for export${missingSelectedCount > 0 ? ` · ${missingSelectedCount} unavailable` : ''}` : <span className="hidden md:inline">Select sources to export, or export the current filtered view.</span>}
+          {selectedSourceIds.length ? `${selectedSources.length} selected for export${missingSelectedCount > 0 ? ` · ${missingSelectedCount} unavailable` : ''}` : 'Select sources to export, or export the current filtered view.'}
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={toggleVisibleSelection} disabled={!visibleSourceIds.length} className="hidden rounded-full text-xs md:inline-flex">
+          <Button type="button" variant="ghost" size="sm" onClick={toggleVisibleSelection} disabled={!visibleSourceIds.length} className="text-xs">
             {allVisibleSelected ? 'Clear visible' : `Select visible (${visibleSourceIds.length})`}
           </Button>
           {selectedSourceIds.length > 0 && (
@@ -578,12 +583,12 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
       </div>
 
       <div className="mb-5 hidden flex-wrap items-center gap-2 md:flex">
-        <span className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">Quick views:</span>
+        <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Quick views:</span>
         {[
           { label: 'Needs cleanup', value: media.filter((item) => sourceMetadataGaps(item).length > 0).length, filter: 'missing_metadata' as CatalogFilter },
           { label: 'Unfinished', value: media.filter((item) => ['Want to Read', 'Consuming', 'Paused'].includes(item.status)).length, filter: 'unfinished' as CatalogFilter },
           { label: 'No annotations', value: media.filter((item) => !(item.annotations || []).length).length, filter: 'no_annotations' as CatalogFilter },
-          { label: 'High influence', value: sourceRows.filter((row) => row.influence >= HIGH_INFLUENCE_SCORE).length, filter: 'high_influence' as CatalogFilter },
+          { label: 'High source activity', value: sourceRows.filter((row) => row.influence >= HIGH_INFLUENCE_SCORE).length, filter: 'high_influence' as CatalogFilter },
           { label: 'Recently added', value: sourceRows.filter((row) => Date.now() - new Date(row.source.dateAdded || row.source.dateUpdated || '').getTime() <= 30 * 24 * 60 * 60 * 1000).length, filter: 'recent' as CatalogFilter },
         ].map((stat) => (
           <button
@@ -591,7 +596,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
             type="button"
             onClick={() => setCatalogFilter(catalogFilter === stat.filter ? 'all' : stat.filter)}
             className={cn(
-              "rounded-full border px-3 py-1.5 font-code text-[9px] uppercase tracking-widest transition-colors",
+              "rounded-full border px-3 py-1.5 noesis-eyebrow noesis-eyebrow--sm transition-colors",
               catalogFilter === stat.filter ? "border-accent bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"
             )}
           >
@@ -599,36 +604,6 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
           </button>
         ))}
       </div>
-
-      {view === 'covers' && (
-        <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-          {sourceRows.map(({ source: m, influence, connected, catalogState }) => (
-            <article key={m.id} className={cn("group relative min-w-0 rounded-lg border bg-card p-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md", selectedSourceSet.has(m.id) ? "border-accent ring-1 ring-accent/30" : "border-border/40 hover:border-accent/40")}>
-              <Checkbox
-                checked={selectedSourceSet.has(m.id)}
-                onCheckedChange={() => toggleSourceSelection(m.id)}
-                aria-label={`Select ${m.title} for export`}
-                className="absolute right-4 top-4 z-10 size-5 border-background bg-background/90 shadow-sm"
-              />
-              <button type="button" onClick={() => previewSource(m)} className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
-                <div className="mb-2.5 aspect-[4/5] overflow-hidden rounded-md border border-border/30 bg-muted/20">
-                  <SourceIndexCover source={m} />
-                </div>
-                <div className="line-clamp-2 font-headline text-base font-bold leading-5 text-foreground group-hover:text-accent">{m.title}</div>
-                <div className="mt-1 truncate text-xs text-muted-foreground">{m.creator || 'Unknown creator'}</div>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  <Badge variant="outline" className="rounded-full px-2 py-0 text-[8px]">{MEDIA_LABELS[m.type]}</Badge>
-                  <Badge variant="outline" className="rounded-full px-2 py-0 text-[8px]">{connected} links</Badge>
-                </div>
-                <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/30 pt-2 font-code text-[8px] uppercase tracking-wider text-muted-foreground">
-                  <span className="truncate">{catalogState.label}</span>
-                  <span className="shrink-0">{influence} influence</span>
-                </div>
-              </button>
-            </article>
-          ))}
-        </div>
-      )}
 
       {view === 'domains' && (
         <div className="mb-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -644,14 +619,14 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
             >
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
-                  <div className="font-code text-[9px] uppercase tracking-widest text-muted-foreground">Domain</div>
+                  <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Domain</div>
                   <h3 className="mt-1 font-headline text-2xl font-bold italic text-primary">{domain.name}</h3>
                 </div>
                 <Badge variant="outline" className="rounded-full">{domain.sources} sources</Badge>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  ['Influence', domain.influence],
+                  ['Activity score', domain.influence],
                   ['Notes', domain.annotations],
                   ['Inquiries', domain.questions],
                   ['Positions', domain.positions],
@@ -660,7 +635,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-lg border border-border/40 bg-background/70 px-3 py-2">
                     <div className="font-headline text-lg font-bold text-accent">{value}</div>
-                    <div className="font-code text-[7px] uppercase tracking-widest text-muted-foreground">{label}</div>
+                    <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div>
                   </div>
                 ))}
               </div>
@@ -687,13 +662,13 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
             <section key={period.period} className="rounded-xl border border-border/40 bg-card p-5 shadow-sm">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="font-code text-[9px] uppercase tracking-widest text-muted-foreground">Added Period</div>
+                  <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Added Period</div>
                   <h3 className="mt-1 font-headline text-2xl font-bold italic text-primary">{period.period}</h3>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline" className="rounded-full">{period.rows.length} sources</Badge>
                   <Badge variant="outline" className="rounded-full">{period.annotations} annotations</Badge>
-                  <Badge variant="outline" className="rounded-full">{period.influence} influence</Badge>
+                  <Badge variant="outline" className="rounded-full">{period.influence} activity points</Badge>
                 </div>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
@@ -712,9 +687,9 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
                       <Badge variant="outline" className="shrink-0 rounded-full">{MEDIA_STATUS_LABELS[source.status]}</Badge>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      <Badge variant="secondary" className="rounded-full text-[8px]">{influence} influence</Badge>
-                      <Badge variant="secondary" className="rounded-full text-[8px]">{connected} links</Badge>
-                      <Badge variant="secondary" className="rounded-full text-[8px]">{countLabel(source.annotations?.length || 0, 'note')}</Badge>
+                      <Badge variant="secondary" className="rounded-full text-label-sm">{influence} activity points</Badge>
+                      <Badge variant="secondary" className="rounded-full text-label-sm">{connected} links</Badge>
+                      <Badge variant="secondary" className="rounded-full text-label-sm">{countLabel(source.annotations?.length || 0, 'note')}</Badge>
                     </div>
                   </button>
                 ))}
@@ -726,15 +701,15 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
               icon={SourceIcon}
               title="No timeline results"
               description="Clear filters or add dated sources to see when material entered your system."
-              action={filtersActive ? <Button variant="outline" onClick={clearFilters} className="rounded-full">Clear filters</Button> : undefined}
+              action={filtersActive ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button> : undefined}
             />
           )}
         </div>
       )}
 
-      {!['covers', 'domains', 'timeline'].includes(view) && <div className="bg-card rounded-xl border border-border/40 shadow-md overflow-hidden">
+      {!['domains', 'timeline'].includes(view) && <div className="bg-card rounded-xl border border-border/40 shadow-md overflow-hidden">
         <Table aria-label="Source Index table" className="table-fixed">
-          <TableHeader className="bg-muted/5 font-code text-[9px] uppercase tracking-[0.2em] font-bold">
+          <TableHeader className="bg-muted/5 noesis-eyebrow noesis-eyebrow--sm font-bold">
             <TableRow>
               <TableHead className="w-10 px-2 sm:w-12">
                 <Checkbox
@@ -756,9 +731,8 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
               <TableHead className="w-14 px-1 sm:w-24"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="font-body text-[13px]">
+          <TableBody className="font-body text-xs">
             {sourceRows.map(({ source: m, influence, connected, progress, metadataGaps, health, catalogState, linkedPositions, linkedWorks, linkedPractices, linkedQuestions }) => {
-              const website = sourceWebsite(m);
               return (
                 <TableRow key={m.id} data-state={selectedSourceSet.has(m.id) ? 'selected' : undefined} className="group h-16 cursor-pointer transition-colors hover:bg-muted/5" onClick={(event) => { if (isEntitySurfaceClick(event)) previewSource(m); }}>
                   <TableCell className="w-12 py-2.5" onClick={(event) => event.stopPropagation()}>
@@ -774,72 +748,72 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
                     <div className="mt-0.5 text-xs text-muted-foreground lg:hidden">{[MEDIA_LABELS[m.type], m.year].filter(Boolean).join(' / ')}</div>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {(m.tags || []).slice(0, 3).map((tag) => (
-                        <Badge key={tag} variant="secondary" className="font-code text-[8px] uppercase tracking-tighter rounded-full bg-muted/20 text-muted-foreground">{tag}</Badge>
+                        <Badge key={tag} tone="concept">{tag}</Badge>
                       ))}
                       {metadataGaps.length > 0 && (
-                        <Badge variant="outline" className="noesis-status-badge font-code text-[8px] uppercase tracking-tighter rounded-full">
+                        <Badge variant="outline" className="noesis-status-badge noesis-eyebrow noesis-eyebrow--sm rounded-full">
                           {metadataGaps.length} gaps
                         </Badge>
                       )}
                       {!(m.annotations || []).length && (
-                        <Badge variant="outline" className="noesis-status-badge font-code text-[8px] uppercase tracking-tighter rounded-full">
+                        <Badge variant="outline" className="noesis-status-badge noesis-eyebrow noesis-eyebrow--sm rounded-full">
                           no notes
                         </Badge>
                       )}
                       {influence >= HIGH_INFLUENCE_SCORE && (
-                        <Badge variant="outline" className="noesis-status-badge font-code text-[8px] uppercase tracking-tighter rounded-full">
-                          influential
+                        <Badge variant="outline" className="noesis-status-badge noesis-eyebrow noesis-eyebrow--sm rounded-full">
+                          high activity
                         </Badge>
                       )}
                     </div>
                   </TableCell>
                   <TableCell className="hidden py-2.5 lg:table-cell">
-                    <Badge variant="outline" className="font-code text-[8px] uppercase tracking-tighter rounded-full bg-card shadow-sm">{m.type}</Badge>
+                    <Badge variant="outline" className="noesis-eyebrow noesis-eyebrow--sm rounded-full bg-card shadow-sm">{m.type}</Badge>
                   </TableCell>
-                  <TableCell className="hidden py-2.5 font-code text-[10px] text-muted-foreground lg:table-cell">{m.year || '-'}</TableCell>
+                  <TableCell className="hidden py-2.5 noesis-figure text-muted-foreground lg:table-cell">{m.year || '-'}</TableCell>
                   <TableCell className="hidden py-2.5 xl:table-cell">
-                    <div className="max-w-[150px] truncate text-[11px] text-muted-foreground" title={m.isbn || m.publisher}>
+                    <div className="max-w-[150px] truncate text-xs text-muted-foreground" title={m.isbn || m.publisher}>
                       {m.isbn || m.doi || m.publisher || m.platform || '-'}
                     </div>
                     {metadataGaps.length > 0 && (
-                      <div className="mt-1 max-w-[170px] truncate font-code text-[8px] uppercase tracking-widest text-muted-foreground" title={`Missing: ${metadataGaps.join(', ')}`}>
+                      <div className="mt-1 max-w-[170px] truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground" title={`Missing: ${metadataGaps.join(', ')}`}>
                         missing {metadataGaps.slice(0, 2).join(', ')}{metadataGaps.length > 2 ? '...' : ''}
                       </div>
                     )}
                   </TableCell>
                   <TableCell className="hidden py-2.5 xl:table-cell">
-                    <div className="text-xs text-muted-foreground" title={`Influence ${influence}; ${connected} total linked objects`}>
+                    <div className="text-xs text-muted-foreground" title={`${connected} linked records`}>
                       <MessageSquare className="mr-1 inline size-3.5" />{countLabel((m.annotations || []).length, 'note')} · {countLabel(linkedQuestions, 'inquiry', 'inquiries')} · {countLabel(linkedPositions, 'position')} · {countLabel(linkedWorks, 'work')} · {countLabel(linkedPractices, 'practice', 'practices')}
                     </div>
                   </TableCell>
                   <TableCell className="hidden xl:table-cell">
-                    <div className="flex items-center gap-2" title={`Influence ${influence} · Connected ${connected} · Progress ${progress}%`}>
+                    <div className="flex items-center gap-2" title={`Activity score ${influence} (notes, links, and reflection fields) · ${connected} linked records · Progress ${progress}%`}>
                       <div className="w-16 h-1 bg-muted rounded-full overflow-hidden">
                         <div 
                           className="noesis-status-progress h-full transition-all"
                           style={{ width: `${health}%` }} 
                         />
                       </div>
-                      <span className="font-code text-[8px] text-muted-foreground">{influence}</span>
+                      <span className="noesis-figure noesis-figure--sm text-muted-foreground">{influence}</span>
                     </div>
                     <Badge variant="outline" className={cn(
-                      "mt-2 rounded-full font-code text-[8px] uppercase tracking-widest",
+                      "mt-2 rounded-full noesis-eyebrow noesis-eyebrow--sm",
                       "noesis-status-badge"
                     )}>
                       {catalogState.label}
                     </Badge>
-                    <div className="mt-1 max-w-[170px] text-[10px] leading-4 text-muted-foreground">
+                    <div className="mt-1 max-w-[170px] text-label leading-4 text-muted-foreground">
                       {catalogState.nextAction}
                     </div>
                   </TableCell>
                   <TableCell className="px-1 text-right">
                     <div className="flex flex-col items-end justify-end gap-1 sm:flex-row">
-                      <Button variant="ghost" size="icon" className="size-11 rounded-full" onClick={() => copyCitation(m)} aria-label={`Copy citation for ${m.title}`} title="Copy citation">
+                      <Button variant="ghost" size="icon" className="size-11" onClick={() => copyCitation(m)} aria-label={`Copy citation for ${m.title}`} title="Copy citation">
                         <Copy className="size-3.5" />
                       </Button>
-                      {website && (
-                        <Button variant="ghost" size="icon" className="size-11 rounded-full" asChild title="Open URL" aria-label={`Open website for ${m.title}`}>
-                          <a href={website} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3.5" /></a>
+                      {m.url && (
+                        <Button variant="ghost" size="icon" className="size-11" asChild title="Open URL" aria-label={`Open website for ${m.title}`}>
+                          <a href={m.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3.5" /></a>
                         </Button>
                       )}
                     </div>
@@ -854,7 +828,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
                     icon={SourceIcon}
                     title="No sources match this view"
                     description="Clear filters or search for a different title, creator, identifier, or concept tag."
-                    action={filtersActive ? <Button variant="outline" onClick={clearFilters} className="rounded-full">Clear filters</Button> : undefined}
+                    action={filtersActive ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button> : undefined}
                   />
                 </TableCell>
               </TableRow>
@@ -890,7 +864,7 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
           </section>
           <DialogFooter className="flex-col gap-2 sm:flex-row">
             <Button type="button" variant="outline" onClick={() => void copyAllCitations()} disabled={!bibliographySources.length} className="rounded-full">Copy references</Button>
-            <Button type="button" onClick={downloadBibtex} disabled={!bibliographySources.length} className="rounded-full"><Download className="mr-2 size-4" /> Download BibTeX</Button>
+            <Button type="button" onClick={downloadBibtex} disabled={!bibliographySources.length}><Download className="mr-2 size-4" /> Download BibTeX</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

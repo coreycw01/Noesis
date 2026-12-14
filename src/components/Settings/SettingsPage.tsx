@@ -1,18 +1,21 @@
 "use client";
 
-import { RECENTLY_DELETED_HASH } from '@/lib/deleted-items';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
+import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
 import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
+import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
+import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
+import { IntegrationReadinessCards } from '@/components/Settings/IntegrationReadinessCards';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useNavStyle, writeNavStyle } from '@/components/app-shell/LoopDock';
+import { useMobileDrawer, useNavStyle, writeMobileDrawer, writeNavStyle } from '@/components/app-shell/LoopDock';
 import { useToast } from '@/hooks/use-toast';
 import { noesisGuide } from '@/lib/noesis-guide';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -119,10 +122,11 @@ const SETTINGS_SECTION_STORAGE_KEY = 'noesis:settings-section';
 
 const SETTINGS_PANELS: Array<{ id: SettingsPanelId; label: string; description: string }> = [
   { id: 'account', label: 'Account', description: 'Login, export, and sign-out controls.' },
-  { id: 'appearance', label: 'Appearance', description: 'Theme, typography, layout, navigation, and what appears on Today.' },
+  { id: 'appearance', label: 'Appearance', description: 'Theme, typography, layout, navigation, and what appears on My Desk.' },
   { id: 'works', label: 'Work Defaults', description: 'Starting type, status, paper, and editor feel for new Works.' },
   { id: 'ai', label: 'AI Assistance', description: 'Manual, bounded assistance and context privacy.' },
-  { id: 'data', label: 'Data', description: 'Workspace export, recently deleted items, and demo refresh.' },
+  { id: 'integrations', label: 'Connections', description: 'External systems Noesis can reach, and whether each one is actually connected.' },
+  { id: 'data', label: 'Data', description: 'Workspace export and demo refresh tools.' },
 ];
 
 const PANEL_SECTION_MAP: Record<SettingsPanelId, SettingsSectionKey[]> = {
@@ -188,9 +192,9 @@ const SETTINGS_IMPACT_COPY: Record<SettingsPanelId, SettingsImpact> = {
     limitations: ['Firestore rules must allow the active user to write their own path before demo refresh can persist.'],
   },
   integrations: {
-    current: 'Explains external systems that need real provider connections instead of placeholder switches.',
-    affects: ['External document expectations', 'Source metadata readiness', 'Storage planning', 'Calendar or reminder future work'],
-    limitations: ['These cards are intentionally informational until OAuth, storage, or provider keys are connected server-side.'],
+    current: 'Shows which external systems are actually connected. The Notion check is live and read-only; the remaining cards are informational.',
+    affects: ['Notion knowledge workspace connection and database schemas', 'External document expectations', 'Source metadata readiness', 'Storage planning'],
+    limitations: ['The Notion check reports schema drift and unshared databases but changes nothing. The other cards stay informational until OAuth, storage, or provider keys are connected server-side.'],
   },
   terminology: {
     current: 'Documents user-facing language without changing existing Firestore collection names.',
@@ -331,19 +335,14 @@ export function SettingsPage({
     try {
       const saved = window.localStorage.getItem(SETTINGS_SECTION_STORAGE_KEY) as SettingsPanelId | null;
       // Today settings now live under Appearance.
-      const resolved = window.location.hash === RECENTLY_DELETED_HASH ? 'data' : saved === 'notifications' ? 'appearance' : saved;
+      const resolved = saved === 'notifications' ? 'appearance' : saved;
       if (resolved && SETTINGS_PANELS.some((panel) => panel.id === resolved)) setActivePanel(resolved);
     } catch { /* Section preference is optional. */ }
-    if (window.location.hash === RECENTLY_DELETED_HASH) setActivePanel('data');
     setPanelPreferenceLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!panelPreferenceLoaded) return;
-    if (activePanel === 'data' && window.location.hash === RECENTLY_DELETED_HASH) {
-      recoveryListHeading.current?.focus({ preventScroll: true });
-      recoveryListHeading.current?.scrollIntoView({ block: 'start' });
-    }
     try { window.localStorage.setItem(SETTINGS_SECTION_STORAGE_KEY, activePanel); } catch { /* Keep settings usable without storage. */ }
   }, [activePanel, panelPreferenceLoaded]);
 
@@ -480,7 +479,7 @@ export function SettingsPage({
                 </Field>
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Button variant="outline" onClick={resetPassword} disabled={!user?.email || saving === 'reset'} className="rounded-full bg-card px-6">
+                <Button variant="outline" onClick={resetPassword} disabled={!user?.email || saving === 'reset'}>
                   Reset Password
                 </Button>
                 <Button variant="outline" onClick={() => void exportWorkspace()} disabled={exporting} className="rounded-full bg-card px-6">
@@ -574,6 +573,7 @@ export function SettingsPage({
                 <SwitchRow label="Reduced motion" checked={drafts.appearance.reducedMotion} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, reducedMotion: checked } }))} />
                 <SwitchRow label="High contrast mode" checked={drafts.appearance.highContrastMode} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, highContrastMode: checked } }))} />
                 <LoopNavigationRow />
+                <MobileDrawerRow />
               </div>
               <StageColorPicker
                 value={drafts.appearance.stageColors || {}}
@@ -590,13 +590,13 @@ export function SettingsPage({
                     </div>
                   </div>
                   <div className="min-w-0 flex-1 p-5">
-                    <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Live theme preview</div>
+                    <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Live theme preview</div>
                     <div className="mt-2 font-headline text-2xl font-semibold italic text-foreground">A workspace for living thought</div>
                     <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">This preview uses the same page, navigation, surface, border, typography, and accent tokens as every Noesis workspace.</p>
                     <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <Button size="sm" className="rounded-full bg-accent text-accent-foreground hover:bg-accent/90">Primary action</Button>
+                      <Button size="sm">Primary action</Button>
                       <div className="rounded-xl border border-border bg-card px-4 py-2 text-sm text-card-foreground">Readable card</div>
-                      <div className="rounded-full bg-muted px-3 py-1 font-code text-[9px] uppercase tracking-widest text-muted-foreground">
+                      <div className="rounded-full bg-muted px-3 py-1 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
                         {drafts.appearance.highContrastMode ? 'High contrast on' : 'Standard contrast'}
                       </div>
                     </div>
@@ -605,8 +605,8 @@ export function SettingsPage({
               </div>
               <SaveBar {...saveProps('appearance')} onDiscard={discardAppearance} />
             </SettingsCard>
-            <SettingsCard title="Today" description="What appears on Today. Hiding the commitment summary does not change your saved commitments or progress.">
-              <SwitchRow label="Show commitments on Today" checked={drafts.goals.showGoalsOnDashboard} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, showGoalsOnDashboard: checked } }))} />
+            <SettingsCard title="My Desk" description="Hiding the commitment summary does not change your saved commitments or progress.">
+              <SwitchRow label="Show commitments on My Desk" checked={drafts.goals.showGoalsOnDashboard} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, showGoalsOnDashboard: checked } }))} />
               <SaveBar {...saveProps('goals')} />
             </SettingsCard>
           </div>
@@ -615,6 +615,7 @@ export function SettingsPage({
         return (
           <div className="space-y-6">
             <SettingsCard title="Workspace" description="Navigation, object creation, review mode, and general working behavior.">
+              <ExperienceSettingsRow />
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Default landing page">
                   <ViewSelect value={drafts.workspace.defaultLandingPage} onChange={(value) => setDrafts((prev) => ({ ...prev, workspace: { ...prev.workspace, defaultLandingPage: value } }))} />
@@ -718,7 +719,7 @@ export function SettingsPage({
                 </Field>
               </div>
               <div className="mt-5 grid gap-3">
-                <SwitchRow label="Show commitments on Today" checked={drafts.goals.showGoalsOnDashboard} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, showGoalsOnDashboard: checked } }))} />
+                <SwitchRow label="Show commitments on My Desk" checked={drafts.goals.showGoalsOnDashboard} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, showGoalsOnDashboard: checked } }))} />
                 <SwitchRow label="Count completed audiobooks" checked={drafts.goals.includeAudiobooksInReadingGoals} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, includeAudiobooksInReadingGoals: checked } }))} />
                 <SwitchRow label="Count completed podcasts" checked={drafts.goals.includePodcastsInLearningGoals} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, includePodcastsInLearningGoals: checked } }))} />
                 <SwitchRow label="Count completed videos" checked={drafts.goals.includeVideosInSourceGoals} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, includeVideosInSourceGoals: checked } }))} />
@@ -880,8 +881,8 @@ export function SettingsPage({
         );
       case 'notifications':
         return (
-          <SettingsCard title="Today" description="Hide the commitment summary without changing your saved commitments or progress.">
-            <SwitchRow label="Show commitments on Today" checked={drafts.goals.showGoalsOnDashboard} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, showGoalsOnDashboard: checked } }))} />
+          <SettingsCard title="My Desk" description="Hide the commitment summary without changing your saved commitments or progress.">
+            <SwitchRow label="Show commitments on My Desk" checked={drafts.goals.showGoalsOnDashboard} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, goals: { ...prev.goals, showGoalsOnDashboard: checked } }))} />
             <SaveBar {...saveProps('goals')} />
           </SettingsCard>
         );
@@ -903,7 +904,7 @@ export function SettingsPage({
                   </Select>
                 </Field>
                 <fieldset className="rounded-[var(--card-radius)] border border-border p-4">
-                  <legend className="px-1 font-code text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Depth by page</legend>
+                  <legend className="px-1 noesis-eyebrow text-muted-foreground">Depth by page</legend>
                   <p className="mb-3 text-sm text-muted-foreground">Start some pages lighter or deeper than the default. You can still change the depth for a single request.</p>
                   <ul className="grid gap-2 sm:grid-cols-2">
                     {AI_DEPTH_PAGES.map(({ page, label }) => (
@@ -944,7 +945,7 @@ export function SettingsPage({
                     {!user || aiConnection === 'sign_in_required' ? 'Sign in to check server configuration.' : aiConnection === 'email_not_verified' ? 'Verify your email before checking server configuration.' : aiConnection === 'configured' ? 'Configured. This check does not run an AI request.' : aiConnection === 'not_configured' ? 'AI is not configured on the server.' : aiConnection === 'unavailable' ? 'Configuration status could not be verified. Try again.' : aiConnection === 'checking' ? 'Checking configuration...' : 'Not checked.'}
                   </div>
                 </div>
-                <Button variant="outline" onClick={checkAiConnection} disabled={!user || aiConnection === 'checking'} className="rounded-full">
+                <Button variant="outline" onClick={checkAiConnection} disabled={!user || aiConnection === 'checking'}>
                   <RefreshCw aria-hidden="true" className={`mr-2 size-4 ${aiConnection === 'checking' ? 'animate-spin' : ''}`} /> Check Configuration
                 </Button>
               </div>
@@ -998,7 +999,7 @@ export function SettingsPage({
                     Export as Mind Map
                   </Button>
                   {reviewMode && onRefreshDemoWorkspace && (
-                    <Button variant="outline" onClick={refreshDemoWorkspace} disabled={refreshingDemoWorkspace || saving === 'refresh-demo'} className="rounded-full bg-card">
+                    <Button variant="outline" onClick={refreshDemoWorkspace} disabled={refreshingDemoWorkspace || saving === 'refresh-demo'}>
                       <RefreshCw className="mr-2 size-4" />
                       {refreshingDemoWorkspace || saving === 'refresh-demo' ? 'Refreshing Demo Workspace' : 'Refresh Demo Workspace'}
                     </Button>
@@ -1055,15 +1056,9 @@ export function SettingsPage({
       case 'integrations':
         return (
           <div className="space-y-6">
-            <SettingsCard title="Integrations" description="External systems must be connected deliberately and never simulated with fake switches.">
-              <div className="grid gap-4 md:grid-cols-2">
-                <IntegrationCard title="External documents" status={drafts.works.externalDocSyncEnabled ? 'Configured in Works defaults' : 'Available when enabled'} body="Works can store external document links and sync status. Private Google Docs require OAuth before true automatic updates." />
-                <IntegrationCard title="Source metadata providers" status="Server routes available" body="Books, papers, movies, and URL metadata should resolve through provider APIs, while manual entry remains the fallback." />
-                <IntegrationCard title="Cloud storage" status="Needs storage policy" body="Recordings, drawings, and imported files should use a storage provider before large artifacts leave local draft fields." />
-                <IntegrationCard title="Calendar and reminders" status="Not connected" body="Practice logs, goal reviews, and inquiry reminders need a calendar/notification provider before they can trigger outside the app." />
-                <IntegrationCard title="Browser capture" status="Not connected" body="Web clipping and source context capture should wait for a browser capture integration rather than pretending URLs are enough." />
-                <IntegrationCard title="Transcription provider" status="Not connected" body="Voice notes and recordings need an explicit transcription provider before automatic transcripts can be offered." />
-              </div>
+            <SettingsCard title="Connections" description="External systems must be connected deliberately and never simulated with fake switches.">
+              <NotionConnectionCard />
+              <IntegrationReadinessCards externalDocSyncEnabled={drafts.works.externalDocSyncEnabled} />
               <SaveBar {...saveProps('works')} />
             </SettingsCard>
           </div>
@@ -1121,7 +1116,7 @@ export function SettingsPage({
                 <div className="mt-4 grid gap-3 lg:grid-cols-2">
                   {noesisGuide.workflows.slice(0, 10).map((workflow) => (
                     <div key={workflow.id} className="rounded-xl border border-border/60 bg-card p-3">
-                      <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{workflow.label}</div>
+                      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{workflow.label}</div>
                       <ol className="mt-2 space-y-1 text-sm leading-6 text-muted-foreground">
                         {workflow.steps.slice(0, 4).map((step, index) => <li key={step}>{index + 1}. {step}</li>)}
                       </ol>
@@ -1135,13 +1130,13 @@ export function SettingsPage({
                     <div className="font-headline text-lg font-semibold italic text-foreground">{section.label}</div>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">{section.definition}</p>
                     <div className="mt-3">
-                      <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">What it does</div>
+                      <div className="noesis-eyebrow text-muted-foreground">What it does</div>
                       <ul className="mt-2 space-y-1 text-sm text-foreground/85">
                         {section.whatYouDo.slice(0, 3).map((item) => <li key={item}>• {item}</li>)}
                       </ul>
                     </div>
                     <div className="mt-3">
-                      <div className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Connects to</div>
+                      <div className="noesis-eyebrow text-muted-foreground">Connects to</div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {section.connectsTo.map((item) => (
                           <span key={item} className="rounded-full border border-border bg-muted/30 px-3 py-1 text-xs text-muted-foreground">
@@ -1175,7 +1170,7 @@ export function SettingsPage({
             <div className="xl:hidden">
               <Field label="Settings Section">
                 <Select value={activePanel} onValueChange={(value) => setActivePanel(value as SettingsPanelId)}>
-                  <SelectTrigger aria-label="Settings section"><SelectValue /></SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SETTINGS_PANELS.map((panel) => (
                       <SelectItem key={panel.id} value={panel.id}>{panel.label}</SelectItem>
@@ -1186,13 +1181,12 @@ export function SettingsPage({
             </div>
 
             <div className="hidden xl:block">
-              <div className="mb-3 px-3 font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Sections</div>
+              <div className="mb-3 px-3 noesis-eyebrow text-muted-foreground">Sections</div>
               <div className="space-y-1">
                 {SETTINGS_PANELS.map((panel) => (
                   <button
                     key={panel.id}
                     type="button"
-                    aria-current={activePanel === panel.id ? 'page' : undefined}
                     onClick={() => setActivePanel(panel.id)}
                     className={`w-full rounded-xl px-3 py-3 text-left transition-colors ${
                       activePanel === panel.id
@@ -1247,10 +1241,10 @@ function BehaviorPreview({
     <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Behavior preview</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Behavior preview</div>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{impact.current}</p>
         </div>
-        <div className={`w-fit rounded-full border px-3 py-1 font-code text-[9px] uppercase tracking-[0.18em] ${
+        <div className={`w-fit rounded-full border px-3 py-1 noesis-eyebrow noesis-eyebrow--sm ${
           hasChanges
             ? 'border-accent/40 bg-accent/10 text-accent'
             : 'border-border bg-muted/20 text-muted-foreground'
@@ -1261,7 +1255,7 @@ function BehaviorPreview({
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.55fr)]">
         <div className="rounded-2xl border border-border bg-background/60 p-4">
-          <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">After save this affects</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">After save this affects</div>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
             {impact.affects.map((item) => (
               <li key={item} className="flex gap-2">
@@ -1273,7 +1267,7 @@ function BehaviorPreview({
         </div>
 
         <div className="rounded-2xl border border-border bg-background/60 p-4">
-          <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Saved sections</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Saved sections</div>
           <div className="mt-3 flex flex-wrap gap-2">
             {impact.sections.length > 0 ? (
               impact.sections.map((section) => {
@@ -1281,7 +1275,7 @@ function BehaviorPreview({
                 return (
                   <span
                     key={section}
-                    className={`rounded-full border px-2.5 py-1 font-code text-[8px] uppercase tracking-widest ${
+                    className={`rounded-full border px-2.5 py-1 noesis-eyebrow noesis-eyebrow--sm ${
                       changed
                         ? 'border-accent/40 bg-accent/10 text-accent'
                         : 'border-border bg-card text-muted-foreground'
@@ -1300,7 +1294,7 @@ function BehaviorPreview({
 
       {impact.limitations.length > 0 && (
         <div className="mt-4 rounded-2xl border border-dashed border-border bg-muted/15 p-4">
-          <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Limits and safeguards</div>
+          <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Limits and safeguards</div>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
             {impact.limitations.map((item) => (
               <li key={item} className="flex gap-2">
@@ -1332,7 +1326,7 @@ function SaveBar({ onSave, onDiscard, saving, busy, dirty, saved }: { onSave: ()
     <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
       <span role="status" className="sr-only">{!dirty && saved ? 'Changes saved' : ''}</span>
       {dirty && onDiscard && <Button type="button" variant="ghost" disabled={busy} onClick={onDiscard}>Discard preview</Button>}
-      <Button type="button" onClick={onSave} disabled={busy || !dirty} className="rounded-full px-6 font-semibold">
+      <Button type="button" onClick={onSave} disabled={busy || !dirty}>
         {saving ? <RefreshCw className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
         {saving ? 'Saving' : !dirty && saved ? 'Saved' : 'Save Changes'}
       </Button>
@@ -1343,20 +1337,8 @@ function SaveBar({ onSave, onDiscard, saving, busy, dirty, saved }: { onSave: ()
 function LimitationCard({ title, body }: { title: string; body: string }) {
   return (
     <div className="rounded-2xl border border-border bg-background/60 p-4">
-      <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{title}</div>
+      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{title}</div>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
-    </div>
-  );
-}
-
-function IntegrationCard({ title, status, body }: { title: string; status: string; body: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-background/60 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-headline text-lg font-semibold italic text-foreground">{title}</div>
-        <span className="rounded-full border border-border bg-card px-2.5 py-1 font-code text-[8px] uppercase tracking-widest text-muted-foreground">{status}</span>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
     </div>
   );
 }
@@ -1364,7 +1346,7 @@ function IntegrationCard({ title, status, body }: { title: string; status: strin
 function TerminologyCard({ term, alt, body }: { term: string; alt: string; body: string }) {
   return (
     <div className="rounded-2xl border border-border bg-background/60 p-4">
-      <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground">User-facing term</div>
+      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">User-facing term</div>
       <div className="mt-1 font-headline text-xl font-semibold italic text-foreground">{term}</div>
       <div className="mt-3 rounded-xl bg-muted/25 p-3 text-xs italic text-muted-foreground">Possible language: {alt}</div>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
@@ -1375,7 +1357,7 @@ function TerminologyCard({ term, alt, body }: { term: string; alt: string; body:
 function ClassificationCard({ title, body }: { title: string; body: string }) {
   return (
     <div className="noesis-recommendation">
-      <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] text-accent">Classification system</div>
+      <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-accent">Classification system</div>
       <div className="mt-1 font-headline text-xl font-semibold italic text-foreground">{title}</div>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
     </div>
@@ -1388,7 +1370,18 @@ function LoopNavigationRow() {
   return (
     <div className="grid gap-1">
       <SwitchRow label="Use the Loop dock (turn off for the classic sidebar)" checked={style === 'loop'} onCheckedChange={(checked) => writeNavStyle(checked ? 'loop' : 'sidebar')} />
-      <p className="px-1 text-xs text-muted-foreground">A floating dock organized around Encounter, Examine, Claim, Act, and Reflect. Desktop only; applies on this device immediately.</p>
+      <p className="px-1 text-xs text-muted-foreground">A floating dock that lays pages out as Notice, Outline, Examine, Stand, Implement, Survey: N·O·E·S·I·S. Desktop only; applies on this device immediately.</p>
+    </div>
+  );
+}
+
+/** The phone's slide-out sidebar duplicates the tab bar and More, so it is opt-in. */
+function MobileDrawerRow() {
+  const enabled = useMobileDrawer();
+  return (
+    <div className="grid gap-1">
+      <SwitchRow label="Show the slide-out menu on phones" checked={enabled} onCheckedChange={writeMobileDrawer} />
+      <p className="px-1 text-xs text-muted-foreground">Off by default: the tab bar and More already reach every page. Phones only; applies on this device immediately.</p>
     </div>
   );
 }
@@ -1442,16 +1435,26 @@ function sectionLabel(section: SettingsSectionKey) {
   }
 }
 
-const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string }> = [
-  { key: 'encounter', stage: 'Notice', pages: 'Library, Sources, Annotations, Today' },
-  { key: 'outline', stage: 'Outline', pages: 'Concepts' },
-  { key: 'examine', stage: 'Examine', pages: 'Inquiries' },
-  { key: 'claim', stage: 'Stand', pages: 'Positions, Works' },
-  { key: 'act', stage: 'Implement', pages: 'Praxis, Exercises, Commitments' },
-  { key: 'integrate', stage: 'Survey', pages: 'Atlas, Evolution' },
-  { key: 'more', stage: 'More', pages: 'Profile, Settings, Noesis AI' },
-];
+/* Which pages wear each colour, read from the page definitions rather than
+   typed out again: the hand-written list had gone stale, naming Evolution
+   under a stage it no longer belongs to and leaving Artifacts out. */
+const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string }> = (
+  ['encounter', 'outline', 'examine', 'claim', 'act', 'integrate', 'more'] as StageColorKey[]
+).map((key) => {
+  const pages = NOESIS_PAGE_DEFINITIONS
+    .filter((page) => noesisPageTone(page.view, page.section) === key)
+    .map((page) => page.title);
+  const sections = NOESIS_NAV_SECTIONS.filter((section) => NOESIS_NAV_SECTION_TONE[section] === key);
+  return {
+    key,
+    stage: sections.map((section) => NOESIS_LOOP_LABELS[section]).join(' and ') || 'Review',
+    pages: pages.join(', ') || 'Review marks, wherever a result is waiting to be read',
+  };
+});
 
+/* Colours a person picks for their own pages. These are data, not design
+   tokens: they are stored on the workspace and must stay the same colour
+   whatever theme is in use. */
 const PAGE_SWATCHES = [
   ['Brick', '#b85444'], ['Coral', '#dc795d'], ['Amber', '#bc8632'],
   ['Olive', '#828843'], ['Fern', '#4b9567'], ['Teal', '#318e88'],

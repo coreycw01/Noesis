@@ -7,36 +7,23 @@ import {
 } from '@/lib/noesis-routes';
 import type { Metadata } from 'next';
 
-export const NOESIS_NAV_SECTIONS = ['Today', 'Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey', 'More'] as const;
+/**
+ * Stable section keys shared by both navigation styles.
+ */
+export const NOESIS_LOOP_STAGES = ['Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey'] as const;
+export const NOESIS_NAV_SECTIONS = ['Today', ...NOESIS_LOOP_STAGES, 'More'] as const;
 export type NoesisNavSection = typeof NOESIS_NAV_SECTIONS[number];
 
-/** Ribbon labels explain the process without changing page sections or their appearance. */
-export const NOESIS_LOOP_STAGES = [
-  { label: 'Encounter', description: 'Collect sources and capture what stands out.' },
-  { label: 'Examine', description: 'Clarify concepts and investigate questions.' },
-  { label: 'Claim', description: 'Form a position and record why you hold it.' },
-  { label: 'Act', description: 'Test, practice, or live by an idea in Praxis.' },
-  { label: 'Reflect', description: 'See what changed and reconsider what you hold.' },
-] as const;
-
-export type NoesisLoopSection = typeof NOESIS_LOOP_STAGES[number]['label'] | 'Today' | 'More';
-
-const LOOP_SECTION_FOR_NAV: Record<NoesisNavSection, NoesisLoopSection> = {
-  Today: 'Today',
+export const NOESIS_LOOP_LABELS: Record<NoesisNavSection, string> = {
+  Today: 'My Desk',
   Notice: 'Encounter',
-  Outline: 'Examine',
-  Examine: 'Examine',
+  Outline: 'Define',
+  Examine: 'Question',
   Stand: 'Claim',
-  Implement: 'Act',
-  Survey: 'Reflect',
+  Implement: 'Enact',
+  Survey: 'Express',
   More: 'More',
 };
-
-export function noesisLoopSection(view: string): NoesisLoopSection | undefined {
-  if (view === 'writing') return 'More';
-  const page = NOESIS_PAGE_BY_VIEW[view as NoesisView];
-  return page ? LOOP_SECTION_FOR_NAV[page.section] : undefined;
-}
 
 /** Stage color token for each section (defined in theme.css as --stage-*). */
 export const NOESIS_NAV_SECTION_TONE: Record<NoesisNavSection, string> = {
@@ -46,9 +33,20 @@ export const NOESIS_NAV_SECTION_TONE: Record<NoesisNavSection, string> = {
   Examine: 'examine',
   Stand: 'claim',
   Implement: 'act',
-  Survey: 'integrate',
+  /* Survey holds Atlas, Works and Evolution — the three pages you stand back
+     on. It used to take the Review violet, which left a Work record blue and
+     the page it lives on violet. It takes the blue now, so the page agrees
+     with the records on it. The violet stays --stage-integrate, where Review
+     still uses it. */
+  Survey: 'more',
   More: 'more',
 };
+
+export function noesisPageTone(view: NoesisView, section: NoesisNavSection) {
+  return view === 'home' || view === 'profile' || view === 'settings'
+    ? 'theme'
+    : NOESIS_NAV_SECTION_TONE[section];
+}
 
 export interface NoesisPageDefinition {
   view: NoesisView;
@@ -92,7 +90,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
   {
     view: 'home',
     route: '/home',
-    title: 'Today',
+    title: NOESIS_LOOP_LABELS.Today,
     purpose: 'Surface what deserves intellectual attention now and guide the next meaningful action.',
     section: 'Today',
     signatureExperience: 'A Thinking Desk for unfinished edges, provocations, recent movement, and quiet signals.',
@@ -106,6 +104,24 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     section: 'Survey',
     signatureExperience: 'Region and relationship maps for worldview-level diagnosis.',
     loadingLayout: 'map',
+  },
+  {
+    view: 'artifacts',
+    route: '/artifacts',
+    title: 'Artifacts',
+    purpose: 'Compose constellations from selected Collection records.',
+    section: 'Survey',
+    signatureExperience: 'A private builder for selecting and connecting records.',
+    loadingLayout: 'studio',
+  },
+  {
+    view: 'worlds',
+    route: '/worlds',
+    title: 'Worlds',
+    purpose: 'Explore the possible consequences of a choice in a fictional scenario.',
+    section: 'Examine',
+    signatureExperience: 'A scenario with competing values and a saved decision.',
+    loadingLayout: 'detail',
   },
   {
     view: 'concepts',
@@ -166,7 +182,7 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     route: '/works',
     title: 'Works',
     purpose: 'Create writing, notes, recordings, drawings, and external-document artifacts.',
-    section: 'Stand',
+    section: 'Survey',
     signatureExperience: 'A multimodal creation studio for expressed thought.',
     loadingLayout: 'studio',
   },
@@ -174,26 +190,39 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     view: 'context-desk',
     route: '/context-desk',
     title: 'Noesis AI',
-    purpose: 'Reread every kept AI result, and bring selected records together for a focused, bounded contextual review.',
+    purpose: 'Build a named set of records you can return to, decide exactly what one request reads, and reread what every past run used.',
     section: 'More',
-    signatureExperience: 'A deliberate review desk where the user chooses every record the assistant may consider.',
+    signatureExperience: 'A desk where the user picks every record the assistant may read, and saves the set as a Drawer to pick up again.',
     loadingLayout: 'desk',
   },
   {
     view: 'labs',
     route: '/labs',
-    title: 'Praxis',
+    title: 'Practices',
     purpose: 'Test ideas, build consistency, and uphold chosen principles through lived action.',
     section: 'Implement',
     signatureExperience: 'One lived-action workspace for exercises, experiments, practices, commitments, observations, and outcomes.',
     loadingLayout: 'detail',
   },
   {
+    view: 'exercises',
+    route: '/exercises',
+    title: 'Thinking Room',
+    purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
+    section: 'Implement',
+    signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
+    loadingLayout: 'list',
+  },
+  {
     view: 'evolution',
     route: '/evolution',
     title: 'Evolution',
     purpose: 'Show meaningful changes in concepts, inquiries, positions, works, and practices over time.',
-    section: 'Survey',
+    /* Express is where you make something of your thinking: the Atlas, the
+       Artifacts and the Works. Evolution is not an expression, it is the
+       record of what changed, so it sits with the pages you go to about your
+       thinking rather than with the pages you make on. */
+    section: 'More',
     signatureExperience: 'A time-lapse of thought driven by thinking events.',
     loadingLayout: 'timeline',
   },
@@ -216,15 +245,6 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     loadingLayout: 'list',
   },
   {
-    view: 'exercises',
-    route: '/exercises',
-    title: 'Exercises',
-    purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
-    section: 'Implement',
-    signatureExperience: 'A card table with two decks; every card ends with an action on a real record or page.',
-    loadingLayout: 'list',
-  },
-  {
     view: 'settings',
     route: '/settings',
     title: 'Settings',
@@ -241,8 +261,10 @@ export const NOESIS_PAGE_BY_VIEW = NOESIS_PAGE_DEFINITIONS.reduce((acc, page) =>
 }, {} as Record<NoesisView, NoesisPageDefinition>);
 
 export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDataKey[]> = {
-  home: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'thinkingEvents', 'unknowns', 'goal', 'goalPreferences'],
+  home: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'thinkingEvents', 'unknowns', 'goal', 'goalPreferences', 'aiSettings'],
   atlas: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'atlasMaps', 'links', 'thinkingEvents', 'unknowns'],
+  artifacts: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices'],
+  worlds: [],
   concepts: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'insights', 'links', 'aiSettings'],
   questions: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings'],
   library: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'aiSettings'],
@@ -255,7 +277,7 @@ export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDa
   evolution: ['media', 'vault', 'timeline', 'thinkingEvents', 'unknowns', 'thinkingPatterns', 'aiSettings'],
   profile: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'thinkingEvents', 'beliefProfiles', 'unknowns', 'thinkingPatterns', 'thinkingMetrics', 'legacyProfile', 'workspace', 'profileDocs', 'aiSettings'],
   goals: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'goal'],
-  exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links'],
+  exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links', 'drafts'],
   settings: ['preferences', 'legacyProfile', 'workspace', 'allSettings'],
 };
 

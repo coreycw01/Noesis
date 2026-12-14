@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Motion.
+
+   One file, so that every moving thing in the app can be read in one sitting
+   and no page invents its own timing. The rules it holds to:
+
+     1. Motion is earned. A thing moves when something happened — a save
+        landed, a stage advanced, a verdict was given — never to fill time and
+        never on a loop. The one standing exception already in the app is the
+        Artifact sky, where the stars breathe because Artifacts are the thing
+        you reach for; the Atlas is ground, so nothing there drifts.
+     1b. No page borrows another page's motion. The Crucible heats, the
+        Inquiry scale swings, Praxis fills a disc, Evolution echoes. One
+        effect spread across the whole app is the same mistake as one panel
+        recoloured six ways: it stops meaning anything by the second page.
+     2. Nothing is slower than 620ms. Past that it stops reading as a response
+        to what you did and starts reading as the app being busy.
+     3. Colour comes from the record's kind, through --tone or --stage. There
+        is no motion palette.
+     4. Easing: --ease-noesis for anything arriving or leaving, --ease-settle
+        for anything with weight behind it — a balance beam, a disc filling, a
+        case sliding to its side. Nothing else overshoots.
+
+   Everything here is already covered by the global reduce-motion rules in
+   theme.css, which clamp every duration under both `.reduce-motion` and
+   `prefers-reduced-motion`. Where motion is driven from JavaScript rather than
+   CSS, the code asks `motionIsCalm()` in src/lib/motion.ts first.
+   ========================================================================== */
+
+:root {
+  /* One small overshoot, for things with mass. */
+  --ease-settle: cubic-bezier(.22, 1.1, .36, 1);
+  --motion-draw: 520ms;   /* a line drawing itself */
+  --motion-mark: 620ms;   /* a mark being made on something */
+}
+
+/* ---------- The save settles ---------- */
+
+@keyframes noesis-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes noesis-fall { to { opacity: 0; transform: translateY(8px); } }
+
+/* The bar arrives from under the fold rather than appearing.
+
+   BUG FIXED HERE. The bar is `position: fixed; left: 50%` and centres itself
+   with `transform: translateX(-50%)`. It was animated with `noesis-settle`,
+   whose last frame is `transform: none` — and because that animation fills
+   `both`, the last frame stays applied, so the centring was wiped the moment
+   the animation ended and the bar sat half its own width to the right. Any
+   keyframe that touches `transform` on this element has to carry the
+   translateX with it, which is why the bar gets its own pair. */
+.noesis-unsaved { animation: noesis-unsaved-rise var(--motion-quick) var(--ease-settle) both; }
+@keyframes noesis-unsaved-rise {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+
+/* "Saved" takes the bar's place for a moment, then goes. Without it a save on
+   a long page was indistinguishable from the bar being dismissed — the two
+   most different outcomes on the page looked the same. */
+.noesis-unsaved--kept {
+  border-color: hsl(var(--tone, var(--accent)) / .55);
+  animation: noesis-unsaved-rise var(--motion-quick) var(--ease-settle) both,
+             noesis-unsaved-fall 300ms var(--ease-noesis) 1150ms forwards;
+}
+@keyframes noesis-unsaved-fall {
+  to { opacity: 0; transform: translate(-50%, 8px); }
+}
+.noesis-saved {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase;
+  color: hsl(var(--tone, var(--accent)));
+  white-space: nowrap;
+}
+
+/* A line of ink crosses whatever was just written to. Put .noesis-ink on the
+   field's wrapper and set data-ink for one pass. */
+.noesis-ink { position: relative; }
+.noesis-ink::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  pointer-events: none; opacity: 0;
+  background: linear-gradient(100deg, transparent 38%, hsl(var(--tone, var(--accent)) / .22) 50%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 180% 0;
+}
+.noesis-ink[data-ink]::after { animation: noesis-ink-sweep var(--motion-mark) var(--ease-noesis) forwards; }
+@keyframes noesis-ink-sweep {
+  0% { opacity: 0; background-position: 180% 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; background-position: -60% 0; }
+}
+
+/* ---------- Inquiry: the scale tips ---------- */
+
+/* Evidence is weight, so the beam swings under it and settles. The pans are
+   counter-rotated by the same angle about their own hooks, because a pan
+   hangs: it does not tilt with the arm. This is the only overshoot in the
+   app, and it is here because that is what a real balance does. */
+.noesis-scale__arm { transition: transform 560ms var(--ease-settle); }
+.noesis-scale__hang { transition: transform 560ms var(--ease-settle); }
+.noesis-scale__weight {
+  transform-box: fill-box; transform-origin: center;
+  animation: noesis-weight-drop 420ms var(--ease-settle) both;
+}
+@keyframes noesis-weight-drop {
+  from { opacity: 0; transform: translateY(-22px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Position: the ember answers ---------- */
+
+/* The ember moves to its new size rather than being redrawn at it, and a
+   committed change sends one flare out from the centre: the ember catching.
+   Only on commit — tweening it while the slider is being dragged strobes. */
+.noesis-ember__fill {
+  transition: r 520ms var(--ease-settle), opacity 520ms var(--ease-noesis);
+}
+.noesis-ember__flare { opacity: 0; }
+.noesis-ember__flare[data-flare] { animation: noesis-ember-flare 700ms var(--ease-noesis) forwards; }
+@keyframes noesis-ember-flare {
+  from { opacity: .8; r: var(--flare-from, 20px); }
+  to { opacity: 0; r: 52px; }
+}
+
+/* ---------- The Crucible: the furnace heats ---------- */
+
+/* The rung just reached takes the heat briefly and lets it go. */
+.noesis-crucible__step[data-just] { animation: noesis-rung-light var(--motion-draw) var(--ease-noesis); }
+@keyframes noesis-rung-light {
+  0% { box-shadow: inset 0 0 0 0 hsl(var(--stage-claim) / 0); background: transparent; }
+  30% { box-shadow: inset 3px 0 14px -6px hsl(var(--stage-claim) / .9); background: hsl(var(--stage-claim) / .1); }
+  100% { box-shadow: none; background: transparent; }
+}
+/* The gauge was a plain 0.5s ease; heat does not arrive linearly. */
+.noesis-crucible__gauge > span { transition: height 620ms var(--ease-settle); }
+
+/* ---------- Connections: the links draw ---------- */
+
+/* Each kind of connection arrives in turn and draws its own rule out from the
+   record, so opening Connections shows the record connecting to things rather
+   than a row of chips appearing at once. */
+.noesis-connections__pills > * {
+  animation: noesis-rise var(--motion-calm) var(--ease-settle) both;
+}
+.noesis-connections__pills > *:nth-child(2) { animation-delay: 60ms; }
+.noesis-connections__pills > *:nth-child(3) { animation-delay: 120ms; }
+.noesis-connections__pills > *:nth-child(4) { animation-delay: 180ms; }
+.noesis-connections__pills > *:nth-child(n+5) { animation-delay: 240ms; }
+
+.noesis-connections__body > * { position: relative; }
+.noesis-connections__body > *::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px;
+  width: 2px; background: hsl(var(--tone, var(--accent)) / .55);
+  transform-origin: top; transform: scaleY(0);
+  animation: noesis-rule-grow var(--motion-draw) var(--ease-noesis) both;
+}
+.noesis-connections__body > *:nth-child(2)::before { animation-delay: 70ms; }
+.noesis-connections__body > *:nth-child(3)::before { animation-delay: 140ms; }
+.noesis-connections__body > *:nth-child(4)::before { animation-delay: 210ms; }
+.noesis-connections__body > *:nth-child(n+5)::before { animation-delay: 280ms; }
+@keyframes noesis-rule-grow { to { transform: scaleY(1); } }
+
+/* ---------- Praxis: the day is kept ---------- */
+
+/* The disc fills from the centre out, because keeping a day is something you
+   did rather than something that was recorded about you. */
+.noesis-practice-path__day { position: relative; overflow: hidden; isolation: isolate; }
+.noesis-practice-path__day > * { position: relative; z-index: 1; }
+.noesis-practice-path__day::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 0;
+  background: hsl(var(--tone) / .16);
+  transform: scale(0);
+  transition: transform 380ms var(--ease-settle);
+}
+.noesis-practice-path__day[data-state="kept"]::after { transform: scale(1); }
+
+/* ---------- Concepts: the verdict lands ---------- */
+
+/* The case goes to the side you sent it before the next one comes up. The
+   third answer — "my definition doesn't say" — sags instead, because it is
+   the only one that leaves something unfinished behind. */
+.noesis-test-bench__case {
+  transition: transform 420ms var(--ease-settle), opacity 420ms var(--ease-noesis),
+              border-color var(--motion-calm) var(--ease-noesis);
+}
+.noesis-test-bench__case[data-verdict="inside"] { transform: translateX(-9%); }
+.noesis-test-bench__case[data-verdict="outside"] { transform: translateX(9%); }
+.noesis-test-bench__case[data-verdict="undecided"] { transform: translateY(10px); }
+
+/* The clause the definition is missing opens rather than appearing: a gap
+   being written down. */
+.noesis-test-bench__clause { animation: noesis-gap-open 480ms var(--ease-noesis) both; }
+@keyframes noesis-gap-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}

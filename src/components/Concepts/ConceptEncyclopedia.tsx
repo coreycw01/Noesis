@@ -1,18 +1,16 @@
 
 "use client";
 
-import { PageEmptyState } from '@/components/shared/PageState';
-import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
-import { CopyRecordLink, CopyTextItem } from '@/components/shared/RecordCopyActions';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Trash2, MoreHorizontal } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
+import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -22,7 +20,8 @@ import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { SourceLinker } from '@/components/SourceLinker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Concept, Draft, Insight, Media, PhilosophicalLink, PhilosophicalLinkType, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
-import { conceptKey, conceptRecordGroups, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
+import { conceptKey, conceptLabelKey, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
+import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { cn } from '@/lib/utils';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
@@ -32,21 +31,36 @@ import { StageBadge } from '@/components/shared/StageBadge';
 import { computeConceptDiagnosis, CLARITY_BG } from '@/lib/clarity';
 import type { ClarityLevel } from '@/lib/clarity';
 import { ConceptDiagnosisBars } from '@/components/Concepts/ConceptDiagnosisBars';
-import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
-import { ThroughConcept } from '@/components/shared/ThroughConcept';
+import { ConceptConnectionStrip, conceptConnectionCounts } from '@/components/Concepts/ConceptConnectionStrip';
+import { ConceptConnectionsButton } from '@/components/Concepts/ConceptConnectionsButton';
+import { CONCEPT_DRAG_TYPE, ConceptBoundaryMap } from '@/components/Concepts/ConceptBoundaryMap';
+import { addConceptBoundaryExample, CONCEPT_BOUNDARY_ZONES, type BoundaryZone } from '@/lib/concept-boundary-findings';
+import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection } from '@/components/shared/record/RecordPage';
+import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
+import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
+import { Eyebrow } from '@/components/ui/eyebrow';
+import { Pill, PillRow } from '@/components/ui/pill';
+import { SectionEmpty } from '@/components/shared/SectionEmpty';
+import { ConceptBoundaryBench } from '@/components/Concepts/ConceptBoundaryBench';
+import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
+import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { FilterToolbar, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
-import { WorkbenchFlow } from '@/components/shared/WorkbenchFlow';
 import { DetailLabel } from '@/components/shared/PageHeader';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
 import { ContextualAiDocument, ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ContextualAiAction } from '@/lib/contextual-ai';
 import { conceptReviewTarget, type ConceptReviewApproval } from '@/lib/concept-ai-review';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
@@ -71,7 +85,7 @@ interface ConceptEncyclopediaProps {
   aiSettings?: AiSettings;
 }
 
-type ConceptListView = 'all' | 'recent' | 'emerging' | 'connected' | 'undefined' | 'contested' | 'duplicates' | 'transformed' | 'neglected';
+type ConceptListView = 'all' | 'recent' | 'needs_attention' | 'connected' | 'undefined' | 'contested' | 'duplicates' | 'transformed' | 'neglected';
 
 type ConceptListRow = {
   name: string;
@@ -84,13 +98,35 @@ type ConceptListRow = {
   why: string;
   possibleDuplicates: string[];
   repairFlags: ConceptRepairFlag[];
+  attentionReason: string;
 };
 
-type BoundaryAnswer = 'inside' | 'outside' | 'depends';
 type ConceptTensionDecision = Extract<PhilosophicalLinkType, 'coheres' | 'contradicts' | 'refines'>;
 type ConceptListField = 'aliases' | 'opposedTo' | 'notSameAs' | 'examples' | 'counterexamples';
-const RELATION_FIELDS: ConceptListField[] = ['aliases', 'opposedTo', 'notSameAs'];
-const RELATION_TONES: Partial<Record<ConceptListField, string>> = { aliases: 'act', opposedTo: 'claim', notSameAs: 'encounter' };
+/* The same five stops the Inquiry and Position workbenches have: the record
+   itself, the tools you use on it, and where it stands. */
+const CONCEPT_STOPS = [
+  { id: 'con-define', label: 'Definition' },
+  { id: 'con-tools', label: 'Thinking tools', expandable: false },
+  { id: 'con-boundary', label: 'Boundary' },
+  { id: 'con-relations', label: 'Relations' },
+  { id: 'con-stands', label: 'Where it stands' },
+];
+
+const BOUNDARY_VIEWS = [
+  { id: 'map' as const, label: 'Map', hint: 'Sort cases into fits, not sure, and doesn\u2019t fit.' },
+  { id: 'bench' as const, label: 'Test bench', hint: 'One case at a time: does the definition decide it?' },
+];
+
+const RELATION_FIELDS: ConceptListField[] = ['aliases', 'notSameAs', 'opposedTo'];
+const SPLIT_RELATION_ZONES = [
+  { field: 'aliases', title: 'Same as', hint: 'Synonyms', tone: 'act' },
+  { field: 'opposedTo', title: 'Opposed to', hint: 'Opposites and rivals', tone: 'claim' },
+  { field: 'notSameAs', title: 'Not the same as', hint: 'Easily confused, but different', tone: 'outline' },
+] as const;
+// Relations are read as a widening distance from the concept, in the semantic
+// status colours: the same as it (ok), near but not it (caution), against it (problem).
+const RELATION_TONES: Partial<Record<ConceptListField, string>> = { aliases: 'ok', notSameAs: 'caution', opposedTo: 'problem' };
 type ConceptRepairFlag = {
   id: 'define' | 'boundaries' | 'examples' | 'evidence' | 'opposition' | 'practice' | 'drift' | 'duplicate' | 'neglected';
   label: string;
@@ -107,13 +143,13 @@ type ConceptMaturity = {
 const CONCEPT_LIST_VIEWS: Array<{ id: ConceptListView; label: string; description: string }> = [
   { id: 'all', label: 'All', description: 'Every defined concept in the vocabulary.' },
   { id: 'recent', label: 'Recently Active', description: 'Concepts with recent timeline movement or updated definitions.' },
-  { id: 'emerging', label: 'Early stages', description: 'Beginning and emerging concepts.' },
+  { id: 'needs_attention', label: 'Needs Attention', description: 'Contested concepts and undefined concepts already used in positions.' },
   { id: 'connected', label: 'Most Connected', description: 'Concepts carrying the most sources, positions, works, or practices.' },
   { id: 'undefined', label: 'Undefined', description: 'Concepts that need a working definition or boundary.' },
   { id: 'contested', label: 'Contested', description: 'Concepts under tension, challenge, or contradictory usage.' },
   { id: 'duplicates', label: 'Possible Duplicates', description: 'Concepts whose names, aliases, or boundaries overlap and may need distinction or merge review.' },
   { id: 'transformed', label: 'Transformed', description: 'Concepts whose meaning has changed or stabilized through revision.' },
-  { id: 'neglected', label: 'Earlier work', description: 'Linked concepts last updated more than 90 days ago.' },
+  { id: 'neglected', label: 'Neglected', description: 'Concepts with meaningful links but little recent movement.' },
 ];
 
 const RECENT_WINDOW_MS = 1000 * 60 * 60 * 24 * 30;
@@ -136,26 +172,27 @@ function conceptActivityDate(concept: Concept | undefined, events: TimelineEvent
   );
 }
 
-function conceptFingerprint(concept: Concept | undefined, name: string) {
+function conceptFingerprint(concept: Concept) {
   return Array.from(new Set([
-    name,
-    ...(concept?.aliases || []),
-    ...(concept?.notSameAs || []),
+    concept.name,
+    ...(concept.aliases || []),
   ]
     .flatMap((value) => conceptKey(value).toLowerCase().split(/\s+/))
     .filter((token) => token.length > 3)));
 }
 
-function possibleDuplicateConcepts(concept: Concept | undefined, name: string, concepts: Concept[]) {
-  const ownTerms = new Set(conceptFingerprint(concept, name));
-  if (!ownTerms.size) return [];
+function possibleDuplicateConcepts(concept: Concept, concepts: Concept[]) {
+  const ownTerms = new Set(conceptFingerprint(concept));
+  const ownNames = new Set([concept.name, ...(concept.aliases || [])].map(conceptKey).filter(Boolean));
+  const distinguishes = (left: Concept, right: Concept) =>
+    [...(left.notSameAs || []), ...(left.opposedTo || [])].some(value => conceptKey(value) === conceptKey(right.name));
   return concepts
-    .filter((candidate) => candidate.id !== concept?.id)
+    .filter(candidate => candidate.id !== concept.id && !distinguishes(concept, candidate) && !distinguishes(candidate, concept))
     .map((candidate) => {
-      const candidateTerms = conceptFingerprint(candidate, candidate.name);
+      const candidateTerms = conceptFingerprint(candidate);
       const overlap = candidateTerms.filter((term) => ownTerms.has(term)).length;
-      const aliasHit = (candidate.aliases || []).some((alias) => conceptKey(alias) === conceptKey(name)) || (concept?.aliases || []).some((alias) => conceptKey(alias) === conceptKey(candidate.name));
-      return { name: candidate.name, score: overlap + (aliasHit ? 3 : 0) };
+      const nameMatch = [candidate.name, ...(candidate.aliases || [])].some(value => ownNames.has(conceptKey(value)));
+      return { name: candidate.name, score: overlap + (nameMatch ? 3 : 0) };
     })
     .filter((candidate) => candidate.score >= 2)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -186,13 +223,13 @@ function conceptRepairFlags({
     flags.push({ id: 'boundaries', label: 'Boundary', detail: 'Add distinctions or counterexamples so neighboring concepts do not collapse together.', tone: 'review' });
   }
   if (!(concept?.examples || []).length) {
-    flags.push({ id: 'examples', label: 'Examples', detail: 'Add clear cases that belong inside the concept.', tone: 'growth' });
+    flags.push({ id: 'examples', label: 'Examples', detail: 'Add examples that clearly fit the concept.', tone: 'growth' });
   }
   if (related.sources.length + related.annotations.length === 0) {
     flags.push({ id: 'evidence', label: 'Evidence', detail: 'Anchor the concept in at least one source, annotation, or captured example.', tone: 'urgent' });
   }
-  if (related.beliefs.length > 1 && diagnosis.tension === 'high') {
-    flags.push({ id: 'opposition', label: 'Tension', detail: 'Review whether positions using this concept cohere, contradict, or refine each other.', tone: 'review' });
+  if (concept?.philosophyStatus === 'contested') {
+    flags.push({ id: 'opposition', label: 'Contested', detail: 'Review the specific interpretations or boundaries in dispute.', tone: 'review' });
   }
   if (!related.practices.length && related.beliefs.length > 0) {
     flags.push({ id: 'practice', label: 'Untested', detail: 'Link a practice if this concept should change behavior or lived judgment.', tone: 'growth' });
@@ -204,7 +241,7 @@ function conceptRepairFlags({
     flags.push({ id: 'duplicate', label: 'Overlap', detail: `Compare with ${possibleDuplicates.slice(0, 2).join(', ')} before merging or separating.`, tone: 'review' });
   }
   if (connectionCount > 0 && lastActiveAt > 0 && lastActiveAt < Date.now() - NEGLECTED_WINDOW_MS) {
-    flags.push({ id: 'neglected', label: 'Earlier work', detail: 'Compare the definition with how you use the term today.', tone: 'growth' });
+    flags.push({ id: 'neglected', label: 'Neglected', detail: 'This concept has links but has not moved recently.', tone: 'growth' });
   }
   return flags;
 }
@@ -253,62 +290,88 @@ function conceptMaturityScore({
   return { score: adjustedScore, label, nextStep, missing };
 }
 
-function RelatedRecordCounts({ related }: { related: ReturnType<typeof conceptRelated> }) {
-  const { groups } = conceptRecordGroups(related);
-  if (!groups.length) return null;
+function ConceptRelationPicker({ label, choices, onPick }: {
+  label: string;
+  choices: string[];
+  onPick: (name: string) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [saving, setSaving] = useState(false);
+  const lock = React.useRef(false);
+  const key = conceptLabelKey(query);
+  const matches = choices.filter(name => conceptLabelKey(name).includes(key));
+
+  async function add(name: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setSaving(true);
+    try {
+      if (await onPick(name)) {
+        setOpen(false);
+        setQuery('');
+      }
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
+
   return (
-    <ul aria-label="Related records by type" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-      {groups.map(({ label, count, tone }) => (
-        <li key={label} data-stage-tone={tone} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-2 rounded-sm bg-[hsl(var(--stage))]" />
-          {label} <strong className="font-semibold tabular-nums text-foreground">{count}</strong>
-        </li>
-      ))}
-    </ul>
+    <Popover open={open} onOpenChange={next => { setOpen(next); if (!next) setQuery(''); }}>
+      <PopoverTrigger asChild>
+        <IconButton label={'Add concept to ' + label} variant="outline" size="sm" className="size-9 rounded-full">
+          <Plus aria-hidden="true" />
+        </IconButton>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="grid w-72 max-w-[calc(100vw-2rem)] gap-2" aria-label={'Add concept to ' + label}>
+        <Input type="search" aria-label={'Search concepts for ' + label} placeholder="Search concepts" value={query}
+          onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+            if (event.key === 'Enter' && matches.length === 1) { event.preventDefault(); void add(matches[0]); }
+          }} />
+        <div className="grid max-h-52 gap-1 overflow-y-auto">
+          {matches.map(name => <Button key={name} type="button" variant="ghost" size="sm" disabled={saving}
+            className="h-auto min-h-9 justify-start whitespace-normal text-left" onClick={() => void add(name)}>{name}</Button>)}
+          {!matches.length && <p className="text-sm text-muted-foreground">No matching concepts.</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
-  const [search, setSearch] = useWorkspaceTabText('search:concepts');
+  const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useEntityViewPreference('concepts');
   // The prototype's list-and-detail split is the default way to browse concepts.
   const [cardLayout, setCardLayout] = usePersistentView<'split' | 'cards'>('noesis:concepts-card-layout', 'split', ['split', 'cards']);
+  const [conceptOrder, setConceptOrder] = usePersistentView('noesis:concept-sort', 'auto', ['auto', 'name', 'newest', 'connected'] as const);
   const splitView = cardLayout === 'split';
   const [previewName, setPreviewName] = useState<string | null>(null);
   const [listView, setListView] = useState<ConceptListView>('all');
   const [localSelectedName, setSelectedName] = useState<string | null>(null);
   const focusedConcept = concepts.find((concept) => concept.id === focusedConceptId);
   const selectedName = onOpenConceptRoute ? focusedConcept?.name ?? null : localSelectedName;
-  const [conceptWorkflowStep, setConceptWorkflowStep] = useState<'define' | 'boundaries' | 'diagnose' | 'connect' | 'history'>('define');
+  const [conceptWorkflowStep, setConceptWorkflowStep] = useState<'define' | 'boundaries' | 'diagnose' | 'connect' | 'history'>('boundaries');
   const [editing, setEditing] = useState<Concept | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [savingConcept, setSavingConcept] = useState(false);
   const conceptSaveLock = React.useRef(false);
   const [draftConcept, setDraftConcept] = useState<Partial<Concept>>({ name: '', description: '', sourceIds: [] });
-  const [boundaryAnswers, setBoundaryAnswers] = useState<Record<string, BoundaryAnswer>>({});
-  const [boundaryRefinement, setBoundaryRefinement] = useState('');
   const [tensionDecisions, setTensionDecisions] = useState<Record<string, ConceptTensionDecision>>({});
   const [isDefinitionEditing, setIsDefinitionEditing] = useState(false);
   const [definitionDraft, setDefinitionDraft] = useState('');
-  const [shelfQuery, setShelfQuery] = useState('');
-  const [dropField, setDropField] = useState<ConceptListField | null>(null);
-  const [conceptListDrafts, setConceptListDrafts] = useState<Record<ConceptListField, string>>({
-    aliases: '',
-    opposedTo: '',
-    notSameAs: '',
-    examples: '',
-    counterexamples: '',
-  });
+  const definitionInput = React.useRef<HTMLTextAreaElement>(null);
+  const [boundaryView, setBoundaryView] = useState<'map' | 'bench'>('map');
+  // Which panel the board is showing on a phone, so the next move can take you there.
+  const [conceptStop, setConceptStop] = useState('con-define');
   const [deleteTarget, setDeleteTarget] = useState<Concept | null>(null);
   const { toast } = useToast();
   
   const allTerms = useMemo(() => conceptTerms(concepts, media, insights, vault, drafts, practices), [concepts, media, insights, vault, drafts, practices]);
   const countableConcepts = useMemo(() => persistedConceptRecords(concepts), [concepts]);
-  const selectedRelated = useMemo(() => selectedName ? conceptRelated(selectedName, {
-    concept: concepts.find((item) => conceptKey(item.name) === conceptKey(selectedName)),
-    media, insights, vault, drafts, practices, questions, timeline,
-  }) : null, [selectedName, concepts, media, insights, vault, drafts, practices, questions, timeline]);
+  const savingSplitConcepts = useRef(new Set<string>());
+  const selectedRelated = useMemo(() => selectedName ? conceptRelated(selectedName, { media, insights, vault, drafts, practices, questions, timeline }) : null, [selectedName, media, insights, vault, drafts, practices, questions, timeline]);
 
   useEffect(() => {
     if (onOpenConceptRoute || !focusedConcept) return;
@@ -324,25 +387,25 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       if (isUnsorted) return null;
       const conceptDoc = countableConcepts.find(c => conceptKey(c.name) === conceptKey(name));
       if (!conceptDoc) return null;
-      const related = conceptRelated(name, { concept: conceptDoc, media, insights, vault, drafts, practices, questions, timeline });
+      const related = conceptRelated(name, { media, insights, vault, drafts, practices, questions, timeline });
       const diagnosis = computeConceptDiagnosis(name, related, conceptDoc.description);
-      const connectionCount = conceptRecordGroups(related).total;
+      const connectionCount = conceptConnectionCounts(related).reduce((sum, row) => sum + row.count, 0);
       const lastActiveAt = conceptActivityDate(conceptDoc, related.events);
       const isRecent = lastActiveAt > Date.now() - RECENT_WINDOW_MS;
       const isNeglected = connectionCount > 0 && lastActiveAt > 0 && lastActiveAt < Date.now() - NEGLECTED_WINDOW_MS;
       const isUndefined = !conceptDoc.description?.trim() || conceptDoc.philosophyStatus === 'undefined' || diagnosis.clarity === 'beginning';
-      const isContested = conceptDoc.philosophyStatus === 'contested' || diagnosis.tension === 'high' || related.beliefs.some((entry) => entry.status === 'challenged');
+      const isContested = conceptDoc.philosophyStatus === 'contested';
       const isTransformed = related.events.some((event) => /transform|revise|definition|changed/i.test(`${event.eventType} ${event.reason || ''}`));
-      const possibleDuplicates = possibleDuplicateConcepts(conceptDoc, name, concepts);
+      const possibleDuplicates = possibleDuplicateConcepts(conceptDoc, countableConcepts);
       const repairFlags = conceptRepairFlags({ concept: conceptDoc, related, diagnosis, connectionCount, lastActiveAt, possibleDuplicates });
       const maturity = conceptMaturityScore({ concept: conceptDoc, related, repairFlags });
-      const earlyStage = maturity.label === 'beginning' || maturity.label === 'emerging';
+      const attentionReason = conceptAttentionReason(conceptDoc, related.beliefs.length);
       const searchText = `${name} ${conceptDoc.description || ''} ${(conceptDoc.aliases || []).join(' ')} ${(conceptDoc.notSameAs || []).join(' ')} ${(conceptDoc.examples || []).join(' ')} ${(conceptDoc.counterexamples || []).join(' ')} ${JSON.stringify(related)}`.toLowerCase();
       const matchesSearch = !search || searchText.includes(search.toLowerCase());
       const matchesView =
         listView === 'all' ||
         (listView === 'recent' && isRecent) ||
-        (listView === 'emerging' && earlyStage) ||
+        (listView === 'needs_attention' && Boolean(attentionReason)) ||
         (listView === 'connected' && connectionCount > 0) ||
         (listView === 'undefined' && isUndefined) ||
         (listView === 'contested' && isContested) ||
@@ -353,25 +416,29 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
       let why = 'Part of the current concept vocabulary.';
       if (listView === 'recent') why = lastActiveAt ? `Last moved ${new Date(lastActiveAt).toLocaleDateString()}.` : 'Recently updated definition or linked event.';
-      if (listView === 'emerging') why = 'A beginning or emerging concept.';
-      if (listView === 'connected') why = `${connectionCount} linked object${connectionCount === 1 ? '' : 's'} depend on this concept.`;
+      if (listView === 'needs_attention') why = attentionReason;
+      if (listView === 'connected') why = `${connectionCount} related record${connectionCount === 1 ? '' : 's'}.`;
       if (listView === 'undefined') why = 'Needs a clearer working definition or boundary test.';
-      if (listView === 'contested') why = 'Shows tension, challenge, or inconsistent usage.';
+      if (listView === 'contested') why = 'Marked contested on the concept.';
       if (listView === 'duplicates') why = `Possible overlap with ${possibleDuplicates.join(', ')}. Distinguish, alias, or merge manually.`;
       if (listView === 'transformed') why = 'Has revision or transformation signals in its history.';
       if (listView === 'neglected') why = 'Has meaningful links but little recent movement.';
 
-      return { name, concept: conceptDoc, related, diagnosis, maturity, connectionCount, lastActiveAt, why, possibleDuplicates, repairFlags };
+      return { name, concept: conceptDoc, related, diagnosis, maturity, connectionCount, lastActiveAt, why, possibleDuplicates, repairFlags, attentionReason };
     })
     .filter((row): row is ConceptListRow => Boolean(row))
     .sort((a, b) => {
+      if (conceptOrder === 'name') return a.name.localeCompare(b.name);
+      if (conceptOrder === 'newest') return b.lastActiveAt - a.lastActiveAt || a.name.localeCompare(b.name);
+      if (conceptOrder === 'connected') return b.connectionCount - a.connectionCount || a.name.localeCompare(b.name);
       if (listView === 'recent' || listView === 'transformed') return b.lastActiveAt - a.lastActiveAt;
+      if (listView === 'needs_attention') return b.repairFlags.length - a.repairFlags.length || a.maturity.score - b.maturity.score;
       if (listView === 'connected') return b.connectionCount - a.connectionCount;
       if (listView === 'neglected') return a.lastActiveAt - b.lastActiveAt;
       if (listView === 'duplicates') return b.possibleDuplicates.length - a.possibleDuplicates.length || a.name.localeCompare(b.name);
       return a.name.localeCompare(b.name);
     });
-  }, [allTerms, countableConcepts, search, listView, concepts, media, insights, vault, drafts, practices, questions, timeline]);
+  }, [allTerms, countableConcepts, search, listView, conceptOrder, concepts, media, insights, vault, drafts, practices, questions, timeline]);
   const conceptFiltersActive = Boolean(search.trim() || listView !== 'all');
   const activeConceptFilterLabels = [
     search.trim() ? `Search: ${search.trim()}` : null,
@@ -381,7 +448,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     setSearch('');
     setListView('all');
   };
-  const primaryConceptViews = CONCEPT_LIST_VIEWS.filter((view) => ['all', 'recent', 'emerging', 'connected'].includes(view.id));
+  // The list already excludes tag-only placeholders and non-displayable
+  // records. Its unfiltered default is the same user-ready set represented by
+  // the shell count, so the page headline must use that set too.
+  const primaryConceptViews = CONCEPT_LIST_VIEWS.filter((view) => ['all', 'recent', 'needs_attention', 'connected'].includes(view.id));
   const moreConceptViews = CONCEPT_LIST_VIEWS.filter((view) => !primaryConceptViews.some((primary) => primary.id === view.id));
   const moreConceptViewActive = moreConceptViews.some((view) => view.id === listView);
 
@@ -400,8 +470,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     setEditorOpen(true);
   };
 
-  const openConceptDetail = (name: string, concept?: Concept | null, step: typeof conceptWorkflowStep = 'define') => {
-    setConceptWorkflowStep(step);
+  const openConceptDetail = (name: string, concept?: Concept | null) => {
+    setConceptWorkflowStep('define');
     if (onOpenConceptRoute && concept?.id) onOpenConceptRoute(concept.id);
     else setSelectedName(name);
   };
@@ -416,9 +486,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     }
   };
 
+  const validConceptName = Boolean(draftConcept.name?.trim() && (draftConcept.name.trim() === editing?.name || conceptNameFits(draftConcept.name)));
   const saveConcept = async () => {
     const name = (draftConcept.name || '').trim();
-    if (!name || conceptSaveLock.current) return;
+    if (!validConceptName || conceptSaveLock.current) return;
     conceptSaveLock.current = true;
     setSavingConcept(true);
     try {
@@ -452,13 +523,14 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto rounded-2xl border-none bg-card shadow-2xl">
         <DialogHeader><DialogTitle className="font-headline text-2xl italic">{editing ? 'Edit Concept' : 'New Concept'}</DialogTitle></DialogHeader>
         <div className="space-y-6 pt-2">
-          <LabeledField label="Concept name"><Input value={draftConcept.name} onChange={(event) => setDraftConcept((previous) => ({ ...previous, name: event.target.value }))} /></LabeledField>
+          <LabeledField label="Concept name"><Input value={draftConcept.name} aria-invalid={!!draftConcept.name?.trim() && !validConceptName} onChange={(event) => setDraftConcept((previous) => ({ ...previous, name: event.target.value }))} /></LabeledField>
+          {!!draftConcept.name?.trim() && !validConceptName && <p className="text-sm text-destructive">Use up to {CONCEPT_NAME_WORD_LIMIT} words for the name. Put more detail in the definition.</p>}
           <LabeledField label="Definition"><Textarea value={draftConcept.description} onChange={(event) => setDraftConcept((previous) => ({ ...previous, description: event.target.value }))} className="min-h-[120px]" placeholder="What does this concept mean to you? How do you understand it?" /></LabeledField>
           <SourceLinker media={media} selectedIds={draftConcept.sourceIds || []} onToggle={(id) => toggleConceptSource(id)} label="Linked sources" />
         </div>
         <DialogFooter className="gap-2 pt-4">
           {editing && <Button variant="destructive" disabled={savingConcept} onClick={() => { setEditorOpen(false); setDeleteTarget(editing); }}><Trash2 className="mr-2 size-4" />Delete</Button>}
-          <Button onClick={saveConcept} disabled={savingConcept || !draftConcept.name?.trim()}>{savingConcept ? 'Saving…' : 'Save concept'}</Button>
+          <Button onClick={saveConcept} disabled={savingConcept || !validConceptName}>{savingConcept ? 'Saving…' : 'Save concept'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -474,9 +546,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       description={`This removes "${deleteTarget?.name || 'this concept'}" from Concepts. Linked sources, inquiries, positions, works, and Evolution history will remain.`}
       confirmLabel="Delete Concept"
       destructive
-      onConfirm={async () => {
+      onConfirm={() => {
         if (!deleteTarget) return;
-        await onDeleteConcept(deleteTarget.id);
+        onDeleteConcept(deleteTarget.id);
         if (selectedName && conceptKey(selectedName) === conceptKey(deleteTarget.name)) {
           setSelectedName(null);
           setIsDefinitionEditing(false);
@@ -521,7 +593,6 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   // ── Full concept detail page ──────────────────────────────────────
   if (selectedName && selectedRelated) {
     const r = selectedRelated;
-    const { total: recordCount } = conceptRecordGroups(r);
     const concept = concepts.find((c) => conceptKey(c.name) === conceptKey(selectedName));
     const sortedEvents = [...r.events].sort((a, b) => b.date.localeCompare(a.date));
     const diagnosis = computeConceptDiagnosis(selectedName, r, concept?.description);
@@ -535,46 +606,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     ]
       .filter((name) => conceptKey(name) && conceptKey(name) !== conceptKey(selectedName))))
       .slice(0, 10);
-    const boundaryCases = Array.from(new Set([
-      `A source uses ${selectedName} as a synonym for ${linkedConceptNames[0] || 'a neighboring concept'}.`,
-      `A position depends on ${selectedName}, but only as a feeling or intuition rather than a clear claim.`,
-      r.practices.length
-        ? `A practice tries to test ${selectedName} through behavior instead of argument.`
-        : `Someone claims ${selectedName} matters, but no lived test or practice is attached.`,
-      r.annotations.length
-        ? `An annotation uses ${selectedName} as a reaction to a passage rather than a defined concept.`
-        : `A note mentions ${selectedName}, but gives no example, counterexample, or boundary.`,
-      r.questions.length
-        ? `An inquiry asks whether ${selectedName} changes when pressure, desire, or uncertainty enters.`
-        : `A question could be formed from ${selectedName}, but the question has not been made explicit.`,
-    ])).slice(0, 5);
-    const boundaryKey = (boundaryCase: string) => `${conceptKey(selectedName)}:${boundaryCase}`;
-    const answeredBoundaryCount = boundaryCases.filter((boundaryCase) => boundaryAnswers[boundaryKey(boundaryCase)]).length;
-    const boundaryAnswerCounts = boundaryCases.reduce((acc, boundaryCase) => {
-      const answer = boundaryAnswers[boundaryKey(boundaryCase)];
-      if (answer) acc[answer] += 1;
-      return acc;
-    }, { inside: 0, outside: 0, depends: 0 } as Record<BoundaryAnswer, number>);
-    const boundarySuggestion = boundaryAnswerCounts.depends > boundaryAnswerCounts.inside
-      ? 'Your answers suggest this concept needs conditions: when does it apply, and what must be true first?'
-      : boundaryAnswerCounts.outside > boundaryAnswerCounts.inside
-        ? 'Your answers suggest the boundary may be too wide. Name what this concept is not.'
-        : answeredBoundaryCount
-          ? 'Your answers suggest the current boundary is usable, but examples and counterexamples would make it stronger.'
-          : 'Classify edge cases to see whether the definition is too wide, too narrow, or condition-dependent.';
     const driftEvents = sortedEvents.filter((event) => /concept|definition|revise|transform|changed/i.test(`${event.eventType} ${event.reason || ''}`));
-    const saveBoundaryRefinement = async () => {
-      if (!concept || !boundaryRefinement.trim()) return;
-      const trimmed = boundaryRefinement.trim();
-      const existingDefinition = concept.description?.trim() || '';
-      if (!await onUpdateConcept({
-        ...concept,
-        description: `${existingDefinition}${existingDefinition ? '\n\n' : ''}Boundary note: ${trimmed}`,
-        philosophyStatus: concept.philosophyStatus === 'undefined' ? 'emerging' : concept.philosophyStatus,
-      })) return;
-      setBoundaryRefinement('');
-      toast({ title: 'Boundary note added', description: 'The working definition now records this user-confirmed boundary refinement.' });
-    };
 
     const back = () => {
       setSelectedName(null);
@@ -583,8 +615,14 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     };
 
     const startDefinitionEdit = () => {
-      setDefinitionDraft(concept?.description || '');
+      if (!isDefinitionEditing) setDefinitionDraft(concept?.description || '');
       setIsDefinitionEditing(true);
+    };
+
+    const reviewDefinition = () => {
+      if (!concept) return;
+      startDefinitionEdit();
+      window.requestAnimationFrame(() => definitionInput.current?.focus());
     };
 
     const saveInlineDefinition = async () => {
@@ -600,10 +638,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       toast({ title: 'Definition updated', description: 'The concept definition was revised in place.' });
     };
 
-    const updateConceptListField = (field: ConceptListField, nextValues: string[]) => {
-      if (!concept) return;
+    const updateConceptListField = async (field: ConceptListField, nextValues: string[]) => {
+      if (!concept) return false;
       const normalized = Array.from(new Set(nextValues.map((value) => value.trim()).filter(Boolean)));
-      onUpdateConcept({
+      return onUpdateConcept({
         ...concept,
         [field]: normalized,
         philosophyStatus: concept.philosophyStatus === 'undefined' && normalized.length ? 'emerging' : concept.philosophyStatus,
@@ -611,16 +649,13 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       });
     };
 
-    const otherConceptNames = Array.from(new Set(concepts.map((item) => item.name).filter((name) => name && conceptKey(name) !== conceptKey(selectedName)))).sort((a, b) => a.localeCompare(b));
-    const shelfConcepts = otherConceptNames.filter((name) => !shelfQuery.trim() || name.toLowerCase().includes(shelfQuery.trim().toLowerCase())).slice(0, 40);
-
-    const addConceptListItem = (field: ConceptListField) => {
-      const value = conceptListDrafts[field]?.trim();
-      if (!concept || !value) return;
-      updateConceptListField(field, [...(concept[field] || []), value]);
-      setConceptListDrafts((prev) => ({ ...prev, [field]: '' }));
-      toast({ title: 'Concept boundary updated', description: `${value} was added to ${selectedName}.` });
-    };
+    const otherConceptNames = new Map<string, string>();
+    for (const name of concepts.map(item => item.name.trim()).sort((a, b) => a.localeCompare(b))) {
+      const key = conceptLabelKey(name);
+      if (key && key !== conceptLabelKey(selectedName) && key !== conceptLabelKey(UNSORTED_CONCEPT) && !otherConceptNames.has(key)) {
+        otherConceptNames.set(key, name);
+      }
+    }
 
     const removeConceptListItem = (field: ConceptListField, value: string) => {
       if (!concept) return;
@@ -629,10 +664,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
     const conceptLanguageSections: Array<{ field: ConceptListField; title: string; prompt: string; placeholder: string }> = [
       { field: 'aliases', title: 'Same as', prompt: 'Synonyms and close neighbours: other words you use for this concept.', placeholder: 'Add a synonym' },
-      { field: 'opposedTo', title: 'Opposed to', prompt: 'Opposites and rivals: what this concept stands against.', placeholder: 'Add an opposite' },
       { field: 'notSameAs', title: 'Not the same as', prompt: 'Easily confused, but different: neighbours this should not collapse into.', placeholder: 'Add a distinction' },
-      { field: 'examples', title: 'Examples', prompt: 'Cases that clearly belong inside the concept.', placeholder: 'Add example' },
-      { field: 'counterexamples', title: 'Counterexamples', prompt: 'Cases that test or fall outside the boundary.', placeholder: 'Add counterexample' },
+      { field: 'opposedTo', title: 'Opposed to', prompt: 'Opposites and rivals: what this concept stands against.', placeholder: 'Add an opposite' },
+      { field: 'examples', title: 'Examples', prompt: 'Examples that clearly fit the concept.', placeholder: 'Add example' },
+      { field: 'counterexamples', title: 'Counterexamples', prompt: 'Examples that do not fit the definition.', placeholder: 'Add counterexample' },
     ];
     const previewSource = (source: Media, reason = 'This source feeds the current concept.') => {
       openNoesisObjectPreview({
@@ -761,687 +796,298 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       previewSource(annotation.source, `This ${annotation.type} annotation mentions or is tagged with ${selectedName}.`);
     };
 
+    const caseCount = (concept?.examples || []).length + (concept?.edgeCases || []).length + (concept?.counterexamples || []).length;
+    const relationCount = (concept?.aliases || []).length + (concept?.notSameAs || []).length + (concept?.opposedTo || []).length;
+    let conceptHereId: string; let conceptGuide: string;
+    if (!concept?.description?.trim()) { conceptHereId = 'con-define'; conceptGuide = 'Write a working definition, even a rough one.'; }
+    else if (caseCount < 2) { conceptHereId = 'con-boundary'; conceptGuide = 'Test your definition with an example or two.'; }
+    else if (!(concept.edgeCases || []).length) { conceptHereId = 'con-boundary'; conceptGuide = 'Try an example where you are not sure the definition fits.'; }
+    else if (!relationCount) { conceptHereId = 'con-relations'; conceptGuide = 'Relate it to a neighbouring concept.'; }
+    else { conceptHereId = 'con-stands'; conceptGuide = diagnosis.suggestedNextAction; }
+
     return (
-      <div className="noesis-concept-entry flex-1 overflow-y-auto font-body" data-noesis-scroll-region data-noesis-identity="encyclopedia-entry">
-        {/* Sticky nav bar */}
-        <div className="noesis-gutter sticky top-0 z-10 bg-background/95 pt-[var(--page-top)] backdrop-blur-sm">
-          <div className="noesis-detail-toolbar mb-0">
-          <button type="button" onClick={back} className="noesis-back-link">
-            <ArrowLeft aria-hidden="true" /> Concepts
-          </button>
-          <div className="flex gap-2">
-            {concept && (
-              <>
-                <ContextualAiPanel
-                  actions={['refine_concept_definition', 'clarify_concept_boundaries']}
-                  enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
-                  showContextBeforeSending={aiSettings?.showContextBeforeSending}
-                  reasoningDepth={aiDepthFor(aiSettings, 'concepts')}
-                  buttonLabel="Concept Assistance"
-                  promptLabel="What should Noesis examine about this concept?"
-                  promptPlaceholder="For example: Where does my use of this concept conflict with its definition?"
-                  buildEnvelope={(action: ContextualAiAction, userPrompt) => ({
-                    action,
-                    targetType: 'concept',
-                    targetId: concept.id,
-                    scope: 'linked_items',
-                    itemMemory: [
-                      `Concept: ${concept.name}`,
-                      `Working definition: ${concept.description || 'Not defined.'}`,
-                      `Aliases: ${(concept.aliases || []).join('; ') || 'None recorded.'}`,
-                      `Not the same as: ${(concept.notSameAs || []).join('; ') || 'None recorded.'}`,
-                      `Examples: ${(concept.examples || []).join('; ') || 'None recorded.'}`,
-                      `Counterexamples: ${(concept.counterexamples || []).join('; ') || 'None recorded.'}`,
-                    ],
-                    linkedMemory: [
-                      ...r.annotations.slice(0, 8).map((item) => `Annotation (${item.type}): ${item.text}`),
-                      ...r.beliefs.slice(0, 6).map((item) => `Position (${item.confidence}% confidence): ${item.statement || item.title}`),
-                      ...r.questions.slice(0, 4).map((item) => `Inquiry: ${item.text}`),
-                      ...linkedConceptNames.slice(0, 6).map((name) => `Neighboring concept: ${name}`),
-                    ],
-                    userPrompt,
-                  })}
-                  onAccept={(result, text) => persistConcept(concept, { result, text, baseline: concept })}
-                />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Concept actions" className="size-9 rounded-full bg-card"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => openEditor(concept)}><Edit className="mr-2 size-4" /> Edit concept</DropdownMenuItem>
-                    {concept.description?.trim() && (
-                      <CopyTextItem label="Copy definition" text={concept.description} confirmation="Definition copied" />
-                    )}
-                    <CopyRecordLink target={{ type: 'concept', view: 'concepts', id: concept.id }} />
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setDeleteTarget(concept)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete concept</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            )}
-          </div>
-          </div>
-        </div>
+      <RecordPage tone="outline" identity="encyclopedia-entry" className="noesis-concept-entry">
+        <RecordHeader backLabel="Concepts" onBack={back} view="concepts" kind="Concept" status={concept?.philosophyStatus} title={selectedName}
+          trailing={concept ? <>
+            <ContextualAiPanel
+              key={concept.id}
+              itemHistory={concept.aiReviewHistory || []}
+              actions={['refine_concept_definition', 'clarify_concept_boundaries', 'explore_concept_implications', 'trace_concept_origins', 'apply_concept']}
+              enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
+              showContextBeforeSending={aiSettings?.showContextBeforeSending}
+              reasoningDepth={aiDepthFor(aiSettings, 'concepts')}
+              iconOnly
+              promptLabel="What should Noesis examine about this concept?"
+              promptPlaceholder="For example: Where does my use of this concept conflict with its definition?"
+              buildEnvelope={(action: ContextualAiAction, userPrompt) => ({
+                action,
+                targetType: 'concept',
+                targetId: concept.id,
+                scope: 'linked_items',
+                itemMemory: [
+                  `Concept: ${concept.name}`,
+                  `Working definition: ${concept.description || 'Not defined.'}`,
+                  `Aliases: ${(concept.aliases || []).join('; ') || 'None recorded.'}`,
+                  `Not the same as: ${(concept.notSameAs || []).join('; ') || 'None recorded.'}`,
+                  `Examples: ${(concept.examples || []).join('; ') || 'None recorded.'}`,
+                  `Counterexamples: ${(concept.counterexamples || []).join('; ') || 'None recorded.'}`,
+                ],
+                linkedMemory: [
+                  ...r.annotations.slice(0, 8).map((item) => `Annotation (${item.type}): ${item.text}`),
+                  ...r.beliefs.slice(0, 6).map((item) => `Position (${item.confidence}% confidence): ${item.statement || item.title}`),
+                  ...r.questions.slice(0, 4).map((item) => `Inquiry: ${item.text}`),
+                  ...linkedConceptNames.slice(0, 6).map((name) => `Neighboring concept: ${name}`),
+                ],
+                userPrompt,
+              })}
+              onAccept={(result, text) => persistConcept(concept, { result, text, baseline: concept })}
+            />
+            <RecordMenu label="Concept actions">
+              <DropdownMenuItem onSelect={() => openEditor(concept)}><Edit className="mr-2 size-4" /> Edit concept</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDeleteTarget(concept)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete concept</DropdownMenuItem>
+            </RecordMenu>
+          </> : undefined}>
+        </RecordHeader>
+        <ItemWorkspace key={concept?.id || selectedName} history={<ItemHistoryTimeline title="Concept history" entries={[
+          ...timeline.filter(event => event.entityType === 'concept' && event.entityId === concept?.id)
+            .map(event => ({ id: event.id, date: event.date, title: event.eventType.replace(/_/g, ' '), text: event.reason })),
+          ...(concept?.dateCreated ? [{ id: 'created', date: concept.dateCreated, title: 'Concept created' }] : []),
+        ]} empty="No changes recorded for this concept yet." />}>
 
-        <div className="noesis-gutter pb-10 pt-7">
-          {/* Title + definition */}
-          <div className="mb-8">
-            <DetailLabel view="concepts" kind="Concept" status={concept?.philosophyStatus} />
-            <h1 className="noesis-page-title noesis-detail-title mb-4">{selectedName}</h1>
+        <NextMove text={conceptGuide} actionLabel="Take me there" onClick={() => goToWorkbenchPanel(conceptHereId, setConceptStop)} />
+        {/* One instrument with the stops every other record page has: the
+            thing itself, the tools you use on it, and where it stands. */}
+        <InstrumentWorkbench label="Concept workbench" layout="rows" layoutId="concept"
+          note="Where you write the concept out, test it against examples, and see where it stands."
+          stops={CONCEPT_STOPS} value={conceptStop} onValueChange={setConceptStop} primary={['con-define', 'con-boundary', 'con-relations']} secondary={['con-tools', 'con-stands']}
+          panels={{
+            'con-define': (<>
+            <RecordSection id="con-define" title="Definition" description="The working definition, in your own words. Noesis never writes it for you." here={conceptHereId === 'con-define'}>
+            <div className="flex flex-wrap items-center gap-x-3">
+            <Eyebrow>Working definition</Eyebrow>
+            {!isDefinitionEditing && concept && <Button type="button" variant="ghost" size="sm" onClick={reviewDefinition}><Edit className="size-3.5" />{concept.description ? 'Edit definition' : 'Write a definition'}</Button>}
+            </div>
             {isDefinitionEditing ? (
-              <div className="max-w-3xl space-y-3 rounded-xl border border-accent/20 bg-card p-4 shadow-sm">
-                <Textarea
-                  value={definitionDraft}
-                  onChange={(event) => setDefinitionDraft(event.target.value)}
-                  className="min-h-[120px] text-base leading-7"
-                  placeholder="Write the current working definition for this concept."
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={saveInlineDefinition} disabled={!concept} className="h-8 rounded-full px-5">
-                    Save Definition
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => setIsDefinitionEditing(false)} className="h-8 rounded-full px-5">
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : concept?.description ? (
-              <div className="max-w-3xl">
-                <p className="text-lg text-muted-foreground font-body leading-relaxed">{concept.description}</p>
-                {concept.definitionProvenance && <AiProvenanceBadge provenance={concept.definitionProvenance} target={conceptReviewTarget(concept.id, 'description', concept.definitionProvenance.provenanceId)} title="Concept definition" />}
-                <Button variant="ghost" size="sm" onClick={startDefinitionEdit} className="mt-2 h-8 rounded-full px-3 text-muted-foreground hover:text-foreground">
-                  <Edit className="mr-2 size-3.5" /> Edit Definition
-                </Button>
-              </div>
+            <div className="grid gap-2">
+            <Textarea ref={definitionInput} value={definitionDraft} onChange={event => setDefinitionDraft(event.target.value)} className="min-h-24 text-base leading-7" aria-label="Working definition" />
+            <div className="flex flex-wrap gap-2">
+            <Button variant="primary" size="sm" onClick={saveInlineDefinition} disabled={!concept}>Save definition</Button>
+            <Button variant="ghost" size="sm" onClick={() => setIsDefinitionEditing(false)}>Cancel</Button>
+            </div>
+            </div>
             ) : (
-              <p className="text-sm text-muted-foreground/40 italic font-body">No definition yet — use Edit to anchor this concept.</p>
+            <p className="whitespace-pre-wrap break-words font-body text-lg leading-relaxed">{concept?.description || 'No definition yet.'}</p>
             )}
-          </div>
-
-          {concept && (
-            <div className="noesis-instrument-pair mb-6">
-              <ConceptDiagnosisBars diagnosis={diagnosis} />
-              <ConceptCaliper concept={concept} />
+            {concept?.definitionProvenance && <AiProvenanceBadge provenance={concept.definitionProvenance} target={conceptReviewTarget(concept.id, 'description', concept.definitionProvenance.provenanceId)} title="Concept definition" />}
+            </RecordSection>
+            </>),
+            'con-tools': (<>
+            <ToolsBand note="For you, not for Noesis. Comparing what this concept holds up, and where it strains."
+            make={<Tool label="Make from this record" icon={GitBranch} className="noesis-make">
+              <p className="noesis-fold__hint">Start a work from this concept. The draft opens with the definition you wrote and carries the concept as a tag.</p>
+              <Button variant="secondary" size="sm" tone="work" disabled={!concept}
+                onClick={() => concept && onCreateIdea({ title: concept.name, body: concept.description || '', tags: [concept.name], sourceIds: [] })}>Draft a work</Button>
+            </Tool>}
+            about={[
+              { label: 'Open in the Forge', text: 'Takes this concept to the Forge, where the exercises are built around a definition.' },
+              { label: 'Compare positions using this concept', text: 'Puts two positions that use this concept side by side, and records how you resolve the tension.' },
+              { label: 'Make from this record', text: 'Starts a work from this concept, opening with its definition.' },
+            ]}>
+            <ForgeLaunchLink type="concept" id={concept?.id ?? ''} />
+            <Tool label="Compare positions using this concept" icon={Scale} disabled={r.beliefs.length < 2}>
+            {/* Tensions & Conflicts */}
+            {r.beliefs.length >= 2 && (
+            <section className="mb-10">
+            <div className="flex items-center gap-2 mb-5">
+            <AlertTriangle className="size-4 text-caution" />
+            <h2 className="noesis-eyebrow text-foreground/60 font-bold">Tensions & Conflicts</h2>
             </div>
-          )}
-
-          <ThroughConcept concept={selectedName} columns={[
-            { label: 'Sources', tone: 'encounter', items: r.sources.map((source) => ({ id: source.id, label: source.title, onOpen: () => previewSource(source) })) },
-            { label: 'Annotations', tone: 'encounter', items: r.annotations.map((note) => ({ id: `${note.source.id}:${note.id}`, label: note.text.length > 90 ? `${note.text.slice(0, 89)}\u2026` : note.text, onOpen: () => previewSource(note.source) })) },
-            { label: 'Inquiries', tone: 'examine', items: r.questions.map((question) => ({ id: question.id, label: question.text, onOpen: () => previewInquiry(question) })) },
-            { label: 'Positions', tone: 'claim', items: r.beliefs.map((entry) => ({ id: entry.id, label: entry.title, onOpen: () => previewPosition(entry) })) },
-            { label: 'Works', tone: 'more', items: r.drafts.map((draft) => ({ id: draft.id, label: draft.title || 'Untitled', onOpen: () => previewWork(draft) })) },
-            { label: 'Practices', tone: 'act', items: r.practices.map((practice) => ({ id: practice.id, label: practice.title, onOpen: () => previewPractice(practice) })) },
-          ]} />
-
-
-          <WorkbenchFlow
-            label="Concept workbench workflow"
-            activeId={conceptWorkflowStep}
-            className="mb-6"
-            onSelect={(id) => {
-              const step = id as typeof conceptWorkflowStep;
-              setConceptWorkflowStep(step);
-              window.requestAnimationFrame(() => {
-                const target = document.getElementById(`concept-${step}`);
-                if (target instanceof HTMLDetailsElement) target.open = true;
-                target?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'start' });
-              });
-            }}
-            steps={[
-              { id: 'define', label: 'Define', description: 'Write the working meaning and distinguish its use.', progress: concept?.description?.trim() ? 1 : 0 },
-              { id: 'boundaries', label: 'Test boundaries', description: 'Classify edge cases and refine where the concept stops.', progress: Math.min(1, ((concept?.examples || []).length + (concept?.counterexamples || []).length + (concept?.notSameAs || []).length) / 4) },
-              { id: 'diagnose', label: 'Diagnose', description: 'Review clarity, evidence, tension, expression, and next needs.', progress: concept?.description?.trim() ? 0.5 : 0 },
-              { id: 'connect', label: 'Connect', description: 'Inspect the sources, notes, inquiries, positions, works, and practices using it.', progress: recordCount ? 1 : 0, meta: `${recordCount} related record${recordCount === 1 ? '' : 's'}` },
-              { id: 'history', label: 'History', description: 'Review only recorded changes to the concept over time.', progress: 0 },
-            ]}
-          />
-
-          <details id="concept-define" open className={cn('noesis-workbench-panel group mb-5 scroll-mt-6', conceptWorkflowStep !== 'define' && 'hidden')}>
-            <summary className="noesis-workbench-panel__header cursor-pointer list-none">
-              <div className="min-w-0 flex-1">
-                <div className="noesis-workbench-panel__eyebrow">Define</div>
-                <h3 className="noesis-workbench-panel__title">Meaning and language</h3>
-              </div>
-              <ChevronDown className="noesis-workbench-panel__chevron" aria-hidden="true" />
-            </summary>
-            <div className="noesis-workbench-panel__body">
-          <div className="p-2 sm:p-3">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-code text-[11px] uppercase tracking-[0.2em] text-foreground/60 font-bold">Working meaning</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Define the concept and record the language that gives it a stable shape.</p>
-              </div>
-              <Badge variant="outline" className="rounded-full">{diagnosis.level}</Badge>
-            </div>
-
+            <div className="rounded-xl border border-caution/35 bg-caution/10 p-5">
+            <p className="text-xs text-caution font-body mb-4 italic">
+            These positions all orbit <span className="font-bold">{selectedName}</span>. Do they cohere, contradict, or refine each other?
+            </p>
+            <div className="space-y-4">
+            {r.beliefs.slice(0, 4).map((a, ai) =>
+            r.beliefs.slice(ai + 1, ai + 2).map((b) => (
+            <div key={`${a.id}-${b.id}`} className="rounded-lg bg-card/80 border border-caution/25 p-4">
+            <div className="grid grid-cols-2 gap-4">
             <div>
-              <div className="rounded-xl border border-border/40 bg-background/70 p-4">
-                <div className="font-code text-[9px] uppercase tracking-widest text-muted-foreground/50 mb-2 font-bold">Working Definition</div>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {concept?.description || 'Undefined. Write a provisional definition before treating this concept as stable.'}
-                </p>
-                <Button variant="outline" size="sm" onClick={startDefinitionEdit} disabled={!concept} className="mt-3 h-8 rounded-full">
-                  <Edit className="mr-2 size-3.5" /> Edit Definition
-                </Button>
-              </div>
-
+            <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/40 mb-1 font-bold">Position A</p>
+            <p className="text-sm font-headline font-bold italic text-primary">{a.title}</p>
+            <p className="text-xs text-muted-foreground italic font-body mt-1 line-clamp-2">&quot;{a.statement}&quot;</p>
             </div>
+            <div>
+            <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/40 mb-1 font-bold">Position B</p>
+            <p className="text-sm font-headline font-bold italic text-primary">{b.title}</p>
+            <p className="text-xs text-muted-foreground italic font-body mt-1 line-clamp-2">&quot;{b.statement}&quot;</p>
+            </div>
+            </div>
+            <div className="mt-4 border-t border-caution/25 pt-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="noesis-eyebrow noesis-eyebrow--sm text-caution font-bold">Resolve Relationship</p>
+            {tensionDecisions[`${a.id}-${b.id}`] && (
+            <span className="rounded-full border border-caution/40 bg-caution/15 px-2 py-0.5 noesis-eyebrow noesis-eyebrow--sm text-foreground">
+            {tensionDecisions[`${a.id}-${b.id}`].replace(/_/g, ' ')}
+            </span>
+            )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+            {CONCEPT_TENSION_DECISIONS.map((decision) => {
+            const selected = tensionDecisions[`${a.id}-${b.id}`] === decision.id;
+            return (
+            <Button
+            key={decision.id}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => resolveConceptTension(selectedName, a, b, decision.id)}
+            className={cn(
+            'h-auto justify-start rounded-lg px-3 py-2 text-left whitespace-normal border-caution/25 bg-card text-foreground hover:bg-caution/10',
+            selected && 'border-caution bg-caution/20 text-foreground'
+            )}
+            >
+            <span className="block">
+            <span className="block noesis-eyebrow noesis-eyebrow--sm font-bold">{decision.label}</span>
+            <span className="mt-0.5 block text-xs normal-case tracking-normal text-muted-foreground">{decision.description}</span>
+            </span>
+            </Button>
+            );
+            })}
+            </div>
+            <p className="mt-2 text-xs text-caution">
+            Choosing one creates a typed link, so Atlas and Positions can remember how these claims relate.
+            </p>
+            </div>
+            </div>
+            ))
+            )}
+            </div>
+            </div>
+            </section>
+            )}
 
-            <div className="mt-4 rounded-xl border border-border/40 bg-background/70 p-4">
-              <div className="mb-4">
-                <div className="font-code text-[9px] uppercase tracking-widest text-muted-foreground/50 font-bold">Language & Boundaries</div>
-                <p className="mt-1 text-sm text-muted-foreground">Name what it is the same as, opposed to, and easily confused with, then its examples and counterexamples, so this concept keeps its shape across the app.</p>
-              </div>
-              <div className="noesis-concept-shelf">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-code text-[8px] font-bold uppercase tracking-widest text-foreground/60">Your concepts · drag one into a box below</span>
-                  <Input value={shelfQuery} onChange={(event) => setShelfQuery(event.target.value)} placeholder="Find a concept" aria-label="Find a concept to relate" className="h-7 w-44 rounded-full text-xs" />
-                </div>
-                <div className="noesis-concept-shelf__list" role="list">
-                  {shelfConcepts.map((name) => (
-                    <span
-                      key={name}
-                      role="listitem"
-                      draggable
-                      onDragStart={(event) => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'copy'; }}
-                      className="noesis-concept-shelf__chip"
-                      title={`Drag “${name}” into Same as, Opposed to, or Not the same as`}
-                    >{name}</span>
-                  ))}
-                  {!shelfConcepts.length && <span className="text-xs italic text-muted-foreground">No other concepts match.</span>}
-                </div>
-              </div>
-              <datalist id={`concept-names-${concept?.id || 'new'}`}>
-                {otherConceptNames.map((name) => <option key={name} value={name} />)}
-              </datalist>
-              <div className="grid gap-4 lg:grid-cols-2">
-                {conceptLanguageSections.map((section) => {
+            </Tool>
+            </ToolsBand>
+            </>),
+            'con-boundary': (<>
+            <RecordSection id="con-boundary" title="Boundary"
+            description={boundaryView === 'map'
+            ? 'Try examples to see where your definition fits and where it breaks down.'
+            : 'One case at a time, put to the definition you actually wrote.'}
+            here={conceptHereId === 'con-boundary'}>
+            {concept ? <>
+            <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="How to work the boundary">
+            {BOUNDARY_VIEWS.map(view => (
+            <Button key={view.id} type="button" size="sm" variant={boundaryView === view.id ? 'secondary' : 'ghost'}
+            aria-pressed={boundaryView === view.id} onClick={() => setBoundaryView(view.id)} title={view.hint}>{view.label}</Button>
+            ))}
+            </div>
+            {boundaryView === 'map'
+            ? <ConceptBoundaryBench key={concept.id} concept={concept} onSave={onUpdateConcept} onReviewDefinition={reviewDefinition} />
+            : <ConceptTestBench key={`bench-${concept.id}`} concept={concept} onSave={onUpdateConcept} />}
+            </> : <SectionEmpty title="Save the concept first." hint="The boundary bench opens once the concept exists." />}
+            </RecordSection>
+            </>),
+            'con-relations': (<>
+            <RecordSection id="con-relations" title="Relations" description="How this concept sits beside its neighbours: the same as, near but not it, against it." here={conceptHereId === 'con-relations'}>
+              <div className="mt-3 grid gap-3 lg:grid-cols-3">
+                {conceptLanguageSections.filter(section => RELATION_FIELDS.includes(section.field)).map(section => {
                   const values = concept?.[section.field] || [];
-                  const isRelation = RELATION_FIELDS.includes(section.field);
+                  const used = new Set(values.map(conceptLabelKey));
+                  const choices = Array.from(otherConceptNames).filter(([key]) => !used.has(key)).map(([, name]) => name);
                   return (
-                    <div
-                      key={section.field}
-                      data-stage-tone={RELATION_TONES[section.field]}
-                      data-drop-active={dropField === section.field || undefined}
-                      onDragOver={isRelation ? (event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDropField(section.field); } : undefined}
-                      onDragLeave={isRelation ? () => setDropField((current) => current === section.field ? null : current) : undefined}
-                      onDrop={isRelation ? (event) => {
-                        event.preventDefault();
-                        setDropField(null);
-                        const name = event.dataTransfer.getData('text/plain').trim();
-                        if (!name || !concept || (concept[section.field] || []).some((item) => item.toLowerCase() === name.toLowerCase())) return;
-                        updateConceptListField(section.field, [...(concept[section.field] || []), name]);
-                        toast({ title: 'Concept boundary updated', description: `${name} was added to ${section.title.toLowerCase()} for ${selectedName}.` });
-                      } : undefined}
-                      className={cn('noesis-concept-zone rounded-xl border border-border/30 bg-card p-3', isRelation && 'noesis-concept-zone--relation', section.field === 'examples' && 'lg:col-start-1')}
-                    >
+                    <div key={section.field} data-tone={RELATION_TONES[section.field]}
+                      className="noesis-concept-zone noesis-concept-zone--relation noesis-panel noesis-panel--tight flex flex-col">
                       <div className="mb-2">
-                        <div className={cn('font-code text-[8px] uppercase tracking-widest font-bold', isRelation ? 'noesis-concept-zone__title' : 'text-foreground/60')}>{section.title}</div>
+                        <Eyebrow size="sm" tone={RELATION_TONES[section.field] as 'ok'} className="noesis-concept-zone__title">{section.title}</Eyebrow>
                         <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{section.prompt}</p>
                       </div>
-                      {values.length ? (
-                        <div className="mb-3 flex flex-wrap gap-1.5">
-                          {values.map((value) => (
-                            <button
-                              key={value}
-                              type="button"
-                              onClick={() => removeConceptListItem(section.field, value)}
-                              className="rounded-full border border-border/50 bg-background px-2.5 py-1 text-left text-[11px] text-foreground/80 transition-colors hover:border-destructive/40 hover:text-destructive"
-                              title="Remove this item"
-                            >
-                              {value} <span className="ml-1 text-muted-foreground">×</span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mb-3 text-xs italic text-muted-foreground/60">No entries yet.</p>
-                      )}
-                      <div className="flex gap-2">
-                        <Input
-                          value={conceptListDrafts[section.field]}
-                          onChange={(event) => setConceptListDrafts((prev) => ({ ...prev, [section.field]: event.target.value }))}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault();
-                              addConceptListItem(section.field);
-                            }
-                          }}
-                          placeholder={section.placeholder}
-                          list={isRelation ? `concept-names-${concept?.id || 'new'}` : undefined}
-                          className="h-8 rounded-full text-xs"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => addConceptListItem(section.field)}
-                          disabled={!concept || !conceptListDrafts[section.field]?.trim()}
-                          className="h-8 shrink-0 rounded-full px-3"
-                        >
-                          Add
-                        </Button>
-                      </div>
+                      {values.length
+                        ? <PillRow className="mb-3">{values.map(value => <Pill key={value} tone={RELATION_TONES[section.field] as 'ok'} onRemove={() => removeConceptListItem(section.field, value)} removeLabel={'Remove ' + value}>{value}</Pill>)}</PillRow>
+                        : <p className="mb-3 text-xs italic text-muted-foreground">No entries yet.</p>}
+                      {concept && <div className="mt-auto self-end">
+                        <ConceptRelationPicker key={concept.id} label={section.title} choices={choices}
+                          onPick={name => updateConceptListField(section.field, [...values, name])} />
+                      </div>}
                     </div>
                   );
                 })}
               </div>
+            </RecordSection>
+            </>),
+            'con-stands': (<>
+            <RecordSection id="con-stands" title="Where it stands" description="An overview of the definition, linked material, and activity. Links alone do not establish support or contradiction." here={conceptHereId === 'con-stands'}>
+            <ConceptDiagnosisBars diagnosis={diagnosis} />
+            <p className="mt-3 font-body text-sm italic text-muted-foreground">{diagnosis.why}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Badge tone={diagnosis.level === 'integrated' || diagnosis.level === 'strong' ? 'ok' : diagnosis.level === 'developing' ? 'caution' : 'neutral'}>{diagnosis.level}</Badge>
+            {diagnosis.evolving && <Eyebrow size="sm" tone="stage">Recently changed</Eyebrow>}
             </div>
-
-            {concept?.boundaryReview && (
-              <div className="mt-4 noesis-recommendation">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-code text-[9px] font-bold uppercase tracking-widest text-accent">Saved Boundary Review</div>
-                    <p className="mt-1 text-xs text-muted-foreground">Use this reviewed analysis when editing distinctions, examples, and counterexamples below.</p>
-                  </div>
-                  <Badge variant="outline" className="rounded-full border-accent/30 text-accent">AI-assisted</Badge>
-                </div>
-                <ContextualAiDocument content={concept.boundaryReview} />
-                {concept.boundaryProvenance && <AiProvenanceBadge provenance={concept.boundaryProvenance} target={conceptReviewTarget(concept.id, 'boundaryReview', concept.boundaryProvenance.provenanceId)} title="Boundary review" />}
-              </div>
-            )}
-
-            {concept && (
-              <div className="mt-4">
-                <AiAssistedHistory
-                  entries={concept.aiReviewHistory || []}
-                  onChange={async (aiReviewHistory) => { if (!await onUpdateConcept({ ...concept, aiReviewHistory })) throw new Error('Review history was not saved.'); }}
-                />
-              </div>
-            )}
-
-          </div>
-
-            </div>
-          </details>
-
-          <details id="concept-boundaries" open className={cn('noesis-workbench-panel group mb-5 scroll-mt-6', conceptWorkflowStep !== 'boundaries' && 'hidden')}>
-            <summary className="noesis-workbench-panel__header cursor-pointer list-none">
-              <div className="min-w-0 flex-1">
-                <div className="noesis-workbench-panel__eyebrow">Boundaries</div>
-                <h3 className="noesis-workbench-panel__title">Boundary test</h3>
-                <p className="noesis-workbench-panel__description">Try edge cases, then save a clearer boundary in your own words.</p>
-              </div>
-              <ChevronDown className="noesis-workbench-panel__chevron" aria-hidden="true" />
-            </summary>
-            <div className="noesis-workbench-panel__body">
-          {/* Boundary Test */}
-          <div className="mb-8">
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="font-code text-[11px] uppercase tracking-[0.2em] text-foreground/60 font-bold">Boundary Test</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  Classify edge cases so this concept becomes clearer while keeping the definition under your control.
-                </p>
-              </div>
-              <Badge variant="outline" className="w-fit rounded-full">
-                {answeredBoundaryCount}/{boundaryCases.length} classified
-              </Badge>
-            </div>
-
-            <div className="grid gap-3">
-              {boundaryCases.map((boundaryCase, index) => {
-                const key = boundaryKey(boundaryCase);
-                const selected = boundaryAnswers[key];
-                return (
-                  <div key={boundaryCase} className="rounded-xl border border-border/40 bg-background/70 p-4">
-                    <div className="flex gap-3">
-                      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-code text-[10px] font-bold text-accent">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm leading-6 text-foreground/80">{boundaryCase}</p>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {([
-                            ['inside', 'Inside'],
-                            ['outside', 'Outside'],
-                            ['depends', 'Depends'],
-                          ] as Array<[BoundaryAnswer, string]>).map(([value, label]) => (
-                            <button
-                              key={value}
-                              type="button"
-                              onClick={() => setBoundaryAnswers((prev) => ({ ...prev, [key]: value }))}
-                              className={cn(
-                                'rounded-full border px-3 py-1 font-code text-[9px] uppercase tracking-widest transition-colors',
-                                selected === value
-                                  ? 'border-accent bg-accent text-accent-foreground'
-                                  : 'border-border bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground'
-                              )}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 noesis-recommendation">
-              <div className="font-code text-[9px] uppercase tracking-widest text-accent font-bold">Refinement Prompt</div>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{boundarySuggestion}</p>
-              <div className="mt-4 grid gap-3">
-                <Textarea
-                  value={boundaryRefinement}
-                  onChange={(event) => setBoundaryRefinement(event.target.value)}
-                  placeholder={`Example: ${selectedName} includes..., but it does not include...`}
-                  className="min-h-24 rounded-xl"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    Saving appends a user-written boundary note to the working definition and records the concept update through the normal concept flow.
-                  </p>
-                  <Button onClick={saveBoundaryRefinement} disabled={!concept || !boundaryRefinement.trim()} className="rounded-full">
-                    Save Boundary Note
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-            </div>
-          </details>
-
-          <details id="concept-diagnose" open className={cn('noesis-workbench-panel group mb-5 scroll-mt-6', conceptWorkflowStep !== 'diagnose' && 'hidden')}>
-            <summary className="noesis-workbench-panel__header cursor-pointer list-none">
-              <div className="min-w-0 flex-1">
-                <div className="noesis-workbench-panel__eyebrow">Diagnose</div>
-                <h3 className="noesis-workbench-panel__title">Definition health</h3>
-              </div>
-              <ChevronDown className="noesis-workbench-panel__chevron" aria-hidden="true" />
-            </summary>
-            <div className="noesis-workbench-panel__body">
-          {/* Growth Diagnosis */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5">
-                <ConceptIcon className="size-4 text-muted-foreground/40" />
-                <h2 className="font-code text-[11px] uppercase tracking-[0.2em] text-foreground/60 font-bold">Growth Diagnosis</h2>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 mb-3">
-              <span className={cn('font-code text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full border', CLARITY_BG[diagnosis.level])}>
-                {diagnosis.level}
-              </span>
-              {diagnosis.evolving && (
-                <span className="font-code text-[10px] uppercase tracking-widest text-accent font-bold">· Recently Changed</span>
-              )}
-            </div>
-
-            <p className="text-sm font-body text-muted-foreground italic mb-5">{diagnosis.why}</p>
-
-
             {diagnosis.growthAreas.length > 0 && (
-              <div className="mb-4">
-                <div className="font-code text-[9px] uppercase tracking-widest text-muted-foreground/50 mb-2 font-bold">Growth Areas</div>
-                <ul className="space-y-1.5">
-                  {diagnosis.growthAreas.map((area, i) => (
-                    <li key={i} className="text-sm font-body text-foreground/80 flex items-start gap-2">
-                      <span className="text-accent mt-0.5 shrink-0">→</span>{area}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="rounded-lg bg-accent/5 border border-accent/15 p-3.5 mb-4">
-              <div className="font-code text-[9px] uppercase tracking-widest text-accent/70 mb-1 font-bold">Next Action</div>
-              <p className="text-sm font-body text-primary">{diagnosis.suggestedNextAction}</p>
+            <div className="mt-4">
+            <Eyebrow as="h3">What would raise it</Eyebrow>
+            <ul className="mt-1.5 grid gap-1.5">
+            {diagnosis.growthAreas.map((area) => <li key={area} className="flex items-start gap-2 text-sm"><span className="mt-0.5 shrink-0 text-tone">→</span>{area}</li>)}
+            </ul>
             </div>
-
+            )}
             {diagnosis.areasToReview.length > 0 && (
-              <div>
-                <div className="font-code text-[9px] uppercase tracking-widest text-muted-foreground/50 mb-2 font-bold">Areas to Review</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {diagnosis.areasToReview.map(area => (
-                    <span key={area} className="font-code text-[9px] uppercase tracking-widest bg-muted/20 text-muted-foreground/70 rounded-full px-2.5 py-1 border border-border/30">{area}</span>
-                  ))}
-                </div>
-              </div>
+            <div className="mt-4">
+            <Eyebrow as="h3">Areas to review</Eyebrow>
+            <PillRow className="mt-1.5">{diagnosis.areasToReview.map((area) => <Badge key={area}>{area}</Badge>)}</PillRow>
+            </div>
             )}
-          </div>
+            </RecordSection>
+            </>),
+          }} />
 
-            </div>
-          </details>
+          <RecordFooter>
+            <FooterSection title="Connections">
+            <p className="mb-2 text-xs text-muted-foreground">Includes direct matches and records related through shared sources, positions or works.</p>
+            {/* Every other record page lists what it is attached to with the
+                shared Connections: one coloured pill per kind, carrying its
+                count, opening to the items. This page used to hand-roll six
+                grids of generic cards instead, which made a Concept's
+                attachments the one place in the app where the kind of a thing
+                was not written in its colour. */}
+            <Connections groups={[
+              { type: 'Sources', tone: 'source', items: r.sources.map((source) => ({ id: source.id, label: source.title, meta: [source.type, source.creator].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewSource(source) })), empty: 'No sources tagged with this concept yet.' },
+              { type: 'Annotations', tone: 'annotation', items: r.annotations.map((note, index) => ({ id: `${note.source.id}:${index}`, label: note.text.length > 120 ? `${note.text.slice(0, 119)}\u2026` : note.text, meta: note.source.title, onOpen: () => previewAnnotationSource(note) })), empty: 'No annotations tagged with this concept yet.' },
+              { type: 'Inquiries', tone: 'inquiry', items: r.questions.map((question) => ({ id: question.id, label: question.text, meta: question.answer ? 'Answered' : 'Open', onOpen: () => previewInquiry(question) })), empty: 'No inquiries linked to this concept.' },
+              { type: 'Positions', tone: 'position', items: r.beliefs.map((belief) => ({ id: belief.id, label: belief.title, meta: [belief.status, belief.confidence ? `${belief.confidence}% confidence` : null].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewPosition(belief) })), empty: 'No positions formed around this concept yet.' },
+              { type: 'Works', tone: 'work', items: r.drafts.map((draft) => ({ id: draft.id, label: draft.title || 'Untitled', meta: [draft.type, draft.status].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewWork(draft) })), empty: 'No works express this concept yet.' },
+              { type: 'Practices', tone: 'practice', items: r.practices.map((practice) => ({ id: practice.id, label: practice.title, meta: [practice.type, practice.status].filter(Boolean).join(' \u00b7 ') || undefined, onOpen: () => previewPractice(practice) })), empty: 'No practices test this concept yet.' },
+            ]} />
+            </FooterSection>
 
-          <details id="concept-connect" open className={cn('noesis-workbench-panel group mb-5 scroll-mt-6', conceptWorkflowStep !== 'connect' && 'hidden')}>
-            <summary className="noesis-workbench-panel__header cursor-pointer list-none">
-              <div className="min-w-0 flex-1">
-                <div className="noesis-workbench-panel__eyebrow">Connect</div>
-                <h3 className="noesis-workbench-panel__title">Where this concept appears</h3>
-              </div>
-              <ChevronDown className="noesis-workbench-panel__chevron" aria-hidden="true" />
-            </summary>
-            <div className="noesis-workbench-panel__body">
-          {/* Sources + Annotations */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
-            <ConceptPageSection title="Related Sources" count={r.sources.length} empty="No sources tagged with this concept yet.">
-              <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-                {r.sources.map((s) => (
-                  <button key={s.id} type="button" onClick={() => previewSource(s)} className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
-                    <div className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">{s.type}{s.year ? ` · ${s.year}` : ''}</div>
-                    <p className="text-sm font-body font-semibold text-primary leading-snug">{s.title}</p>
-                    {s.creator && <p className="text-xs text-muted-foreground font-body mt-0.5">{s.creator}</p>}
-                  </button>
-                ))}
-              </div>
-            </ConceptPageSection>
 
-            <ConceptPageSection title="Related Annotations" count={r.annotations.length} empty="No annotations tagged with this concept yet.">
-              <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                {r.annotations.map((a, i) => (
-                  <button key={`${a.source.id}-${i}`} type="button" onClick={() => previewAnnotationSource(a)} className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
-                    <span className="font-code text-[8px] uppercase tracking-widest text-accent/70 font-bold">{a.type}</span>
-                    <p className="text-sm font-body italic text-primary/80 line-clamp-3 mt-1">&quot;{a.text}&quot;</p>
-                    <p className="text-[10px] text-muted-foreground/40 font-body mt-1.5">{a.source.title}</p>
-                  </button>
-                ))}
-              </div>
-            </ConceptPageSection>
-          </div>
-
-          {/* Inquiries + Positions */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
-            <ConceptPageSection title="Related Inquiries" count={r.questions.length} empty="No inquiries linked to this concept.">
-              <div className="space-y-3">
-                {r.questions.map((q) => (
-                  <button key={q.id} type="button" onClick={() => previewInquiry(q)} className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
-                    <p className="text-sm font-body text-primary/90 mb-2">{q.text}</p>
-                    {q.answer ? (
-                      <p className="text-xs text-muted-foreground font-body italic line-clamp-2 border-t border-border/20 pt-2">{q.answer}</p>
-                    ) : (
-                      <span className="font-code text-[8px] uppercase tracking-widest text-amber-600 font-bold">Open</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </ConceptPageSection>
-
-            <ConceptPageSection title="Related Positions" count={r.beliefs.length} empty="No positions formed around this concept yet.">
-              <div className="space-y-3">
-                {r.beliefs.map((b) => (
-                  <button key={b.id} type="button" onClick={() => previewPosition(b)} className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
-                    <p className="text-sm font-headline font-bold italic text-primary mb-1">{b.title}</p>
-                    <p className="text-xs font-body text-muted-foreground line-clamp-2 mb-2">{b.statement}</p>
-                    <div className="flex items-center gap-2">
-                      <div className="flex gap-1">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <div key={n} className={cn('size-1.5 rounded-full', n <= (b.confidence || 3) ? 'bg-accent' : 'bg-muted')} />
-                        ))}
+            {!!concept?.aiReviewHistory?.length && <FooterSection title="Saved AI notes"><AiAssistedHistory entries={concept.aiReviewHistory} onChange={async aiReviewHistory => { if (!await onUpdateConcept({ ...concept, aiReviewHistory })) throw new Error('Review history was not saved.'); }} /></FooterSection>}
+            {sortedEvents.length > 0 && (
+              <FooterSection title="Related activity">
+              <section className="mb-10">
+                <div className="relative pl-6 border-l-2 border-border/20 space-y-6">
+                  {sortedEvents.map((event) => (
+                    <div key={event.id} className="relative">
+                      <div className="absolute -left-[29px] size-3.5 rounded-full bg-card border-2 border-accent/40 shadow-sm" />
+                      <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/40 mb-1 font-bold">
+                        {event.date} · {event.eventType.replace(/_/g, ' ')}
                       </div>
-                      <span className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/50">{b.status}</span>
+                      <p className="text-sm font-body font-semibold text-primary/90">{event.entityTitle}</p>
+                      {event.reason && <p className="text-xs text-muted-foreground font-body italic mt-0.5">{event.reason}</p>}
                     </div>
-                  </button>
-                ))}
-
-              </div>
-            </ConceptPageSection>
-          </div>
-
-          {/* Works + Practices */}
-          {(r.drafts.length > 0 || r.practices.length > 0) && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
-              <ConceptPageSection title="Related Works" count={r.drafts.length} empty="No works express this concept yet.">
-                <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-                  {r.drafts.map((draft) => (
-                    <button
-                      key={draft.id}
-                      type="button"
-                      onClick={() => previewWork(draft)}
-                      className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                    >
-                      <div className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">{draft.type || 'work'}{draft.status ? ` · ${draft.status}` : ''}</div>
-                      <p className="text-sm font-headline font-bold italic text-primary mb-1">{draft.title}</p>
-                      {draft.body && <p className="text-xs font-body text-muted-foreground line-clamp-2">{draft.body}</p>}
-                    </button>
                   ))}
                 </div>
-              </ConceptPageSection>
-
-              <ConceptPageSection title="Related Practices" count={r.practices.length} empty="No practices test this concept yet.">
-                <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-                  {r.practices.map((practice) => (
-                    <button
-                      key={practice.id}
-                      type="button"
-                      onClick={() => previewPractice(practice)}
-                      className="w-full rounded-xl bg-card border border-border/40 shadow-sm p-4 text-left transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                    >
-                      <div className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">{practice.type || 'practice'}{practice.status ? ` · ${practice.status}` : ''}</div>
-                      <p className="text-sm font-body font-semibold text-primary leading-snug">{practice.title}</p>
-                      {(practice.description || practice.notes) && (
-                        <p className="mt-1 text-xs font-body text-muted-foreground line-clamp-2">{practice.description || practice.notes}</p>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </ConceptPageSection>
-            </div>
-          )}
-
-            </div>
-          </details>
-
-          <details open className={cn('noesis-workbench-panel group mb-5', conceptWorkflowStep !== 'connect' && 'hidden')}>
-            <summary className="noesis-workbench-panel__header cursor-pointer list-none">
-              <div className="min-w-0 flex-1">
-                <div className="noesis-workbench-panel__eyebrow">Connect</div>
-                <h3 className="noesis-workbench-panel__title">Compare positions using this concept</h3>
-              </div>
-              <ChevronDown className="noesis-workbench-panel__chevron" aria-hidden="true" />
-            </summary>
-            <div className="noesis-workbench-panel__body">
-          {/* Tensions & Conflicts */}
-          {r.beliefs.length >= 2 && (
-            <section className="mb-10">
-              <div className="flex items-center gap-2 mb-5">
-                <AlertTriangle className="size-4 text-amber-500" />
-                <h2 className="font-code text-[11px] uppercase tracking-[0.2em] text-foreground/60 font-bold">Tensions & Conflicts</h2>
-              </div>
-              <div className="rounded-xl border border-amber-200/60 bg-amber-50/60 p-5">
-                <p className="text-xs text-amber-700/70 font-body mb-4 italic">
-                  These positions all orbit <span className="font-bold">{selectedName}</span>. Do they cohere, contradict, or refine each other?
-                </p>
-                <div className="space-y-4">
-                  {r.beliefs.slice(0, 4).map((a, ai) =>
-                    r.beliefs.slice(ai + 1, ai + 2).map((b) => (
-                      <div key={`${a.id}-${b.id}`} className="rounded-lg bg-card/80 border border-amber-100 p-4">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <p className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">Position A</p>
-                            <p className="text-sm font-headline font-bold italic text-primary">{a.title}</p>
-                            <p className="text-xs text-muted-foreground italic font-body mt-1 line-clamp-2">&quot;{a.statement}&quot;</p>
-                          </div>
-                          <div>
-                            <p className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">Position B</p>
-                            <p className="text-sm font-headline font-bold italic text-primary">{b.title}</p>
-                            <p className="text-xs text-muted-foreground italic font-body mt-1 line-clamp-2">&quot;{b.statement}&quot;</p>
-                          </div>
-                        </div>
-                        <div className="mt-4 border-t border-amber-100 pt-3">
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <p className="font-code text-[8px] uppercase tracking-widest text-amber-700/70 font-bold">Resolve Relationship</p>
-                            {tensionDecisions[`${a.id}-${b.id}`] && (
-                              <span className="rounded-full border border-amber-200 bg-amber-100/70 px-2 py-0.5 font-code text-[8px] uppercase tracking-widest text-amber-800">
-                                {tensionDecisions[`${a.id}-${b.id}`].replace(/_/g, ' ')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="grid gap-2 sm:grid-cols-3">
-                            {CONCEPT_TENSION_DECISIONS.map((decision) => {
-                              const selected = tensionDecisions[`${a.id}-${b.id}`] === decision.id;
-                              return (
-                                <Button
-                                  key={decision.id}
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => resolveConceptTension(selectedName, a, b, decision.id)}
-                                  className={cn(
-                                    'h-auto justify-start rounded-lg px-3 py-2 text-left whitespace-normal border-amber-100 bg-card text-foreground hover:bg-amber-50',
-                                    selected && 'border-amber-400 bg-amber-100 text-amber-950 shadow-sm'
-                                  )}
-                                >
-                                  <span className="block">
-                                    <span className="block font-code text-[9px] uppercase tracking-widest font-bold">{decision.label}</span>
-                                    <span className="mt-0.5 block text-[11px] normal-case tracking-normal text-muted-foreground">{decision.description}</span>
-                                  </span>
-                                </Button>
-                              );
-                            })}
-                          </div>
-                          <p className="mt-2 text-[11px] text-amber-700/70">
-                            Choosing one creates a typed link, so Atlas and Positions can remember how these claims relate.
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </section>
-          )}
-
-            </div>
-          </details>
-
-          <details id="concept-history" open className={cn('noesis-workbench-panel group mb-5 scroll-mt-6', conceptWorkflowStep !== 'history' && 'hidden')}>
-            <summary className="noesis-workbench-panel__header cursor-pointer list-none">
-              <div className="min-w-0 flex-1">
-                <div className="noesis-workbench-panel__eyebrow">History</div>
-                <h3 className="noesis-workbench-panel__title">Definition history</h3>
-              </div>
-              <ChevronDown className="noesis-workbench-panel__chevron" aria-hidden="true" />
-            </summary>
-            <div className="noesis-workbench-panel__body">
-          {/* Evolution over time */}
-          {sortedEvents.length > 0 && (
-            <section className="mb-10">
-              <h2 className="font-code text-[11px] uppercase tracking-[0.2em] text-foreground/60 font-bold mb-6">Evolution Over Time</h2>
-              <div className="relative pl-6 border-l-2 border-border/20 space-y-6">
-                {sortedEvents.map((event) => (
-                  <div key={event.id} className="relative">
-                    <div className="absolute -left-[29px] size-3.5 rounded-full bg-card border-2 border-accent/40 shadow-sm" />
-                    <div className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/40 mb-1 font-bold">
-                      {event.date} · {event.eventType.replace(/_/g, ' ')}
-                    </div>
-                    <p className="text-sm font-body font-semibold text-primary/90">{event.entityTitle}</p>
-                    {event.reason && <p className="text-xs text-muted-foreground font-body italic mt-0.5">{event.reason}</p>}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-            </div>
-          </details>
-        </div>
-
+              </section>
+              </FooterSection>
+            )}
+            <FooterSection title="Record">
+              <p className="text-sm text-muted-foreground">{conceptConnectionCounts(r).map(({ count, label }) => `${count} ${label.toLowerCase()}`).join(' · ')}{concept?.dateCreated ? ` · created ${new Date(concept.dateCreated).toLocaleDateString()}` : ''}</p>
+            </FooterSection>
+          </RecordFooter>
+        </ItemWorkspace>
         {conceptEditorDialog}
         {conceptDeleteDialog}
-
-      </div>
+      </RecordPage>
     );
   }
 
@@ -1449,33 +1095,14 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
     <div className="noesis-page noesis-concepts-index" data-noesis-identity="encyclopedia-index">
       <PageHeader
         title="Concepts"
-        actionsInMobileToolbar
-        description="Define your terms and see where they appear in your work."
+        mobileActionsInToolbar
+        description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
         actions={
           <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 shadow-md shadow-accent/20 rounded-full h-9">
-            <Plus className="size-4 mr-1.5" /> New concept
+            <Plus className="size-4 mr-1.5" /> New Concept
           </Button>
         }
       />
-
-      {conceptRows.length > 0 && (() => {
-        const bands: Array<[string, string, string, number]> = [
-          ['stable', 'Mature', 'act', conceptRows.filter((row) => row.maturity.label === 'stable').length],
-          ['usable', 'Developing', 'outline', conceptRows.filter((row) => row.maturity.label === 'usable').length],
-          ['emerging', 'Emerging', 'examine', conceptRows.filter((row) => row.maturity.label === 'emerging').length],
-          ['beginning', 'Beginning', 'more', conceptRows.filter((row) => row.maturity.label === 'beginning').length],
-        ];
-        return (
-          <section className="mb-3 hidden flex-wrap items-center gap-4 md:flex" aria-label="How developed your vocabulary is">
-            <div className="noesis-flowbar__bar min-w-32 flex-1" role="img" aria-label={bands.map(([, label, , count]) => `${label} ${count}`).join(', ')}>
-              {bands.filter((band) => band[3]).map(([key, label, tone, count]) => <span key={key} data-stage-tone={tone} style={{ flexGrow: count }} title={`${label}: ${count}`} />)}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              {bands.map(([key, label, tone, count]) => <span key={key} data-stage-tone={tone} className="noesis-flowbar__key"><i />{label} {count}</span>)}
-            </div>
-          </section>
-        );
-      })()}
 
       <FilterToolbar
         search={search}
@@ -1485,7 +1112,10 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         searchLabel="Search concepts"
         resultCount={conceptRows.length}
         resultLabel="concepts"
-        sortLabel={listView === 'recent' || listView === 'transformed' ? 'Recently changed first' : listView === 'connected' ? 'Most connected first' : 'Alphabetical'}
+        sortControl={<SortPill label="Sort concepts" value={conceptOrder} onChange={setConceptOrder} options={[
+          { value: 'auto', label: listView === 'all' ? 'Default (alphabetical)' : 'Default for this filter' },
+          { value: 'name', label: 'Alphabetical' }, { value: 'newest', label: 'Recently changed' }, { value: 'connected', label: 'Most connected' },
+        ]} />}
         activeFilterLabels={activeConceptFilterLabels}
         onClear={clearConceptFilters}
         clearDisabled={!conceptFiltersActive}
@@ -1512,7 +1142,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 onClick={() => setListView(view.id)}
                 title={view.description}
                 className={cn(
-                  'rounded-full border px-3 py-1.5 font-code text-[9px] uppercase tracking-[0.14em] transition-colors',
+                  'rounded-full border px-3 py-1.5 noesis-eyebrow noesis-eyebrow--sm transition-colors',
                   active
                     ? 'border-accent bg-accent text-accent-foreground'
                     : 'border-border bg-background/70 text-muted-foreground hover:border-accent/40 hover:text-foreground'
@@ -1524,15 +1154,15 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           })}
           <Select value={moreConceptViewActive ? listView : 'more'} onValueChange={(value) => setListView(value as ConceptListView)}>
             <SelectTrigger aria-label="More concept filters" className={cn(
-              'h-8 w-[150px] rounded-full border bg-background/70 px-3 font-code text-[9px] uppercase tracking-[0.14em]',
+              'h-8 w-[150px] rounded-full border bg-background/70 px-3 noesis-eyebrow noesis-eyebrow--sm',
               moreConceptViewActive ? 'border-accent text-accent' : 'border-border text-muted-foreground'
             )}>
               <SelectValue placeholder="More Filters" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="more" disabled className="font-code text-[10px] uppercase">More Filters</SelectItem>
+              <SelectItem value="more" disabled className="noesis-eyebrow">More Filters</SelectItem>
               {moreConceptViews.map((view) => (
-                <SelectItem key={view.id} value={view.id} className="font-code text-[10px] uppercase">
+                <SelectItem key={view.id} value={view.id} className="noesis-eyebrow">
                   {view.label}
                 </SelectItem>
               ))}
@@ -1545,15 +1175,15 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         <section className="min-w-0 rounded-lg border border-border/60 bg-card">
           <Table className="table-fixed xl:table-auto">
             <caption className="sr-only">Concepts</caption>
-            <TableHeader><TableRow className="bg-muted/25 hover:bg-muted/25"><TableHead>Concept</TableHead><TableHead className="w-24 sm:w-32 xl:w-40">Maturity</TableHead><TableHead className="hidden w-20 xl:table-cell">Records</TableHead><TableHead className="hidden xl:table-cell">Areas to explore</TableHead><TableHead className="hidden w-16 sm:table-cell"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="bg-muted/25 hover:bg-muted/25"><TableHead>Concept</TableHead><TableHead className="w-24 sm:w-32 xl:w-40">Maturity</TableHead><TableHead className="hidden xl:table-cell">Related records</TableHead><TableHead className="hidden xl:table-cell">Missing requirements</TableHead><TableHead className="hidden w-16 sm:table-cell"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
             <TableBody>
               {conceptRows.map(({ name, concept, diagnosis: diag, connectionCount, repairFlags }) => (
                 <TableRow key={name} className="cursor-pointer" onClick={(event) => { if (isEntitySurfaceClick(event)) openConceptDetail(name, concept); }}>
                   <TableCell className="max-w-xl py-2 [overflow-wrap:anywhere]"><button type="button" className="min-h-11 w-full rounded-sm text-left font-headline text-base font-semibold text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => openConceptDetail(name, concept)} onKeyDown={(event) => activateEntityOnKey(event, () => openConceptDetail(name, concept))}>{name}</button><p className="line-clamp-2 pb-1 text-xs leading-5 text-muted-foreground">{concept?.description || 'Definition not added'}</p></TableCell>
-                  <TableCell><div className="space-y-1.5"><StageBadge type="concept" stage={concept?.stage} status={concept?.philosophyStatus} /><span className={cn('block w-fit font-code text-[8px] font-bold uppercase tracking-widest', CLARITY_BG[diag.level])}>{diag.level}</span></div></TableCell>
-                  <TableCell className="hidden font-code text-[10px] uppercase tracking-wider text-muted-foreground xl:table-cell">{connectionCount}</TableCell>
+                  <TableCell><div className="space-y-1.5"><StageBadge type="concept" stage={concept?.stage} status={concept?.philosophyStatus} /><span className={cn('block w-fit noesis-eyebrow noesis-eyebrow--sm font-bold', CLARITY_BG[diag.level])}>{diag.level}</span></div></TableCell>
+                  <TableCell className="hidden noesis-eyebrow text-muted-foreground xl:table-cell">{connectionCount}</TableCell>
                   <TableCell className="hidden text-xs text-muted-foreground xl:table-cell">{repairFlags.length ? repairFlags.slice(0, 3).map((flag) => flag.label).join(' · ') : 'Ready for use'}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{concept && <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} className="size-11 rounded-full" onClick={() => openEditor(concept)}><Edit className="size-4" /></Button>}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{concept && <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} className="size-11" onClick={() => openEditor(concept)}><Edit className="size-4" /></Button>}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -1564,12 +1194,33 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       {splitView && viewMode !== 'table' && conceptRows.length > 0 && (() => {
         const maturityName = (label: string) => ({ stable: 'Mature', usable: 'Developing', emerging: 'Emerging', beginning: 'Beginning' } as Record<string, string>)[label] || label;
         const current = conceptRows.find((row) => row.name === previewName) || conceptRows[0];
+        const target = current.concept;
+        const candidates = conceptRows.filter(row => conceptKey(row.name) !== conceptKey(target.name));
+        const candidateFor = (id: string) => candidates.find(row => row.concept.id === id);
+        const save = async (patch: Partial<Concept>) => {
+          if (savingSplitConcepts.current.has(target.id)) return;
+          savingSplitConcepts.current.add(target.id);
+          try { await onUpdateConcept({ ...target, ...patch, dateUpdated: new Date().toISOString() }); }
+          finally { savingSplitConcepts.current.delete(target.id); }
+        };
+        const addRelation = (field: typeof SPLIT_RELATION_ZONES[number]['field'], id: string) => {
+          const candidate = candidateFor(id);
+          if (!candidate || target[field]?.some(value => conceptKey(value) === conceptKey(candidate.name))) return;
+          void save({ [field]: [...(target[field] || []), candidate.name] });
+        };
+        const addExample = (zone: BoundaryZone, id: string) => {
+          const candidate = candidateFor(id);
+          if (!candidate) return;
+          const patch = addConceptBoundaryExample(target, candidate.name, zone);
+          if (patch) void save(patch);
+          else toast({ title: 'Already on the Boundary Map', description: `${candidate.name} is already an example for ${target.name}.` });
+        };
         return (
           <div className="noesis-concept-split mb-8">
-            <ul className="noesis-concept-split__list max-md:!max-h-[26vh]" aria-label="Concepts">
+            <ul className="noesis-concept-split__list" aria-label="Concepts">
               {conceptRows.map((row) => (
                 <li key={row.name}>
-                  <button type="button" draggable onDragStart={(event) => { event.dataTransfer.setData('text/x-noesis-concept', row.name); event.dataTransfer.effectAllowed = 'copy'; }} aria-current={row.name === current.name || undefined} onClick={() => setPreviewName(row.name)} onDoubleClick={() => openConceptDetail(row.name, row.concept)}>
+                  <button type="button" className={row.name !== current.name ? 'cursor-grab active:cursor-grabbing' : undefined} draggable={row.name !== current.name} onDragStart={(event) => { event.dataTransfer.setData(CONCEPT_DRAG_TYPE, row.concept.id); event.dataTransfer.effectAllowed = 'copy'; }} aria-current={row.name === current.name || undefined} onClick={() => setPreviewName(row.name)} onDoubleClick={() => openConceptDetail(row.name, row.concept)}>
                     <b>{row.name}</b>
                     <span className="noesis-concept-split__meta"><i data-maturity={row.maturity.label} />{maturityName(row.maturity.label)}{row.concept?.description?.trim() ? '' : ' · no definition'}</span>
                   </button>
@@ -1580,154 +1231,121 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               <article className="noesis-concept-split__card" data-stage-tone="outline">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="rounded-full">{maturityName(current.maturity.label)}</Badge>
+                  <ConceptConnectionsButton name={current.name} related={current.related} count={current.connectionCount} />
+                  {current.attentionReason && <Badge variant="outline" className="rounded-full" tone="caution">{current.attentionReason}</Badge>}
                 </div>
-                <h2 className="mt-2 font-headline text-4xl font-semibold italic">{current.name}</h2>
+                <h2 className="mt-2 break-words font-headline text-xl font-bold italic leading-snug text-primary">{current.name}</h2>
                 {current.concept?.description?.trim()
                   ? <blockquote className="noesis-concept-split__quote">{current.concept.description}</blockquote>
                   : <p className="mt-2 text-sm text-muted-foreground">No definition yet. Mark a definition in a source or Works, or open the workbench to write one.</p>}
-                <div className="my-4"><RelatedRecordCounts related={current.related} /></div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="rounded-full">Open the workbench</Button>
-                  {current.connectionCount > 0 && (
-                    <Button type="button" variant="outline" onClick={() => openConceptDetail(current.name, current.concept, 'connect')} className="rounded-full">
-                      View {current.connectionCount} related record{current.connectionCount === 1 ? '' : 's'}
-                    </Button>
-                  )}
-                </div>
+                <div className="mt-3"><ConceptConnectionStrip related={current.related} /></div>
+                <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
               </article>
-              <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-                <ConceptDiagnosisBars diagnosis={current.diagnosis} />
-                {current.concept && (() => {
-                  const target = current.concept;
-                  const linkedConcepts = countableConcepts.filter((other) => other.id !== target.id &&
-                    (target.links || []).some((link) => link === other.id || conceptKey(link) === conceptKey(other.name)));
-                  const zones: Array<{ field: 'aliases' | 'opposedTo' | 'notSameAs'; title: string; hint: string; tone: string }> = [
-                    { field: 'aliases', title: 'Same as', hint: 'Synonyms and close neighbours', tone: 'act' },
-                    { field: 'opposedTo', title: 'Opposed to', hint: 'Opposites and rivals', tone: 'claim' },
-                    { field: 'notSameAs', title: 'Not the same as', hint: 'Easily confused, but different', tone: 'outline' },
-                  ];
-                  const save = (field: 'aliases' | 'opposedTo' | 'notSameAs', values: string[]) => void onUpdateConcept({ ...target, [field]: Array.from(new Set(values.map((value) => value.trim()).filter(Boolean))), dateUpdated: new Date().toISOString() });
-                  return (
-                    <section key={target.id} className="noesis-relations min-w-0 content-start" aria-label="Concept relations">
-                      <h3 className="noesis-instrument__label">Related concepts</h3>
-                      {linkedConcepts.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {linkedConcepts.map((other) => (
-                            <button key={other.id} type="button" className="noesis-tag-chip break-words" onClick={() => openConceptDetail(other.name, other)}>
-                              {other.name}
-                            </button>
-                          ))}
-                        </div>
-                      ) : <p className="text-sm text-muted-foreground">Use the fields below to compare {target.name} with another concept.</p>}
-                      {zones.filter((zone) => target[zone.field]?.length).map((zone) => (
-                        <div key={zone.field} data-stage-tone={zone.tone} className="flex flex-wrap items-center gap-1.5">
-                          <span className="noesis-relations__title">{zone.title}</span>
-                          {(target[zone.field] || []).map((value) => (
-                            <span key={value} className="noesis-relations__chip">{value}<button type="button" aria-label={`Remove ${value} from ${zone.title}`} onClick={() => save(zone.field, (target[zone.field] || []).filter((item) => item !== value))}>×</button></span>
-                          ))}
-                        </div>
-                      ))}
-                      <details className="min-w-0 border-t border-border/60 pt-2">
-                        <summary className="cursor-pointer text-sm">Add a relation</summary>
-                        <div className="mt-2 grid min-w-0 gap-2">
-                          <p className="hidden text-xs text-muted-foreground md:block">Drag a concept from the list or choose one below.</p>
-                          {zones.map((zone) => (
+              <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
+                <div className="grid min-w-0 gap-2">
+                  <ConceptBoundaryMap concept={target} onDropConcept={addExample} />
+                  {candidates.length > 0 && <select aria-label="Add a boundary example without dragging" className="noesis-relations__pick w-full min-w-0" value="" onChange={(event) => {
+                    const [zone, ...id] = event.target.value.split(':');
+                    if (CONCEPT_BOUNDARY_ZONES.some(entry => entry.id === zone)) addExample(zone as BoundaryZone, id.join(':'));
+                  }}>
+                    <option value="">Add a boundary example…</option>
+                    {candidates.map(row => <optgroup key={row.concept.id} label={row.name}>
+                      {CONCEPT_BOUNDARY_ZONES.map(zone => <option key={zone.id} value={`${zone.id}:${row.concept.id}`}>{row.name} · {zone.label}</option>)}
+                    </optgroup>)}
+                  </select>}
+                </div>
+                    <section className="noesis-relations" aria-label="Relations">
+                      <div className="noesis-instrument__label">Relations</div>
+                      {SPLIT_RELATION_ZONES.map((zone) => (
                         <div key={zone.field} data-stage-tone={zone.tone} className="noesis-relations__zone"
-                          onDragOver={(event) => { if (event.dataTransfer.types.includes('text/x-noesis-concept')) { event.preventDefault(); event.currentTarget.dataset.over = '1'; } }}
+                          onDragOver={(event) => { if (event.dataTransfer.types.includes(CONCEPT_DRAG_TYPE)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; event.currentTarget.dataset.over = '1'; } }}
                           onDragLeave={(event) => { delete event.currentTarget.dataset.over; }}
-                          onDrop={(event) => { event.preventDefault(); delete event.currentTarget.dataset.over; const name = event.dataTransfer.getData('text/x-noesis-concept'); if (name && name !== current.name) save(zone.field, [...(target[zone.field] || []), name]); }}>
+                          onDrop={(event) => { delete event.currentTarget.dataset.over; const id = event.dataTransfer.getData(CONCEPT_DRAG_TYPE); if (id) { event.preventDefault(); addRelation(zone.field, id); } }}>
                           <span className="noesis-relations__title">{zone.title}</span>
                           <span className="noesis-relations__hint">{zone.hint}</span>
+                          <span className="flex flex-wrap gap-1.5">
+                            {(target[zone.field] || []).map((value) => (
+                              <Pill key={value} tone="concept" removeLabel={`Remove ${value} from ${zone.title}`} onRemove={() => void save({ [zone.field]: (target[zone.field] || []).filter((item) => item !== value) })}>{value}</Pill>
+                            ))}
+                          </span>
                         </div>
                       ))}
-                      <select aria-label="Add a relation without dragging" className="noesis-relations__pick min-w-0 max-w-full" value="" onChange={(event) => {
-                        const [key, id] = event.target.value.split('::');
-                        const field = zones.find((zone) => zone.field === key)?.field;
-                        const other = countableConcepts.find((item) => item.id === id);
-                        if (field && other) save(field, [...(target[field] || []), other.name]);
+                      {candidates.length > 0 && <select aria-label="Add a relation without dragging" className="noesis-relations__pick w-full min-w-0" value="" onChange={(event) => {
+                        const [field, ...id] = event.target.value.split(':');
+                        const zone = SPLIT_RELATION_ZONES.find(entry => entry.field === field);
+                        if (zone) addRelation(zone.field, id.join(':'));
                       }}>
-                        <option value="">Choose a concept and relation…</option>
-                        {countableConcepts.filter((row) => row.id !== target.id).map((row) => (
-                          <optgroup key={row.id} label={row.name}>
-                            {zones.map((zone) => <option key={zone.field} value={`${zone.field}::${row.id}`}>{row.name} · {zone.title.toLowerCase()}</option>)}
+                        <option value="">Add a relation…</option>
+                        {candidates.map((row) => (
+                          <optgroup key={row.concept.id} label={row.name}>
+                            {SPLIT_RELATION_ZONES.map((zone) => <option key={zone.field} value={`${zone.field}:${row.concept.id}`}>{row.name} · {zone.title}</option>)}
                           </optgroup>
                         ))}
-                      </select>
-                        </div>
-                      </details>
+                      </select>}
                     </section>
-                  );
-                })()}
               </div>
-              {current.concept && <ConceptCaliper concept={current.concept} />}
+              <ConceptDiagnosisBars diagnosis={current.diagnosis} />
             </div>
           </div>
         );
       })()}
 
-      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4', splitView && viewMode !== 'table' && 'hidden')}>
-        {viewMode !== 'table' && conceptRows.map(({ name, concept, related, diagnosis: diag, maturity, connectionCount, possibleDuplicates, repairFlags }) => {
+      <div className={cn(COLLECTION_GRID, splitView && viewMode !== 'table' && 'hidden')}>
+        {viewMode !== 'table' && conceptRows.map(({ name, concept, related, connectionCount, possibleDuplicates }) => {
 
           return (
             <Card
               key={name}
-              className="rounded-xl p-4 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all group bg-card shadow-md border border-accent/20 md:p-5"
-              onClick={() => {
-                openConceptDetail(name, concept);
-              }}
+              className="noesis-concept-card group relative flex min-w-0 flex-col self-start rounded-[var(--radius-panel)] p-4 transition-colors hover:border-accent/60 focus-within:border-accent md:p-5"
             >
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div className="flex-1">
-                  <div className="flex gap-2 items-start">
-                    <h2 className="font-headline text-xl font-bold flex-1 group-hover:text-accent transition-colors leading-tight"><button type="button" className="text-left focus-visible:outline-ring" onClick={(event) => { event.stopPropagation(); openConceptDetail(name, concept); }}>{name}</button></h2>
-                    {concept && (
-                      <Button variant="ghost" size="icon" aria-label={`Edit ${name}`} className="size-10 opacity-100 transition-opacity rounded-full md:size-9 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" onClick={(event) => { event.stopPropagation(); openEditor(concept); }}>
-                        <Edit className="size-3" />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2">
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-2 flex flex-wrap items-center gap-1.5">
                     <StageBadge type="concept" stage={concept?.stage} status={concept?.philosophyStatus} />
-                    <span className={cn('font-code text-[8px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full border', CLARITY_BG[diag.level])}>
-                      {diag.level}
-                    </span>
-                    <span className="font-code text-[9px] uppercase tracking-widest text-muted-foreground font-bold">
-                      {connectionCount} {connectionCount === 1 ? 'record' : 'records'}
-                    </span>
+                    <ConceptConnectionsButton name={name} related={related} count={connectionCount} />
+                  </div>
+                  <div className="flex items-start gap-1">
+                  <h2 className="min-w-0 font-headline text-xl font-bold italic leading-snug text-primary">
+                    <button type="button" className="w-full cursor-pointer text-left [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring" onClick={() => openConceptDetail(name, concept)}>{name}</button>
+                  </h2>
+                  {possibleDuplicates.length > 0 && <Popover>
+                    <PopoverTrigger asChild><IconButton label={`Review possible overlap for ${name}`} variant="ghost" size="sm" className="relative z-10 shrink-0 text-caution"><AlertTriangle aria-hidden="true" /></IconButton></PopoverTrigger>
+                    <PopoverContent align="start" className="max-h-[60dvh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto">
+                      <p className="text-sm font-semibold">Possible overlap</p>
+                      <ul className="my-2 list-disc space-y-1 pl-4 text-sm">{possibleDuplicates.map(candidate => <li key={candidate} className="break-words">{candidate}</li>)}</ul>
+                      <p className="text-sm text-muted-foreground">Compare these before merging or marking them as distinct.</p>
+                    </PopoverContent>
+                  </Popover>}
                   </div>
                 </div>
-                <div className="size-8 rounded-full flex items-center justify-center transition-colors shadow-sm bg-primary/10 text-primary">
-                  <BookOpen className="size-4" />
+                <div className="flex shrink-0 items-center">
+                {concept && (
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${name}`} title="Edit concept" className="relative z-10 size-11 shrink-0" onClick={() => openEditor(concept)}>
+                    <Edit className="size-4" aria-hidden="true" />
+                  </Button>
+                )}
                 </div>
               </div>
 
-              <p className="text-[13px] leading-relaxed text-muted-foreground font-body line-clamp-2 italic mb-5">
-                {concept?.description || 'Inspect linked sources, positions, works, inquiries, and practices.'}
+              <p className="text-xs leading-relaxed text-muted-foreground font-body line-clamp-2 italic mb-5">
+                {concept?.description?.trim() || 'No definition yet.'}
               </p>
 
-              {possibleDuplicates.length > 0 && (
-                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-                  <div className="font-code text-[8px] uppercase tracking-widest text-amber-700 font-bold">Duplicate Review</div>
-                  <p className="mt-1 text-xs leading-5 text-amber-800">
-                    Compare with {possibleDuplicates.join(', ')} before merging or treating these as separate concepts.
-                  </p>
-                </div>
-              )}
-
-              <div className="border-t border-border/30 pt-3">
-                <ConceptDiagnosisBars diagnosis={diag} compact />
-                <div className="mt-3"><RelatedRecordCounts related={related} /></div>
+              <div className="mt-auto border-t border-border/30 pt-3">
+                <ConceptConnectionStrip related={related} />
               </div>
             </Card>
           );
         })}
 
+        {conceptRows.length === 0 && (
+          <div className="col-span-full py-24 text-center opacity-40">
+            <BookOpen className="size-16 mx-auto mb-6" />
+            <h3 className="text-2xl font-headline italic">No concepts discovered</h3>
+            <p className="text-sm font-body mt-2">Refine your search, change the concept view, or add new intellectual artifacts to the vault.</p>
+          </div>
+        )}
       </div>
-      {conceptRows.length === 0 && (
-        <PageEmptyState icon={BookOpen} title={conceptFiltersActive ? 'No matching concepts' : 'No concepts yet'}
-          description={conceptFiltersActive ? 'Try a different term or clear your filters.' : 'Add a concept and give it a working definition.'}
-          action={<Button variant="outline" onClick={conceptFiltersActive ? clearConceptFilters : () => openEditor()}>{conceptFiltersActive ? 'Clear filters' : 'Add concept'}</Button>} />
-      )}
 
       {conceptEditorDialog}
       {conceptDeleteDialog}
@@ -1735,17 +1353,4 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   );
 }
 
-function ConceptPageSection({ title, count, empty, children }: { title: string; count: number; empty: string; children?: React.ReactNode }) {
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        <h2 className="font-code text-[10px] uppercase tracking-[0.18em] text-foreground/50 font-bold">{title}</h2>
-        <span className="font-code text-[9px] bg-muted/30 text-muted-foreground/50 rounded-full px-2 py-0.5 font-bold">{count}</span>
-      </div>
-      {count === 0 ? (
-        <p className="text-sm text-muted-foreground/30 italic font-body">{empty}</p>
-      ) : children}
-    </section>
-  );
-}
 

@@ -1,3 +1,4 @@
+import { artifactRecordKey, balanceCrescentNodes, type Artifact } from './artifacts';
 import { localDateKey } from './calendar';
 import { noesisGuide } from './noesis-guide';
 import {
@@ -51,6 +52,7 @@ export { REVIEW_ACCOUNT_EMAIL, REVIEW_FEATURE_FLAGS, REVIEW_WORKSPACE_UID } from
 export const DEMO_SEED_VERSION = 3;
 
 type DemoWorkspaceData = {
+  artifacts: Artifact[];
   profile: UserProfile;
   preferences: UserPreferences;
   goal: GoalSettings;
@@ -105,12 +107,12 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
   const dayKey = (day: number) => localDateKey(onDay(day));
 
   const concepts: Concept[] = [
-    { id: 'c_identity', name: 'Identity', description: 'Identity is partly inherited and partly practiced; it hardens through repeated choices and social feedback.', notSameAs: ['Reputation'], counterexamples: ['Changing how others see you does not necessarily change who you are.'], links: ['Narrative Self', 'Discipline', 'Responsibility'], sourceIds: ['m_aurelius', 'm_berlin', 'm_paper_identity'], dateCreated: iso(1), dateUpdated: iso(21), x: 48, y: 23, createdFrom: 'manual', philosophyStatus: 'core' },
-    { id: 'c_discipline', name: 'Discipline', description: 'Discipline is a form of self-governance that becomes meaningful when tied to a valued end.', links: ['Identity', 'Attention', 'Responsibility'], sourceIds: ['m_aurelius', 'm_podcast_huberman'], dateCreated: iso(2), dateUpdated: iso(20), x: 63, y: 31, createdFrom: 'manual', philosophyStatus: 'developed' },
+    { id: 'c_identity', name: 'Identity', notSameAs: ['Narrative Self'], counterexamples: ['A role performed at work and dropped entirely at home'], edgeCases: ['A conversion that keeps the habits but renames the reasons'], caseReasons: { 'A role performed at work and dropped entirely at home': 'It is maintained by an audience rather than by repeated choice, so it fails the test this concept rests on.', 'A conversion that keeps the habits but renames the reasons': 'Unclear: the practice survived, so by this definition identity did, but the person says otherwise.' }, description: 'Identity is partly inherited and partly practiced; it hardens through repeated choices and social feedback.', links: ['Narrative Self', 'Discipline', 'Responsibility'], sourceIds: ['m_aurelius', 'm_berlin', 'm_paper_identity'], dateCreated: iso(1), dateUpdated: iso(21), x: 48, y: 23, createdFrom: 'manual', philosophyStatus: 'core' },
+    { id: 'c_discipline', name: 'Discipline', notSameAs: ['Habit'], opposedTo: ['Desire'], counterexamples: ['Following a schedule because someone else is watching'], description: 'Discipline is a form of self-governance that becomes meaningful when tied to a valued end.', links: ['Identity', 'Attention', 'Responsibility'], sourceIds: ['m_aurelius', 'm_podcast_huberman'], dateCreated: iso(2), dateUpdated: iso(20), x: 63, y: 31, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_attention', name: 'Attention', description: 'Attention decides which realities become vivid enough to shape action.', links: ['Discipline', 'Perception', 'Meaning'], sourceIds: ['m_video_dreyfus', 'm_podcast_huberman'], dateCreated: iso(3), dateUpdated: iso(18), x: 73, y: 47, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_meaning', name: 'Meaning', description: 'Meaning emerges when actions, values, and interpretation converge into something that feels worth sustaining.', links: ['Attention', 'Responsibility', 'Narrative Self'], sourceIds: ['m_berlin', 'm_article_meaning'], dateCreated: iso(4), dateUpdated: iso(19), x: 56, y: 60, createdFrom: 'manual', philosophyStatus: 'core' },
     { id: 'c_responsibility', name: 'Responsibility', description: 'Responsibility is the bridge from what one believes to what one is willing to carry.', links: ['Meaning', 'Discipline', 'Practice'], sourceIds: ['m_aurelius', 'm_article_meaning'], dateCreated: iso(5), dateUpdated: iso(22), x: 39, y: 55, createdFrom: 'manual', philosophyStatus: 'developed' },
-    { id: 'c_narrative', name: 'Narrative Self', description: 'The self is partly maintained by the stories used to unify memory, motive, and aspiration.', links: ['Identity', 'Meaning', 'Perception'], sourceIds: ['m_paper_identity'], dateCreated: iso(5), dateUpdated: iso(22), x: 31, y: 39, createdFrom: 'manual', philosophyStatus: 'contested' },
+    { id: 'c_narrative', name: 'Narrative Self', notSameAs: ['Identity'], description: 'The self is partly maintained by the stories used to unify memory, motive, and aspiration.', links: ['Identity', 'Meaning', 'Perception'], sourceIds: ['m_paper_identity'], dateCreated: iso(5), dateUpdated: iso(22), x: 31, y: 39, createdFrom: 'manual', philosophyStatus: 'contested' },
     { id: 'c_perception', name: 'Perception', description: 'Perception is not passive intake; it is filtered by training, assumptions, and emotional salience.', links: ['Attention', 'Narrative Self'], sourceIds: ['m_video_dreyfus'], dateCreated: iso(6), dateUpdated: iso(17), x: 80, y: 62, createdFrom: 'manual', philosophyStatus: 'emerging' },
     { id: 'c_practice', name: 'Practice', description: 'Practice is how an idea asks to be tested in life rather than merely admired in thought.', links: ['Responsibility', 'Discipline'], sourceIds: ['m_podcast_huberman'], dateCreated: iso(7), dateUpdated: iso(23), x: 46, y: 74, createdFrom: 'manual', philosophyStatus: 'developed' },
   ];
@@ -354,10 +356,7 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
       currentIntuition: 'A good story can make a setback easier to face.',
       uncertainty: 'How do I spot a story that explains away every mistake?',
       assumptions: ['A personal story can change after a setback.'],
-      candidateAnswers: [
-        { id: 'continuity', statement: 'A coherent story helps me keep a promise after a setback.' },
-        { id: 'blind-spot', statement: 'A coherent story can make me overlook evidence that I should change direction.' },
-      ],
+      candidateAnswers: [{ id: 'ca_steadies', statement: 'It stabilizes action, but can also protect the self from corrective evidence.', confidence: 62 }, { id: 'ca_tidying', statement: 'Coherence is retrospective tidying and does not change agency.', confidence: 24 }], evidenceRecords: [{ id: 'ev_n1', claim: 'Three recorded cases where a settled account of myself preceded sustained change.', type: 'personal observation', direction: 'supports', strength: 'moderate', reliability: 'moderate', candidateId: 'ca_steadies', origin: 'Avoidance log', notes: '', date: iso(9) }, { id: 'ev_n2', claim: 'The self that narrates is not the self that acts, though it claims the acts as its own.', type: 'source excerpt', direction: 'supports', strength: 'strong', reliability: 'high', candidateId: 'ca_steadies', origin: 'Narrative Identity and Agency Under Uncertainty', notes: '', date: iso(14) }, { id: 'ev_n3', claim: 'A week where the account stayed fixed while the behaviour drifted badly.', type: 'counterexample', direction: 'challenges', strength: 'moderate', reliability: 'moderate', candidateId: 'ca_steadies', origin: 'Media fast', notes: '', date: iso(4) }, { id: 'ev_n4', claim: 'Tidying after the fact cannot explain why the mornings differed at all.', type: 'personal observation', direction: 'challenges', strength: 'weak', reliability: 'low', candidateId: 'ca_tidying', origin: 'Avoidance log', notes: '', date: iso(3) }],
     },
     {
       id: 'q_discipline_without_meaning', text: 'Can discipline exist without meaning, or does it collapse into control for its own sake?', status: 'gathering_evidence', answer: '',
@@ -406,8 +405,8 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
   ];
 
   const vault: VaultEntry[] = [
-    { id: 'v_identity_action', title: 'Identity is enacted before it is explained', type: 'worldview', statement: 'Identity is primarily built through repeated action, then narrated afterward.', description: 'A live position under tension with narrative theories of self; action remains primary, but story still matters.', confidence: 72, status: 'revised', tags: ['Identity', 'Narrative Self'], sourceIds: ['m_aurelius', 'm_paper_identity'], evidenceFor: ['Repeated behavior stabilizes identity.', 'Narrative accounts still rely on enacted continuity.'], evidenceAgainst: ['Stories can reframe action and future agency.', 'Trauma can reshape behavior through interpretation before action changes.'], versionHistory: [{ description: 'Initial action-first framing.', reason: 'Created from reading notes.', eventType: 'created', date: iso(12) }, { description: 'Revised to acknowledge narrative scaffolding.', reason: 'Paper on narrative identity introduced nuance.', eventType: 'revised', date: iso(22) }], createdFrom: 'manual', dateCreated: iso(12), dateUpdated: iso(22) },
-    { id: 'v_attention_rule', title: 'Attention must be protected before it can be directed', type: 'principle', statement: 'Attention is too porous to trust to mood alone; it must be protected by ritual and environment.', description: 'A supported principle linking discipline to environmental design rather than raw willpower.', confidence: 86, status: 'active', tags: ['Attention', 'Discipline', 'Practice'], sourceIds: ['m_aurelius', 'm_podcast_huberman'], evidenceFor: ['Morning rituals reduce media-driven drift.', 'Captured notes show environmental triggers precede distraction.'], evidenceAgainst: ['Some focus failures persist even in good conditions.'], versionHistory: [{ description: 'Formed from podcast notes and practice experiments.', eventType: 'created', date: iso(16) }], createdFrom: 'idea', sourceAnnotationId: 'a9', dateCreated: iso(16), dateUpdated: iso(24) },
+    { id: 'v_identity_action', title: 'Identity is enacted before it is explained', type: 'worldview', statement: 'Identity is primarily built through repeated action, then narrated afterward.', description: 'A live position under tension with narrative theories of self; action remains primary, but story still matters.', confidence: 72, status: 'revised', tags: ['Identity', 'Narrative Self'], sourceIds: ['m_aurelius', 'm_paper_identity'], assumptions: ['Repeated behavior stabilizes identity over time.', 'A person has enough continuity for "identity" to name one thing.', 'Narration follows action rather than producing it.', 'Action is observable enough to be evidence about a self.'], falsification: 'A case where someone\u2019s account of themselves reorganized their behavior before any change in what they did \u2014 and stayed reorganized.', evidenceFor: ['Repeated behavior stabilizes identity.', 'Narrative accounts still rely on enacted continuity.'], evidenceAgainst: ['Stories can reframe action and future agency.', 'Trauma can reshape behavior through interpretation before action changes.'], versionHistory: [{ description: 'Initial action-first framing.', reason: 'Created from reading notes.', eventType: 'created', date: iso(12), confidence: 78 }, { description: 'Revised to acknowledge narrative scaffolding.', reason: 'Paper on narrative identity introduced nuance.', eventType: 'revised', date: iso(22), confidence: 72 }], createdFrom: 'manual', dateCreated: iso(12), dateUpdated: iso(22) },
+    { id: 'v_attention_rule', title: 'Attention must be protected before it can be directed', type: 'principle', statement: 'Attention is too porous to trust to mood alone; it must be protected by ritual and environment.', description: 'A supported principle linking discipline to environmental design rather than raw willpower.', confidence: 86, status: 'active', tags: ['Attention', 'Discipline', 'Practice'], sourceIds: ['m_aurelius', 'm_podcast_huberman'], assumptions: ['Attention is a depletable resource rather than a choice.', 'Environment shapes attention more reliably than intention.', 'What I notice about my own focus is roughly accurate.'], evidenceFor: ['Morning rituals reduce media-driven drift.', 'Captured notes show environmental triggers precede distraction.'], evidenceAgainst: ['Some focus failures persist even in good conditions.'], versionHistory: [{ description: 'Formed from podcast notes and practice experiments.', eventType: 'created', date: iso(16), confidence: 74 }, { description: 'Strengthened after the media-fast week held.', eventType: 'refined', date: iso(5), confidence: 86 }], createdFrom: 'idea', sourceAnnotationId: 'a9', dateCreated: iso(16), dateUpdated: iso(24) },
     { id: 'v_commit_before_clarity', title: 'Commitment can generate meaning before certainty exists', type: 'belief', statement: 'Some forms of meaning appear only after a responsibility is accepted and lived.', description: 'A supported but still somewhat tentative belief about action preceding full understanding.', confidence: 68, status: 'active', tags: ['Meaning', 'Responsibility', 'Practice'], sourceIds: ['m_article_meaning', 'm_podcast_huberman'], evidenceFor: ['Action sometimes reveals values more clearly than contemplation.', 'Practices create data the mind alone cannot.'], evidenceAgainst: ['Premature commitment can trap a person in a false path.'], versionHistory: [{ description: 'Created from article annotation.', eventType: 'created', date: iso(17) }], createdFrom: 'idea', sourceAnnotationId: 'a5', dateCreated: iso(17), dateUpdated: iso(23) },
     { id: 'v_character_in_motion', title: 'Response to friction is philosophy in motion', type: 'mental_model', statement: 'Pressure exposes the practical structure of a worldview more clearly than polished articulation.', description: 'A well-supported mental model generated from Stoic notes and practice review.', confidence: 81, status: 'active', tags: ['Responsibility', 'Practice'], sourceIds: ['m_aurelius'], evidenceFor: ['Resistance moments reveal actual governing values.'], evidenceAgainst: ['Momentary stress can distort behavior in unrepresentative ways.'], versionHistory: [{ description: 'Created from Meditations annotation.', eventType: 'created', date: iso(18) }], createdFrom: 'idea', sourceAnnotationId: 'a3', dateCreated: iso(18), dateUpdated: iso(21) },
     { id: 'v_pure_story_self', title: 'Identity is fundamentally narrative', type: 'worldview', statement: 'The self is best understood as a story that organizes memory, motive, and aspiration.', description: 'A deliberately conflicting position kept active for tension analysis against action-first identity.', confidence: 49, status: 'challenged', tags: ['Identity', 'Narrative Self'], sourceIds: ['m_paper_identity'], evidenceFor: ['Narrative continuity gives agency durability.'], evidenceAgainst: ['Action changes identity even when stories lag behind.'], versionHistory: [{ description: 'Imported as a competing position for review.', eventType: 'created', date: iso(19) }], createdFrom: 'manual', dateCreated: iso(19), dateUpdated: iso(22) },
@@ -425,6 +424,16 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
   ];
 
   const practices: Practice[] = [
+    {
+      id: 'p_quiet_mornings', title: 'Write before checking messages',
+      description: 'Try writing for twenty minutes before checking messages on three mornings.',
+      action: 'Write for twenty minutes before opening messages.', type: 'experiment', status: 'concluded',
+      durationDays: 3, startDate: iso(17), endDate: iso(19),
+      observedOutcome: 'I finished a draft earlier on two mornings. Both mornings also had fewer meetings.',
+      conclusion: { whatHappened: 'I finished a draft earlier on two mornings. Both mornings also had fewer meetings.' },
+      conceptTags: ['Attention'], sourceIds: [], questionIds: [], positionIds: [], draftIds: [], notes: '',
+      dateCreated: iso(17), dateUpdated: iso(19),
+    },
     { id: 'p_attention_fast', title: 'Begin work before consuming media', description: 'For 7 days, start the highest-value task before checking news, messages, or social feeds.', type: 'challenge', status: 'active', durationDays: 7, startDate: dayKey(24), endDate: dayKey(30), conceptTags: ['Attention', 'Discipline', 'Practice'], sourceIds: ['m_podcast_huberman'], questionIds: ['q_discipline_without_meaning'], positionIds: ['v_attention_rule'], draftIds: ['d_field_notes'], notes: 'This is the practice test attached to the attention-protection principle.', logDates: [24, 25, 26].map(dayKey), dateCreated: iso(24), dateUpdated: iso(26) },
     { id: 'p_failure_log', title: 'Log identity-protective avoidance', description: 'For one week, note moments where avoidance seems designed to protect self-image from failure.', type: 'observation', status: 'active', durationDays: 7, startDate: dayKey(23), endDate: dayKey(29), conceptTags: ['Identity', 'Meaning'], sourceIds: ['m_article_meaning'], questionIds: ['q_identity_excuse'], positionIds: ['v_withdrawal_rule'], draftIds: ['d_field_notes'], notes: 'Use this to test whether avoidance is really about identity or sometimes just overload.', logDates: [23, 24].map(dayKey), dateCreated: iso(23), dateUpdated: iso(25) },
     { id: 'p_responsibility_block', title: 'Weekly responsibility review', description: 'End the week by naming one obligation you avoided and one obligation you carried well.', type: 'reflection_prompt', status: 'planned', durationDays: 21, startDate: dayKey(27), endDate: dayKey(47), conceptTags: ['Responsibility', 'Meaning', 'Practice'], sourceIds: ['m_aurelius', 'm_article_meaning'], questionIds: ['q_responsibility_before_certainty'], positionIds: ['v_commit_before_clarity', 'v_character_in_motion'], draftIds: ['d_source_analysis'], notes: 'Designed to close the loop between thought and action.', logDates: [], dateCreated: iso(25), dateUpdated: iso(25) },
@@ -1223,14 +1232,14 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
 
   concepts.push(
     { id: 'c_agency', name: 'Agency', description: 'Agency is the felt and practiced capacity to direct action under constraints.', aliases: ['Self-direction'], opposedTo: ['Coercion', 'Helplessness'], notSameAs: ['Freedom', 'Power'], examples: ['Turning off alerts to protect time for a difficult conversation.'], counterexamples: ['Having several choices on paper while someone else decides for you.'], links: ['Freedom', 'Responsibility', 'Attention'], sourceIds: ['m_epictetus', 'm_deep_work'], dateCreated: iso(16), dateUpdated: iso(26), x: 23, y: 20, createdFrom: 'manual', philosophyStatus: 'developed' },
-    { id: 'c_freedom', name: 'Freedom', description: 'Freedom is less raw possibility than rightly ordered action amid limits.', links: ['Agency', 'Discipline', 'Meaning'], sourceIds: ['m_epictetus', 'm_camus'], dateCreated: iso(16), dateUpdated: iso(26), x: 17, y: 28, createdFrom: 'manual', philosophyStatus: 'developed' },
+    { id: 'c_freedom', name: 'Freedom', opposedTo: ['Power'], description: 'Freedom is less raw possibility than rightly ordered action amid limits.', links: ['Agency', 'Discipline', 'Meaning'], sourceIds: ['m_epictetus', 'm_camus'], dateCreated: iso(16), dateUpdated: iso(26), x: 17, y: 28, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_desire', name: 'Desire', description: 'Desire shapes attention, identity, and the kinds of order a person ends up serving.', links: ['Habit', 'Power', 'Meaning'], sourceIds: ['m_republic', 'm_burnout'], dateCreated: iso(17), dateUpdated: iso(26), x: 12, y: 46, createdFrom: 'manual', philosophyStatus: 'contested' },
-    { id: 'c_habit', name: 'Habit', description: 'Habit is repeated form solidifying into character and expectation.', links: ['Virtue', 'Identity', 'Practice'], sourceIds: ['m_ethics', 'm_atomic_habits'], dateCreated: iso(18), dateUpdated: iso(26), x: 58, y: 80, createdFrom: 'manual', philosophyStatus: 'developed' },
+    { id: 'c_habit', name: 'Habit', notSameAs: ['Discipline'], description: 'Habit is repeated form solidifying into character and expectation.', links: ['Virtue', 'Identity', 'Practice'], sourceIds: ['m_ethics', 'm_atomic_habits'], dateCreated: iso(18), dateUpdated: iso(26), x: 58, y: 80, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_virtue', name: 'Virtue', description: 'Virtue is practiced excellence shaped by communities, aims, and repeated choice.', links: ['Habit', 'Community', 'Wisdom'], sourceIds: ['m_ethics'], dateCreated: iso(18), dateUpdated: iso(26), x: 66, y: 79, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_self_deception', name: 'Self-Deception', description: 'Self-deception lets a person keep a flattering story while evidence is quietly ignored.', links: ['Truth', 'Identity', 'Desire'], sourceIds: ['m_nietzsche', 'm_kierkegaard'], dateCreated: iso(18), dateUpdated: iso(26), x: 14, y: 58, createdFrom: 'manual', philosophyStatus: 'core' },
     { id: 'c_anxiety', name: 'Anxiety', description: 'Anxiety often reveals stakes, evasions, and possible futures before belief has caught up.', links: ['Identity', 'Meaning', 'Mortality'], sourceIds: ['m_kierkegaard'], dateCreated: iso(19), dateUpdated: iso(26), x: 26, y: 12, createdFrom: 'manual', philosophyStatus: 'emerging' },
     { id: 'c_mortality', name: 'Mortality', description: 'Mortality pressures belief toward seriousness by making delay and abstraction finite.', links: ['Meaning', 'Humility', 'Responsibility'], sourceIds: ['m_camus', 'm_aurelius'], dateCreated: iso(20), dateUpdated: iso(26), x: 86, y: 18, createdFrom: 'manual', philosophyStatus: 'emerging' },
-    { id: 'c_solitude', name: 'Solitude', description: 'Solitude can sharpen honesty or thicken private distortion depending on how it is used.', links: ['Community', 'Identity', 'Truth'], sourceIds: ['m_movie_paterson', 'm_kierkegaard'], dateCreated: iso(20), dateUpdated: iso(26), x: 9, y: 71, createdFrom: 'manual', philosophyStatus: 'contested' },
+    { id: 'c_solitude', name: 'Solitude', notSameAs: ['Community'], counterexamples: ['Scrolling alone in a room full of other people'], description: 'Solitude can sharpen honesty or thicken private distortion depending on how it is used.', links: ['Community', 'Identity', 'Truth'], sourceIds: ['m_movie_paterson', 'm_kierkegaard'], dateCreated: iso(20), dateUpdated: iso(26), x: 9, y: 71, createdFrom: 'manual', philosophyStatus: 'contested' },
     { id: 'c_community', name: 'Community', description: 'Community can either reinforce self-deception or deepen accountability and truthfulness.', links: ['Care', 'Truth', 'Solitude'], sourceIds: ['m_ethics', 'm_hooks'], dateCreated: iso(20), dateUpdated: iso(26), x: 21, y: 78, createdFrom: 'manual', philosophyStatus: 'developed' },
     { id: 'c_wisdom', name: 'Wisdom', description: 'Wisdom is disciplined integration rather than information volume.', links: ['Virtue', 'Humility', 'Truth'], sourceIds: ['m_ethics', 'm_aurelius'], dateCreated: iso(21), dateUpdated: iso(26), x: 70, y: 12, createdFrom: 'manual', philosophyStatus: 'emerging' },
     { id: 'c_technology', name: 'Technology', description: 'Technology is a training environment that shapes attention, selfhood, and judgment.', links: ['Attention', 'Identity', 'Truth'], sourceIds: ['m_deep_work', 'm_postman', 'm_burnout'], dateCreated: iso(22), dateUpdated: iso(26), x: 90, y: 44, createdFrom: 'manual', philosophyStatus: 'core' },
@@ -1558,7 +1567,52 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
   thinkingMetrics.positionsStressTested = thinkingEvents.filter((item) => item.eventType === 'stress_test_answered' || item.eventType === 'stress_test_generated').length;
   thinkingMetrics.lastComputedAt = iso(26);
 
+  // Three Artifacts, so the sky is not an empty room in the demo workspace.
+  // Every node points at a record that exists above; the sigils are struck
+  // from those records, not drawn by hand.
+  const artifacts: Artifact[] = [
+    {
+      id: 'art_action_first', title: 'Action before explanation',
+      nodes: [
+        { record: { type: 'position', id: 'v_identity_action' }, position: { x: 50, y: 14 } },
+        { record: { type: 'concept', id: 'c_identity' }, position: { x: 18, y: 54 } },
+        { record: { type: 'inquiry', id: 'q_narrative_distort' }, position: { x: 82, y: 54 } },
+        { record: { type: 'practice', id: 'p_failure_log' }, position: { x: 50, y: 86 } },
+      ],
+      links: [
+        { id: 'l_af_1', from: artifactRecordKey({ type: 'position', id: 'v_identity_action' }), to: artifactRecordKey({ type: 'concept', id: 'c_identity' }), explanation: 'The claim is about what this concept rests on.' },
+        { id: 'l_af_2', from: artifactRecordKey({ type: 'inquiry', id: 'q_narrative_distort' }), to: artifactRecordKey({ type: 'position', id: 'v_identity_action' }), explanation: 'The open question is the strongest case against the claim.' },
+      ],
+      dateCreated: iso(18), dateUpdated: iso(24),
+    },
+    {
+      id: 'art_attention_discipline', title: 'What attention costs',
+      nodes: [
+        { record: { type: 'concept', id: 'c_attention' }, position: { x: 30, y: 26 } },
+        { record: { type: 'practice', id: 'p_attention_fast' }, position: { x: 72, y: 38 } },
+        { record: { type: 'practice', id: 'p_deep_reading_block' }, position: { x: 50, y: 76 } },
+      ],
+      links: [
+        { id: 'l_ad_1', from: artifactRecordKey({ type: 'concept', id: 'c_attention' }), to: artifactRecordKey({ type: 'practice', id: 'p_attention_fast' }), explanation: 'The practice is where the concept gets tested.' },
+      ],
+      dateCreated: iso(20), dateUpdated: iso(25),
+    },
+    {
+      id: 'art_held_lightly', title: 'Held lightly',
+      nodes: [
+        { record: { type: 'practice', id: 'p_belief_challenge' }, position: { x: 26, y: 30 } },
+        { record: { type: 'practice', id: 'p_community_feedback' }, position: { x: 74, y: 30 } },
+        { record: { type: 'practice', id: 'p_solitude_walk' }, position: { x: 50, y: 74 } },
+      ],
+      links: [],
+      dateCreated: iso(22), dateUpdated: iso(26),
+    },
+  ];
+
   return {
+    artifacts: artifacts.map((item) => withDemoSeed({
+      ...item, crescentMode: 'balanced', nodes: balanceCrescentNodes(item.id, item.nodes),
+    })),
     profile: withDemoSeed(profile),
     preferences: withDemoSeed(preferences),
     goal: withDemoSeed(goal),

@@ -82,7 +82,8 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'id', 'ownerId', 'shareSlug', 'enabled', 'displayName', 'avatarUrl',
           'bio', 'philosophyName', 'philosophyNameStatus', 'philosophyStatement',
-          'currentSeason', 'themes', 'concepts', 'positions', 'works', 'practices',
+          'currentSeason', 'themes', 'themeAccent', 'themeHeading', 'concepts',
+          'positions', 'works', 'practices',
           'sources', 'beliefHistory', 'updatedAt'
         ])
         && data.id == slug
@@ -96,6 +97,8 @@ service cloud.firestore {
         && validStringField(data, 'philosophyStatement', 5000)
         && validStringField(data, 'currentSeason', 300)
         && validStringField(data, 'updatedAt', 100)
+        && validStringField(data, 'themeAccent', 40)
+        && validStringField(data, 'themeHeading', 40)
         && validListField(data, 'themes', 12)
         && validListField(data, 'concepts', 12)
         && validListField(data, 'positions', 12)
@@ -153,6 +156,7 @@ service cloud.firestore {
           && validListField(request.resource.data, 'targets', 500)
           && request.resource.data.targets.size() > 0
           && validStringField(request.resource.data, 'acceptedText', 32000)
+          && validStringField(request.resource.data, 'userPrompt', 1000)
           && (request.resource.data.precursor == null || (
             request.resource.data.precursor is string && request.resource.data.precursor.size() <= 32000
           ))
@@ -196,6 +200,53 @@ service cloud.firestore {
           && request.resource.data.get('demoSeed', false) == true
           && request.resource.data.eventId == eventId;
         allow delete: if isOwner(uid) && resource.data.get('demoSeed', false) == true;
+      }
+
+      // Original private AI exchanges are not evidence or accepted provenance.
+      match /assistanceExchanges/{exchangeId} {
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['id', 'itemKey', 'action', 'task', 'question', 'answer', 'generatedAt'])
+          && request.resource.data.id == exchangeId
+          && request.resource.data.itemKey is string && request.resource.data.itemKey.size() <= 300
+          && request.resource.data.action is string && request.resource.data.task is string
+          && request.resource.data.question is string && request.resource.data.question.size() <= 5000
+          && request.resource.data.answer is string && request.resource.data.answer.size() <= 100000
+          && request.resource.data.generatedAt is string;
+        allow delete: if isOwner(uid);
+      }
+
+      // Attention Center items. Raised by sync and comparison, decided through
+      // /api/notion/review, so every write is server-side and carries the
+      // decision trail with it. The browser reads them to show the queue.
+      match /attention/{itemId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      // Notion synchronization state. The server owns it: a browser that could
+      // rewrite a link's synced hashes could make the next sync overwrite the
+      // side it had not seen. Readable so the workspace can show sync status.
+      match /notionLinks/{linkId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      // Profile proposals and the approved-revision trail.
+      //
+      // Both are written only by the server gateway, which checks the approval
+      // against the exact proposed change and the current profile version. If
+      // the browser could write a proposal it could also mark one approved, and
+      // the gateway's checks would be decoration rather than enforcement
+      // (spec §5: enforce at the authorization layer, not in a prompt).
+      // Approving, rejecting and deferring all go through the API.
+      match /profileProposals/{proposalId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /profileRevisions/{revisionId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
       }
 
       match /{collectionId}/{documentId} {

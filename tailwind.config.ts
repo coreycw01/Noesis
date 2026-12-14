@@ -10,6 +10,13 @@ export default {
   ],
   theme: {
     extend: {
+      // The two label steps the app's eyebrows use. Everything else matches
+      // Tailwind's own scale, which the CSS tokens now mirror exactly, so a
+      // size means the same thing whether it is set in CSS or in a class.
+      fontSize: {
+        'label-sm': ['var(--text-label-sm)', { lineHeight: '1.2' }],
+        label: ['var(--text-label)', { lineHeight: '1.2' }],
+      },
       fontFamily: {
         body: ['var(--font-body)', 'Georgia', 'serif'],
         headline: ['var(--font-heading)', 'serif'],
@@ -57,6 +64,46 @@ export default {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
+        // Semantic status. Meaning, not hue: use these instead of red-500 etc.
+        ok: 'hsl(var(--ok) / <alpha-value>)',
+        caution: 'hsl(var(--caution) / <alpha-value>)',
+        problem: 'hsl(var(--problem) / <alpha-value>)',
+        info: 'hsl(var(--info) / <alpha-value>)',
+        neutral: 'hsl(var(--neutral) / <alpha-value>)',
+        // The current element's tone (set by data-tone / data-stage-tone).
+        tone: 'hsl(var(--tone, var(--accent)) / <alpha-value>)',
+        stage: {
+          DEFAULT: 'hsl(var(--stage, var(--accent)) / <alpha-value>)',
+          encounter: 'hsl(var(--stage-encounter) / <alpha-value>)',
+          outline: 'hsl(var(--stage-outline) / <alpha-value>)',
+          examine: 'hsl(var(--stage-examine) / <alpha-value>)',
+          claim: 'hsl(var(--stage-claim) / <alpha-value>)',
+          act: 'hsl(var(--stage-act) / <alpha-value>)',
+          integrate: 'hsl(var(--stage-integrate) / <alpha-value>)',
+          more: 'hsl(var(--stage-more) / <alpha-value>)',
+        },
+        paper: {
+          DEFAULT: 'hsl(var(--paper-white))',
+          warm: 'hsl(var(--paper-warm))',
+          sepia: 'hsl(var(--paper-sepia))',
+          'ink-sepia': 'hsl(var(--paper-ink-sepia))',
+          dark: 'hsl(var(--paper-dark))',
+          'ink-dark': 'hsl(var(--paper-ink-dark))',
+          'ink-light': 'hsl(var(--paper-ink-light))',
+        },
+        brand: {
+          paper: 'hsl(var(--brand-paper))',
+          mark: 'hsl(var(--brand-mark))',
+        },
+        kind: {
+          source: 'hsl(var(--kind-source) / <alpha-value>)',
+          annotation: 'hsl(var(--kind-annotation) / <alpha-value>)',
+          concept: 'hsl(var(--kind-concept) / <alpha-value>)',
+          inquiry: 'hsl(var(--kind-inquiry) / <alpha-value>)',
+          position: 'hsl(var(--kind-position) / <alpha-value>)',
+          practice: 'hsl(var(--kind-practice) / <alpha-value>)',
+          work: 'hsl(var(--kind-work) / <alpha-value>)',
+        },
         chart: {
           '1': 'hsl(var(--chart-1))',
           '2': 'hsl(var(--chart-2))',
@@ -81,6 +128,10 @@ export default {
         sm: 'calc(var(--card-radius) - 4px)',
         card: 'var(--card-radius)',
         button: 'var(--button-radius)',
+        panel: 'var(--radius-md)',
+        'panel-lg': 'var(--radius-lg)',
+        control: 'var(--radius-sm)',
+        pill: 'var(--radius-pill)',
       },
       boxShadow: {
         card: 'var(--shadow-card)',

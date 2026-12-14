@@ -53,9 +53,11 @@ import type { WorkToolKind } from '@/lib/types';
 
 interface FormattingToolbarProps {
   saveStatus?: string;
+  notebookRuling?: boolean;
   onOpenDrawing?: () => void;
   onInsertTool?: (tool: WorkToolKind) => void;
   onUploadImage?: (file: File) => Promise<string>;
+  onPhotoToText?: () => void;
 }
 
 type SpeechRecognitionCtor = new () => {
@@ -70,7 +72,7 @@ type SpeechRecognitionCtor = new () => {
 
 type UtilityDialog = 'image' | 'link' | 'find' | 'replace' | null;
 
-export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onUploadImage }: FormattingToolbarProps) {
+export function FormattingToolbar({ saveStatus, notebookRuling, onOpenDrawing, onInsertTool, onUploadImage, onPhotoToText }: FormattingToolbarProps) {
   const { toast } = useToast();
   const [textColor, setTextColor] = useState('#31241d');
   const [highlightColor, setHighlightColor] = useState('#fef3c7');
@@ -161,7 +163,7 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
     const block = anchor?.closest('p, div, blockquote, li, h1, h2, h3') as HTMLElement | null;
     const editor = currentEditor();
     const target = block?.closest('[contenteditable="true"]') ? block : editor;
-    if (!target || !editor) return;
+    if (!target || !editor || editor.hasAttribute('data-notebook-editor')) return;
     target.style.lineHeight = value;
     editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'formatJustifyFull' }));
     rememberSelection();
@@ -316,7 +318,7 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
 
         <div className="hidden items-center gap-2 border-r border-border/40 pr-2 sm:flex">
           <Type className="size-3.5 text-muted-foreground" />
-          <select aria-label="Paragraph style" defaultValue="P" onPointerDown={rememberSelection} onChange={(event) => applyFormat('formatBlock', event.target.value)} className="bg-card text-[11px] font-body italic text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground" title="Paragraph style">
+          <select aria-label="Paragraph style" defaultValue="P" onPointerDown={rememberSelection} onChange={(event) => applyFormat('formatBlock', event.target.value)} className="bg-card text-xs font-body italic text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground" title="Paragraph style">
             <option value="P">Paragraph</option>
             <option value="H1">Heading 1</option>
             <option value="H2">Heading 2</option>
@@ -326,7 +328,7 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
         </div>
 
         <div className="hidden items-center gap-2 border-r border-border/40 pr-2 sm:flex">
-          <select aria-label="Font family" defaultValue="Georgia" onPointerDown={rememberSelection} onChange={(event) => applyFormat('fontName', event.target.value)} className="max-w-32 bg-card text-[11px] text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground" title="Font family">
+          <select aria-label="Font family" defaultValue="Georgia" onPointerDown={rememberSelection} onChange={(event) => applyFormat('fontName', event.target.value)} className="max-w-32 bg-card text-xs text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground" title="Font family">
             <optgroup label="Serif">
               <option value="Georgia">Georgia</option>
               <option value="Garamond">Garamond</option>
@@ -350,7 +352,7 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
               <option value="Lucida Console">Lucida Console</option>
             </optgroup>
           </select>
-          <select aria-label="Font size" defaultValue="3" onPointerDown={rememberSelection} onChange={(event) => applyFormat('fontSize', event.target.value)} className="bg-card text-[11px] text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground" title="Font size">
+          <select aria-label="Font size" defaultValue="3" onPointerDown={rememberSelection} onChange={(event) => applyFormat('fontSize', event.target.value)} className="bg-card text-xs text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground" title="Font size">
             <option value="2">Small</option>
             <option value="3">Body</option>
             <option value="4">Large</option>
@@ -376,7 +378,7 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
           <div className="hidden sm:block"><ToolbarButton icon={Link} onClick={() => openUtilityDialog('link')} title="Add link" /></div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild onPointerDown={rememberSelection}>
-              <Button type="button" variant="ghost" size="sm" className="size-8 rounded-md p-0 font-code text-[9px] font-bold uppercase tracking-wider sm:h-8 sm:w-auto sm:px-2" aria-label="Format text"><Pilcrow className="size-4 sm:hidden" /><span className="hidden sm:inline">Format</span></Button>
+              <Button type="button" variant="ghost" size="sm" className="size-8 p-0 sm:h-8 sm:w-auto sm:px-2" aria-label="Format text"><Pilcrow className="size-4 sm:hidden" /><span className="hidden sm:inline">Format</span></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 border-border bg-popover text-popover-foreground">
               <DropdownMenuLabel>Text and spacing</DropdownMenuLabel>
@@ -391,9 +393,10 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
               <DropdownMenuItem onSelect={() => applyFormat('formatBlock', 'PRE')}><Code2 className="mr-2 size-4" /> Code block</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => applyFormat('removeFormat')}><CaseUpper className="mr-2 size-4" /> Clear formatting</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Line spacing</DropdownMenuLabel>
+              <DropdownMenuLabel>{notebookRuling ? 'Line spacing: notebook ruling' : 'Line spacing'}</DropdownMenuLabel>
               <div className="px-2 pb-2">
-                <select aria-label="Line spacing" defaultValue="1.5" onPointerDown={rememberSelection} onChange={(event) => applyLineSpacing(event.target.value)} className="h-8 w-full rounded-md border border-border/60 bg-card px-2 text-xs text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground">
+                <select aria-label="Line spacing" disabled={notebookRuling} defaultValue={notebookRuling ? 'notebook' : '1.5'} key={notebookRuling ? 'notebook' : 'free'} onPointerDown={rememberSelection} onChange={(event) => applyLineSpacing(event.target.value)} className="h-8 w-full rounded-md border border-border/60 bg-card px-2 text-xs text-foreground outline-none [&>option]:bg-card [&>option]:text-foreground">
+                  {notebookRuling && <option value="notebook">Matches paper lines</option>}
                   <option value="1">Single</option>
                   <option value="1.15">1.15</option>
                   <option value="1.5">1.5</option>
@@ -407,12 +410,13 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
         <div className="flex items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger asChild onPointerDown={rememberSelection}>
-              <Button type="button" variant="outline" size="sm" className="size-8 rounded-md border-border/60 p-0 font-code text-[9px] font-bold uppercase tracking-wider sm:h-8 sm:w-auto sm:px-2.5" aria-label="Insert visual or media"><ImagePlus className="size-4 sm:hidden" /><span className="hidden sm:inline">Insert</span></Button>
+              <Button type="button" variant="outline" size="sm" className="size-8 p-0 sm:h-8 sm:w-auto sm:px-2.5" aria-label="Insert visual or media"><ImagePlus className="size-4 sm:hidden" /><span className="hidden sm:inline">Insert</span></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52 border-border bg-popover text-popover-foreground">
               <DropdownMenuItem className="sm:hidden" onSelect={() => openUtilityDialog('link')}><Link className="mr-2 size-4" /> Add link</DropdownMenuItem>
               <DropdownMenuLabel>Media</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => openUtilityDialog('image')}><ImagePlus className="mr-2 size-4" /> Upload image</DropdownMenuItem>
+              {onPhotoToText && <DropdownMenuItem onSelect={onPhotoToText}><FileSearch className="mr-2 size-4" /> Photo to text</DropdownMenuItem>}
               {onInsertTool && (
                 <>
                   <DropdownMenuSeparator />
@@ -433,7 +437,7 @@ export function FormattingToolbar({ saveStatus, onOpenDrawing, onInsertTool, onU
           </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild onPointerDown={rememberSelection}>
-              <Button type="button" variant="ghost" size="sm" className="size-8 rounded-md p-0 font-code text-[9px] font-bold uppercase tracking-wider sm:h-8 sm:w-auto sm:px-2"><MoreHorizontal className="size-4 sm:hidden" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Edit</span></Button>
+              <Button type="button" variant="ghost" size="sm" className="size-8 p-0 sm:h-8 sm:w-auto sm:px-2"><MoreHorizontal className="size-4 sm:hidden" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Edit</span></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52 border-border bg-popover text-popover-foreground">
               <DropdownMenuItem className="sm:hidden" onSelect={() => applyFormat('undo')}><RotateCcw className="mr-2 size-4" /> Undo</DropdownMenuItem>

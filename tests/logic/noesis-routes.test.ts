@@ -1,13 +1,50 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NOESIS_ICONS, NOESIS_VIEW_ICON_KEYS } from '../../src/lib/noesis-icons';
-import { dataRequirementsForNoesisRoute, metadataForNoesisRouteState, NOESIS_LOOP_STAGES, NOESIS_NAV_SECTIONS, NOESIS_PAGE_BY_VIEW, NOESIS_PAGE_DEFINITIONS, noesisLoopSection, pageNeedsData } from '../../src/lib/noesis-page-definitions';
+import { dataRequirementsForNoesisRoute, metadataForNoesisRouteState, NOESIS_LOOP_LABELS, NOESIS_LOOP_STAGES, NOESIS_NAV_SECTIONS, NOESIS_PAGE_BY_VIEW, NOESIS_PAGE_DEFINITIONS, noesisPageTone, pageNeedsData } from '../../src/lib/noesis-page-definitions';
+
+test('workspace utility pages use the chosen accent without changing collection or navigation tones', () => {
+  for (const view of ['home', 'profile', 'settings'] as const) {
+    assert.equal(noesisPageTone(view, NOESIS_PAGE_BY_VIEW[view].section), 'theme');
+  }
+  assert.equal(noesisPageTone('concepts', NOESIS_PAGE_BY_VIEW.concepts.section), 'outline');
+  assert.equal(noesisPageTone('vault', NOESIS_PAGE_BY_VIEW.vault.section), 'claim');
+  // Works sits in Express with Atlas and Evolution. That section held the
+  // Review violet ('integrate') when this test was written, which left a Work
+  // record blue and the page it lives on violet. The section is blue now; the
+  // violet stays with Review.
+  assert.equal(noesisPageTone('writing', NOESIS_PAGE_BY_VIEW.writing.section), 'more');
+  assert.equal(noesisPageTone('atlas', NOESIS_PAGE_BY_VIEW.atlas.section), 'more');
+  assert.equal(noesisPageTone('evolution', NOESIS_PAGE_BY_VIEW.evolution.section), 'more');
+  assert.equal(noesisPageTone('context-desk', NOESIS_PAGE_BY_VIEW['context-desk'].section), 'more');
+});
 
 test('Today loads its saved commitment visibility without visiting Settings first', () => {
   assert.ok(dataRequirementsForNoesisRoute(parseNoesisRoute('/home')).includes('goalPreferences'));
   assert.ok(!dataRequirementsForNoesisRoute(parseNoesisRoute('/library')).includes('goalPreferences'));
 });
-import { getNoesisRouteTarget, parseNoesisRoute, pathForNoesisRouteTarget, viewToPath } from '../../src/lib/noesis-routes';
+import { cruciblePath, forgePath, getNoesisRouteTarget, parseNoesisRoute, pathForNoesisRouteTarget, viewToPath } from '../../src/lib/noesis-routes';
+
+test('Product tool links stay within the signed-in or demo workspace', () => {
+  for (const reviewMode of [false, true]) {
+    const prefix = reviewMode ? '/demo' : '';
+    for (const view of ['artifacts', 'worlds'] as const) {
+      const path = viewToPath(view, { reviewMode });
+      assert.equal(path, `${prefix}/${view}`);
+      assert.deepEqual(parseNoesisRoute(path), { view });
+    }
+    const position = cruciblePath('position with spaces', reviewMode);
+    assert.equal(position, `${prefix}/positions/position%20with%20spaces/crucible`);
+    const claimTool = { view: 'vault', focusedPositionId: 'position with spaces', cruciblePositionId: 'position with spaces' };
+    assert.deepEqual(parseNoesisRoute(position), claimTool);
+    assert.deepEqual(parseNoesisRoute(`${prefix}/exercises/crucible/position%20with%20spaces`), claimTool);
+    const concept = forgePath('concept', 'concept with spaces', reviewMode);
+    assert.equal(concept, `${prefix}/exercises/forge/concept/concept%20with%20spaces`);
+    assert.deepEqual(parseNoesisRoute(concept), { view: 'exercises', forgeSource: { type: 'concept', id: 'concept with spaces' } });
+  }
+  assert.deepEqual(parseNoesisRoute('/exercises'), { view: 'exercises' });
+  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'Thinking Room');
+});
 
 test('commitment detail links round-trip in signed-in and demo workspaces', () => {
   for (const reviewMode of [false, true]) {
@@ -26,39 +63,28 @@ test('Praxis keeps the Labs route compatible for existing practice links', () =>
   assert.equal(viewToPath('labs', { reviewMode: true }), '/demo/labs');
 });
 
-test('Implement is the user-facing stage for lived action; the page keeps the Praxis name', () => {
+test('Implement is the user-facing stage for lived action; the page is named Practices', () => {
   assert.equal(NOESIS_PAGE_BY_VIEW.labs.section, 'Implement');
-  assert.equal(NOESIS_PAGE_BY_VIEW.labs.title, 'Praxis');
+  assert.equal(NOESIS_PAGE_BY_VIEW.labs.title, 'Practices');
   assert.equal(NOESIS_PAGE_BY_VIEW.goals.section, 'Implement');
   assert.equal(NOESIS_PAGE_DEFINITIONS.some((page) => ['Test', 'Praxis'].includes(page.section as string)), false);
 });
 
-test('page and sidebar groups stay stable when the ribbon labels change', () => {
+test('the ribbon shows plain thinking steps without changing section keys or routes', () => {
   assert.deepEqual([...NOESIS_NAV_SECTIONS], ['Today', 'Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey', 'More']);
+  assert.deepEqual(NOESIS_LOOP_STAGES.map(stage => NOESIS_LOOP_LABELS[stage]), ['Encounter', 'Define', 'Question', 'Claim', 'Enact', 'Express']);
   assert.equal(NOESIS_PAGE_BY_VIEW.library.section, 'Notice');
   assert.equal(NOESIS_PAGE_BY_VIEW.concepts.section, 'Outline');
   assert.equal(NOESIS_PAGE_BY_VIEW.questions.section, 'Examine');
   assert.equal(NOESIS_PAGE_BY_VIEW.vault.section, 'Stand');
-  assert.equal(NOESIS_PAGE_BY_VIEW.writing.section, 'Stand');
+  assert.equal(NOESIS_PAGE_BY_VIEW.writing.section, NOESIS_PAGE_BY_VIEW.atlas.section);
   assert.equal(NOESIS_PAGE_BY_VIEW.labs.section, 'Implement');
-  assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'Survey');
   assert.equal(NOESIS_PAGE_BY_VIEW.atlas.section, 'Survey');
+  assert.equal(NOESIS_PAGE_BY_VIEW.artifacts.section, 'Survey');
+  // Express is where thinking is made into something. Evolution is the record
+  // of what changed, so it is not one of them.
+  assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'More');
   for (const page of NOESIS_PAGE_DEFINITIONS) assert.ok(NOESIS_NAV_SECTIONS.includes(page.section), page.view);
-});
-
-test('the ribbon uses the original five-stage loop and keeps its destinations reachable', () => {
-  assert.deepEqual(NOESIS_LOOP_STAGES.map(({ label }) => label), ['Encounter', 'Examine', 'Claim', 'Act', 'Reflect']);
-  assert.ok(NOESIS_LOOP_STAGES.every(({ description }) => description.trim()));
-  assert.equal(noesisLoopSection('library'), 'Encounter');
-  assert.equal(noesisLoopSection('concepts'), 'Examine');
-  assert.equal(noesisLoopSection('questions'), 'Examine');
-  assert.equal(noesisLoopSection('vault'), 'Claim');
-  assert.equal(noesisLoopSection('labs'), 'Act');
-  assert.equal(noesisLoopSection('goals'), 'Act');
-  assert.equal(noesisLoopSection('atlas'), 'Reflect');
-  assert.equal(noesisLoopSection('evolution'), 'Reflect');
-  assert.equal(noesisLoopSection('writing'), 'More');
-  for (const page of NOESIS_PAGE_DEFINITIONS) assert.ok(noesisLoopSection(page.view), page.view);
 });
 
 test('Context Desk keeps its own lightweight route identity', () => {

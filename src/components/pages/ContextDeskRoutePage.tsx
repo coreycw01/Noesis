@@ -1,24 +1,31 @@
 "use client";
 
-import { useWorkspaceTabText } from '@/hooks/use-workspace-tab-text';
-import { SavedContextDesks } from '@/components/ai/SavedContextDesks';
+import { ContextDrawers } from '@/components/ai/ContextDrawers';
+import { AiUsageMeter } from '@/components/ai/AiUsageMeter';
+import { ContextDrawerStack } from '@/components/ai/ContextDrawerStack';
+import { ContextFolderStack } from '@/components/ai/ContextFolderStack';
+import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
+import { deskComposition, deskSuggestions, proposeFromQuestion, type DeskItem } from '@/lib/context-desk-suggestions';
 import { MAX_DESK_ITEMS, readDeskMembership } from '@/lib/saved-context-desks';
 import { aiDepthFor } from '@/lib/ai-depth';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
-import { contextDeskRecordIsExcluded, contextDeskReviewKey, contextDeskSourceIds, contextDeskStorageKeys, MAX_CONTEXT_ITEMS, normalizeContextDeskSelection, resolveDeskSelection } from '@/lib/context-desk-selection';
-import { Check, Filter, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { contextDeskRecordIsExcluded, contextDeskReviewKey, contextDeskSourceIds, contextDeskStorageKeys, MAX_CONTEXT_ITEMS, normalizeContextDeskSelection, resolveDeskSelection, sourceReflectionDeskKey } from '@/lib/context-desk-selection';
+import { Check, Filter, FolderOpen, GripVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
-import { buildContextDeskMemory, type AiContextEnvelope, type ContextualAiAction } from '@/lib/contextual-ai';
+import { buildContextDeskMemory, CONTEXTUAL_AI_SUGGESTED_PROMPTS, type AiContextEnvelope, type ContextualAiAction } from '@/lib/contextual-ai';
 import { contextDeskWorkDraft, type ContextDeskWorkOrigin } from '@/lib/context-desk-work';
+import { deskExperimentId, isDeskFindingTarget, type DeskExperiment, type DeskFindingTarget } from '@/lib/context-desk-handoff';
+import type { AiReviewResult } from '@/lib/contextual-ai';
 import { EntityPicker } from '@/components/search/EntityPicker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -32,7 +39,9 @@ import { iconForNoesisView } from '@/lib/noesis-icons';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { collectAiHistory, NoesisAiHistory } from '@/components/ai/NoesisAiHistory';
-import { History, ScanSearch } from 'lucide-react';
+import { History, Sparkles } from 'lucide-react';
+import { NOESIS_ICONS } from '@/lib/noesis-icons';
+import { includedDeskRecords } from '@/lib/contextual-ai-preview';
 import type { AiSettings, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -64,6 +73,7 @@ interface ContextDeskRoutePageProps {
   works: Draft[];
   practices: Practice[];
   onAddDraft: (data: Partial<Draft>, origin?: ContextDeskWorkOrigin) => Promise<Draft>;
+  onSaveFinding: (target: DeskFindingTarget, result: AiReviewResult, content: string, records: ReadonlyArray<{ type: string; id: string }>, experiment?: DeskExperiment) => Promise<void>;
   onNavigate: (view: string, targetId?: string | null, sourceId?: string) => void;
 }
 
@@ -76,6 +86,12 @@ const viewForType: Record<ContextRecordType, string> = {
   work: 'writing',
   practice: 'labs',
 };
+
+/** The shelf's width in rem, and the little room it is allowed to move in. */
+const SHELF_MIN = 18;
+const SHELF_MAX = 30;
+const SHELF_DEFAULT = 22;
+const clampShelf = (value: number) => Math.min(SHELF_MAX, Math.max(SHELF_MIN, Math.round(value)));
 
 const contextTypeLabels: Record<ContextRecordType, string> = {
   source: 'Sources',
@@ -114,15 +130,27 @@ export function ContextDeskRoutePage({
   works,
   practices,
   onAddDraft,
+  onSaveFinding,
   onNavigate,
 }: ContextDeskRoutePageProps) {
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
-  const [surface, setSurface] = useState<'history' | 'desk'>('desk');
-  const [browserOpen, setBrowserOpen] = useState(false);
-  const recordBrowser = useRef<HTMLElement>(null);
+  // Noesis AI holds three surfaces: a place to ask, the desk you build a
+  // request on, and the record of what has already been run.
+  const [surface, setSurface] = useState<'ask' | 'desk' | 'history'>('ask');
+  /** The question, owned here so both Ask and the Desk show the same one. */
+  const [question, setQuestion] = useState('');
+  const [savingTo, setSavingTo] = useState('work');
+  const [experiment, setExperiment] = useState<DeskExperiment>({ title: '', action: '', prediction: '', measure: '' });
   useEffect(() => {
-    if (browserOpen && surface === 'desk') recordBrowser.current?.focus();
-  }, [browserOpen, surface]);
+    try {
+      const saved = window.localStorage.getItem('noesis:ai-surface:v2');
+      if (saved === 'ask' || saved === 'history' || saved === 'desk') setSurface(saved);
+    } catch { /* View preference is optional. */ }
+  }, []);
+  const chooseSurface = (next: 'ask' | 'desk' | 'history') => {
+    setSurface(next);
+    try { window.localStorage.setItem('noesis:ai-surface:v2', next); } catch { /* View preference is optional. */ }
+  };
   const aiHistory = useMemo(() => collectAiHistory({ media, concepts, questions, positions, works, practices }), [media, concepts, questions, positions, works, practices]);
   const storageKeys = useMemo(() => workspaceKey ? contextDeskStorageKeys(workspaceKey) : null, [workspaceKey]);
   const conceptNameById = useMemo(() => new Map(concepts.map((concept) => [concept.id, concept.name])), [concepts]);
@@ -149,6 +177,22 @@ export function ContextDeskRoutePage({
       createdAt: item.dateAdded,
       updatedAt: item.dateUpdated || item.dateAdded,
     })),
+    ...media.flatMap(item => {
+      const reflection = item.capture?.after?.aiReflection?.trim();
+      return reflection ? [{
+        key: sourceReflectionDeskKey(item.id),
+        id: item.id,
+        type: 'source' as const,
+        label: `Reflection on ${item.title}`,
+        summary: compact(reflection),
+        memory: [`Reviewed AI-assisted reflection on ${item.title}: ${reflection}`],
+        sourceIds: [item.id],
+        conceptIds: item.conceptIds || [],
+        conceptTags: item.tags || [],
+        createdAt: item.dateAdded,
+        updatedAt: item.dateUpdated || item.dateAdded,
+      }] : [];
+    }),
     ...media.flatMap((source) => (source.annotations || []).map((annotation) => ({
       key: `annotation:${source.id}:${annotation.id}`,
       id: annotation.id,
@@ -270,7 +314,7 @@ export function ContextDeskRoutePage({
     })),
   ], [conceptNameById, concepts, knownSourceIds, media, positions, practices, questions, sourceByAnnotation, works]);
 
-  const [query, setQuery] = useWorkspaceTabText('search:context-desk');
+  const [query, setQuery] = useState('');
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [typeFilter, setTypeFilter] = useState<ContextRecordType | 'all'>('all');
   const [sourceFilter, setSourceFilter] = useState('all');
@@ -327,12 +371,105 @@ export function ContextDeskRoutePage({
     [exclusionRules, recordsByKey, selectedKeys],
   );
   const [memberLimit, setMemberLimit] = useState(40);
+  /**
+   * How wide the shelf runs, in rem. Bounded on purpose: a little give for a
+   * long title or a full desk, never enough to squeeze either side into
+   * uselessness.
+   */
+  const [shelfWidth, setShelfWidth] = useState(SHELF_DEFAULT);
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('noesis:desk-shelf'));
+      if (Number.isFinite(saved) && saved > 0) setShelfWidth(clampShelf(saved));
+    } catch { /* Layout preference is optional. */ }
+  }, []);
+  useEffect(() => {
+    try { window.localStorage.setItem('noesis:desk-shelf', String(shelfWidth)); } catch { /* Optional. */ }
+  }, [shelfWidth]);
+  const shelfStyle = useMemo(() => ({ '--desk-shelf': `${shelfWidth}rem` } as CSSProperties), [shelfWidth]);
+  /**
+   * Narrowing the shelf by what a record is linked to. Only concepts and
+   * positions: browsing by source is what the Library is for.
+   */
+  const [refine, setRefine] = useState<Array<{ relation: 'concept' | 'position'; value: string; mode: 'only' | 'not' }>>([]);
+  useEffect(() => {
+    // Changing the kind can retire a relationship; its chips go with it.
+    setRefine((current) => current.filter((item) => (
+      typeFilter === 'concept' ? false
+        : item.relation === 'concept' || typeFilter === 'annotation' || typeFilter === 'practice'
+    )));
+  }, [typeFilter]);
+  /**
+   * Which relationships a kind can be narrowed by. An annotation fed a
+   * position and a work did not, so the strip offers only what applies.
+   */
+  const refineRelations = useMemo<Array<'concept' | 'position'>>(() => {
+    if (typeFilter === 'concept') return [];
+    if (typeFilter === 'annotation' || typeFilter === 'practice') return ['concept', 'position'];
+    return ['concept'];
+  }, [typeFilter]);
+  const positionTitleById = useMemo(() => new Map(positions.map((item) => [item.id, item.title])), [positions]);
+  const refineLabel = (item: { relation: 'concept' | 'position'; value: string }) => {
+    const name = item.relation === 'concept' ? conceptNameById.get(item.value) : positionTitleById.get(item.value);
+    return (name || item.value).slice(0, 28);
+  };
+  /** Positions a record is tied to, for the "linked position" filter. */
+  const positionsByRecordKey = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const position of positions) {
+      const tags = (position.tags || []).map((tag) => tag.toLowerCase());
+      for (const record of records) {
+        if (record.type === 'position') { if (record.id === position.id) map.set(record.key, [position.id]); continue; }
+        const shares = record.conceptTags.some((tag) => tags.includes(tag.toLowerCase()))
+          || record.conceptIds.some((id) => tags.includes((conceptNameById.get(id) || '').toLowerCase()));
+        if (shares) map.set(record.key, [...(map.get(record.key) || []), position.id]);
+      }
+    }
+    return map;
+  }, [conceptNameById, positions, records]);
+  /** Does a record survive every refine chip? */
+  const passesRefine = useCallback((record: ContextRecord) => refine.every((item) => {
+    const linked = item.relation === 'concept'
+      ? record.conceptIds.includes(item.value)
+        || record.conceptTags.some((tag) => tag.toLowerCase() === (conceptNameById.get(item.value) || '').toLowerCase())
+      : (positionsByRecordKey.get(record.key) || []).includes(item.value);
+    return item.mode === 'only' ? linked : !linked;
+  }), [conceptNameById, positionsByRecordKey, refine]);
+
+
+  // Drawers live behind a panel so the Desk itself keeps the room it needs.
+  const [drawersOpen, setDrawersOpen] = useState(false);
+  /** Bumped after a review, so the usage meter re-reads rather than going stale. */
+  const [usageKey, setUsageKey] = useState(0);
+  /** Which drawer the desk came from, and what a folder carried in. */
+  const [openDrawerId, setOpenDrawerId] = useState<string | null>(null);
+  const [carriedIn, setCarriedIn] = useState<Set<string>>(new Set());
+  /** A record waiting to be put in a folder, chosen from its slip. */
+  // Which slip is in hand, and which one it is hovering over.
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [overKey, setOverKey] = useState<string | null>(null);
+  /**
+   * Put one slip where another sits. Order is not decoration here: the first
+   * records on the desk are the ones a request reads, so moving a slip up the
+   * pile is how you decide what goes in.
+   */
+  const moveSelected = (from: string, to: string) => {
+    if (from === to) return;
+    setSelectedKeys((keys) => {
+      const target = keys.indexOf(to);
+      if (target < 0 || !keys.includes(from)) return keys;
+      const next = keys.filter((key) => key !== from);
+      next.splice(keys.indexOf(from) < target ? target : target, 0, from);
+      return next;
+    });
+  };
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     const dateWindow = dateFilter === 'all' ? 0 : ({ '7d': 7, '30d': 30, '90d': 90, year: 365 } as const)[dateFilter];
     const cutoff = dateWindow ? Date.now() - dateWindow * 24 * 60 * 60 * 1000 : 0;
     return records
       .filter((record) => !contextDeskRecordIsExcluded(record, exclusionRules))
+      .filter(passesRefine)
       .filter((record) => typeFilter === 'all' || record.type === typeFilter)
       .filter((record) => sourceFilter === 'all' || record.sourceIds.includes(sourceFilter))
       .filter((record) => conceptFilter === 'all' || record.conceptIds.includes(conceptFilter) || record.conceptTags.some((tag) => tag.toLowerCase() === conceptNameById.get(conceptFilter)?.toLowerCase()))
@@ -343,20 +480,71 @@ export function ContextDeskRoutePage({
         if (sortBy === 'created') return dateValue(right.createdAt) - dateValue(left.createdAt);
         return dateValue(right.updatedAt) - dateValue(left.updatedAt);
       });
-  }, [conceptFilter, conceptNameById, dateFilter, exclusionRules, query, records, sortBy, sourceFilter, typeFilter]);
+  }, [conceptFilter, conceptNameById, dateFilter, exclusionRules, passesRefine, query, records, sortBy, sourceFilter, typeFilter]);
   const visibleRecords = filtered.slice(0, visibleLimit);
-  const starterRecords = useMemo(() => {
-    const eligible = records
-      .filter((record) => !contextDeskRecordIsExcluded(record, exclusionRules))
-      .sort((a, b) => dateValue(b.updatedAt) - dateValue(a.updatedAt));
-    return (['inquiry', 'source', 'position'] as const).flatMap((type) => {
-      const record = eligible.find((item) => item.type === type);
-      return record ? [record] : [];
-    });
-  }, [exclusionRules, records]);
+  /** Ask offers matches when you search, and what you touched last otherwise. */
+  const askCandidates = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    const pool = normalized
+      ? records.filter((record) => record.label.toLowerCase().includes(normalized))
+      : [...records].sort((left, right) => dateValue(right.updatedAt) - dateValue(left.updatedAt));
+    return pool.slice(0, 8);
+  }, [query, records]);
+
 
   const activeFilterCount = [typeFilter !== 'all', sourceFilter !== 'all', conceptFilter !== 'all', dateFilter !== 'all'].filter(Boolean).length;
   const exclusionCount = excludedKeys.length + excludedTypes.length + excludedSourceIds.length;
+  /** An inquiry is worth suggesting only while it is still open. */
+  const inquiryStatusByKey = useMemo(
+    () => new Map(questions.map((item) => [`inquiry:${item.id}`, String(item.status || 'open')])),
+    [questions],
+  );
+  // What the desk is made of, and what is missing from it. Both read links
+  // the workspace already stores; neither calls a model.
+  const deskItems = useMemo<DeskItem[]>(() => selected.map((record) => ({
+    key: record.key, type: record.type, label: record.label,
+    sourceIds: record.sourceIds, conceptIds: record.conceptIds,
+  })), [selected]);
+  /** Records link to concepts by id or by tag; the rules need one of those. */
+  const conceptIdByName = useMemo(
+    () => new Map(concepts.map((concept) => [concept.name.toLowerCase(), concept.id])),
+    [concepts],
+  );
+  const poolItems = useMemo<DeskItem[]>(() => records.map((record) => ({
+    key: record.key, type: record.type, label: record.label,
+    sourceIds: record.sourceIds,
+    conceptIds: [...new Set([
+      ...record.conceptIds,
+      ...record.conceptTags.map((tag) => conceptIdByName.get(tag.toLowerCase())).filter((id): id is string => Boolean(id)),
+    ])],
+    open: record.type === 'inquiry'
+      ? !/resolved|converted|no_longer_meaningful|archived/i.test(inquiryStatusByKey.get(record.key) || 'open')
+      : undefined,
+  })), [conceptIdByName, records, inquiryStatusByKey]);
+  /**
+   * What the question itself is asking for. This is the half of the work the
+   * Desk makes you do by hand: name a concept and its open inquiries and the
+   * positions arguing about it arrive with it, each saying why.
+   */
+  const proposed = useMemo(() => {
+    const names = new Map(concepts.map((concept) => [concept.id, concept.name]));
+    return proposeFromQuestion(question, poolItems, names)
+      .map((hit) => ({ ...hit, record: recordsByKey.get(hit.key) }))
+      .filter((hit): hit is typeof hit & { record: ContextRecord } => Boolean(hit.record))
+      .filter((hit) => !selectedKeys.includes(hit.key));
+  }, [concepts, poolItems, question, recordsByKey, selectedKeys]);
+
+  const composition = useMemo(
+    () => deskComposition(deskItems, (type) => contextTypeLabels[type as ContextRecordType] || type),
+    [deskItems],
+  );
+  const bringIn = useMemo(
+    () => deskSuggestions(deskItems, poolItems, (id) => conceptNameById.get(id) || id)
+      .map((hit) => ({ ...hit, record: recordsByKey.get(hit.key) }))
+      .filter((hit): hit is typeof hit & { record: ContextRecord } => Boolean(hit.record)),
+    [conceptNameById, deskItems, poolItems, recordsByKey],
+  );
+
   const selectedGroups = useMemo(() => (Object.keys(contextTypeLabels) as ContextRecordType[]).map((type) => ({
     type,
     records: analysisRecords.filter((record) => record.type === type),
@@ -443,70 +631,515 @@ export function ContextDeskRoutePage({
       <PageHeader
         title="Noesis AI"
         description={surface === 'history'
-          ? 'Everything the assistant produced that you chose to keep, gathered from every page.'
-          : 'A workspace for examining selected records together.'}
+          ? 'Past runs, and what each one actually read. Reopening a run shows you the result; running it again is a separate step.'
+          : surface === 'ask'
+            ? 'Ask a question and pull in what it should read. For a set you want to build carefully, use the Context Desk.'
+            : 'Build a set of records, then choose what a single request reads. Filtering finds records; it never sends them on its own.'}
+        actions={surface === 'desk' && storageReady && savedDeskOwner ? (
+          <Button type="button" variant="outline" onClick={() => setDrawersOpen(true)}>
+            <FolderOpen size={16} aria-hidden="true" />Drawers
+          </Button>
+        ) : undefined}
         tabs={(
           <WorkspaceTabs
             value={surface}
-            onChange={setSurface}
+            onChange={chooseSurface}
             label="Noesis AI views"
             items={[
-              { id: 'desk', label: 'Context desk', icon: ScanSearch },
+              { id: 'ask', label: 'Ask Noesis', icon: Sparkles },
+              { id: 'desk', label: 'Context Desk', icon: NOESIS_ICONS.context, count: selectedKeys.length || undefined },
               { id: 'history', label: 'History', icon: History, count: aiHistory.length },
             ]}
           />
         )}
       />
 
-      {surface === 'desk' && storageReady && savedDeskOwner && <SavedContextDesks uid={savedDeskOwner}
-        membership={{ selected: selectedKeys, keys: excludedKeys, types: excludedTypes, sourceIds: excludedSourceIds }}
-        onOpen={desk => {
-          setSelectedKeys(desk.selected); setExcludedKeys(desk.keys); setExcludedTypes(desk.types); setExcludedSourceIds(desk.sourceIds); setMemberLimit(40);
-        }}
-      />}
-      {surface === 'history' ? <NoesisAiHistory items={aiHistory} onNavigate={onNavigate} /> : (
-      <div className={cn("grid gap-6 py-6", browserOpen && "lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]")}>
-        <section aria-labelledby="selected-context-heading" className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 id="selected-context-heading" className="font-headline text-2xl font-semibold">On this desk</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Gather the records you want to examine together.</p>
+      {/* Drawers open as a panel from the right: on a wide screen it sits
+          beside the Desk, on a phone it fills the sheet. One implementation,
+          so the controls and the wording cannot drift apart. */}
+      {storageReady && savedDeskOwner && (
+        <Sheet open={drawersOpen} onOpenChange={setDrawersOpen}>
+          <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+            <SheetHeader>
+              <SheetTitle>Drawers</SheetTitle>
+              <SheetDescription>A Drawer is a set you built here and named, so you can pick the thread back up later.</SheetDescription>
+            </SheetHeader>
+            <div className="mt-5">
+              <ContextDrawers uid={savedDeskOwner}
+                membership={{ selected: selectedKeys, keys: excludedKeys, types: excludedTypes, sourceIds: excludedSourceIds }}
+                onOpen={drawer => {
+                  setSelectedKeys(drawer.selected); setExcludedKeys(drawer.keys); setExcludedTypes(drawer.types); setExcludedSourceIds(drawer.sourceIds); setMemberLimit(40);
+                }}
+              />
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setBrowserOpen((open) => !open)} aria-expanded={browserOpen} aria-controls={browserOpen ? 'context-record-browser' : undefined}>{!browserOpen && <Plus className="mr-1.5 size-4" aria-hidden="true" />}{browserOpen ? 'Hide records' : 'Add records'}</Button>
+          </SheetContent>
+        </Sheet>
+      )}
+      {surface === 'ask' && (
+        /* Ask Noesis: the short way in. One question, a few records pulled from
+           what you touched recently, and run. It shares the desk's selection,
+           so this is the same request seen from the other end rather than a
+           second place to keep context. */
+        <div className="mx-auto grid w-full max-w-3xl gap-5 py-6">
+          <div className="grid gap-3 rounded-[var(--card-radius)] border border-border bg-card p-5">
+            <label htmlFor="ask-noesis" className="noesis-eyebrow">Your question</label>
+            <Textarea
+              id="ask-noesis"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="What should Noesis examine across these records?"
+              className="min-h-24 resize-y text-base leading-7"
+            />
+            <div className="flex flex-wrap gap-2">
+              {CONTEXTUAL_AI_SUGGESTED_PROMPTS.review_selected_context.map((suggested) => (
+                <Button key={suggested} type="button" variant="outline" size="sm" className="h-auto whitespace-normal rounded-[var(--radius-pill)] py-1 text-left text-xs" onClick={() => setQuestion(suggested)}>
+                  {suggested}
+                </Button>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-4 divide-y divide-border border-y border-border">
+          <div className="grid gap-3 rounded-[var(--card-radius)] border border-border bg-card p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="noesis-eyebrow">{question.trim() ? 'What it should read' : 'What it should read · ask something and Noesis will suggest'}</p>
+              <span className="ml-auto noesis-figure noesis-figure--sm">{selected.length} on the desk · reads {analysisRecords.length}</span>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your records" className="h-10 pl-10" aria-label="Search your records" />
+            </div>
+            {/* What the question asks for comes first, each saying why. Recents
+                are the fallback for a question that names nothing yet. */}
+            {proposed.length > 0 && (
+              <div className="grid gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="noesis-eyebrow noesis-eyebrow--sm">Noesis suggests</p>
+                  <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 px-2 text-xs"
+                    onClick={() => setSelectedKeys((current) => [...current, ...proposed.map((hit) => hit.key).filter((key) => !current.includes(key))])}>
+                    Add all {proposed.length}
+                  </Button>
+                </div>
+                {proposed.map((hit) => (
+                  <div key={hit.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-[var(--radius-panel)] border border-dashed border-[hsl(var(--revise)/.5)] bg-[hsl(var(--revise)/.07)] px-3 py-2">
+                    <i className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ background: `hsl(var(--kind-${hit.record.type}))` }} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium leading-5">{hit.record.label}</p>
+                      <p className="text-xs leading-5 text-muted-foreground">{hit.why}</p>
+                    </div>
+                    <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Add ${hit.record.label}`} onClick={() => toggleRecord(hit.record)}>
+                      <Plus className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="grid gap-1.5">
+              <p className="text-xs leading-5 text-muted-foreground">
+                {query.trim() ? 'Matching records' : proposed.length ? 'Or pick from recent' : 'Suggested starting points from recent edits'}
+              </p>
+              {askCandidates.map((record) => {
+                const active = selectedKeys.includes(record.key);
+                return (
+                  <button key={record.key} type="button"
+                    className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-[var(--radius-panel)] border px-3 py-2 text-left',
+                      active ? 'border-[hsl(var(--revise))] bg-[hsl(var(--revise)/.1)]' : 'border-border hover:border-[hsl(var(--revise)/.6)]')}
+                    aria-pressed={active}
+                    onClick={() => toggleRecord(record)}>
+                    <span className="min-w-0">
+                      <span className="noesis-kind-mark text-label uppercase" data-kind={record.type}>{contextTypeLabels[record.type]}</span>
+                      <span className="block truncate text-sm">{record.label}</span>
+                    </span>
+                    {active ? <Check className="size-4 text-[hsl(var(--revise))]" /> : <Plus className="size-4 text-muted-foreground" />}
+                  </button>
+                );
+              })}
+              {!askCandidates.length && <p className="py-4 text-center text-sm text-muted-foreground">Nothing matches that search.</p>}
+            </div>
+            <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => chooseSurface('desk')}>
+              Build this carefully on the Context Desk →
+            </Button>
+          </div>
+
+          <div className="grid gap-3 rounded-[var(--card-radius)] border border-border bg-card p-5">
+            <AiUsageMeter owner={workspaceKey?.endsWith(':demo') ? undefined : savedDeskOwner} refreshKey={usageKey} />
+            <ContextualAiPanel
+              actions={['review_selected_context']}
+              enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
+              showContextBeforeSending={aiSettings.showContextBeforeSending}
+              reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
+              reviewContextKey={contextDeskReviewKey(analysisRecords)}
+              deskRecordKeys={analysisRecords.map(record => record.key)}
+              buttonLabel={selected.length ? 'Ask Noesis' : 'Add something to read first'}
+              prompt={question}
+              onPromptChange={setQuestion}
+              buildEnvelope={buildEnvelope}
+              onAccept={async (result, content, included) => {
+                const records = includedDeskRecords(analysisRecords, included);
+                const created = await onAddDraft(contextDeskWorkDraft(result, content, records), { result, records });
+                setUsageKey((key) => key + 1);
+                onNavigate('writing', created.id);
+              }}
+            />
+            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is disabled in Settings.</p>}
+          </div>
+        </div>
+      )}
+
+      {surface === 'history' && <NoesisAiHistory items={aiHistory} onNavigate={onNavigate} />}
+      {surface === 'desk' && (
+      <div className="noesis-desk-split grid gap-0 py-6 lg:grid-cols-[var(--desk-shelf,22rem)_auto_minmax(0,1fr)]" style={shelfStyle}>
+        {/* The cabinet: drawers above Find because choosing one scopes
+            everything, folders below because they are what you reach for while
+            already working. */}
+        <section aria-labelledby="context-library-heading" className="min-w-0 space-y-5">
+          <h2 id="context-library-heading" className="sr-only">Find records</h2>
+
+          {/* Drawers and folders live in the account, so a review workspace sees
+              the shelf they would sit on and the reason it is empty. */}
+          {!savedDeskOwner && (
+            <div className="grid gap-2">
+              <p className="noesis-eyebrow">Drawers</p>
+              <p className="text-xs leading-5 text-muted-foreground">Sign in to keep a desk as a drawer you can open again.</p>
+            </div>
+          )}
+          {storageReady && savedDeskOwner && (
+            <ContextDrawerStack
+              uid={savedDeskOwner}
+              openId={openDrawerId}
+              membership={{ selected: selectedKeys, keys: excludedKeys, types: excludedTypes, sourceIds: excludedSourceIds }}
+              onOpened={setOpenDrawerId}
+              onOpen={(drawer) => {
+                setSelectedKeys(drawer.selected); setExcludedKeys(drawer.keys);
+                setExcludedTypes(drawer.types); setExcludedSourceIds(drawer.sourceIds);
+                setMemberLimit(40); setCarriedIn(new Set());
+              }}
+            />
+          )}
+
+          <div className="grid gap-2">
+            <div className="flex items-center gap-2">
+              <p className="noesis-eyebrow">Find</p>
+              <span className="ml-auto noesis-figure noesis-figure--sm">{selectedKeys.length}/{MAX_DESK_ITEMS} on the desk</span>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your records" className="h-10 pl-10" aria-label="Search workspace records" />
+            </div>
+            <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as ContextRecordType | 'all')}>
+              <SelectTrigger className="h-10 rounded-[var(--radius-panel)] bg-card text-sm" aria-label="Filter by item type"><SelectValue placeholder="All kinds" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All kinds</SelectItem>
+                {(Object.entries(contextTypeLabels) as Array<[ContextRecordType, string]>).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+
+            {/* Narrow by what a record is linked to. Which relationships are on
+                offer depends on the kind: an annotation fed a position, a work
+                did not. Browsing by source is the Library's job, not the desk's. */}
+            <div className="noesis-refine">
+              <p className="noesis-eyebrow noesis-eyebrow--sm">
+                {refineRelations.length
+                  ? typeFilter === 'all' ? 'Refine by' : `Refine these ${contextTypeLabels[typeFilter].toLowerCase()} by`
+                  : 'Nothing to refine by here'}
+              </p>
+              {refineRelations.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {refineRelations.map((relation) => (
+                    <Select key={relation} value="" onValueChange={(value) => { if (value) setRefine((current) => [...current, { relation, value, mode: 'only' }]); }}>
+                      <SelectTrigger className="h-9 min-w-0 flex-1 basis-32 rounded-[var(--radius-panel)] bg-card text-xs" aria-label={relation === 'concept' ? 'On concept' : 'Linked position'}>
+                        <SelectValue placeholder={relation === 'concept' ? 'On concept…' : 'Linked position…'} />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-80">
+                        {(relation === 'concept' ? concepts.map((item) => ({ id: item.id, name: item.name })) : positions.map((item) => ({ id: item.id, name: item.title })))
+                          .filter((option) => !refine.some((item) => item.relation === relation && item.value === option.id))
+                          .map((option) => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  ))}
+                </div>
+              )}
+              {refine.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {refine.map((item, index) => (
+                    <span key={`${item.relation}:${item.value}`} className="noesis-chip" data-mode={item.mode}>
+                      <span>{item.mode === 'only' ? 'only' : 'not'} {refineLabel(item)}</span>
+                      <button type="button" aria-label={`Switch to ${item.mode === 'only' ? 'excluding' : 'including'} ${refineLabel(item)}`}
+                        onClick={() => setRefine((current) => current.map((entry, at) => at === index ? { ...entry, mode: entry.mode === 'only' ? 'not' : 'only' } : entry))}>
+                        {item.mode === 'only' ? '↔ not' : '↔ only'}
+                      </button>
+                      <button type="button" aria-label="Remove this filter"
+                        onClick={() => setRefine((current) => current.filter((_, at) => at !== index))}>×</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {refineRelations.length > 0 && !refine.length && (
+                <p className="text-xs leading-5 text-muted-foreground">Pick one above, then flip it between only and not.</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="noesis-figure noesis-figure--sm">
+                {filtered.length} of {records.length} records{refine.length ? ` · ${refine.length} filter${refine.length === 1 ? '' : 's'}` : ''}
+              </span>
+              <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={addVisibleRecords} disabled={!filtered.length || selectedKeys.length >= MAX_DESK_ITEMS}>Add visible</Button>
+            </div>
+
+            <ScrollArea className="h-[min(42vh,26rem)] overflow-hidden rounded-[var(--card-radius)] border border-border bg-card/25">
+              <div className="divide-y divide-border/70 px-3">
+                {visibleRecords.map((record) => {
+                  const active = selectedKeys.includes(record.key);
+                  return (
+                    <div key={record.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-2.5">
+                      <div className="min-w-0">
+                        <p className="noesis-kind-mark text-label uppercase" data-kind={record.type}>{contextTypeLabels[record.type]}</p>
+                        <p className="text-sm leading-5">{record.label}</p>
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" className="size-8" disabled={!active && selectedKeys.length >= MAX_DESK_ITEMS}
+                        aria-label={active ? `Take ${record.label} off the desk` : `Add ${record.label} to the desk`}
+                        onClick={() => toggleRecord(record)}>
+                        {active ? <Check className="size-4" /> : <Plus className="size-4" />}
+                      </Button>
+                    </div>
+                  );
+                })}
+                {!visibleRecords.length && <p className="py-6 text-center text-sm text-muted-foreground">Nothing matches. Loosen a filter or flip one back to only.</p>}
+              </div>
+            </ScrollArea>
+          </div>
+
+          {!savedDeskOwner && (
+            <div className="grid gap-2">
+              <p className="noesis-eyebrow">Folders</p>
+              <p className="text-xs leading-5 text-muted-foreground">Sign in to keep the handful of records you always reach for.</p>
+            </div>
+          )}
+          {storageReady && savedDeskOwner && (
+            <ContextFolderStack
+              uid={savedDeskOwner}
+              onDesk={selectedKeys}
+              labelFor={(key) => recordsByKey.get(key)?.label}
+              onAdd={(keys) => { setSelectedKeys((current) => [...current, ...keys.filter((key) => !current.includes(key))]); setCarriedIn((current) => new Set([...current, ...keys])); }}
+              onRemove={(keys) => { setSelectedKeys((current) => current.filter((key) => !keys.includes(key))); setCarriedIn((current) => { const next = new Set(current); keys.forEach((key) => next.delete(key)); return next; }); }}
+            />
+          )}
+        </section>
+
+        {/* A little give between the shelf and the desk — enough to favour one
+            when a title runs long or a desk fills up, not enough to make
+            either unusable. Arrow keys move it too, since dragging is not
+            available to everyone. */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the shelf"
+          aria-valuenow={Math.round(shelfWidth)}
+          aria-valuemin={SHELF_MIN}
+          aria-valuemax={SHELF_MAX}
+          tabIndex={0}
+          className="noesis-desk-grip"
+          onDoubleClick={() => setShelfWidth(SHELF_DEFAULT)}
+          onKeyDown={(event) => {
+            const step = event.shiftKey ? 4 : 1;
+            if (event.key === 'ArrowLeft') { event.preventDefault(); setShelfWidth((width) => clampShelf(width - step)); }
+            if (event.key === 'ArrowRight') { event.preventDefault(); setShelfWidth((width) => clampShelf(width + step)); }
+            if (event.key === 'Home') { event.preventDefault(); setShelfWidth(SHELF_DEFAULT); }
+          }}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            const grip = event.currentTarget;
+            grip.setPointerCapture(event.pointerId);
+            const startX = event.clientX;
+            const startWidth = shelfWidth;
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const move = (moveEvent: PointerEvent) => setShelfWidth(clampShelf(startWidth + (moveEvent.clientX - startX) / rem));
+            const stop = () => {
+              grip.removeEventListener('pointermove', move);
+              grip.removeEventListener('pointerup', stop);
+              grip.removeEventListener('pointercancel', stop);
+            };
+            grip.addEventListener('pointermove', move);
+            grip.addEventListener('pointerup', stop);
+            grip.addEventListener('pointercancel', stop);
+          }}
+        />
+
+        <section aria-labelledby="selected-context-heading" className="min-w-0 border-t border-border pt-5 lg:border-t-0 lg:pl-6 lg:pt-0">
+          {/* What will be sent, what to check, and the run — kept at the top
+              and still. As a sticky footer this panel slid under the cursor
+              every time the selection changed length. */}
+          <div className="space-y-3 rounded-[var(--card-radius)] border border-border bg-card/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold">{selected.length} selected · {exclusionCount} exclusion{exclusionCount === 1 ? '' : 's'}</p>
+              <Button ref={reviewButton} type="button" variant="secondary" tone="ai" size="sm" onClick={() => setReviewOpen(true)}>Review Context</Button>
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              This request reads {analysisRecords.length} of {selected.length}. You choose where the finding lands when you accept it — the records themselves are never changed.
+            </p>
+
+            {/* What the desk is made of. A set drawn from one page rarely turns
+                up a tension, and the count of kinds is what says so. */}
+            {selected.length > 0 && (
+              <div className="grid gap-1.5 border-t border-border/60 pt-3">
+                <div className="flex h-1.5 overflow-hidden rounded-[var(--radius-pill)] bg-muted" aria-hidden="true">
+                  {composition.counts.map(({ type, count }) => (
+                    <span key={type} style={{ width: `${(count / composition.total) * 100}%`, background: `hsl(var(--kind-${type}))` }} />
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {composition.counts.map(({ type, count }) => (
+                    <span key={type} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <i className="size-1.5 rounded-[2px]" style={{ background: `hsl(var(--kind-${type}))` }} aria-hidden="true" />
+                      {contextTypeLabels[type as ContextRecordType]} {count}
+                    </span>
+                  ))}
+                </div>
+                <p className={cn('text-xs leading-5', composition.tone === 'thin' ? 'text-[hsl(var(--caution))]' : 'text-muted-foreground')}>
+                  {composition.verdict}
+                </p>
+              </div>
+            )}
+
+            {/* What is missing, from links the workspace already holds. */}
+            {bringIn.length > 0 && (
+              <div className="grid gap-2 border-t border-border/60 pt-3">
+                <p className="noesis-eyebrow noesis-eyebrow--sm">Bring in?</p>
+                {bringIn.map((hit) => (
+                  <div key={hit.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-[var(--radius-panel)] border border-dashed border-[hsl(var(--revise)/.5)] bg-[hsl(var(--revise)/.07)] px-3 py-2">
+                    <i className="mt-1.5 size-1.5 rounded-full" style={{ background: `hsl(var(--kind-${hit.record.type}))` }} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium leading-5">{hit.record.label}</p>
+                      <p className="text-xs leading-5 text-muted-foreground">{hit.why}</p>
+                    </div>
+                    <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Bring ${hit.record.label} onto the desk`} onClick={() => toggleRecord(hit.record)}>
+                      <Plus className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* The same question Ask holds, so a request reads whole here too. */}
+            <div className="grid gap-2 border-t border-border/60 pt-3">
+              <label htmlFor="desk-question" className="noesis-eyebrow noesis-eyebrow--sm">The question</label>
+              <Textarea id="desk-question" value={question} onChange={(event) => setQuestion(event.target.value)}
+                placeholder="What should Noesis examine across these records?" className="min-h-16 resize-y text-sm leading-6" />
+              <div className="flex flex-wrap gap-1.5">
+                {CONTEXTUAL_AI_SUGGESTED_PROMPTS.review_selected_context.map((suggested) => (
+                  <Button key={suggested} type="button" variant="outline" size="sm"
+                    className="h-auto whitespace-normal rounded-[var(--radius-pill)] px-2.5 py-1 text-left text-xs"
+                    onClick={() => setQuestion(suggested)}>{suggested}</Button>
+                ))}
+              </div>
+            </div>
+
+            <AiUsageMeter className="border-t border-border/60 pt-3" owner={workspaceKey?.endsWith(':demo') ? undefined : savedDeskOwner} refreshKey={usageKey} />
+
+            <ContextualAiPanel
+              actions={['review_selected_context']}
+              enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
+              showContextBeforeSending={aiSettings.showContextBeforeSending}
+              reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
+              reviewContextKey={contextDeskReviewKey(analysisRecords)}
+              deskRecordKeys={analysisRecords.map(record => record.key)}
+              buttonLabel={selected.length ? 'Analyze next review' : 'Select context first'}
+              prompt={question}
+              onPromptChange={setQuestion}
+              buildEnvelope={buildEnvelope}
+              acceptLabel={savingTo === 'work' ? 'Save as Work' : savingTo === 'experiment' ? 'Save experiment draft' : 'Save for review'}
+              acceptDestination={included => <div className="mb-2 grid gap-2"><label className="grid gap-1 text-sm font-medium">
+                Save reviewed text to
+                <select value={savingTo} onChange={event => setSavingTo(event.target.value)} className="min-h-11 w-full rounded-md border border-border bg-background px-2">
+                  <option value="work">New Work</option>
+                  <option value="experiment">New experiment draft</option>
+                  {includedDeskRecords(analysisRecords, included).filter(isDeskFindingTarget).map(record => <option key={record.key} value={record.key}>{record.type === 'practice' ? 'Practice' : record.type === 'position' ? 'Position' : 'Inquiry'}: {record.label}</option>)}
+                </select>
+              </label>
+              {savingTo === 'experiment' && <div className="grid max-h-[25vh] gap-2 overflow-y-auto sm:grid-cols-2">
+                {([['title', 'Experiment name'], ['action', 'What will you do?'], ['prediction', 'What do you expect?'], ['measure', 'What will you look for?']] as const).map(([field, label]) => (
+                  <label key={field} className="grid gap-1 text-xs font-medium">{label}
+                    <Input value={experiment[field]} maxLength={field === 'title' ? 160 : 600} onChange={event => setExperiment({ ...experiment, [field]: event.target.value })} />
+                  </label>
+                ))}
+              </div>}
+              </div>}
+              onAccept={async (result, content, included) => {
+                const records = includedDeskRecords(analysisRecords, included);
+                if (savingTo === 'experiment') {
+                  if (Object.values(experiment).some(value => !value.trim())) throw new Error('Name the experiment and fill in its action, prediction, and signal.');
+                  const id = deskExperimentId(result.reviewId);
+                  await onSaveFinding({ type: 'practice', id }, result, content, records, experiment);
+                  onNavigate('labs', id);
+                  return;
+                }
+                if (savingTo !== 'work') {
+                  const target = records.find(record => record.key === savingTo);
+                  if (!target || !isDeskFindingTarget(target)) throw new Error('Choose a destination included in this review.');
+                  await onSaveFinding(target, result, content, records);
+                  onNavigate(viewForType[target.type], target.id);
+                  return;
+                }
+                const created = await onAddDraft(contextDeskWorkDraft(result, content, records), { result, records });
+                setUsageKey((key) => key + 1);
+                onNavigate('writing', created.id);
+              }}
+            />
+            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is disabled in Settings.</p>}
+          </div>
+
+          <div className="mt-6 flex items-end justify-between gap-3">
+            <h2 id="selected-context-heading" className="text-lg font-semibold">Selected context</h2>
+            {selected.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedKeys([])}>Clear</Button>}
+          </div>
+
+          {/* The desk itself. Records are slips laid out on it, and the cut —
+              where this request stops reading — is a line drawn across the
+              surface rather than a sentence about one. Drag a slip over the
+              line to put it in the request; the Plus button does the same
+              thing from the keyboard. */}
+          <div className="noesis-desk mt-4 min-h-36 overflow-hidden rounded-[var(--card-radius)] border border-border px-3">
             {selected.slice(0, memberLimit).map((record, index) => {
               const Icon = iconForNoesisView(viewForType[record.type]);
+              const reads = index < MAX_CONTEXT_ITEMS;
               return (
-                <div key={record.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)_2.5rem] items-start gap-2 py-3">
-                  <Icon className="mt-1 size-4 text-muted-foreground" aria-hidden="true" />
-                  <button type="button" className="min-w-0 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onNavigate(viewForType[record.type], record.id, record.type === 'annotation' ? record.sourceIds[0] : undefined)}>
-                    <span className="block text-sm font-medium leading-5 text-foreground">{record.label}</span>
-                    <span className="mt-0.5 block text-[10px] uppercase text-muted-foreground">{record.type}</span>
-                    <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{index < MAX_CONTEXT_ITEMS ? 'Next review: ' : 'On desk: '}{record.summary}</span>
-                  </button>
-                  <div className="grid justify-items-end">
-                  {index >= MAX_CONTEXT_ITEMS && <Button type="button" variant="ghost" size="icon" className="size-9" title="Send with next review" aria-label={`Prioritize ${record.label} for the next review`} onClick={() => setSelectedKeys(keys => [record.key, ...keys.filter(key => key !== record.key)])}><Plus className="size-4" /></Button>}
-                  <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => toggleRecord(record)} aria-label={`Remove ${record.label} from context`}><X className="size-4" /></Button>
+                <Fragment key={record.key}>
+                  {index === MAX_CONTEXT_ITEMS && (
+                    <div className="noesis-desk__cut" role="separator" aria-label={`This request stops after ${MAX_CONTEXT_ITEMS} records`}>
+                      <span>reads to here · {MAX_CONTEXT_ITEMS}</span>
+                    </div>
+                  )}
+                  <div
+                    draggable
+                    onDragStart={(event) => { setDragKey(record.key); event.dataTransfer.effectAllowed = 'move'; }}
+                    onDragEnd={() => { setDragKey(null); setOverKey(null); }}
+                    onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverKey(record.key); }}
+                    onDragLeave={() => setOverKey((key) => key === record.key ? null : key)}
+                    onDrop={(event) => { event.preventDefault(); if (dragKey) moveSelected(dragKey, record.key); setDragKey(null); setOverKey(null); }}
+                    data-reads={reads || undefined}
+                    data-carried={carriedIn.has(record.key) || undefined}
+                    data-dragging={dragKey === record.key || undefined}
+                    data-over={overKey === record.key && dragKey !== record.key || undefined}
+                    className="noesis-desk__slip grid grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 py-3"
+                  >
+                    <GripVertical className="mt-1 size-4 cursor-grab text-muted-foreground/50 active:cursor-grabbing" aria-hidden="true" />
+                    <Icon className="mt-1 size-4 text-muted-foreground" aria-hidden="true" />
+                    <button type="button" className="min-w-0 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onNavigate(viewForType[record.type], record.id, record.type === 'annotation' ? record.sourceIds[0] : undefined)}>
+                      <span className="block text-sm font-medium leading-5 text-foreground">{record.label}</span>
+                      <span className="noesis-kind-mark mt-0.5 inline-block text-label uppercase" data-kind={record.type}>{contextTypeLabels[record.type]}</span>
+                      <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{record.summary}</span>
+                    </button>
+                    <div className="flex items-start justify-end">
+                    {!reads && <Button type="button" variant="ghost" size="icon" className="size-9" title="Send with next review" aria-label={`Move ${record.label} into this request`} onClick={() => setSelectedKeys(keys => [record.key, ...keys.filter(key => key !== record.key)])}><Plus className="size-4" /></Button>}
+                    <ContextDeskFiling recordKey={record.key} />
+                    <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => toggleRecord(record)} aria-label={`Take ${record.label} off the desk`}><X className="size-4" /></Button>
+                    </div>
                   </div>
-                </div>
+                </Fragment>
               );
             })}
-            {selected.length > memberLimit && <Button type="button" variant="outline" onClick={() => setMemberLimit(limit => limit + 40)}>Show more desk items</Button>}
-            {!selected.length && (storageReady && starterRecords.length ? (
-              <div className="space-y-2 py-4">
-                <h3 className="text-sm font-semibold">Suggested starting points</h3>
-                <ul className="space-y-2">
-                  {starterRecords.map((record) => (
-                    <li key={record.key} className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg border border-border px-3 py-1">
-                      <span className="min-w-0 break-words text-sm">{record.label}</span>
-                      <Button type="button" size="sm" variant="secondary" aria-label={`Add ${record.label} to the desk`} onClick={() => toggleRecord(record)}>Add to desk</Button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : <p className="py-6 text-sm text-muted-foreground">Add a record to start a desk.</p>)}
+            {selected.length > memberLimit && <Button type="button" variant="outline" className="my-3" onClick={() => setMemberLimit(limit => limit + 40)}>Show more desk items</Button>}
+            {!selected.length && <div className="flex min-h-36 items-center justify-center px-5 text-center text-sm leading-6 text-muted-foreground">The desk is clear. Add records from the left, then drag them into the order you want them read.</div>}
           </div>
 
           {staleSelectionCount > 0 && (
@@ -519,185 +1152,7 @@ export function ContextDeskRoutePage({
             <p className="mt-3 text-xs leading-5 text-muted-foreground">Selection limit reached. Remove an item before adding another; no unselected records will be included.</p>
           )}
 
-          {selected.length > 0 && <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setSelectedKeys([])}>Clear desk</Button>}
-          <Separator className="my-5" />
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold">Review</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{selected.length} selected · {exclusionCount} exclusion{exclusionCount === 1 ? '' : 's'}</p>
-                {selected.length > 0 && <p className="mt-1 text-xs text-muted-foreground">The next review uses excerpts from the first {analysisRecords.length} of {selected.length} available desk items.</p>}
-              </div>
-              <Button disabled={!selected.length && !exclusionCount} ref={reviewButton} type="button" variant="outline" size="sm" onClick={() => setReviewOpen(true)}>Review Context</Button>
-            </div>
-            {selected.length > 0 && <p className="text-xs leading-5 text-muted-foreground">Approved findings become a new Work. The selected records stay unchanged.</p>}
-            <ContextualAiPanel
-              actions={['review_selected_context']}
-              enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
-              showContextBeforeSending={aiSettings.showContextBeforeSending}
-              reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
-              reviewContextKey={contextDeskReviewKey(analysisRecords)}
-              buttonLabel={selected.length ? 'Analyze next review' : 'Select context first'}
-              promptLabel="What should Noesis examine across these records?"
-              promptPlaceholder="For example: Where do these records contradict each other, and what should I investigate next?"
-              buildEnvelope={buildEnvelope}
-              onAccept={async (result, content) => {
-                const created = await onAddDraft(contextDeskWorkDraft(result, content, analysisRecords), { result, records: analysisRecords });
-                onNavigate('writing', created.id);
-              }}
-            />
-            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is disabled in Settings.</p>}
-          </div>
         </section>
-        {browserOpen && (
-        <section ref={recordBrowser} tabIndex={-1} aria-labelledby="context-library-heading" id="context-record-browser" className="min-w-0 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <h2 id="context-library-heading" className="text-lg font-semibold">Browse records</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Search your records, then add only what this review needs.</p>
-            </div>
-            <span className="font-code text-xs text-muted-foreground">{selectedKeys.length}/{MAX_DESK_ITEMS}</span>
-          </div>
-          <div className="relative mt-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a source, concept, inquiry, position, work, or practice" className="h-11 pl-10" aria-label="Search workspace records" />
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as ContextRecordType | 'all')}>
-              <SelectTrigger className="h-10 min-w-0 rounded-md bg-card text-xs" aria-label="Filter by item type"><SelectValue placeholder="Item type" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All item types</SelectItem>
-                {(Object.entries(contextTypeLabels) as Array<[ContextRecordType, string]>).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={sourceFilter} onValueChange={setSourceFilter}>
-              <SelectTrigger className="h-10 min-w-0 rounded-md bg-card text-xs" aria-label="Filter by related source"><SelectValue placeholder="Related source" /></SelectTrigger>
-              <SelectContent className="max-h-80">
-                <SelectItem value="all">All related sources</SelectItem>
-                {media.map((source) => <SelectItem key={source.id} value={source.id}>{source.title}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={conceptFilter} onValueChange={setConceptFilter}>
-              <SelectTrigger className="h-10 min-w-0 rounded-md bg-card text-xs" aria-label="Filter by concept or tag"><SelectValue placeholder="Concept or tag" /></SelectTrigger>
-              <SelectContent className="max-h-80">
-                <SelectItem value="all">All concepts and tags</SelectItem>
-                {concepts.map((concept) => <SelectItem key={concept.id} value={concept.id}>{concept.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={dateFilter} onValueChange={(value) => setDateFilter(value as ContextDateFilter)}>
-              <SelectTrigger className="h-10 min-w-0 rounded-md bg-card text-xs" aria-label="Filter by creation date"><SelectValue placeholder="Date created" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Created anytime</SelectItem>
-                <SelectItem value="7d">Created in last 7 days</SelectItem>
-                <SelectItem value="30d">Created in last 30 days</SelectItem>
-                <SelectItem value="90d">Created in last 90 days</SelectItem>
-                <SelectItem value="year">Created in last year</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={sortBy} onValueChange={(value) => setSortBy(value as ContextSort)}>
-              <SelectTrigger className="h-10 min-w-0 rounded-md bg-card text-xs" aria-label="Sort context records"><SelectValue placeholder="Sort records" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="updated">Latest edited</SelectItem>
-                <SelectItem value="created">Newest created</SelectItem>
-                <SelectItem value="title">Title A-Z</SelectItem>
-              </SelectContent>
-            </Select>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" className="h-10 min-w-0 justify-between rounded-md bg-card px-3 text-xs font-normal">
-                  <span className="flex min-w-0 items-center gap-2"><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Exclusions{exclusionCount ? ` (${exclusionCount})` : ''}</span></span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" scrollable className="w-72 [--noesis-menu-max-height:min(70dvh,32rem)]">
-                <DropdownMenuLabel>Exclude item types</DropdownMenuLabel>
-                {(Object.entries(contextTypeLabels) as Array<[ContextRecordType, string]>).map(([type, label]) => (
-                  <DropdownMenuCheckboxItem key={type} checked={excludedTypes.includes(type)} onSelect={(event) => event.preventDefault()} onCheckedChange={() => toggleExcludedType(type)}>{label}</DropdownMenuCheckboxItem>
-                ))}
-                <DropdownMenuSeparator />
-                {excludedKeys.length > 0 && <>
-                  <DropdownMenuLabel>Individually excluded</DropdownMenuLabel>
-                  {excludedKeys.map((key) => {
-                    const record = records.find((candidate) => candidate.key === key);
-                    return (
-                      <DropdownMenuCheckboxItem
-                        key={key}
-                        checked
-                        onCheckedChange={() => setExcludedKeys((current) => current.filter((value) => value !== key))}
-                      >
-                        {record?.label || 'Unavailable record'}
-                      </DropdownMenuCheckboxItem>
-                    );
-                  })}
-                </>}
-                {exclusionCount > 0 && <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => { setExcludedKeys([]); setExcludedTypes([]); setExcludedSourceIds([]); }}>Clear all exclusions</DropdownMenuItem>
-                </>}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          <div className="mt-3 rounded-[var(--card-radius)] border border-border/60 bg-card/35 p-3">
-            <EntityPicker
-              items={sourceExclusionItems}
-              selectedIds={excludedSourceIds}
-              onToggle={toggleExcludedSource}
-              label="Excluded sources"
-              triggerLabel="Exclude sources"
-              searchPlaceholder="Search title, author, type, or tag"
-              emptySelectedLabel="No sources excluded."
-              compact
-            />
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">Excluding a source also excludes its annotations and any selected record directly tied to it.</p>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--card-radius)] border border-border/60 bg-card/35 px-3 py-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <Filter className="size-4 shrink-0" aria-hidden="true" />
-              <span>Showing {visibleRecords.length} of {filtered.length} matching record{filtered.length === 1 ? '' : 's'}</span>
-              {activeSource && <Badge variant="outline" className="max-w-56 truncate">Source: {activeSource.title}</Badge>}
-              {activeConcept && <Badge variant="outline">Concept: {activeConcept.name}</Badge>}
-              {exclusionCount > 0 && <Badge variant="outline">{exclusionCount} exclusion{exclusionCount === 1 ? '' : 's'}</Badge>}
-            </div>
-            <div className="flex items-center gap-1">
-              {(activeFilterCount > 0 || query) && <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
-              <Button type="button" variant="outline" size="sm" onClick={addVisibleRecords} disabled={!filtered.length || selectedKeys.length >= MAX_DESK_ITEMS}>Add visible</Button>
-            </div>
-          </div>
-          <ScrollArea className="mt-3 h-[min(52vh,34rem)] overflow-hidden rounded-[var(--card-radius)] border border-border bg-card/25">
-            <div className="divide-y divide-border">
-              {visibleRecords.map((record) => {
-                const active = selectedKeys.includes(record.key);
-                const Icon = iconForNoesisView(viewForType[record.type]);
-                return (
-                  <div key={record.key} className={cn('grid grid-cols-[minmax(0,1fr)_2.5rem] items-stretch transition-colors', active && 'bg-accent/8')}>
-                    <button
-                      type="button"
-                      onClick={() => toggleRecord(record)}
-                      disabled={!active && selectedKeys.length >= MAX_DESK_ITEMS}
-                      className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-start gap-3 px-2 py-3 text-left transition-colors hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-45"
-                      aria-pressed={active}
-                    >
-                      <span className="flex size-9 items-center justify-center text-muted-foreground"><Icon className="size-[18px]" aria-hidden="true" /></span>
-                      <span className="min-w-0">
-                        <span className="flex flex-wrap items-center gap-2"><span className="font-medium text-foreground">{record.label}</span><Badge variant="outline" className="text-[9px] uppercase">{record.type}</Badge></span>
-                        <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{record.summary}</span>
-                        {formatRecordDate(sortBy === 'created' ? record.createdAt : record.updatedAt) && (
-                          <span className="mt-1 block font-code text-[10px] uppercase text-muted-foreground">
-                            {sortBy === 'created' ? 'Created' : 'Edited'} {formatRecordDate(sortBy === 'created' ? record.createdAt : record.updatedAt)}
-                          </span>
-                        )}
-                      </span>
-                      <span className={cn('mt-1 flex size-8 items-center justify-center rounded-[var(--button-radius)] border', active ? 'border-accent bg-accent text-accent-foreground' : 'border-border text-muted-foreground')} aria-hidden="true">{active ? <Check className="size-4" /> : <Plus className="size-4" />}</span>
-                    </button>
-                    <Button type="button" variant="ghost" size="icon" className="my-2 size-9 self-start text-muted-foreground hover:text-destructive" onClick={() => excludeRecord(record)} aria-label={`Exclude ${record.label} from Context Desk`} title="Exclude from Context Desk"><X className="size-4" /></Button>
-                  </div>
-                );
-              })}
-              {!filtered.length && <p className="px-3 py-10 text-center text-sm text-muted-foreground">No records match that search.</p>}
-              {visibleRecords.length < filtered.length && <div className="p-3"><Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setVisibleLimit((limit) => limit + 100)}>Show more records</Button></div>}
-            </div>
-          </ScrollArea>
-        </section>
-        )}
       </div>
       )}
       </div>
@@ -714,7 +1169,14 @@ export function ContextDeskRoutePage({
           </DialogHeader>
           <div className="grid gap-5 sm:grid-cols-2">
             <section aria-labelledby="included-context-summary">
-              <h3 id="included-context-summary" className="text-sm font-semibold">Included in next review · {analysisRecords.length} of {selected.length}</h3>
+              <h3 id="included-context-summary" className="text-sm font-semibold">This request reads · {analysisRecords.length} of {selected.length}</h3>
+              {/* What a Drawer holds and what one request reads are different
+                  numbers. Say so here, and say which rule left the rest out. */}
+              {selected.length > analysisRecords.length && (
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  One request reads at most {MAX_CONTEXT_ITEMS} records. The {selected.length - analysisRecords.length} below the cut stay on the Desk and in any Drawer you save — reorder or deselect to change which ones go in.
+                </p>
+              )}
               <div className="mt-2 divide-y divide-border overflow-hidden rounded-[var(--card-radius)] border border-border px-3">
                 {selectedGroups.map(({ type, records: group }) => (
                   <div key={type} className="py-2 text-sm">

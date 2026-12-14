@@ -19,8 +19,6 @@ export function sourceRecoveryAnnotations(snapshot: Record<string, unknown>, sou
   return [...records.values()].slice(0, MAX_NESTED_ANNOTATIONS).map((item) => annotationRecord(sourceId, item, ownerId));
 }
 
-export const RECENTLY_DELETED_HASH = '#recently-deleted';
-
 const recoverableTypes = new Set(['annotation', 'concept', 'source', 'position', 'inquiry', 'work', 'practice']);
 export const RECOVERY_RETENTION_MS = 30 * 86_400_000;
 export const RECOVERY_EVENT_TYPES = ['deleted', 'restored', 'created', 'source_created', 'question_created', 'position_created', 'position_formed', 'practice_created', 'concept_defined', 'work_created', 'annotation_created', 'abandoned'] as const;

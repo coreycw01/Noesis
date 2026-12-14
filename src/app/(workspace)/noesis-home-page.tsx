@@ -1,9 +1,6 @@
 
 "use client";
 
-import { forgetRecentlyOpened } from '@/lib/recently-opened';
-import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
-import { ToastAction } from '@/components/ui/toast';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { NoesisExperienceSetup } from '@/components/Settings/NoesisExperienceSetup';
@@ -16,7 +13,7 @@ import {
   useFirebase,
 } from '@/firebase';
 import type { MovementMetrics } from '@/components/Shell';
-import { navigateWorkspace, pendingWorkspaceSaves, workspaceScrollRoute } from '@/lib/workspace-navigation';
+import { navigateWorkspace, workspaceScrollRoute } from '@/lib/workspace-navigation';
 import { positionRevisionHistory } from '@/lib/position-revisions';
 import { practiceStartDateForSave } from '@/lib/practice-state';
 import { localDateKey } from '@/lib/calendar';
@@ -28,6 +25,7 @@ import { NoesisRouteContent } from '@/components/pages/NoesisRouteContent';
 import type { SettingsDraftCache } from '@/components/Settings/SettingsPage';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { useNoesisWorkspaceData } from '@/hooks/use-noesis-workspace-data';
 import { PageErrorState, PageLoadingState } from '@/components/shared/PageState';
 import { appearanceSettingsWrites, applyAppearanceSettings, persistAppearanceSettings, readPersistedAppearanceSettings } from '@/lib/appearance';
@@ -119,13 +117,15 @@ import {
   type NoesisRouteTarget,
   type NoesisView,
 } from '@/lib/noesis-routes';
+import { annotationGameCards, annotationGameLinkId, prepareAnnotationGameMove, type AnnotationGameApproval } from '@/lib/annotation-game';
+import { appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
 import { commitWorkspaceMutation, WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
 import { publishProfileSelection } from '@/lib/public-profile-publication';
 import { addedAiReviewEvent } from '@/lib/accepted-ai-event';
-import { RECENTLY_DELETED_HASH, deletedAnnotationSource, recentRecoverableDeletions, sourceRecoveryAnnotations } from '@/lib/deleted-items';
-import { inquiryPositionEvidence, inquirySourceIds, isInquiryClosed } from '@/lib/inquiry-state';
+import { deletedAnnotationSource, recentRecoverableDeletions, sourceRecoveryAnnotations } from '@/lib/deleted-items';
+import { inquiryConnectionKey, inquiryPositionEvidence, inquirySourceIds, isCompleteManualInquiryLink, isInquiryClosed } from '@/lib/inquiry-state';
 import { inquiryAiReviewPatch, inquiryHistorySnapshot, makeInquiryAiProvenance, writeInquiryAiReview, type InquiryAiReview } from '@/lib/inquiry-ai-review';
 import { acceptedTextHash, promotedAnnotationOrigins, type AiProvenanceRecord } from '@/lib/ai-provenance';
 import type { PositionReviewApproval } from '@/lib/position-ai-review';
@@ -139,7 +139,7 @@ import { metacognitionFeatureFlagPatch, resolveAiSettings, workDefaultPreference
 import { readBrowserPreference } from '@/lib/browser-preferences';
 import { NOESIS_DATA_REQUIREMENT_LABELS, NOESIS_PAGE_BY_VIEW, type NoesisWorkspaceDataKey } from '@/lib/noesis-page-definitions';
 import { normalizePositionConfidence, normalizePracticeStatusForSave, uniqueIds, withNoesisStage } from '@/lib/workflow-integrity';
-import { annotationRecord, boundedNestedAnnotations, boundedNestedPracticeLogs, boundedNestedWorkRevisions, boundedPositionVersionHistory, conceptIdsForLabels, inquiryAnnotationUpdates, mergeSourceAnnotationRecords, tagConceptId } from '@/lib/collection-integrity';
+import { annotationPromotionUpdates, annotationRecord, boundedNestedAnnotations, boundedNestedPracticeLogs, boundedNestedWorkRevisions, boundedPositionVersionHistory, conceptIdsForLabels, inquiryAnnotationUpdates, mergeSourceAnnotationRecords, tagConceptId, type AnnotationMarkTransfer } from '@/lib/collection-integrity';
 
 function historyRecordId(parentId: string, entryId: string) {
   return `${parentId}__${entryId}`.replace(/\//g, '_');
@@ -176,7 +176,6 @@ export function ReadexWorkspace({
   const settingsDraftCache = useRef<SettingsDraftCache | null>(null);
   const retryWorkspaceReads = useCallback(() => setRetryVersion((current) => current + 1), []);
   const [goalState, setGoalState] = useState<GoalSettings>(DEFAULT_GOAL_SETTINGS);
-  const recentWorkspaceKey = React.useContext(NoesisWorkspaceKeyContext);
   const effectiveUid = uid;
   const isOfflineReviewPreview = reviewMode && !user;
   const routeState = useMemo(() => routeStateOverride ?? parseNoesisRoute(pathname), [pathname, routeStateOverride]);
@@ -211,8 +210,6 @@ export function ReadexWorkspace({
   }, []);
 
   const navigateToView = useCallback(async (view: NoesisView, options?: {
-    recentlyDeleted?: boolean;
-    create?: boolean;
     conceptId?: string | null;
     questionId?: string | null;
     sourceId?: string | null;
@@ -223,7 +220,7 @@ export function ReadexWorkspace({
     annotationSourceId?: string | null;
     annotationId?: string | null;
   }) => {
-    const path = viewToPath(view, {
+    const destination = viewToPath(view, {
       reviewMode,
       conceptId: options?.conceptId,
       questionId: options?.questionId,
@@ -235,8 +232,6 @@ export function ReadexWorkspace({
       annotationSourceId: options?.annotationSourceId,
       annotationId: options?.annotationId,
     });
-    const query = options?.create ? `?create=${view}` : '';
-    const destination = path + query + (options?.recentlyDeleted ? RECENTLY_DELETED_HASH : '');
     if (destination === pathname || pendingNavigationRef.current === destination) return;
     pendingNavigationRef.current = destination;
     setPendingPath(destination);
@@ -245,7 +240,10 @@ export function ReadexWorkspace({
       return;
     }
 
-    const saves = pendingWorkspaceSaves(window);
+    const saves: Promise<boolean>[] = [];
+    window.dispatchEvent(new CustomEvent('noesis:before-navigation', {
+      detail: { waitUntil: (save: Promise<boolean>) => saves.push(save) },
+    }));
     if (saves.length) {
       const outcomes = await Promise.allSettled(saves);
       if (pendingNavigationRef.current !== destination) return;
@@ -1033,20 +1031,7 @@ export function ReadexWorkspace({
       });
       commitDemoChanges(effectiveUid, changes);
     };
-    return commit().then(() => {
-      const event = input.thinkingEvent;
-      if (event?.eventType === 'deleted' && event.before) {
-        forgetRecentlyOpened(recentWorkspaceKey, event.entityType, event.entityId, event.relatedEntityIds?.sourceIds?.[0]);
-        const deleted = event.entityType.charAt(0).toUpperCase() + event.entityType.slice(1);
-        toast({
-          title: `${deleted} deleted`,
-          duration: 8000,
-          action: <ToastAction altText="Open recently deleted items in Settings" onClick={() => {
-            void navigateToView('settings', { recentlyDeleted: true });
-          }}>Recently deleted</ToastAction>,
-        });
-      }
-    }).catch((error) => {
+    return commit().catch((error) => {
       emitError(
         input.ref.path,
         context?.operation || (input.operation === 'delete' ? 'delete' : input.operation === 'update' ? 'update' : 'write'),
@@ -1457,6 +1442,10 @@ export function ReadexWorkspace({
 
   const addConcept = async (data: Partial<Concept>) => {
     if (!data.name?.trim()) return false;
+    if (!conceptNameFits(data.name)) {
+      toast({ title: 'Shorten the concept name', description: `Use up to ${CONCEPT_NAME_WORD_LIMIT} words. Put the rest in the definition.`, variant: 'destructive' });
+      return false;
+    }
     const conceptRef = doc(refs.concepts);
     const payload = {
       id: conceptRef.id,
@@ -1630,6 +1619,48 @@ export function ReadexWorkspace({
     }, { operation: 'create', data: payload, rethrow: true });
   };
 
+  const attachSourcePhoto = async (sourceId: string, photo: import('@/lib/types').StoredAsset) => {
+    if (isOfflineReviewPreview) throw new Error('Sign in to save a photo.');
+    await commitAndReport({
+      db,
+      ref: doc(refs.media, sourceId),
+      operation: 'update',
+      data: { pagePhotos: arrayUnion(photo), dateUpdated: today() },
+    }, { rethrow: true });
+  };
+
+  const saveContextDeskFinding: import('@/components/pages/NoesisRouteContent').NoesisRouteContentProps['saveContextDeskFinding'] = async (target, result, content, records, experiment) => {
+    if (!user || isOfflineReviewPreview) throw new Error('Sign in to save this finding.');
+    const { prepareDeskFinding } = await import('@/lib/context-desk-handoff');
+    const { runTransaction } = await import('firebase/firestore');
+    const { finding, origin, practice } = await prepareDeskFinding(effectiveUid, target, result, content, records, serverTimestamp(), experiment);
+    const targetRef = doc(target.type === 'position' ? refs.vault : target.type === 'inquiry' ? refs.questions : refs.practices, target.id);
+    const originRef = doc(refs.user, 'aiProvenance', finding.id);
+    const { eventRef, payload } = makeThinkingEventPayload({
+      collection: refs.thinkingEvents, userId: effectiveUid, entityId: target.id, entityType: target.type,
+      eventType: 'suggestion_accepted', summary: 'Saved a Context Desk finding for review', origin: 'ai-assisted',
+      idempotencyKey: finding.id, sourceActionId: finding.id,
+      metadata: { provenanceId: finding.id, fieldPath: 'contextDeskFindings.content', contextualAiAction: result.action },
+    });
+    await runTransaction(db, async tx => {
+      const [record, existing] = await Promise.all([tx.get(targetRef), tx.get(originRef)]);
+      if (existing.exists()) {
+        if (record.exists() && existing.data().acceptedTextHash === origin.acceptedTextHash) return;
+        throw new Error('A different finding from this review is already saved to this record.');
+      }
+      if (practice) {
+        if (record.exists()) throw new Error('An experiment from this review already exists.');
+        tx.set(targetRef, practice);
+      } else {
+        if (!record.exists()) throw new Error('This record is no longer available.');
+        if ((record.data().contextDeskFindings?.length || 0) >= 40) throw new Error('This record already holds 40 Desk findings. Save this review to Works instead.');
+        tx.update(targetRef, { contextDeskFindings: arrayUnion(finding) });
+      }
+      tx.set(originRef, origin);
+      tx.set(eventRef, { ...payload, createdAt: serverTimestamp() });
+    });
+  };
+
   const updateMedia = async (item: Media, base?: Pick<Partial<Media>, 'dateUpdated'>, approval?: SourceReviewApproval) => {
     const { conceptIds, createIfMissing } = prepareTagConcepts(item.tags || []);
     const mediaRef = doc(refs.media, item.id);
@@ -1792,6 +1823,15 @@ export function ReadexWorkspace({
     if (!source) return Promise.reject(new Error('The annotation source is no longer available.'));
     const previous = (source.annotations || []).find((item) => item.id === annotation.id) || null;
     if (!previous) return Promise.reject(new Error('The annotation is no longer available.'));
+    return commitAnnotationEdit(source, previous, annotation);
+  };
+
+  const commitAnnotationEdit = (
+    source: Media, previous: Annotation, annotation: Annotation,
+    options: Pick<Parameters<typeof commitWorkspaceMutation>[0], 'createIfMissing' | 'requireUnchangedRecords'> = {},
+  ) => {
+    const sourceId = source.id;
+    const mediaRef = doc(refs.media, sourceId);
     const annotations = (source.annotations || []).map((item) => item.id === annotation.id ? annotation : item);
     const nextSource = { ...source, annotations: boundedNestedAnnotations(annotations), dateUpdated: today() };
     return commitAndReport({
@@ -1799,6 +1839,7 @@ export function ReadexWorkspace({
       ref: mediaRef as any,
       operation: 'update',
       data: nextSource,
+      ...options,
       requireUnchanged: { ref: mediaRef, field: 'dateUpdated', value: source.dateUpdated },
       thinkingEvents: acceptedAiEvents('annotation', annotation.id, previous?.aiReviewHistory, annotation.aiReviewHistory),
       thinkingEvent: {
@@ -1858,7 +1899,7 @@ export function ReadexWorkspace({
     }
   };
 
-  const addVaultEntry = async (data: Partial<VaultEntry> & { annotationRefs?: Array<{ sourceId: string; annotationId: string }> }) => {
+  const addVaultEntry = async (data: Partial<VaultEntry> & { annotationRefs?: Array<{ sourceId: string; annotationId: string }>; annotationMarkTransfer?: AnnotationMarkTransfer }) => {
     const tags = normalizeConceptTags(data.tags);
     const { conceptIds, createIfMissing } = prepareTagConcepts(tags);
     const vaultRef = doc(refs.vault);
@@ -1872,6 +1913,7 @@ export function ReadexWorkspace({
       confidence: normalizePositionConfidence(data.confidence),
       status: data.status || 'active',
       positionKind: data.positionKind || 'interpretive',
+      rationale: data.rationale || '',
       confidenceReasoning: data.confidenceReasoning || '',
       assumptions: data.assumptions || [],
       falsification: data.falsification || '',
@@ -1914,29 +1956,7 @@ export function ReadexWorkspace({
       data: { ...version, id: historyRecordId(payload.id, `${version.date || 'undated'}__${stableHistoryToken(version.description || '')}`), positionId: payload.id, userId: effectiveUid },
     }));
     const annotationRefs = data.annotationRefs || [];
-    const annotationWrites: NonNullable<Parameters<typeof commitWorkspaceMutation>[0]['relatedWrites']> = [];
-    if (annotationRefs.length) {
-      new Set(annotationRefs.map((item) => item.sourceId)).forEach((sourceId) => {
-        const source = media.find((item) => item.id === sourceId);
-        if (!source) return;
-        const annotationIds = new Set(annotationRefs.filter((item) => item.sourceId === sourceId).map((item) => item.annotationId));
-        const updatedAnnotations = (source.annotations || []).map((annotation) => annotationIds.has(annotation.id) ? {
-            ...annotation,
-            philosophyStatus: 'used_in_position' as const,
-            createdPositionId: annotation.createdPositionId || payload.id,
-            linkedPositionIds: uniqueIds([...(annotation.linkedPositionIds || []), payload.id]),
-          } : annotation);
-        const sourcePatch = {
-          annotations: boundedNestedAnnotations(updatedAnnotations),
-          dateUpdated: today(),
-        };
-        annotationWrites.push({ ref: doc(refs.media, sourceId), operation: 'update', data: sourcePatch });
-        updatedAnnotations.filter((annotation) => annotationIds.has(annotation.id)).forEach((annotation) => {
-          const record = annotationRecord(sourceId, annotation, effectiveUid);
-          annotationWrites.push({ ref: doc(refs.annotations, annotation.id), operation: 'set', data: record, setOptions: { merge: true } });
-        });
-      });
-    }
+    const annotationUpdates = annotationPromotionUpdates(media, annotationRefs, 'position', payload.id, data.annotationMarkTransfer);
     await commitAndReport({
       db,
       ref: vaultRef as any,
@@ -1944,7 +1964,15 @@ export function ReadexWorkspace({
       data: payload,
       thinkingEvent: positionEvent,
       createIfMissing,
-      relatedWrites: [...positionVersionWrites, ...annotationWrites],
+      requireUnchangedRecords: annotationUpdates.map(({ sourceId, sourceVersion }) => ({
+        ref: doc(refs.media, sourceId), field: 'dateUpdated', value: sourceVersion,
+      })),
+      relatedUpdates: annotationUpdates.map(({ sourceId, annotations }) => ({
+        ref: doc(refs.media, sourceId), data: { annotations, dateUpdated: today() },
+      })),
+      relatedWrites: [...positionVersionWrites, ...annotationUpdates.flatMap(({ sourceId, updated }) => updated.map(annotation => ({
+        ref: doc(refs.annotations, annotation.id), operation: 'set' as const, data: annotationRecord(sourceId, annotation, effectiveUid), setOptions: { merge: true },
+      })))],
     }, { operation: 'create', data: payload, rethrow: true });
     refreshBeliefProfile(payload as VaultEntry, { originSummary: payload.statement || payload.description });
     return payload as VaultEntry;
@@ -1980,8 +2008,9 @@ export function ReadexWorkspace({
     const { conceptIds, createIfMissing } = prepareTagConcepts(entry.tags || []);
     const previous = vault.find((item) => item.id === entry.id);
     const confidenceChanged = Boolean(previous && previous.confidence !== entry.confidence);
+    const { contextDeskFindings: _deskFindings, ...editableEntry } = entry;
     const nextEntry = {
-      ...entry,
+      ...editableEntry,
       conceptIds,
       dateUpdated: today(),
       versionHistory: boundedPositionVersionHistory(positionRevisionHistory(previous, entry, today())),
@@ -2033,7 +2062,7 @@ export function ReadexWorkspace({
       profilePatch.abandonedAt = today();
       profilePatch.reviewStatus = 'abandoned';
       positionEvents.push({ collection: refs.thinkingEvents as any, userId: effectiveUid, eventType: 'position_abandoned', entityType: 'position', entityId: entry.id, before: previous, after: nextEntry, origin: 'user', summary: `Position abandoned: ${entry.title}`, importance: 'major', epistemicStatus: 'abandoned', sourceActionId: makeActionId() });
-    } else {
+    } else if (!confidenceChanged || changeClassification.eventType !== 'confidence_changed') {
       positionEvents.push({ collection: refs.thinkingEvents as any, userId: effectiveUid, eventType: changeClassification.eventType, entityType: 'position', entityId: entry.id, before: previous || null, after: nextEntry, origin: 'user', summary: `${changeClassification.eventType === 'position_revised' ? 'Position revised' : 'Position edited'}: ${entry.title}`, importance: changeClassification.importance, sourceActionId: makeActionId() });
     }
     await commitAndReport({
@@ -2146,7 +2175,7 @@ export function ReadexWorkspace({
       confidence: normalizePositionConfidence(position.confidence),
       status: 'developing',
       positionKind: 'interpretive',
-      confidenceReasoning: question.resolutionSummary?.trim() || '',
+      rationale: question.resolutionSummary?.trim() || '',
       assumptions: question.assumptions || [],
       falsification: '',
       consequences: [],
@@ -2212,10 +2241,10 @@ export function ReadexWorkspace({
     return positionPayload;
   };
 
-  const addQuestion = async (data: Partial<Question> & { annotationRefs?: Array<{ sourceId: string; annotationId: string }> }) => {
+  const addQuestion = async (data: Partial<Question> & { annotationRefs?: Array<{ sourceId: string; annotationId: string }>; annotationMarkTransfer?: AnnotationMarkTransfer }) => {
     const questionRef = doc(refs.questions);
     const annotationRefs = data.annotationRefs || [];
-    const annotationUpdates = inquiryAnnotationUpdates(media, annotationRefs, questionRef.id);
+    const annotationUpdates = inquiryAnnotationUpdates(media, annotationRefs, questionRef.id, data.annotationMarkTransfer);
     const annotationOrigins = promotedAnnotationOrigins(media, annotationRefs);
     const payload = {
       id: questionRef.id,
@@ -2237,6 +2266,7 @@ export function ReadexWorkspace({
       practiceIds: uniqueIds(data.practiceIds || []),
       type: data.type || 'manual',
       sourceAnnotationId: data.sourceAnnotationId || '',
+      ...(data.annotationHandoffNote?.trim() ? { annotationHandoffNote: data.annotationHandoffNote.trim().slice(0, 1000) } : {}),
       ...(annotationOrigins.length ? { annotationOrigins } : {}),
       sourceWorkId: data.sourceWorkId || '',
       sourceDocumentId: data.sourceDocumentId || '',
@@ -2286,7 +2316,8 @@ export function ReadexWorkspace({
     const questionRef = doc(refs.questions, question.id);
     const previous = questions.find((item) => item.id === question.id);
     if (!previous || question.dateUpdated !== previous.dateUpdated) throw new WorkspaceRecordChangedError();
-    const nextQuestion = { ...question, dateUpdated: today() };
+    const { contextDeskFindings: _deskFindings, manualConnectionKeys: _manualLinks, ...editableQuestion } = question;
+    const nextQuestion = { ...editableQuestion, dateUpdated: today() };
     const resolved = question.status === 'resolved' || question.status === 'answered';
     const reviewNotes = (item?: Question) => item?.investigationNotes?.filter((note) => note.origin === 'ai-assisted')
       .map(({ id }) => ({ id, action: 'socratic_inquiry_challenge' }));
@@ -2384,15 +2415,19 @@ export function ReadexWorkspace({
     const item = (type === 'work' ? drafts : practices).find((record) => record.id === itemId);
     if (!inquiry || !item) throw new Error('The inquiry or linked item is no longer available.');
     const field = type === 'work' ? 'draftIds' : 'practiceIds';
-    if (inquiry[field]?.includes(itemId) && item.questionIds?.includes(inquiryId)) return;
+    if (isCompleteManualInquiryLink(inquiry, type, item)) return;
     const dateUpdated = today();
-    const appendId = (ids: string[] | undefined, id: string) =>
+    const appendId = <T extends string>(ids: T[] | undefined, id: T) =>
       isOfflineReviewPreview ? uniqueIds([...(ids || []), id]) : arrayUnion(id);
     await commitAndReport({
       db,
       ref: doc(refs.questions, inquiryId),
       operation: 'update',
-      data: { [field]: appendId(inquiry[field], itemId), dateUpdated },
+      data: {
+        [field]: appendId(inquiry[field], itemId),
+        manualConnectionKeys: appendId(inquiry.manualConnectionKeys, inquiryConnectionKey(type, itemId)),
+        dateUpdated,
+      },
       relatedUpdates: [{
         ref: doc(type === 'work' ? refs.drafts : refs.practices, itemId),
         data: { questionIds: appendId(item.questionIds, inquiryId), dateUpdated },
@@ -2633,7 +2668,7 @@ export function ReadexWorkspace({
       });
   };
 
-  const addPractice = async (data: Partial<Practice>): Promise<Practice> => {
+  const addPractice = async (data: Partial<Practice> & { annotationMarkTransfer?: AnnotationMarkTransfer }): Promise<Practice> => {
     const tags = normalizeConceptTags(data.conceptTags);
     const { conceptIds, createIfMissing } = prepareTagConcepts(tags);
     const practiceRef = doc(refs.practices);
@@ -2675,16 +2710,24 @@ export function ReadexWorkspace({
       operation: 'set' as const,
       data: { ...log, id: historyRecordId(payload.id, log.id), logId: log.id, practiceId: payload.id, userId: effectiveUid },
     }));
+    const annotationUpdates = annotationPromotionUpdates(media, [], 'practice', payload.id, data.annotationMarkTransfer);
     await commitAndReport({
       db,
       ref: practiceRef as any,
       operation: 'set',
       data: payload,
-      relatedUpdates: questions.filter((question) => payload.questionIds.includes(question.id)).map((question) => ({
+      requireUnchangedRecords: annotationUpdates.map(({ sourceId, sourceVersion }) => ({
+        ref: doc(refs.media, sourceId), field: 'dateUpdated', value: sourceVersion,
+      })),
+      relatedUpdates: [...questions.filter((question) => payload.questionIds.includes(question.id)).map((question) => ({
         ref: doc(refs.questions, question.id),
         data: { practiceIds: isOfflineReviewPreview ? uniqueIds([...(question.practiceIds || []), payload.id]) : arrayUnion(payload.id), dateUpdated: today() },
-      })),
-      relatedWrites: practiceLogWrites,
+      })), ...annotationUpdates.map(({ sourceId, annotations }) => ({
+        ref: doc(refs.media, sourceId), data: { annotations, dateUpdated: today() },
+      }))],
+      relatedWrites: [...practiceLogWrites, ...annotationUpdates.flatMap(({ sourceId, updated }) => updated.map(annotation => ({
+        ref: doc(refs.annotations, annotation.id), operation: 'set' as const, data: annotationRecord(sourceId, annotation, effectiveUid), setOptions: { merge: true },
+      })))],
       createIfMissing,
       thinkingEvent: {
         collection: refs.thinkingEvents as any,
@@ -2703,7 +2746,7 @@ export function ReadexWorkspace({
     return payload as Practice;
   };
 
-  const updatePractice = async (practice: Practice, approval?: PracticeReviewApproval) => {
+  const updatePractice = async (practice: Practice, approval?: PracticeReviewApproval, checkInWrite?: import('@/lib/practice-observations').PracticeCheckInWrite) => {
     const practiceRef = doc(refs.practices, practice.id);
     if (approval) {
       const date = today();
@@ -2732,8 +2775,9 @@ export function ReadexWorkspace({
     }
     const { conceptIds, createIfMissing } = prepareTagConcepts(practice.conceptTags || []);
     const previous = practices.find((item) => item.id === practice.id);
+    const { contextDeskFindings: _deskFindings, ...editablePractice } = practice;
     const nextPractice = {
-      ...practice,
+      ...editablePractice,
       conceptIds,
       logs: boundedNestedPracticeLogs(practice.logs || []),
       status: normalizePracticeStatusForSave(practice),
@@ -2741,7 +2785,7 @@ export function ReadexWorkspace({
       dateUpdated: today(),
     };
     const previousLogsById = new Map((previous?.logs || []).map((log) => [log.id, log]));
-    const practiceLogWrites = (nextPractice.logs || [])
+    const practiceLogWrites = (checkInWrite ? practice.logs || [] : nextPractice.logs)
       .filter((log) => JSON.stringify(previousLogsById.get(log.id) || null) !== JSON.stringify(log))
       .map((log) => ({
         ref: doc(refs.practiceLogs, historyRecordId(practice.id, log.id)),
@@ -2761,7 +2805,10 @@ export function ReadexWorkspace({
       ref: practiceRef as any,
       operation: 'update',
       data: nextPractice,
-      relatedWrites: practiceLogWrites,
+      relatedWrites: [...practiceLogWrites, ...(checkInWrite?.removedLogId ? [{
+        ref: doc(refs.practiceLogs, historyRecordId(practice.id, checkInWrite.removedLogId)), operation: 'delete' as const,
+      }] : [])],
+      requireUnchanged: checkInWrite ? { ref: practiceRef, field: 'dateUpdated', value: checkInWrite.expectedUpdatedAt } : undefined,
       createIfMissing,
       thinkingEvents: acceptedAiEvents('practice', practice.id, previous?.aiReviewHistory, nextPractice.aiReviewHistory),
       thinkingEvent: eventType !== 'edited' ? {
@@ -3016,9 +3063,11 @@ export function ReadexWorkspace({
     }, { operation: 'update', data: { id, ...data } });
   };
 
-  const addPhilosophicalLink = (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string; rethrow?: boolean }) => {
-    if (!data.fromType || !data.fromId || !data.toType || !data.toId || !data.type) return;
-    const linkRef = doc(refs.links);
+  const preparePhilosophicalLink = (
+    linkRef: ReturnType<typeof doc>,
+    data: Pick<PhilosophicalLink, 'fromType' | 'fromId' | 'toType' | 'toId' | 'type'> & Partial<PhilosophicalLink>,
+    creationMethod = 'philosophical_link_create',
+  ) => {
     const atlasMeta = scoreAtlasLink({
       fromType: data.fromType,
       fromId: data.fromId,
@@ -3048,31 +3097,116 @@ export function ReadexWorkspace({
       dateCreated: today(),
       dateUpdated: today(),
     };
-    return commitAndReport({
-      db,
-      ref: linkRef as any,
-      operation: 'set',
-      data: payload,
-      thinkingEvent: {
-        collection: refs.thinkingEvents as any,
-        userId: effectiveUid,
-        eventType: payload.type === 'contradicts' ? 'contradiction_detected' : 'link_created',
-        entityType: 'link',
-        entityId: payload.id,
-        after: payload,
-        relatedEntityIds: {
-          conceptIds: [payload.fromType === 'concept' ? payload.fromId : '', payload.toType === 'concept' ? payload.toId : ''].filter(Boolean),
-          inquiryIds: [payload.fromType === 'inquiry' ? payload.fromId : '', payload.toType === 'inquiry' ? payload.toId : ''].filter(Boolean),
-          positionIds: [payload.fromType === 'position' ? payload.fromId : '', payload.toType === 'position' ? payload.toId : ''].filter(Boolean),
-          linkIds: [payload.id],
-        },
-        summary: `${payload.type.replace(/_/g, ' ')} link created between ${payload.fromLabel || payload.fromId} and ${payload.toLabel || payload.toId}`,
-        origin: payload.createdFrom === 'manual' ? 'user' : payload.createdFrom === 'suggestion' ? 'ai' : 'system',
-        importance: payload.type === 'contradicts' ? 'high' : 'medium',
-        metadata: { method: options?.creationMethod || 'philosophical_link_create', relationshipType: payload.type, sourceId: payload.fromId, targetId: payload.toId },
-        sourceActionId: makeActionId(),
+    const thinkingEvent: WriteThinkingEventInput = {
+      collection: refs.thinkingEvents as any,
+      userId: effectiveUid,
+      eventType: payload.type === 'contradicts' ? 'contradiction_detected' : 'link_created',
+      entityType: 'link',
+      entityId: payload.id,
+      after: payload,
+      relatedEntityIds: {
+        conceptIds: [payload.fromType === 'concept' ? payload.fromId : '', payload.toType === 'concept' ? payload.toId : ''].filter(Boolean),
+        inquiryIds: [payload.fromType === 'inquiry' ? payload.fromId : '', payload.toType === 'inquiry' ? payload.toId : ''].filter(Boolean),
+        positionIds: [payload.fromType === 'position' ? payload.fromId : '', payload.toType === 'position' ? payload.toId : ''].filter(Boolean),
+        linkIds: [payload.id],
       },
-    }, { operation: 'create', data: payload, rethrow: options?.rethrow });
+      summary: `${payload.type.replace(/_/g, ' ')} link created between ${payload.fromLabel || payload.fromId} and ${payload.toLabel || payload.toId}`,
+      origin: payload.createdFrom === 'manual' ? 'user' : payload.createdFrom === 'suggestion' ? 'ai' : 'system',
+      importance: payload.type === 'contradicts' ? 'high' : 'medium',
+      metadata: { method: creationMethod, relationshipType: payload.type, sourceId: payload.fromId, targetId: payload.toId },
+      sourceActionId: makeActionId(),
+    };
+    return { ref: linkRef, data: payload, thinkingEvent };
+  };
+
+  const addPhilosophicalLink = (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string; rethrow?: boolean }) => {
+    const { fromType, fromId, toType, toId, type } = data;
+    if (!fromType || !fromId || !toType || !toId || !type) return;
+    const mutation = preparePhilosophicalLink(doc(refs.links), { ...data, fromType, fromId, toType, toId, type }, options?.creationMethod);
+    return commitAndReport({ db, operation: 'set', ...mutation }, { operation: 'create', data: mutation.data, rethrow: options?.rethrow });
+  };
+
+  const saveAnnotationGameApproval = async (approval: AnnotationGameApproval) => {
+    const { sourceId, annotationId, passage, move } = approval;
+    const linkId = move.kind === 'tag' ? null : await annotationGameLinkId(approval);
+    const demo = isOfflineReviewPreview ? readDemoSession(effectiveUid) : null;
+    const current = demo ? { ...demo, media: mergeSourceAnnotationRecords(demo.media, demo.annotations as AnnotationRecord[]) } : { media, concepts, vault, links };
+    const card = annotationGameCards(current.media).find(item => item.id === annotationId && item.source.id === sourceId);
+    if (!card || card.text !== passage) throw new Error('This annotation changed. Open another annotation and try again.');
+    const { source, ...annotation } = card;
+    const isTag = move.kind === 'tag';
+    const target = (isTag ? current.concepts : current.vault).find(item => item.id === move.targetId);
+    if (!target) throw new Error('This record is no longer available.');
+    const change = prepareAnnotationGameMove(annotation, move, target, current.links);
+    if (!change) return;
+    const candidate = change.link && linkId
+      ? preparePhilosophicalLink(doc(refs.links, linkId), change.link, 'thought_games_annotation')
+      : null;
+    await commitAnnotationEdit(source, annotation, change.annotation, {
+      createIfMissing: candidate ? [candidate] : [],
+      requireUnchangedRecords: [{ ref: doc(isTag ? refs.concepts : refs.vault, target.id), field: 'dateUpdated', value: target.dateUpdated }],
+    });
+  };
+
+  const saveFieldGameApproval = async (approval: FieldGameApproval) => {
+    const demo = isOfflineReviewPreview ? readDemoSession(effectiveUid) : null;
+    const current = demo ? { ...demo, media: mergeSourceAnnotationRecords(demo.media, demo.annotations as AnnotationRecord[]) }
+      : { media, concepts, vault, practices, drafts };
+    const card = buildFieldGameCards(approval.game, { ...current, positions: current.vault }).find(item => item.key === approval.key);
+    if (!card || fieldGameBaseline(card) !== approval.baseline) throw new Error('This record changed. Reopen it in the game and review it again.');
+
+    const text = approval.text.trim();
+    const note = approval.note.trim();
+    if (text.length > 1000 || note.length > 1000) throw new Error('Keep each answer under 1,000 characters.');
+    const needsConcept = isTagGame(approval.game) || approval.boundary === 'distinction';
+    const target = needsConcept ? current.concepts.find(item => item.id === approval.targetId) : undefined;
+    if (needsConcept && (!target || target.name !== approval.targetLabel)) throw new Error('The selected concept changed. Choose it again.');
+    const requireUnchangedRecords = target ? [{ ref: doc(refs.concepts, target.id), field: 'dateUpdated', value: target.dateUpdated }] : [];
+
+    if (approval.game === 'savedReason' || approval.game === 'annotationTag') {
+      const source = current.media.find(item => item.id === card.sourceId);
+      const annotation = source?.annotations?.find(item => item.id === card.id);
+      if (!source || !annotation) throw new Error('This annotation is no longer available.');
+      const conceptTags = target ? appendExistingConceptTag(annotation.conceptTags, target) : null;
+      if (approval.game === 'savedReason' ? !text || text === annotation.savedReason?.trim() : !conceptTags) throw new Error('Choose a new change to save.');
+      const next = approval.game === 'savedReason' ? { ...annotation, savedReason: text } : {
+        ...annotation, conceptTags: conceptTags!,
+        philosophyStatus: !annotation.philosophyStatus || annotation.philosophyStatus === 'raw' ? 'connected' as const : annotation.philosophyStatus,
+      };
+      await commitAnnotationEdit(source, annotation, next, { requireUnchangedRecords });
+      return;
+    }
+
+    const save = async (ref: Parameters<typeof commitWorkspaceMutation>[0]['ref'], data: Record<string, unknown>) => {
+      await commitAndReport({
+        db, ref, operation: 'update', data: { ...data, dateUpdated: today() },
+        requireUnchanged: { ref, field: 'dateUpdated', value: card.revision },
+        requireUnchangedRecords,
+      }, { rethrow: true });
+    };
+    if (approval.game === 'boundary') {
+      const concept = current.concepts.find(item => item.id === card.id);
+      if (!concept || !note) throw new Error('Explain why you drew this boundary.');
+      const patch = prepareBoundaryGame(concept, approval, target);
+      if (!patch) throw new Error('That boundary is already recorded. Try a different case.');
+      await save(doc(refs.concepts, card.id), patch);
+      return;
+    }
+    if (approval.game === 'reconsider' || approval.game === 'alternative') {
+      if (!text || text === card.current?.trim()) throw new Error('Write a new answer to save.');
+      if (approval.game === 'reconsider') await save(doc(refs.vault, card.id), { falsification: text });
+      else {
+        const practice = current.practices.find(item => item.id === card.id);
+        const conclusion = practice?.conclusion;
+        await save(doc(refs.practices, card.id), { alternativeExplanation: text, ...(conclusion && { conclusion: { ...conclusion, alternativeExplanation: text } }) });
+      }
+      return;
+    }
+    const conceptTags = target && appendExistingConceptTag(card.tags, target);
+    if (!conceptTags) throw new Error('Choose a new concept tag to save.');
+    await save(doc(approval.game === 'workTag' ? refs.drafts : refs.practices, card.id), {
+      conceptTags, conceptIds: conceptIdsForLabels(conceptTags, current.concepts),
+    });
   };
 
   const addAtlasQuickLink = (data: Partial<PhilosophicalLink>) => addPhilosophicalLink(data, { creationMethod: 'atlas_quick_link', rethrow: true });
@@ -3560,8 +3694,11 @@ export function ReadexWorkspace({
         deleteConcept={deleteConcept}
         addMedia={addMedia}
         updateMedia={updateMedia}
+        attachSourcePhoto={attachSourcePhoto}
         deleteMedia={deleteMedia}
         updateAnnotation={updateAnnotation}
+        saveAnnotationGameApproval={saveAnnotationGameApproval}
+        saveFieldGameApproval={saveFieldGameApproval}
         deleteAnnotation={deleteAnnotation}
         createIdea={createIdea}
         addPhilosophicalLink={addPhilosophicalLink}
@@ -3579,6 +3716,7 @@ export function ReadexWorkspace({
         addDraft={addDraft}
         linkInquiryItem={linkInquiryItem}
         saveInquiryAiReview={saveInquiryAiReview}
+        saveContextDeskFinding={saveContextDeskFinding}
         updateDraft={updateDraft}
         markDraftOpened={markDraftOpened}
         deleteDraft={deleteDraft}
@@ -3628,14 +3766,7 @@ export function ReadexWorkspace({
       exportReviewArchitecture={exportReviewArchitecture}
       linkCount={links.length}
       loadWorkspaceCommandItems={loadWorkspaceCommandItems}
-      quickAskEnabled={aiSettings.aiAssistanceEnabled}
-      quickAskDemo={isOfflineReviewPreview}
-      workspaceKey={effectiveUid}
       onOpenCommandItem={(item) => {
-        if (item.kind === 'create') {
-          void navigateToView(item.view as NoesisView, { create: true });
-          return;
-        }
         if (item.targetType && item.targetId) {
           navigateToView(item.view as NoesisView, viewOptionsForNoesisRouteTarget({
             type: item.targetType,
@@ -3672,7 +3803,6 @@ export function ReadexWorkspace({
             uid={effectiveUid}
             initialSignIn={isInitialSignIn(user.metadata.creationTime, user.metadata.lastSignInTime)}
             emptyHome={activeView === 'home' && !reviewDataLoading && Object.values(resolvedWorkspaceCounts).every(count => count === 0)}
-            showSettings={activeView === 'settings'}
             navigate={navigateToView}
           >
             {renderRouteContent()}
@@ -3690,15 +3820,15 @@ function SyncIssueBanner({ issue, onDismiss }: { issue: FirestorePermissionError
     <div role="alert" className="border-b border-destructive/25 bg-destructive/10 px-6 py-3">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="font-code text-[10px] uppercase tracking-[0.18em] text-destructive">Sync needs attention</div>
+          <div className="noesis-eyebrow text-destructive">Sync needs attention</div>
           <p className="mt-1 text-sm text-muted-foreground">
             Noesis could not {operationLabel} this change. Your current screen is still usable, but this specific update may not be stored until permissions or connection are fixed.
           </p>
-          <p className="mt-1 font-code text-[10px] text-muted-foreground">
+          <p className="mt-1 noesis-figure text-muted-foreground">
             Affected area: {affectedArea}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={onDismiss} className="rounded-full bg-card">
+        <Button variant="outline" size="sm" onClick={onDismiss}>
           Dismiss
         </Button>
       </div>
@@ -3747,7 +3877,7 @@ function MissingFocusedTargetState({
         onRetry={onRetry}
         retryLabel="Retry"
         alternateAction={(
-          <Button variant="outline" size="sm" onClick={onReturn} className="rounded-full bg-card">
+          <Button variant="outline" size="sm" onClick={onReturn}>
             Return to {targetLabel.owner}
           </Button>
         )}

@@ -1,11 +1,3 @@
-export function pendingWorkspaceSaves(target: EventTarget): Promise<boolean>[] {
-  const saves: Promise<boolean>[] = [];
-  target.dispatchEvent(new CustomEvent('noesis:before-navigation', {
-    detail: { waitUntil: (save: Promise<boolean>) => saves.push(save) },
-  }));
-  return saves;
-}
-
 export function navigateWorkspace(history: Pick<History, 'pushState'>, destination: string) {
   // Next patches pushState to update usePathname. Never copy its private state
   // or synthesize popstate: both bypass the normal external-navigation path.

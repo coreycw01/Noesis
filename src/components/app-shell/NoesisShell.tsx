@@ -40,9 +40,6 @@ interface NoesisShellProps {
   exportReviewArchitecture: () => void;
   linkCount: number;
   loadWorkspaceCommandItems: (signal: AbortSignal) => Promise<{ items: CommandPaletteItem[]; cached?: boolean }>;
-  quickAskEnabled: boolean;
-  quickAskDemo: boolean;
-  workspaceKey: string;
   onOpenCommandItem?: (item: CommandPaletteItem) => void;
 }
 
@@ -64,9 +61,6 @@ export function NoesisShell({
   exportReviewArchitecture,
   linkCount,
   loadWorkspaceCommandItems,
-  quickAskEnabled,
-  quickAskDemo,
-  workspaceKey,
   onOpenCommandItem,
 }: NoesisShellProps) {
   const [reviewDetailsOpen, setReviewDetailsOpen] = React.useState(false);
@@ -90,9 +84,6 @@ export function NoesisShell({
       }}
       workspaceMode={workspaceMode}
       loadCommandItems={loadWorkspaceCommandItems}
-      quickAskEnabled={quickAskEnabled}
-      quickAskDemo={quickAskDemo}
-      quickAskWorkspaceKey={workspaceKey}
       onCommandSelect={onOpenCommandItem}
     >
       {isReviewWorkspace && (
@@ -135,7 +126,7 @@ export function NoesisShell({
                   This preview uses a local deterministic dataset. Sign in with <span className="font-code">{REVIEW_ACCOUNT_EMAIL}</span> to reseed the Firestore review workspace.
                 </p>
               )}
-              <div className="mt-1 flex flex-wrap gap-2 font-code text-[10px] uppercase tracking-wider text-muted-foreground">
+              <div className="mt-1 flex flex-wrap gap-2 noesis-eyebrow text-muted-foreground">
                 <span>{counts.media} sources</span>
                 <span>{counts.annotations} annotations</span>
                 <span>{counts.questions} inquiries</span>
@@ -150,7 +141,7 @@ export function NoesisShell({
                 <FlaskConical className="mr-1.5 size-3.5" />
                 {isSeedingReview ? 'Refreshing Demo Data' : 'Refresh Demo Workspace'}
               </Button>
-              <Button onClick={exportReviewArchitecture} className="h-8 rounded-full px-3 text-xs">
+              <Button onClick={exportReviewArchitecture} className="text-xs">
                 <Download className="mr-1.5 size-3.5" /> Export Architecture
               </Button>
             </div>

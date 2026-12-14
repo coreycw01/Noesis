@@ -1,26 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { atlasAutoNodePosition, atlasCanDrag, atlasCompactNodes, atlasMapScope, atlasMapTerms, atlasRegionLayout, atlasStoredZoom, atlasVisibleNodePosition, atlasZoomPlane } from '../../src/components/Atlas/atlas-layout';
-
-test('the automatic map uses both sides of the available canvas and keeps region labels and shores in view', () => {
-  for (const viewport of [{ width: 286, height: 268 }, { width: 358, height: 492 }, { width: 1280, height: 540 }]) {
-    for (const count of [1, 4, 9, 13]) {
-      const { centers, scale } = atlasRegionLayout(count, viewport);
-      assert.equal(centers.length, count);
-      assert.deepEqual(centers, atlasRegionLayout(count, viewport).centers);
-      for (const { wx, wy } of centers) {
-        const x = viewport.width / 2 + wx * scale;
-        const y = viewport.height / 2 + wy * scale;
-        assert.ok(x >= 398 * scale && x <= viewport.width - 398 * scale);
-        assert.ok(y >= 230 * scale + 18 && y <= viewport.height - 282 * scale);
-      }
-      if (count === 9) {
-        assert.ok(Math.min(...centers.map(({ wx }) => wx * scale)) < -viewport.width * .2);
-        assert.ok(Math.max(...centers.map(({ wx }) => wx * scale)) > viewport.width * .2);
-      }
-    }
-  }
-});
+import { atlasAutoNodePosition, atlasCanDrag, atlasCompactNodes, atlasMapScope, atlasMapTerms, atlasStoredZoom, atlasVisibleNodePosition, atlasZoomPlane } from '../../src/components/Atlas/atlas-layout';
 
 test('inline Atlas reserves touch gestures for page scroll while full screen allows dragging', () => {
   const touch = { pointerType: 'touch', button: 0, isPrimary: true };

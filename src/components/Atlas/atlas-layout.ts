@@ -1,35 +1,5 @@
 export const ATLAS_NODE_BOUNDS = { minX: 8, maxX: 92, minY: 10, maxY: 90 } as const;
 
-/** Keep the whole archipelago in view. A coastline spans up to 796 × 564
- * world units, with a separate band for its label in screen pixels. */
-export function atlasRegionLayout(total: number, viewport: { width: number; height: number }) {
-  const width = Math.max(1, viewport.width);
-  const height = Math.max(1, viewport.height);
-  let rows = 1;
-  let fit = 0;
-  for (let count = 1; count <= total; count++) {
-    const columns = Math.ceil(total / count);
-    const scale = Math.min(width / columns / 890, (height / count - 24) / 630);
-    if (scale > fit) { fit = scale; rows = count; }
-  }
-  const scale = Math.max(.04, Math.min(.42, fit));
-  const cellHeight = height / rows;
-  const centers: Array<{ wx: number; wy: number }> = [];
-  const jitter = (seed: number) => Math.sin(seed * 12.9898) * .04;
-  for (let row = 0; row < rows; row++) {
-    const columns = Math.floor(total / rows) + (row < total % rows ? 1 : 0);
-    const cellWidth = width / columns;
-    for (let column = 0; column < columns; column++) {
-      const slot = centers.length;
-      const x = (column + .5 + (columns === 1 ? 0 : jitter(slot + 2))) * cellWidth;
-      // Shift each island slightly down to leave room above its northern shore.
-      const y = (row + .5 + (rows === 1 ? 0 : jitter(slot + 7))) * cellHeight + 7;
-      centers.push({ wx: (x - width / 2) / scale, wy: (y - height / 2) / scale });
-    }
-  }
-  return { centers, scale, labelWidth: width / Math.max(1, Math.ceil(total / rows)) - 8 };
-}
-
 export function atlasCanDrag(pointer: { button: number; pointerType: string; isPrimary: boolean }, fullScreen: boolean) {
   return pointer.isPrimary && pointer.button === 0 && (pointer.pointerType !== 'touch' || fullScreen);
 }

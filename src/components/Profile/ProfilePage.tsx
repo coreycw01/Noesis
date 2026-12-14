@@ -12,18 +12,23 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { PublicProfileView, type ProfileDestination } from '@/components/Profile/PublicProfileView';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { ShapeMyPhilosophy } from '@/components/Profile/ShapeMyPhilosophy';
+import { MirrorDemo } from '@/components/Profile/MirrorDemo';
+import { REVIEW_WORKSPACE_UID } from '@/lib/review-workspace-config';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { LabeledField as Field } from '@/components/shared/LabeledField';
 import { profileEditPatch, profileReviewTarget, type ProfileReviewApproval } from '@/lib/profile-edit';
 import { PROFILE_PHOTO_TYPES, profilePhotoThumbnail } from '@/lib/profile-photo';
 import { countPersistedRecords, persistedConceptRecords } from '@/lib/workspace-counts';
 import { buildPublicProfileSnapshot, isValidPublicProfileSlug, PUBLIC_PROFILE_SECTION_LIMIT, publicProfilePickerResults, publicProfileSaveMode, publicProfileSections, publicProfileSelectedIds } from '@/lib/public-profile';
+import { PUBLIC_PROFILE_ACCENTS, PUBLIC_PROFILE_HEADINGS, publicProfileAccent, publicProfileHeading } from '@/lib/public-profile-theme';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
 import { isInquiryActive } from '@/lib/inquiry-state';
 import { isLivePosition } from '@/lib/position-state';
@@ -33,6 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import { profileStatementFromSynthesis, resolvedAiHistory, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
 import { cn } from '@/lib/utils';
 import type { AiSettings, BeliefProfile, Concept, Draft, Media, Practice, ProfilePrivacySettings, PublicProfileSnapshot, Question, ThinkingEvent, ThinkingMetrics, ThinkingPattern, ThinkingPatternUserResponse, Unknown, UserProfile, VaultEntry } from '@/lib/types';
+import { UnsavedBar } from '@/components/shared/UnsavedBar';
 
 interface ProfilePageProps {
   user: User | null;
@@ -122,7 +128,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     const activePracticeCount = practices.filter((item) => item.status === 'active').length;
     const revisionCount = thinkingEvents.filter((event) => ['position_revised', 'confidence_changed', 'stress_test_answered'].includes(event.eventType)).length;
     const season = activePracticeCount > 0 ? 'Testing ideas in practice' : revisionCount > 1 ? 'Revising established positions' : openInquiries.length > activePositions.length ? 'Exploring open questions' : works.length > 0 ? 'Turning thought into expression' : concepts.length > 0 ? 'Building a philosophical vocabulary' : 'Beginning a philosophy workspace';
-    return { themes, season, focus: themes.length ? themes.slice(0, 3).join(', ') : 'No recurring themes yet', leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${countPersistedRecords(positions)} positions (${countPersistedRecords(activePositions)} active), ${openInquiries.length} open inquiries and ${activePracticeCount} active practices` };
+    return { themes, season, leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${countPersistedRecords(positions)} positions (${countPersistedRecords(activePositions)} active), ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
   }, [activePositions, concepts.length, openInquiries.length, positions, practices, rankedConcepts, thinkingEvents, works.length]);
 
   const openEdges = useMemo(() => ({
@@ -179,6 +185,11 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     beliefHistory: publicBeliefEvents,
   });
   const validShareSlug = isValidPublicProfileSlug(publicSnapshot.shareSlug);
+  /* The doors under a visitor's name are the Atlas views and Artifacts that
+     have been shared, and those are kept with the shares rather than on the
+     profile. Until this page reads them, the preview shows the page with none,
+     which is what a profile with nothing shared actually looks like. */
+  const previewDestinations: ProfileDestination[] = [];
   const { canPublish, requiresConfirmation } = publicProfileSaveMode(Boolean(user), reviewMode, publicSnapshot.enabled, privacyDraft.requireConfirmationBeforePublic);
   const invalidShareSlug = showSlugError && publicSnapshot.enabled && !validShareSlug;
 
@@ -255,45 +266,37 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     if (statement) setProfileDraft((current) => ({ ...current, philosophyStatement: statement }));
   };
 
+  /* The save was in the header alone, so editing the philosophy near the foot
+     of the page meant scrolling to the top to keep it. */
+  const profileDirty = Object.keys(profileEditPatch(profileBaselineRef.current, profileDraft)).length > 0;
+
   return (
     <div className="noesis-page noesis-profile-page" data-noesis-identity="intellectual-portrait">
-      <div className="noesis-page-inner flex flex-col gap-5">
-        <PageHeader
-          title="Profile"
-          description="Edit your identity, reflect on your work and choose what to share."
-          actions={(activeTab === 'profile' || activeTab === 'philosophy') && (
-            <Button onClick={saveProfile} disabled={saving === 'profile' || preparingPhoto}>
-              <Save aria-hidden="true" />{saving === 'profile' ? 'Saving' : 'Save'}
-            </Button>
-          )}
+      {(activeTab === 'profile' || activeTab === 'philosophy') && (
+        <UnsavedBar
+          dirty={profileDirty}
+          saving={saving === 'profile'}
+          onSave={saveProfile}
+          onDiscard={() => setProfileDraft(profileBaselineRef.current)}
         />
+      )}
+      <div className="noesis-page-inner flex flex-col gap-5">
+        <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile' || preparingPhoto}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
 
-        <Card className="flex min-w-0 flex-col gap-3 rounded-2xl border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted/30 text-muted-foreground">
-              {avatarUrl
-                ? <img src={avatarUrl} alt="Profile photo" referrerPolicy="no-referrer" className="size-full object-cover" />
-                : <UserCircle2 className="size-9" aria-hidden="true" />}
-            </div>
-            <div className="min-w-0">
-              <h2 className="break-words font-headline text-xl font-semibold leading-tight sm:text-2xl">{profileDraft.displayName || user?.displayName || 'Untitled thinker'}</h2>
-              <p className="mt-1 break-words text-sm text-muted-foreground">{profileDraft.philosophyName?.trim() || 'Unnamed philosophy'}</p>
-            </div>
+        <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
+          <ThinkingPortrait avatarUrl={avatarUrl} parts={[
+            { label: 'Sources', tone: 'source', count: sources.length },
+            { label: 'Concepts', tone: 'concept', count: concepts.length },
+            { label: 'Inquiries', tone: 'inquiry', count: inquiries.length },
+            { label: 'Positions', tone: 'position', count: countPersistedRecords(positions) },
+            { label: 'Practices', tone: 'practice', count: practices.length },
+            { label: 'Works', tone: 'work', count: works.length },
+          ]} />
+          <div className="mt-5 min-w-0 border-t border-border/60 pt-5">
+            <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Thinker profile</div>
+            <h2 className="noesis-page-title mt-1 break-words text-xl sm:text-2xl">{profileDraft.displayName || user?.displayName || 'Untitled Thinker'}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{profileDraft.philosophyName?.trim() || 'Unnamed philosophy'}<span className="mx-2">/</span>{derivedIdentity.season}</p>
           </div>
-          {activeTab === 'profile' && (
-            <div className="min-w-0 space-y-1.5 sm:shrink-0 sm:text-right">
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <input ref={photoInput} type="file" hidden accept={PROFILE_PHOTO_TYPES.join(',')} aria-label="Profile photo" onChange={choosePhoto} disabled={preparingPhoto || saving === 'profile'} />
-                <Button type="button" variant="outline" onClick={() => photoInput.current?.click()} disabled={preparingPhoto || saving === 'profile'}>
-                  <ImagePlus aria-hidden="true" />{preparingPhoto ? 'Preparing photo…' : avatarUrl ? 'Change photo' : 'Upload photo'}
-                </Button>
-                {avatarUrl && <Button type="button" variant="ghost" onClick={() => setPhoto('')} disabled={preparingPhoto || saving === 'profile'}>Remove photo</Button>}
-              </div>
-              {photoError
-                ? <p role="alert" className="max-w-xs text-xs text-destructive">{photoError}</p>
-                : <p role="status" className="text-xs text-muted-foreground">{avatarUrl !== (profile.avatarUrl || profile.photoURL) ? 'Save to apply your photo change.' : 'JPEG, PNG or WebP up to 10 MB. Cropped to a square.'}</p>}
-            </div>
-          )}
         </Card>
 
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as ProfileTab)} className="space-y-5">
@@ -309,68 +312,66 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
             ]}
           />
 
-          <TabsContent value="profile" className="mt-0">
-            <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-              <SectionCard title="Your identity" description="Choose which details to share in the Public tab.">
-                <div className="space-y-4">
-                  <Field label="Display name">
-                    <Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} />
-                  </Field>
-                  <Field label="Public introduction">
-                    <Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." />
-                  </Field>
-                  {user && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-medium">Account</h3>
-                        <p className="mt-1 break-words text-xs text-muted-foreground">{user.email || 'Signed in'} · Private</p>
-                      </div>
-                      <Button type="button" variant="ghost" onClick={handleSignOut} disabled={saving !== null || preparingPhoto}>
-                        <LogOut aria-hidden="true" />Sign out
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </SectionCard>
-              <SectionCard title="Current snapshot" description={derivedIdentity.evidenceLine}>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <DerivedField label="Current season" value={derivedIdentity.season} />
-                  <DerivedField label="Recurring focus" value={derivedIdentity.focus} />
-                  <DerivedField label="Leading position" value={derivedIdentity.leadingPosition?.statement || derivedIdentity.leadingPosition?.title || 'No active position yet.'} wide />
-                </div>
-              </SectionCard>
-            </div>
-          </TabsContent>
+          <TabsContent value="profile" className="mt-0"><div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+            <SectionCard title="Your Identity" description="Only the details Noesis cannot infer responsibly."><div className="grid gap-4 sm:grid-cols-2"><Field label="Display name"><Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} /></Field><div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input ref={photoInput} type="file" hidden accept={PROFILE_PHOTO_TYPES.join(',')} aria-label="Profile photo" onChange={choosePhoto} disabled={preparingPhoto || saving === 'profile'} />
+                <Button type="button" variant="outline" onClick={() => photoInput.current?.click()} disabled={preparingPhoto || saving === 'profile'}>
+                  <ImagePlus aria-hidden="true" />{preparingPhoto ? 'Preparing photo…' : avatarUrl ? 'Change photo' : 'Upload photo'}
+                </Button>
+                {avatarUrl && <Button type="button" variant="ghost" onClick={() => setPhoto('')} disabled={preparingPhoto || saving === 'profile'}>Remove photo</Button>}
+              </div>
+              {photoError
+                ? <p role="alert" className="max-w-xs text-xs text-destructive">{photoError}</p>
+                : <p role="status" className="text-xs text-muted-foreground">{avatarUrl !== (profile.avatarUrl || profile.photoURL) ? 'Save to apply your photo change.' : 'JPEG, PNG or WebP up to 10 MB. Cropped to a square.'}</p>}
+              </div></div><Field label="Public introduction"><Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." /></Field><p className="mt-3 text-xs leading-5 text-muted-foreground">Your email is private and never included in the public profile.</p>{user && <Button type="button" variant="ghost" className="mt-3" onClick={handleSignOut}><LogOut aria-hidden="true" />Sign out</Button>}</SectionCard>
+            <SectionCard title="Current Snapshot" description="A compact summary derived from your saved work.">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DerivedField label="Current season" value={derivedIdentity.season} />
+                <DerivedField label="Recurring concepts" value={derivedIdentity.themes.length ? (
+                  <span className="flex flex-wrap gap-2">
+                    {derivedIdentity.themes.slice(0, 3).map((theme) => (
+                      <Badge key={theme} variant="secondary" className="max-w-full break-all rounded-full">{theme}</Badge>
+                    ))}
+                  </span>
+                ) : 'No recurring concepts yet.'} />
+                <DerivedField label="Leading position" value={derivedIdentity.leadingPosition?.statement || derivedIdentity.leadingPosition?.title || 'No active position yet.'} wide />
+              </div>
+              <p className="mt-4 text-xs leading-5 text-muted-foreground">Based on {derivedIdentity.evidenceLine}. This describes the current record, not a permanent identity.</p>
+            </SectionCard>
+          </div></TabsContent>
 
           <TabsContent value="philosophy" className="mt-0">
-            {shaping ? (
-              <section className="mb-6 rounded-[var(--card-radius)] border border-border bg-card p-5">
+            {/* The process reads the whole workspace, so it needs the whole
+                window: inline it was a tall form buried under the page. */}
+            <Dialog open={shaping} onOpenChange={setShaping}>
+              <DialogContent className="noesis-philosophy-dialog max-w-5xl">
+                <DialogHeader className="sr-only"><DialogTitle>Shape My Philosophy</DialogTitle></DialogHeader>
                 <ShapeMyPhilosophy
                   positions={positions}
                   concepts={concepts}
                   inquiries={inquiries}
                   practices={practices}
                   links={[]}
+                  events={thinkingEvents}
                   initialStatement={profileDraft.philosophyStatement}
                   onSaveStatement={async (statement) => {
                     await onSaveProfile({ philosophyStatement: statement });
                     setProfileDraft((previous) => ({ ...previous, philosophyStatement: statement }));
                     toast({ title: 'Working statement saved', description: 'Saved exactly as you wrote it.' });
                   }}
-                  onClose={() => setShaping(false)}
                 />
-              </section>
-            ) : (
-              <section className="noesis-philosophy-launch mb-6" data-stage-tone="integrate">
+              </DialogContent>
+            </Dialog>
+            <section className="noesis-philosophy-launch mb-6" data-stage-tone="theme">
                 <div className="min-w-0">
-                  <div className="noesis-stage-badge border-l-2 pl-2 font-code text-[10px] font-bold uppercase tracking-[0.16em]">Shape My Philosophy</div>
+                  <div className="noesis-stage-badge border-l-2 pl-2 noesis-eyebrow font-bold">Shape My Philosophy</div>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">A guided process through your workspace: survey, choose, clarify, ladder, examine, then write it in your own words. Noesis asks; you answer. It never writes your philosophy for you.</p>
                 </div>
-                <Button type="button" onClick={() => setShaping(true)} className="rounded-full">Begin</Button>
-              </section>
-            )}
+              <Button type="button" onClick={() => setShaping(true)} className="rounded-full">Begin</Button>
+            </section>
             <SectionCard title="Your Philosophy" description="Name the worldview taking shape, then inspect the records that give it substance.">
-            <div className="space-y-4 rounded-xl border border-border bg-background/50 p-4"><div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end"><Field label="Philosophy name"><Input value={profileDraft.philosophyName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyName: event.target.value }))} placeholder="Name it now, or leave it unnamed" /></Field><div><div className="mb-2 font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">Naming status</div><div className="flex gap-2"><Button type="button" size="sm" variant={(profileDraft.philosophyNameStatus || 'working') === 'working' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'working' }))} className="rounded-full">Working name</Button><Button type="button" size="sm" variant={profileDraft.philosophyNameStatus === 'established' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'established' }))} className="rounded-full">Established</Button></div></div></div><Field label="Working philosophy statement"><Textarea value={profileDraft.philosophyStatement || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyStatement: event.target.value }))} className="min-h-[110px]" placeholder="Describe the central idea that connects your current thinking." /></Field></div>
+            <div className="space-y-4 rounded-xl border border-border bg-background/50 p-4"><div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end"><Field label="Philosophy name"><Input value={profileDraft.philosophyName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyName: event.target.value }))} placeholder="Name it now, or leave it unnamed" /></Field><div><div className="mb-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Naming status</div><div className="flex gap-2"><Button type="button" size="sm" variant={(profileDraft.philosophyNameStatus || 'working') === 'working' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'working' }))} className="rounded-full">Working name</Button><Button type="button" size="sm" variant={profileDraft.philosophyNameStatus === 'established' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'established' }))} className="rounded-full">Established</Button></div></div></div><Field label="Working philosophy statement"><Textarea value={profileDraft.philosophyStatement || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyStatement: event.target.value }))} className="min-h-[110px]" placeholder="Describe the central idea that connects your current thinking." /></Field></div>
             {profile.philosophyStatementProvenance && <div className="mt-2">
               <AiProvenanceBadge provenance={profile.philosophyStatementProvenance} target={profileReviewTarget(profile.philosophyStatementProvenance.provenanceId, 'philosophyStatement')} title="Working philosophy statement" />
             </div>}
@@ -382,6 +383,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
               </div>
               {aiSettings.aiAssistanceEnabled ? (
                 <ContextualAiPanel
+                  itemHistory={savedReviews}
                   actions={['synthesize_profile_philosophy']}
                   buildEnvelope={buildPhilosophyEnvelope}
                   enabled={philosophyEvidenceCount >= 3}
@@ -389,10 +391,9 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
                   reasoningDepth={aiDepthFor(aiSettings, 'profile')}
                   onAccept={acceptPhilosophySynthesis}
                   buttonLabel="Request synthesis"
-                  promptLabel="What should Noesis examine?"
                   promptPlaceholder="For example: Is my confidence consistent with my evidence and tested practices?"
                 />
-              ) : <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => onNavigate('settings')}>Enable in Settings</Button>}
+              ) : <Button variant="outline" size="sm" className="shrink-0" onClick={() => onNavigate('settings')}>Enable in Settings</Button>}
             </div>
             {savedReviews.length > 0 && (
               <div className="mt-4">
@@ -419,13 +420,15 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
             {philosophyView === 'development' && <div className="mt-5 grid gap-4 lg:grid-cols-2"><LinkGroup title="Positions under pressure" empty="No challenged positions yet." onOpenAll={() => onNavigate('vault')}>{challengedPositions.map((position) => <MiniLink key={position.id} label={position.statement || position.title} meta="under review" onClick={() => onNavigate('vault', position.id)} />)}</LinkGroup><LinkGroup title="Recent development" empty="No position changes recorded yet." onOpenAll={() => onNavigate('evolution')}>{recentBeliefEvents.slice(0, 5).map((event) => <MiniLink key={event.id} label={event.summary} meta={formatDate(event.createdAt)} onClick={() => onNavigate('evolution')} />)}</LinkGroup></div>}
           </SectionCard></TabsContent>
 
-          <TabsContent value="reflection" className="mt-0"><SectionCard title="Reflection" description="Evidence-backed observations and unfinished edges, kept separate from your identity.">
+          <TabsContent value="reflection" className="mt-0 space-y-5">
+          <MirrorDemo uid={user?.uid ?? REVIEW_WORKSPACE_UID} offline={!user} reviewMode={reviewMode} concepts={concepts} practices={practices} positions={positions} statement={profile.philosophyStatement} />
+          <SectionCard title="Reflection" description="Evidence-backed observations and unfinished edges, kept separate from your identity.">
             <SegmentedNav value={reflectionView} onChange={(value) => setReflectionView(value as ReflectionView)} items={[["patterns", "Observed patterns"], ["open-edges", "Open edges"]]} label="Reflection sections" />
-            {reflectionView === 'patterns' && <div className="mt-5"><div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex flex-wrap items-center gap-2"><Brain className="size-4 text-accent" /><span className="font-medium">{patternEvidence.sufficient ? 'Enough variety for cautious reflection' : 'Limited evidence'}</span><Badge variant="outline">{patternEvidence.count} events</Badge><Badge variant="outline">{patternEvidence.objectFamilies} object types</Badge></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{patternEvidence.range}. These are observations to review, never fixed claims about who you are.</p></div><div className="mt-4 space-y-3">{thinkingPatterns.filter((pattern) => pattern.status !== 'dismissed').map((pattern) => <PatternDisclosure key={pattern.patternId} pattern={pattern} responseDraft={patternResponseDrafts[pattern.patternId] || ''} onDraftChange={(value) => setPatternResponseDrafts((previous) => ({ ...previous, [pattern.patternId]: value }))} onRespond={respondToPattern} />)}{!thinkingPatterns.some((pattern) => pattern.status !== 'dismissed') && <EmptyCopy text="No evidence-backed pattern has crossed the display threshold yet." />}</div></div>}
+            {reflectionView === 'patterns' && <div className="mt-5"><div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex flex-wrap items-center gap-2"><Brain className="size-4 text-accent" /><span className="font-medium">{patternEvidence.sufficient ? 'Enough history to reflect on' : 'Not much history yet'}</span><Badge variant="outline">{patternEvidence.count} events</Badge><Badge variant="outline">{patternEvidence.objectFamilies} object types</Badge></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{patternEvidence.range}. This measures what your history holds, not what it says about you.</p></div><div className="mt-4 space-y-3">{thinkingPatterns.filter((pattern) => pattern.status !== 'dismissed').map((pattern) => <PatternDisclosure key={pattern.patternId} pattern={pattern} responseDraft={patternResponseDrafts[pattern.patternId] || ''} onDraftChange={(value) => setPatternResponseDrafts((previous) => ({ ...previous, [pattern.patternId]: value }))} onRespond={respondToPattern} />)}{!thinkingPatterns.some((pattern) => pattern.status !== 'dismissed') && <EmptyCopy text="Nothing here yet. Noesis does not read your history for patterns on its own; a pattern appears here only when something proposes one, and then it is yours to confirm, question, or dismiss." />}</div></div>}
             {reflectionView === 'open-edges' && <div className="mt-5 grid gap-4 lg:grid-cols-3"><StatusList title={`Open unknowns (${openUnknowns.length})`} items={openUnknowns.slice(0, 5)} onResolve={(item) => onUpdateUnknown({ ...item, status: 'resolved', resolvedAt: new Date().toISOString() })} onOpen={() => onNavigate('questions')} /><TextList title="Unresolved tensions" items={openEdges.tensions} empty="No recorded tension crosses the display threshold." /><TextList title="Positions needing support" items={openEdges.unsupported} empty="No unsupported active position was found." /></div>}
           </SectionCard></TabsContent>
 
-          <TabsContent value="public" className="mt-0"><SectionCard title="Public Profile" description="Publish only the identity details, philosophy signals, and individual records you choose."><div className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
+          <TabsContent value="public" className="mt-0"><SectionCard title="Public Profile" description="Choose what visitors see about you, then share Atlas views and Artifacts individually."><div className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
             <div className="space-y-4"><div className="rounded-xl border border-border bg-background/50 p-4">
               <Field label="Profile URL name"><Input ref={shareSlugInput} value={privacyDraft.shareSlug || ''} onChange={(event) => setPrivacyDraft((previous) => ({ ...previous, shareSlug: event.target.value }))} placeholder="your-public-noesis" aria-invalid={invalidShareSlug || undefined} aria-describedby={shareSlugFeedback} /></Field>
               <p id={shareSlugFeedback} role={invalidShareSlug ? 'alert' : undefined} className={`mt-2 break-all text-xs ${invalidShareSlug ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -434,19 +437,48 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
               <div className="mt-4"><SwitchRow label={canPublish ? 'Publish profile' : 'Preview a public profile'} checked={privacyDraft.publicProfileEnabled} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicProfileEnabled: checked }))} /></div>{canPublish && privacy.publicProfileEnabled && privacy.shareSlug && <a href={`/p/${privacy.shareSlug}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">Open published profile <ExternalLink className="size-3.5" /></a>}</div>
               <div className="grid gap-3 sm:grid-cols-2"><SwitchRow label="Introduction" checked={privacyDraft.publicBioEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicBioEnabled: checked }))} /><SwitchRow label="Philosophy name and statement" checked={privacyDraft.publicPhilosophyEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicPhilosophyEnabled: checked }))} /><SwitchRow label="Current season" checked={privacyDraft.publicSeasonEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicSeasonEnabled: checked }))} /><SwitchRow label="Recurring themes" checked={privacyDraft.publicThemesEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicThemesEnabled: checked }))} /></div>
               <SwitchRow label="Profile photo" checked={privacyDraft.publicAvatarEnabled === true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicAvatarEnabled: checked }))} />
+              <PublicLook
+                accent={privacyDraft.publicThemeAccent}
+                heading={privacyDraft.publicThemeHeading}
+                onAccentChange={(value) => setPrivacyDraft((previous) => ({ ...previous, publicThemeAccent: value }))}
+                onHeadingChange={(value) => setPrivacyDraft((previous) => ({ ...previous, publicThemeHeading: value }))}
+              />
               <div className="grid gap-3 md:grid-cols-2"><PublicationPicker title="Concepts" enabled={privacyDraft.publicConceptsEnabled} items={rankedConcepts.map((item) => ({ id: item.id, label: item.name }))} selectedIds={privacyDraft.publicConceptIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicConceptsEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicConceptIds: ids }))} /><PublicationPicker title="Positions" enabled={privacyDraft.publicPositionsEnabled} items={shareablePositions.map((item) => ({ id: item.id, label: item.statement || item.title }))} selectedIds={privacyDraft.publicPositionIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicPositionsEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicPositionIds: ids }))} /><PublicationPicker title="Works" enabled={privacyDraft.publicWorksEnabled} items={works.map((item) => ({ id: item.id, label: item.title }))} selectedIds={privacyDraft.publicWorkIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicWorksEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicWorkIds: ids }))} /><PublicationPicker title="Practices" enabled={privacyDraft.publicPracticesEnabled} items={practices.filter((item) => item.status === 'active').map((item) => ({ id: item.id, label: item.title }))} selectedIds={privacyDraft.publicPracticeIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicPracticesEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicPracticeIds: ids }))} /><PublicationPicker title="Sources" enabled={privacyDraft.publicSourcesEnabled} items={sources.map((item) => ({ id: item.id, label: item.title }))} selectedIds={privacyDraft.publicSourceIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicSourcesEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicSourceIds: ids }))} /><PublicationPicker title="Belief history" enabled={privacyDraft.publicBeliefBiographyEnabled} items={publicBeliefEvents.map((item) => ({ id: item.id, label: item.summary }))} selectedIds={privacyDraft.publicBeliefHistoryIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicBeliefBiographyEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicBeliefHistoryIds: ids }))} /></div>
               {sharingChoicesChanged && <div className="space-y-2 border-y border-border py-3">
                 <p role="status" className="text-sm text-muted-foreground">Sharing choices changed in another tab. Reload them before publishing.</p>
                 <Button type="button" variant="outline" onClick={() => { setPrivacyDraftBase(privacy); setPrivacyDraft(privacy); }}>Discard draft and reload choices</Button>
               </div>}
-              <Button ref={publishButtonRef} onClick={requestPrivacySave} disabled={saving === 'privacy' || sharingChoicesChanged} className="w-full rounded-full font-semibold"><Save className="mr-2 size-4" />{saving === 'privacy' ? 'Saving choices' : canPublish ? 'Save public profile' : 'Save preview choices'}</Button></div>
+              <Button ref={publishButtonRef} onClick={requestPrivacySave} disabled={saving === 'privacy' || sharingChoicesChanged} className="w-full"><Save className="mr-2 size-4" />{saving === 'privacy' ? 'Saving choices' : canPublish ? 'Save public profile' : 'Save preview choices'}</Button></div>
             <div className="min-w-0 self-start rounded-xl border border-border bg-card p-5 xl:sticky xl:top-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="flex items-center gap-2 font-medium"><Globe className="size-4 text-accent" />Public preview</h3>
                 <Badge variant="outline">{!canPublish ? 'Demo only' : publicSnapshot.enabled ? 'Will be public after saving' : 'Private'}</Badge>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{canPublish ? 'This preview uses your saved identity and philosophy.' : 'Preview choices stay in this workspace. No public page is created.'}</p>
-              {publicSnapshot.enabled ? <ProfileSnapshotContent snapshot={publicSnapshot} /> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
+              {reviewMode && <a href="/preview/public-profile/" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline">Open sample public profile <ExternalLink className="size-3.5" aria-hidden="true" /></a>}
+              {publicSnapshot.enabled ? <>
+                {/* The page itself, drawn small: the accent, the heading face,
+                    the plate and the pins, as a visitor would meet them. It
+                    used to be a list of the fields, which told you what was
+                    shared and nothing about what it looked like. */}
+                <figure className="mt-4">
+                  <div className="relative max-h-[26rem] overflow-hidden rounded-xl border border-border bg-background">
+                    <div aria-hidden="true" className="pointer-events-none select-none" style={{ zoom: 0.46 }}>
+                      <PublicProfileView inset profile={publicSnapshot} destinations={previewDestinations} />
+                    </div>
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />
+                  </div>
+                  <figcaption className="mt-2 text-xs text-muted-foreground">
+                    What a visitor sees. {previewDestinations.length
+                      ? `${previewDestinations.length} ${previewDestinations.length === 1 ? 'door' : 'doors'} into your work, below your name.`
+                      : 'Share an Atlas or an Artifact and its pin appears under your name.'}
+                  </figcaption>
+                </figure>
+                <details className="mt-3">
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Everything in it</summary>
+                  <ProfileSnapshotContent snapshot={publicSnapshot} />
+                </details>
+              </> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
               <p className="mt-5 border-t border-border/60 pt-4 text-xs leading-5 text-muted-foreground">Private notes, annotations, unknowns, and pattern feedback are never published.</p>
             </div>
           </div></SectionCard></TabsContent>
@@ -491,18 +523,18 @@ function ProfileSnapshotContent({ snapshot }: { snapshot: PublicProfileSnapshot 
 }
 
 function SectionCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) { return <Card className="rounded-2xl border-border bg-card p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="font-headline text-2xl font-semibold italic">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p></div>{children}</Card>; }
-function DerivedField({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) { return <div className={cn('rounded-xl border border-border bg-background/50 p-4', wide && 'sm:col-span-2')}><div className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{label}</div><p className="mt-2 text-sm leading-6">{value}</p></div>; }
+function DerivedField({ label, value, wide = false }: { label: string; value: React.ReactNode; wide?: boolean }) { return <div className={cn('min-w-0 rounded-xl border border-border bg-background/50 p-4', wide && 'sm:col-span-2')}><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div><div className="mt-2 text-sm leading-6">{value}</div></div>; }
 function SegmentedNav({ value, onChange, items, label, className }: { value: string; onChange: (value: string) => void; items: Array<[string, string]>; label: string; className?: string }) { return <WorkspaceTabs value={value} onChange={onChange} items={items.map(([id, text]) => ({ id, label: text }))} label={label} variant="segmented" className={className} />; }
-function LinkGroup({ title, empty, onOpenAll, children }: { title: string; empty: string; onOpenAll: () => void; children: React.ReactNode }) { const hasChildren = React.Children.count(children) > 0; return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="mb-3 flex items-center justify-between gap-3"><div className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{title}</div><Button variant="ghost" size="sm" onClick={onOpenAll} className="rounded-full">Open all</Button></div><div className="space-y-2">{hasChildren ? children : <EmptyCopy text={empty} />}</div></div>; }
-function MiniLink({ label, meta, onClick }: { label: string; meta: string; onClick: () => void }) { return <button onClick={onClick} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="min-w-0 text-sm leading-5">{label}</span><span className="shrink-0 font-code text-[8px] uppercase tracking-wider text-muted-foreground">{meta}</span></button>; }
+function LinkGroup({ title, empty, onOpenAll, children }: { title: string; empty: string; onOpenAll: () => void; children: React.ReactNode }) { const hasChildren = React.Children.count(children) > 0; return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="mb-3 flex items-center justify-between gap-3"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{title}</div><Button variant="ghost" size="sm" onClick={onOpenAll}>Open all</Button></div><div className="space-y-2">{hasChildren ? children : <EmptyCopy text={empty} />}</div></div>; }
+function MiniLink({ label, meta, onClick }: { label: string; meta: string; onClick: () => void }) { return <button onClick={onClick} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="min-w-0 text-sm leading-5">{label}</span><span className="shrink-0 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{meta}</span></button>; }
 
 function PatternDisclosure({ pattern, responseDraft, onDraftChange, onRespond }: { pattern: ThinkingPattern; responseDraft: string; onDraftChange: (value: string) => void; onRespond: (pattern: ThinkingPattern, response: ThinkingPatternUserResponse, note?: string) => void }) {
   const evidenceLevel = pattern.evidence.length >= 5 && pattern.confidence >= 0.75 ? 'strong' : pattern.evidence.length >= 3 && pattern.confidence >= 0.55 ? 'moderate' : 'limited';
   return <details className="group rounded-xl border border-border bg-background/50"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div className="min-w-0"><div className="font-medium">{pattern.label}</div><div className="mt-1 text-xs text-muted-foreground">{evidenceLevel} evidence / {pattern.evidence.length} examples</div><div className="noesis-pattern-meter mt-2" role="img" aria-label={`${pattern.evidence.length} examples, ${Math.round(pattern.confidence * 100)}% confidence`}>{Array.from({ length: 6 }, (_, index) => <i key={index} data-on={index < Math.min(6, pattern.evidence.length) || undefined} />)}<span style={{ width: `${Math.round(pattern.confidence * 100)}%` }} /></div></div><ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" /></summary><div className="border-t border-border px-4 py-4"><p className="text-sm leading-6 text-muted-foreground">{pattern.description}</p>{pattern.evidence.length > 0 && <ul className="mt-3 space-y-1 text-xs leading-5 text-muted-foreground">{pattern.evidence.slice(0, 4).map((evidence) => <li key={evidence}>- {evidence}</li>)}</ul>}<div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => onRespond(pattern, 'confirmed')}>Agree</Button><Button variant="outline" size="sm" onClick={() => onRespond(pattern, 'partially_agree')}>Partly</Button><Button variant="ghost" size="sm" onClick={() => onRespond(pattern, 'needs_more_evidence')}>Need evidence</Button><Button variant="ghost" size="sm" onClick={() => onRespond(pattern, 'rejected')}>Disagree</Button></div><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]"><Input value={responseDraft} onChange={(event) => onDraftChange(event.target.value)} placeholder="Offer another explanation" /><Button variant="outline" disabled={!responseDraft.trim()} onClick={() => onRespond(pattern, 'alternative_explanation', responseDraft)}>Save note</Button></div></div></details>;
 }
 
-function StatusList({ title, items, onResolve, onOpen }: { title: string; items: Unknown[]; onResolve: (item: Unknown) => void; onOpen: () => void }) { return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex items-center justify-between gap-2"><div className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{title}</div><Button variant="ghost" size="sm" onClick={onOpen}>Open inquiries</Button></div><div className="mt-3 space-y-2">{items.map((item) => <div key={item.unknownId} className="rounded-lg border border-border bg-card p-3"><div className="text-sm font-medium">{item.title}</div><Button variant="ghost" size="sm" className="mt-2 h-8 px-2" onClick={() => onResolve(item)}>Mark resolved</Button></div>)}{!items.length && <EmptyCopy text="No open unknowns." />}</div></div>; }
-function TextList({ title, items, empty }: { title: string; items: string[]; empty: string }) { return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="font-code text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{title}</div><div className="mt-3 space-y-2">{items.map((item) => <p key={item} className="rounded-lg border border-border bg-card p-3 text-sm leading-5">{item}</p>)}{!items.length && <EmptyCopy text={empty} />}</div></div>; }
+function StatusList({ title, items, onResolve, onOpen }: { title: string; items: Unknown[]; onResolve: (item: Unknown) => void; onOpen: () => void }) { return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex items-center justify-between gap-2"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{title}</div><Button variant="ghost" size="sm" onClick={onOpen}>Open inquiries</Button></div><div className="mt-3 space-y-2">{items.map((item) => <div key={item.unknownId} className="rounded-lg border border-border bg-card p-3"><div className="text-sm font-medium">{item.title}</div><Button variant="ghost" size="sm" className="mt-2" onClick={() => onResolve(item)}>Mark resolved</Button></div>)}{!items.length && <EmptyCopy text="No open unknowns." />}</div></div>; }
+function TextList({ title, items, empty }: { title: string; items: string[]; empty: string }) { return <div className="rounded-xl border border-border bg-background/50 p-4"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{title}</div><div className="mt-3 space-y-2">{items.map((item) => <p key={item} className="rounded-lg border border-border bg-card p-3 text-sm leading-5">{item}</p>)}{!items.length && <EmptyCopy text={empty} />}</div></div>; }
 
 function PublicationPicker({ title, enabled, items, selectedIds, onEnabledChange, onSelectionChange }: { title: string; enabled: boolean; items: Array<{ id: string; label: string }>; selectedIds?: string[]; onEnabledChange: (checked: boolean) => void; onSelectionChange: (ids: string[]) => void }) {
   const [search, setSearch] = useState('');
@@ -566,7 +598,92 @@ function PublicationPicker({ title, enabled, items, selectedIds, onEnabledChange
   );
 }
 
+/**
+ * A public profile that looks like every other one says nothing about whose
+ * it is. The owner picks an accent and a heading face from the same sets the
+ * workspace uses, so the page carries their room's colour and type without
+ * anyone having to invent a palette.
+ */
+function PublicLook({ accent, heading, onAccentChange, onHeadingChange }: {
+  accent?: string;
+  heading?: string;
+  onAccentChange: (value: string) => void;
+  onHeadingChange: (value: string) => void;
+}) {
+  const chosenAccent = publicProfileAccent(accent);
+  const chosenHeading = publicProfileHeading(heading);
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h3 className="text-sm font-medium">How your profile looks</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Visitors see this colour and this heading face, not their own.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Profile colour">
+        {PUBLIC_PROFILE_ACCENTS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={chosenAccent === id}
+            aria-label={label}
+            onClick={() => onAccentChange(id)}
+            data-noesis-theme={id}
+            className={`size-9 !rounded-full bg-accent transition-transform ${chosenAccent === id ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card' : 'hover:scale-105'}`}
+          />
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Heading face">
+        {PUBLIC_PROFILE_HEADINGS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={chosenHeading === id}
+            onClick={() => onHeadingChange(id)}
+            data-noesis-heading={id}
+            className={`min-h-9 rounded-full border px-3 font-headline text-sm ${chosenHeading === id ? 'border-accent bg-accent-muted' : 'border-border'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SwitchRow({ label, checked, onCheckedChange }: { label: string; checked: boolean; onCheckedChange: (checked: boolean) => void }) { return <div className="flex min-h-12 items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3"><span className="text-sm">{label}</span><Switch aria-label={label} checked={checked} onCheckedChange={onCheckedChange} /></div>; }
-function PreviewLine({ label, value }: { label: string; value: string }) { return <div className="mt-4 rounded-xl border border-border/60 bg-background/50 p-3"><div className="font-code text-[8px] uppercase tracking-widest text-muted-foreground">{label}</div><div className="mt-1 text-sm font-medium">{value}</div></div>; }
+function PreviewLine({ label, value }: { label: string; value: string }) { return <div className="mt-4 rounded-xl border border-border/60 bg-background/50 p-3"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div><div className="mt-1 text-sm font-medium">{value}</div></div>; }
 function EmptyCopy({ text }: { text: string }) { return <div className="text-sm italic leading-5 text-muted-foreground">{text}</div>; }
 function formatDate(value?: string) { if (!value) return 'Unknown date'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+
+/** Where this thinker's work sits on the loop, as one ring: wider arcs hold more records. */
+function ThinkingPortrait({ avatarUrl, parts }: { avatarUrl?: string; parts: Array<{ label: string; tone: 'source' | 'concept' | 'inquiry' | 'position' | 'practice' | 'work'; count: number }> }) {
+  const total = parts.reduce((sum, part) => sum + part.count, 0);
+  const R = 44; const C = 2 * Math.PI * R; let offset = 0;
+  return (
+    <div className="flex flex-col items-center gap-5 sm:flex-row">
+      <div className="relative grid size-32 shrink-0 place-items-center">
+        <svg viewBox="0 0 120 120" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r={R} fill="none" stroke="hsl(var(--muted))" strokeWidth="14" />
+          {parts.filter((part) => part.count > 0).map((part) => {
+            const length = (part.count / total) * C;
+            const dash = `${length - Math.min(length * 0.15, 2)} ${C}`;
+            const dashOffset = -offset;
+            offset += length;
+            return <circle key={part.label} data-tone={part.tone} cx="60" cy="60" r={R} fill="none" stroke="hsl(var(--tone))" strokeWidth="14" strokeDasharray={dash} strokeDashoffset={dashOffset} />;
+          })}
+        </svg>
+        <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-full border border-border bg-card text-muted-foreground">
+          {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : <UserCircle2 className="size-9" aria-hidden="true" />}
+        </div>
+      </div>
+      <ul aria-label="Workspace item counts" className="grid w-full min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
+        {parts.map((part) => (
+          <li key={part.label} data-tone={part.tone} className="flex items-baseline gap-2 text-sm">
+            <span className="size-2.5 shrink-0 translate-y-[-1px] rounded-sm bg-tone" />
+            <span className="text-muted-foreground">{part.label}</span>
+            <span className="font-code text-xs">{part.count}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

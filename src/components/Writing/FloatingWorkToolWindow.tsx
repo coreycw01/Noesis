@@ -8,6 +8,7 @@ import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { WorkToolSection } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { workDragScrollStep } from '@/lib/work-page-location';
 
 type ToolWindow = NonNullable<WorkToolSection['window']>;
 
@@ -29,9 +30,25 @@ interface FloatingWorkToolWindowProps {
   onPatch: (patch: Partial<ToolWindow>) => void;
   onPlacementChange: (placement: NonNullable<ToolWindow['placement']>) => void;
   onRemove: () => void;
+  /**
+   * Drop the tool on another page of the document. The geometry is already
+   * relative to that page, so the tool keeps the spot you dropped it on.
+   */
+  onMoveToPage?: (pageId: string, geometry?: { x: number; y: number }) => void;
+  pageOptions?: readonly { id: string; label: string }[];
   /** Lowest and highest layer among the tools on this page. */
   layerRange?: { min: number; max: number };
   children: ReactNode;
+}
+
+/** The page under the pointer, ignoring the tool being dragged. */
+function pageUnder(x: number, y: number, dragged: HTMLElement | null) {
+  for (const element of document.elementsFromPoint(x, y)) {
+    if (dragged && dragged.contains(element)) continue;
+    const page = element.closest<HTMLElement>('[data-work-page-id]');
+    if (page) return page;
+  }
+  return null;
 }
 
 type Interaction = {
@@ -40,6 +57,11 @@ type Interaction = {
   pointerId: number;
   startX: number;
   startY: number;
+  scrollOrigin: number;
+  scrollContainer: HTMLElement | null;
+  scale: number;
+  grabX: number;
+  grabY: number;
   frame: ToolWindow;
   geometry?: Pick<ToolWindow, 'x' | 'y' | 'width' | 'height'>;
   previousUserSelect: string;
@@ -54,17 +76,30 @@ function normalizedWindow(section: WorkToolSection): ToolWindow {
   };
 }
 
-export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, onPatch, onPlacementChange, onRemove, layerRange, children }: FloatingWorkToolWindowProps) {
+export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, onPatch, onPlacementChange, onRemove, onMoveToPage, pageOptions, layerRange, children }: FloatingWorkToolWindowProps) {
   const [frame, setFrame] = useState(() => normalizedWindow(section));
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const onMoveToPageRef = useRef(onMoveToPage);
+  const frameRef = useRef(frame);
   const isMobile = useIsMobile();
   const interactionRef = useRef<Interaction | null>(null);
   const windowRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  /* A tool drawn at its natural size was simply clipped when the window was
+     made smaller: a bar chart lost its bars rather than drawing shorter ones.
+     The content is laid out at the size it wants and then scaled to the room
+     it has, so shrinking the window shrinks what is in it. */
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
   const onPatchRef = useRef(onPatch);
 
   useEffect(() => {
     onPatchRef.current = onPatch;
-  }, [onPatch]);
+    onMoveToPageRef.current = onMoveToPage;
+  }, [onPatch, onMoveToPage]);
+
+  useEffect(() => { frameRef.current = frame; }, [frame]);
 
   useEffect(() => {
     if (interactionRef.current) return;
@@ -72,17 +107,26 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
   }, [section]);
 
   useEffect(() => {
-    const move = (event: PointerEvent) => {
-      const interaction = interactionRef.current;
-      if (!interaction || interaction.pointerId !== event.pointerId) return;
+    let animation = 0;
+    let cursor: { x: number; y: number } | undefined;
+    const clearDropTarget = () => {
+      for (const page of document.querySelectorAll<HTMLElement>('[data-tool-drop]')) delete page.dataset.toolDrop;
+    };
+    const stopScroll = () => { window.cancelAnimationFrame(animation); animation = 0; cursor = undefined; clearDropTarget(); };
+    const updateGeometry = (interaction: Interaction, point: { x: number; y: number }) => {
       const { frame } = interaction;
       const current = interaction.geometry || frame;
-      const dx = event.clientX - interaction.startX;
-      const dy = event.clientY - interaction.startY;
-      const bounds = windowRef.current?.parentElement?.getBoundingClientRect();
-      const availableWidth = Math.max(360, bounds?.width || 850);
-      const availableHeight = Math.max(420, bounds?.height || 1030);
+      const dx = (point.x - interaction.startX) / interaction.scale;
+      const dy = (point.y - interaction.startY + (interaction.scrollContainer?.scrollTop ?? 0) - interaction.scrollOrigin) / interaction.scale;
+      const paper = windowRef.current?.closest<HTMLElement>('[data-work-page-paper]');
+      const availableWidth = paper?.clientWidth || 850;
+      const availableHeight = paper?.clientHeight || 1100;
       if (interaction.kind === 'move') {
+        // Mark the page under the pointer, so dragging across a page break
+        // shows where the tool would land instead of silently snapping back.
+        const over = pageUnder(point.x, point.y, windowRef.current);
+        clearDropTarget();
+        if (over && over !== windowRef.current?.closest('[data-work-page-id]')) over.dataset.toolDrop = 'true';
         const geometry = {
           width: current.width,
           height: current.height,
@@ -90,7 +134,7 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
           y: Math.max(48, Math.min(Math.max(48, availableHeight - current.height), frame.y + dy)),
         };
         interaction.geometry = geometry;
-        setFrame((current) => ({ ...current, ...geometry }));
+        setFrame((current) => ({ ...current, ...geometry, x: frame.x + dx, y: frame.y + dy }));
         return;
       }
 
@@ -108,18 +152,65 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
       interaction.geometry = geometry;
       setFrame((current) => ({ ...current, ...geometry }));
     };
+    const scroll = () => {
+      animation = 0;
+      const interaction = interactionRef.current;
+      const container = interaction?.scrollContainer;
+      if (!interaction || !container || !cursor) return;
+      const { top, bottom } = container.getBoundingClientRect();
+      const step = workDragScrollStep(cursor.y, top, bottom);
+      if (!step) return;
+      const before = container.scrollTop;
+      container.scrollTop += step;
+      if (before === container.scrollTop) return;
+      updateGeometry(interaction, cursor);
+      animation = window.requestAnimationFrame(scroll);
+    };
+    const move = (event: PointerEvent) => {
+      const interaction = interactionRef.current;
+      if (!interaction || interaction.pointerId !== event.pointerId) return;
+      cursor = { x: event.clientX, y: event.clientY };
+      updateGeometry(interaction, cursor);
+      if (interaction.kind === 'move' && !animation) animation = window.requestAnimationFrame(scroll);
+    };
     const end = (event: PointerEvent) => {
       const interaction = interactionRef.current;
       if (!interaction || interaction.pointerId !== event.pointerId) return;
       interactionRef.current = null;
+      setDragging(false);
       document.body.style.userSelect = interaction.previousUserSelect;
-      if (interaction.geometry) onPatchRef.current(interaction.geometry);
+      stopScroll();
+      if (interaction.kind === 'move') {
+        const from = windowRef.current?.closest<HTMLElement>('[data-work-page-id]');
+        const to = pageUnder(event.clientX, event.clientY, windowRef.current);
+        const pageId = to?.dataset.workPageId;
+        if (to && from && to !== from && pageId && onMoveToPageRef.current) {
+          // Keep the spot under the pointer: the tool lands where it was
+          // dropped, grabbed at the same point on its header.
+          const paper = to.querySelector<HTMLElement>('[data-work-page-paper]') ?? to;
+          const bounds = paper.getBoundingClientRect();
+          const scale = bounds.width / (paper.clientWidth || bounds.width || 1) || 1;
+          const size = interaction.geometry || interaction.frame;
+          onMoveToPageRef.current(pageId, {
+            x: Math.max(0, Math.min(paper.clientWidth - size.width, (event.clientX - bounds.left) / scale - interaction.grabX)),
+            y: Math.max(0, Math.min(paper.clientHeight - size.height, (event.clientY - bounds.top) / scale - interaction.grabY)),
+          });
+          return;
+        }
+      }
+      if (interaction.geometry) {
+        const geometry = interaction.geometry;
+        setFrame(current => ({ ...current, ...geometry }));
+        onPatchRef.current(geometry);
+      }
     };
     const cancel = (event: Event) => {
       const interaction = interactionRef.current;
       if (!interaction || ('pointerId' in event && interaction.pointerId !== event.pointerId)) return;
       interactionRef.current = null;
+      setDragging(false);
       document.body.style.userSelect = interaction.previousUserSelect;
+      stopScroll();
       setFrame(interaction.frame);
     };
     window.addEventListener('pointermove', move);
@@ -127,6 +218,7 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
     window.addEventListener('pointercancel', cancel);
     window.addEventListener('blur', cancel);
     return () => {
+      stopScroll();
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', cancel);
@@ -140,14 +232,69 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
     if (event.button !== 0 || interactionRef.current) return;
     event.preventDefault();
     event.stopPropagation();
+    const element = windowRef.current;
+    const focused = document.activeElement;
+    if (kind === 'move' && focused instanceof HTMLElement && element?.contains(focused)) focused.blur();
     onFocus();
+    const bounds = element?.getBoundingClientRect();
+    const scrollContainer = element?.closest<HTMLElement>('[data-work-document-scroll]') ?? null;
+    const scale = bounds && element?.offsetWidth ? bounds.width / element.offsetWidth || 1 : 1;
     interactionRef.current = {
       kind, corner, frame, pointerId: event.pointerId,
       startX: event.clientX, startY: event.clientY,
+      scrollOrigin: scrollContainer?.scrollTop ?? 0, scrollContainer, scale,
+      grabX: (event.clientX - (bounds?.left ?? event.clientX)) / scale,
+      grabY: (event.clientY - (bounds?.top ?? event.clientY)) / scale,
       previousUserSelect: document.body.style.userSelect,
     };
     document.body.style.userSelect = 'none';
+    if (kind === 'move') setDragging(true);
   };
+
+  // A page can get narrower — a smaller window, a different page size. Pull
+  // the tool back inside instead of leaving it hanging off the paper.
+  useEffect(() => {
+    const page = windowRef.current?.closest<HTMLElement>('[data-work-page-paper]');
+    if (isMobile || !page || typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(() => {
+      if (interactionRef.current) return;
+      const bounds = { width: page.clientWidth, height: page.clientHeight };
+      if (!bounds.width || !bounds.height) return;
+      const current = frameRef.current;
+      if (current.placement && current.placement !== 'overlay') return;
+      const width = Math.min(current.width, Math.max(320, bounds.width));
+      const height = Math.min(current.height, Math.max(260, bounds.height - 48));
+      const x = Math.max(0, Math.min(current.x, Math.max(0, bounds.width - width)));
+      const y = Math.max(0, Math.min(current.y, Math.max(0, bounds.height - height)));
+      if (width === current.width && height === current.height && x === current.x && y === current.y) return;
+      setFrame((previous) => ({ ...previous, width, height, x, y }));
+      onPatchRef.current({ width, height, x, y });
+    });
+    watcher.observe(page);
+    return () => watcher.disconnect();
+  }, [isMobile]);
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    const content = contentRef.current;
+    if (!body || !content || isMobile || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const natural = content.offsetWidth;
+      const available = body.clientWidth;
+      if (!natural || !available) return;
+      const scale = Math.max(0.4, Math.min(1, available / natural));
+      setFit((current) => {
+        const height = Math.round(content.offsetHeight * scale);
+        if (Math.abs(current.scale - scale) < 0.005 && current.height === height) return current;
+        return { scale, height };
+      });
+    };
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(body);
+    watcher.observe(content);
+    measure();
+    return () => watcher.disconnect();
+  }, [isMobile]);
 
   const setMinimized = (minimized: boolean) => {
     const next = { ...frame, minimized };
@@ -201,8 +348,10 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
     <section
       ref={windowRef}
       id={`work-tool-${section.id}`}
+      tabIndex={-1}
       aria-label={`${label} tool window`}
       data-minimized={frame.minimized ? 'true' : undefined}
+      data-dragging={dragging ? 'true' : undefined}
       data-custom-background={customBackground ? 'true' : undefined}
       inert={frame.minimized}
       onPointerDown={(event) => {
@@ -232,12 +381,33 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
         className="flex h-12 shrink-0 items-center gap-2 border-b border-border/20 bg-background px-3 md:h-9 md:cursor-move md:border-current/10 md:bg-transparent md:px-2"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('button,select')) return;
-          if (isMobile || frame.placement !== 'overlay') return;
+          if (isMobile) return;
+          /* Wrapped and broken tools sit in the flow of the text, where x and
+             y mean nothing — so the window simply would not move. Picking one
+             up hands it back to the overlay at the place it is already
+             sitting, and the drag carries on from there. */
+          if (frame.placement !== 'overlay') {
+            const element = windowRef.current;
+            const page = element?.closest<HTMLElement>('[data-work-page-paper]');
+            if (element && page) {
+              const bounds = element.getBoundingClientRect();
+              const paper = page.getBoundingClientRect();
+              const ratio = paper.width && page.clientWidth ? page.clientWidth / paper.width : 1;
+              const x = Math.max(0, Math.round((bounds.left - paper.left) * ratio));
+              const y = Math.max(0, Math.round((bounds.top - paper.top) * ratio));
+              const width = Math.round(bounds.width * ratio);
+              const height = Math.round(bounds.height * ratio);
+              setFrame((current) => ({ ...current, placement: 'overlay', x, y, width, height }));
+              onPatch({ x, y, width, height });
+            }
+            onPlacementChange('overlay');
+            return;
+          }
           begin(event, 'move');
         }}
       >
         <GripHorizontal className="hidden size-4 shrink-0 text-muted-foreground/60 md:block" />
-        <span className="min-w-0 flex-1 truncate font-code text-[10px] font-semibold uppercase tracking-[0.14em] opacity-75">{label}</span>
+        <span className="min-w-0 flex-1 truncate noesis-eyebrow font-bold opacity-75">{label}</span>
         <select
           value={frame.placement || 'overlay'}
           onChange={(event) => {
@@ -246,7 +416,7 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
             onPlacementChange(placement);
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          className="h-7 max-w-24 rounded-md border border-border/40 bg-background/70 px-1.5 font-code text-[9px] uppercase tracking-wide text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-7 max-w-24 rounded-md border border-border/40 bg-background/70 px-1.5 noesis-eyebrow noesis-eyebrow--sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`${label} placement`}
           title="Choose how text flows around this tool"
         >
@@ -256,11 +426,17 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
         </select>
         <Popover>
           <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-md md:size-7" aria-label={`${label} appearance`} title="Tool appearance">
+            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 md:size-7" aria-label={`${label} settings`} title="Tool settings">
               <Pencil className="size-3.5" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" aria-label={`${label} appearance settings`} className="w-64 max-w-[calc(100vw-1rem)] space-y-3" onPointerDown={(event) => event.stopPropagation()}>
+          <PopoverContent align="end" aria-label={`${label} settings`} className="max-h-[min(75dvh,32rem)] w-64 max-w-[calc(100vw-1rem)] space-y-3 overflow-y-auto" onPointerDown={(event) => event.stopPropagation()}>
+            {onMoveToPage && pageOptions && pageOptions.length > 1 && <label className="grid gap-1 text-sm font-medium">
+              Move to page
+              <select value={section.pageId || 'main'} onChange={event => onMoveToPage(event.target.value)} className="min-h-11 min-w-0 rounded-md border border-border bg-background px-2 text-foreground">
+                {pageOptions.map((page, index) => <option key={page.id} value={page.id}>{index + 1}. {page.label}</option>)}
+              </select>
+            </label>}
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-semibold">Tool appearance</span>
               <Button type="button" size="sm" variant="ghost" disabled={!customBackground} onClick={() => updateBackground({})}>Reset</Button>
@@ -292,17 +468,33 @@ export function FloatingWorkToolWindow({ section, label, mobileActive, onFocus, 
                 </div>
               </div>
             )}
+            {/* Removing the tool used to sit in the title bar, one pixel from
+                minimise. It is in the settings, under everything else, where a
+                deliberate action belongs. */}
+            <div className="border-t border-border/60 pt-3">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmRemove(true)} className="w-full justify-start text-destructive hover:text-destructive">
+                <Trash2 className="mr-2 size-4" /> Remove {label}
+              </Button>
+            </div>
           </PopoverContent>
         </Popover>
         <Button type="button" variant="ghost" size="icon" onClick={() => setMinimized(true)} className="size-10 shrink-0 rounded-md md:size-7" aria-label={`Minimize ${label}`}>
           <Minus className="size-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" onClick={() => setConfirmRemove(true)} className="size-10 shrink-0 rounded-md text-muted-foreground hover:text-destructive md:size-7" aria-label={`Remove ${label}`} title={`Remove ${label}`}>
-          <Trash2 className="size-4" />
-        </Button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain p-2 md:p-3">
-        <div className="my-auto flex w-full min-w-0 shrink-0 justify-center">{children}</div>
+      <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain p-2 md:p-3">
+        <div className="my-auto flex w-full min-w-0 shrink-0 justify-center" style={isMobile || fit.scale >= 1 ? undefined : { height: fit.height }}>
+          <div
+            ref={contentRef}
+            className="min-w-0 max-md:w-full"
+            style={isMobile ? undefined : {
+              width: 'max-content',
+              maxWidth: 'none',
+              transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
+              transformOrigin: 'top center',
+            }}
+          >{children}</div>
+        </div>
       </div>
       <div className="flex h-12 shrink-0 items-center justify-end gap-2 border-t border-border/40 px-3 md:hidden">
         <Button type="button" variant="outline" onClick={() => setMinimized(true)} className="min-h-11">Minimize</Button>

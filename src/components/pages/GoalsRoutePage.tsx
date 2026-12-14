@@ -19,6 +19,7 @@ export interface GoalsRoutePageProps {
   focusedGoalId: string | null;
   onOpenCommitment: (goalId: string | null) => void;
   onOpenPraxis: (method: 'practices' | 'experiments') => void;
+  withinPraxis?: boolean;
 }
 
 export function GoalsRoutePage(props: GoalsRoutePageProps) {

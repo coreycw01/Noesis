@@ -1,11 +1,12 @@
 "use client";
 
 import React from 'react';
-import { Check, LayoutGrid, LayoutPanelLeft, LibraryBig, List, Search, SlidersHorizontal, TableProperties, X } from 'lucide-react';
+import { ArrowDownUp, Check, LayoutGrid, LayoutPanelLeft, LibraryBig, List, Search, SlidersHorizontal, TableProperties, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 export type RelatedLookupGroup = {
   id: string;
@@ -24,6 +25,7 @@ interface FilterToolbarProps {
   resultCount?: number;
   resultLabel?: string;
   sortLabel?: string;
+  sortControl?: React.ReactNode;
   activeFilterLabels?: string[];
   activeFilters?: Array<{ id: string; label: string; onRemove?: () => void }>;
   activeFilterCount?: number;
@@ -33,6 +35,7 @@ interface FilterToolbarProps {
   relatedLookupLabel?: string;
   viewControl?: React.ReactNode;
   mobileAction?: React.ReactNode;
+  mobileFilters?: React.ReactNode;
   viewControlMobileRow?: boolean;
   className?: string;
 }
@@ -46,6 +49,7 @@ export function FilterToolbar({
   resultCount,
   resultLabel = 'results',
   sortLabel,
+  sortControl,
   activeFilterLabels = [],
   activeFilters,
   activeFilterCount,
@@ -55,12 +59,12 @@ export function FilterToolbar({
   relatedLookupLabel = 'Find related sources or concepts',
   viewControl,
   mobileAction,
+  mobileFilters,
   viewControlMobileRow = false,
   className,
 }: FilterToolbarProps) {
+  const hasMobileControls = Boolean(viewControl || sortControl || mobileFilters);
   const [localSearch, setLocalSearch] = React.useState(search || '');
-  const [filtersOpen, setFiltersOpen] = React.useState(false);
-  const [lookupOpen, setLookupOpen] = React.useState(false);
   const [lookupSearch, setLookupSearch] = React.useState('');
   const [expandedLookups, setExpandedLookups] = React.useState<string[]>([]);
   const searchId = React.useId();
@@ -77,7 +81,7 @@ export function FilterToolbar({
   }, []);
   React.useEffect(() => {
     cancelPendingSearch();
-    setLocalSearch(current => current.trim() === (search || '') ? current : search || '');
+    setLocalSearch(search || '');
   }, [search, cancelPendingSearch]);
 
   React.useEffect(() => cancelPendingSearch, [cancelPendingSearch]);
@@ -110,7 +114,7 @@ export function FilterToolbar({
     : activeFilterLabels.map((label) => ({ id: label, label }));
   return (
     <section aria-label="Page filters and search" className={cn('sticky top-0 z-20 mb-5 border-b border-border/30 bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:mb-7', className, 'max-md:mb-2 max-md:py-1')}>
-      <div className={cn('flex min-h-10 items-center gap-2 sm:flex-wrap', viewControlMobileRow ? 'md:flex-wrap' : 'flex-nowrap')}>
+      <div className="flex min-h-10 flex-nowrap items-center gap-2 md:flex-wrap">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {typeof search === 'string' && onSearchChange && (
           <div className="relative min-w-0 flex-1 md:max-w-xl">
@@ -130,18 +134,11 @@ export function FilterToolbar({
                 updateSearch(event.currentTarget.value);
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !composing.current && !event.nativeEvent.isComposing) {
-                  cancelPendingSearch();
-                  onSearchChange(localSearch.trim());
-                  if (window.matchMedia('(pointer: coarse), (max-width: 639px)').matches) event.currentTarget.blur();
-                }
                 if (event.key === 'Escape' && !composing.current && localSearch) {
                   event.preventDefault();
                   clearSearch();
                 }
               }}
-              enterKeyHint="search"
-              autoComplete="off"
               role="searchbox"
               aria-label={searchLabel}
               placeholder={searchPlaceholder}
@@ -155,15 +152,15 @@ export function FilterToolbar({
           </div>
           )}
           {relatedLookups.length > 0 && (
-            <Popover open={lookupOpen} onOpenChange={(open) => { setLookupOpen(open); if (!open) { setLookupSearch(''); setExpandedLookups([]); } }}>
+            <Popover>
               <PopoverTrigger asChild>
-                <Button type="button" variant="outline" size="icon" className="size-10 shrink-0 rounded-full border-border/50 bg-card" aria-label={relatedLookupLabel} title={relatedLookupLabel}>
+                <Button type="button" variant="outline" size="icon" className="size-10 shrink-0" aria-label={relatedLookupLabel} title={relatedLookupLabel}>
                   <LibraryBig className="size-4" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent aria-labelledby={lookupHeadingId} align="start" collisionPadding={12} className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(380px,calc(100vw-2rem))] flex-col rounded-xl border-border bg-popover p-3 shadow-xl">
                 <div className="mb-3 shrink-0">
-                  <div id={lookupHeadingId} className="font-code text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Search related objects</div>
+                  <div id={lookupHeadingId} className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Search related objects</div>
                   <div className="relative mt-2">
                     <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <label htmlFor={lookupId} className="sr-only">Search related objects</label>
@@ -181,14 +178,14 @@ export function FilterToolbar({
                     const options = expanded ? matches : matches.slice(0, 12);
                     return (
                       <div key={group.id}>
-                        <div className="mb-1.5 font-code text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group.label}</div>
+                        <div className="mb-1.5 noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{group.label}</div>
                         <div className="space-y-1">
-                          <button type="button" aria-pressed={!group.value || group.value === 'all'} onClick={() => { group.onSelect('all'); setLookupOpen(false); }} className="flex min-h-11 w-full items-center justify-between rounded-[var(--button-radius)] px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <button type="button" aria-pressed={!group.value || group.value === 'all'} onClick={() => group.onSelect('all')} className="flex min-h-11 w-full items-center justify-between rounded-[var(--button-radius)] px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <span>All {group.label.toLowerCase()}</span>
                             {(!group.value || group.value === 'all') && <Check className="size-4 text-accent" />}
                           </button>
                           {options.map((option) => (
-                            <button key={option.value} type="button" aria-pressed={group.value === option.value} onClick={() => { group.onSelect(option.value); setLookupOpen(false); }} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-[var(--button-radius)] px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <button key={option.value} type="button" aria-pressed={group.value === option.value} onClick={() => group.onSelect(option.value)} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-[var(--button-radius)] px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                               <span className="min-w-0">
                                 <span className="block break-words text-sm text-foreground">{option.label}</span>
                                 {option.description && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{option.description}</span>}
@@ -211,19 +208,18 @@ export function FilterToolbar({
             </Popover>
           )}
         </div>
-        {children && (
-          <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+        {(children || hasMobileControls) && (
+          <Popover>
             <PopoverTrigger asChild>
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="relative size-11 sm:size-9 shrink-0 justify-center rounded-full border-border/50 bg-card px-0 font-code text-[9px] uppercase tracking-widest sm:w-auto sm:px-3"
+              className={cn('size-11 shrink-0 justify-center md:size-9 md:w-auto md:px-3', !children && "md:hidden")}
               aria-label={resolvedActiveFilterCount ? `Filters, ${resolvedActiveFilterCount} active` : 'Filters'}
             >
-              {resolvedActiveFilterCount > 0 && <span aria-hidden="true" className="absolute right-0 top-0 rounded-full bg-accent px-1 text-[10px] leading-4 text-accent-foreground sm:hidden">{resolvedActiveFilterCount}</span>}
-              <SlidersHorizontal className="size-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">Filters{resolvedActiveFilterCount ? ` (${resolvedActiveFilterCount})` : ''}</span>
+              <SlidersHorizontal className="size-3.5 md:mr-1.5" />
+              <span className="hidden md:inline">Filters{resolvedActiveFilterCount ? ` (${resolvedActiveFilterCount})` : ''}</span>
             </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -243,42 +239,35 @@ export function FilterToolbar({
                 }
               }}
             >
-              <div id={filterHeadingId} className="mb-3 font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Filter and sort</div>
+              <div id={filterHeadingId} className="mb-3 noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Filters</div>
               <div className="flex flex-wrap items-center gap-2 [&_[role=combobox]]:min-w-[170px] [&_[role=combobox]]:flex-1">
+                {mobileFilters && <div className="flex w-full flex-wrap items-center gap-2 md:hidden">{mobileFilters}</div>}
                 {children}
               </div>
-              {viewControl && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2 md:hidden">
-                <span className="text-sm text-muted-foreground">Layout</span>
+              {hasMobileControls && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2 md:hidden">
+                {sortControl}
                 {viewControl}
               </div>}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
-                {onClear && <Button type="button" variant="ghost" size="sm" onClick={clearAll} disabled={clearAllDisabled} className="min-h-11"><X aria-hidden="true" /> Clear filters</Button>}
-                <Button type="button" size="sm" className="ml-auto min-h-11" onClick={() => setFiltersOpen(false)}>
-                  {typeof resultCount === 'number' ? `Show ${resultCount} ${resultCount === 1 ? 'result' : 'results'}` : 'Done'}
-                </Button>
-              </div>
+              {onClear && <Button type="button" variant="ghost" size="sm" onClick={clearAll} disabled={clearAllDisabled} className="mt-3 md:hidden"><X aria-hidden="true" /> Clear filters</Button>}
             </PopoverContent>
           </Popover>
         )}
-        {viewControl && (
-          <div className={cn(children && (viewControlMobileRow ? 'hidden md:block' : 'hidden md:contents'))}>
-            {viewControl}
-          </div>
-        )}
+        {sortControl && <div className="hidden md:contents">{sortControl}</div>}
         {mobileAction && <div className="shrink-0 md:hidden">{mobileAction}</div>}
-        <div className="ml-auto hidden shrink-0 flex-wrap items-center justify-end gap-2 sm:flex">
-          {typeof resultCount === 'number' && (
-            <span className="font-code text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-              {resultCount} {resultLabel}
-            </span>
-          )}
+        {typeof resultCount === 'number' && (
+          <span role="status" className="hidden shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground md:inline">
+            {resultCount} {resultLabel}
+          </span>
+        )}
+        {viewControl && <div className={cn('hidden', viewControlMobileRow ? 'md:block' : 'md:contents')}>{viewControl}</div>}
+        <div className="ml-auto hidden shrink-0 flex-wrap items-center justify-end gap-2 md:flex">
           {sortLabel && (
-            <span className="hidden font-code text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground xl:inline">
+            <span className="hidden noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground xl:inline">
               Sorted by {sortLabel}
             </span>
           )}
           {onClear && (
-            <Button type="button" variant="ghost" size="sm" onClick={clearAll} disabled={clearAllDisabled} className="h-8 rounded-full px-3 font-code text-[9px] uppercase tracking-widest">
+            <Button type="button" variant="ghost" size="sm" onClick={clearAll} disabled={clearAllDisabled}>
               <X className="mr-1.5 size-3.5" /> Clear
             </Button>
           )}
@@ -287,7 +276,7 @@ export function FilterToolbar({
       {renderedFilters.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Active filter summary">
           {renderedFilters.map((filter) => (
-            <span key={filter.id} className="inline-flex items-center gap-1 rounded-full border border-border/40 bg-muted/50 px-2.5 py-1 font-code text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span key={filter.id} className="inline-flex items-center gap-1 rounded-full border border-border/40 bg-muted/50 px-2.5 py-1 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
               {filter.label}
               {filter.onRemove && (
                 <button type="button" onClick={filter.onRemove} aria-label={`Remove ${filter.label}`} className="rounded-full p-0.5 hover:bg-background hover:text-foreground">
@@ -299,6 +288,32 @@ export function FilterToolbar({
         </div>
       )}
     </section>
+  );
+}
+
+export function SortPill<T extends string>({ value, onChange, options, label = 'Sort' }: {
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly { value: T; label: string }[];
+  label?: string;
+}) {
+  const current = options.find(option => option.value === value)?.label;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 gap-1.5" aria-label={current ? `${label}: ${current}` : label}>
+          <ArrowDownUp aria-hidden="true" /> Sort
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={value} onValueChange={next => {
+          const option = options.find(item => item.value === next);
+          if (option) onChange(option.value);
+        }}>
+          {options.map(option => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

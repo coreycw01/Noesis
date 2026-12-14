@@ -1,7 +1,7 @@
 "use client";
 
-import { CopyRecordLink } from '@/components/shared/RecordCopyActions';
 import { workspaceScrollBehavior } from '@/lib/appearance';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 
 import './work-tool-window.css';
 
@@ -21,6 +21,8 @@ import {
   FileText,
   ImageIcon,
   Focus,
+  Maximize2,
+  Minimize2,
   Grid3X3,
   History,
   Link2,
@@ -51,24 +53,30 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { markupTone } from '@/lib/markup-kinds';
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { MarkupVoice } from '@/components/shared/MarkupVoice';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Pill } from '@/components/ui/pill';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { FormattingToolbar } from './FormattingToolbar';
+import { WorkPhotoTextDialog } from './WorkPhotoTextDialog';
 import { DocumentCanvas } from './DocumentCanvas';
 import { DocsPage } from './DocsPage';
 import { DrawingOverlayToolbar } from './DrawingOverlayToolbar';
 import { FloatingWorkToolWindow } from './FloatingWorkToolWindow';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
+import { AiCreationHistory } from '@/components/ai/AiCreationHistory';
 import { contextDeskWorkTarget } from '@/lib/context-desk-work';
+import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
+import { aiDepthFor } from '@/lib/ai-depth';
+import { appendAiHistoryEntry } from '@/lib/contextual-ai';
+import type { AiSettings } from '@/lib/types';
 import { PageSettingsControl, PageViewControls } from './PageViewControls';
 import { isStructuredWorkStyle, StructuredWorkSurface, workToolLabel, type StructuredWorkStyle } from './StructuredWorkSurface';
 import type { Annotation, Concept, DocumentPageSettings, DocumentPageSize, DocumentPaperColor, DocumentPaperPattern, DocumentSettings, DocumentViewMode, Draft, DraftStatus, DraftType, DrawingDocumentState, DrawingStroke, DrawingTool, ExternalDocProvider, Media, Question, UserPreferences, VaultEntry, WorkDocumentPage, WorkMark, WorkTemplateData, WorkToolSection, WritingStyle } from '@/lib/types';
@@ -77,7 +85,8 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { escapeTextAsHtml, sanitizeHtml } from '@/lib/sanitize';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { FilterToolbar } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
+import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { searchMatches } from '@/lib/search';
@@ -117,9 +126,10 @@ interface AtelierProps {
   questions: Question[];
   concepts: Concept[];
   writingDefaults: UserPreferences['writingDefaults'];
+  aiSettings?: AiSettings;
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
   onUpdateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
-  onDeleteDraft: (id: string) => Promise<void>;
+  onDeleteDraft: (id: string) => void;
   onAddConcept: (data: Partial<Concept>) => void;
   focusedDraftId?: string | null;
   onOpenDraftRoute?: (id: string | null) => void;
@@ -393,12 +403,13 @@ function workStatusLabel(draft: Draft) {
   return 'In progress';
 }
 
-export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
+export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, aiSettings, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
   const [localActiveId, setActiveId] = useState<string | null>(null);
   const activeId = onOpenDraftRoute ? focusedDraftId : localActiveId;
   const [filter, setFilter] = useState<WorkFilter>('all');
   const [workTab, setWorkTab] = useState<WorkTab>('all');
   const [search, setSearch] = useState('');
+  const [sortOrder, setSortOrder] = useState<CollectionOrder>('newest');
   const [isWorkTypeOpen, setIsWorkTypeOpen] = useState(false);
   const [isNoteTypeOpen, setIsNoteTypeOpen] = useState(false);
   const [isDocOpen, setIsDocOpen] = useState(false);
@@ -410,6 +421,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const recoveryBaseRef = useRef<Draft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Draft | null>(null);
+  const [pageToRemove, setPageToRemove] = useState<string | null>(null);
+  const [photoTextTarget, setPhotoTextTarget] = useState<{ workId: string; pageId: string; label: string } | null>(null);
 
   const [viewMode, setViewMode] = useState<PageViewMode>('vertical-continuous');
   const [pageSize, setPageSize] = useState<PageSize>('letter');
@@ -432,6 +445,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const [playingWorkId, setPlayingWorkId] = useState<string | null>(null);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
+  const [mobileRailTab, setMobileRailTab] = useState<'reel' | 'linked'>('reel');
   const [writingFocus, setWritingFocus] = useState(false);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const latestDraftRef = useRef<Draft | null>(null);
@@ -486,12 +500,16 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
 
   useEffect(() => {
     setEditorRibbon(activeFromStore?.activeRibbon || 'writing');
+  }, [activeFromStore?.activeRibbon, activeFromStore?.id]);
+
+  useEffect(() => {
     setCurrentPageId('main');
     setFocusedToolId(null);
+    setPageToRemove(null);
     autosaveErrorShownRef.current = false;
     autosavePausedRef.current = false;
     setDrawingRedoByPage({});
-  }, [activeFromStore?.activeRibbon, activeFromStore?.id]);
+  }, [activeFromStore?.id]);
 
   useEffect(() => {
     try {
@@ -510,7 +528,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     }
   }, []);
 
-  const visibleDrafts = drafts
+  const visibleDrafts = sortCollection(drafts
     .filter((draft) => {
       const category = draft.workCategory || workCategoryForDraft(draft.type);
       if (workTab !== 'all' && category !== workTab) return false;
@@ -531,8 +549,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
       ]),
       ...questions.filter((question) => (draft.questionIds || []).includes(question.id)).map((question) => ({ value: question.text, label: 'inquiry' })),
       ...vault.filter((position) => (draft.beliefIds || []).includes(position.id)).map((position) => ({ value: position.title, label: 'position' })),
-    ]))
-    .sort((a, b) => new Date(b.dateUpdated).getTime() - new Date(a.dateUpdated).getTime());
+    ])), sortOrder, item => item.title, item => item.dateUpdated || item.dateCreated);
 
   const workStats = useMemo(() => ({
     total: drafts.length,
@@ -606,10 +623,11 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   };
 
   const updateDocumentSettings = useCallback((patch: Partial<DocumentSettings>) => {
-    if (!active) return;
+    const current = latestDraftRef.current;
+    if (!current) return;
     const defaults = documentDefaultsForWriting(activeWritingStyle);
-    updateActive({ documentSettings: { ...defaults, ...active.documentSettings, ...patch } });
-  }, [active, activeWritingStyle, updateActive]);
+    updateActive({ documentSettings: { ...defaults, ...current.documentSettings, ...patch } });
+  }, [activeWritingStyle, updateActive]);
 
   const updatePageSettings = useCallback((pageId: string, patch: DocumentPageSettings) => {
     const current = latestDraftRef.current;
@@ -1103,6 +1121,28 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const updateToolSectionPlacement = useCallback((sectionId: string, placement: NonNullable<NonNullable<WorkToolSection['window']>['placement']>) => {
     updateToolSectionWindow(sectionId, { placement });
   }, [updateToolSectionWindow]);
+  const moveDocumentTool = (sectionId: string, pageId: string, geometry?: { x: number; y: number }) => {
+    const current = latestDraftRef.current;
+    if (!current || (pageId !== 'main' && !current.documentPages?.some(page => page.id === pageId))) return;
+    const sections = toolSectionsForDraft(current, activeWritingStyle);
+    const tool = sections.find(section => section.id === sectionId);
+    if (!tool || (tool.pageId || 'main') === pageId) return;
+    updateToolSections(sections.map(section => section.id === sectionId ? {
+      ...section,
+      pageId,
+      window: geometry ? { width: 600, height: 430, ...section.window, ...geometry } : section.window,
+    } : section));
+    setFocusedToolId(sectionId);
+    setCurrentPageId(pageId);
+    window.requestAnimationFrame(() => {
+      const page = document.getElementById(`work-page-${pageId}`);
+      const element = document.getElementById(`work-tool-${sectionId}`);
+      if (element?.getClientRects().length && getComputedStyle(element).position !== 'fixed') {
+        element.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'nearest' });
+      } else page?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'start' });
+      element?.focus({ preventScroll: true });
+    });
+  };
 
   const activeDocumentPages = useMemo(() => active?.documentPages || [], [active?.documentPages]);
 
@@ -1159,7 +1199,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     };
     updateDocumentPages([...activeDocumentPages, page]);
     setCurrentPageId(page.id);
-    window.setTimeout(() => document.getElementById(`work-page-${page.id}`)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'start' }), 0);
+    window.requestAnimationFrame(() => document.getElementById(`work-page-${page.id}`)?.scrollIntoView({ behavior: 'instant', block: 'start' }));
   }, [activeDocumentPages, updateDocumentPages]);
   const updateDocumentPage = useCallback((pageId: string, patch: Partial<WorkDocumentPage>) => {
     const pages = latestDraftRef.current?.documentPages || [];
@@ -1202,16 +1242,20 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const removeDocumentPage = useCallback((pageId: string) => {
     const current = latestDraftRef.current;
     if (!current) return;
+    const templateData = current.templateData;
     updateActive({
       documentPages: (current.documentPages || []).filter((page) => page.id !== pageId),
       pageSettings: removeDocumentPageSettings(current.pageSettings, pageId),
+      ...(templateData?.sections?.some(section => section.pageId === pageId) && {
+        templateData: { ...templateData, sections: templateData.sections.map(section => section.pageId === pageId ? { ...section, pageId: 'main' } : section) },
+      }),
     });
     setCurrentPageId('main');
     window.setTimeout(() => document.getElementById('work-page-main')?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'start' }), 0);
   }, [updateActive]);
   const jumpToDocumentPage = useCallback((pageId: string) => {
     setCurrentPageId(pageId);
-    document.getElementById(`work-page-${pageId}`)?.scrollIntoView({ behavior: workspaceScrollBehavior(), block: 'start' });
+    document.getElementById(`work-page-${pageId}`)?.scrollIntoView({ behavior: 'instant', block: 'start' });
   }, []);
   const jumpToDocumentTool = useCallback((section: WorkToolSection) => {
     const pageId = section.pageId || 'main';
@@ -1274,9 +1318,9 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const mainPaperPattern = mainPageAppearance.paperPattern;
   const currentDocumentPage = activeDocumentPages.find((page) => page.id === currentPageId);
   const resolvedCurrentPageId = (currentDocumentPage || currentPageId === 'main') ? currentPageId : 'main';
-  const currentPageLabel = currentDocumentPage
-    ? currentDocumentPage.title.trim() || 'Untitled page'
-    : 'Main page';
+  const pageOptions = [{ id: 'main', label: 'Main page' }, ...activeDocumentPages.map((page, index) => ({ id: page.id, label: page.title.trim() || `Page ${index + 2}` }))];
+  const currentPageIndex = pageOptions.findIndex(page => page.id === resolvedCurrentPageId);
+  const currentPageLabel = pageOptions[currentPageIndex].label;
   const currentPageAppearance = resolveDocumentPageSettings(
     { pageSize, paperColor, paperPattern },
     active?.pageSettings,
@@ -1302,6 +1346,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         onRemove={() => updateToolSections(activeToolSections.filter((item) => item.id !== section.id))}
         onPatch={(patch) => updateToolSectionWindow(section.id, patch)}
         onPlacementChange={(placement) => updateToolSectionPlacement(section.id, placement)}
+        pageOptions={pageOptions}
+        onMoveToPage={(pageId, geometry) => moveDocumentTool(section.id, pageId, geometry)}
       >
         <BufferedStructuredWorkSurface
           embedded
@@ -1322,6 +1368,18 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   };
 
   if (active) {
+    const conceptPicker = <ConceptTagPicker
+      concepts={concepts}
+      value={active.conceptTags || []}
+      onChange={(tags) => updateActive({ conceptTags: normalizeConceptTags(tags) })}
+      onCreateConcept={(name) => onAddConcept({ name, description: '', createdFrom: 'tag' })}
+      selectedTone="concept"
+      triggerLabel="Add concept"
+      emptySelectedLabel="No concepts linked."
+      triggerClassName="min-h-11"
+      inline
+      className="min-w-0"
+    />;
     const pageTools = activeToolSections.filter((section) => (section.pageId || 'main') === resolvedCurrentPageId);
     const recoveryCanApply = Boolean(pendingRecovery && activeFromStore && !dirty && canApplyWorkRecovery(activeFromStore, pendingRecovery));
     return (
@@ -1376,7 +1434,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 aria-label="Back to Works"
                 title="Back to Works"
                 onClick={closeDraft}
-                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--button-radius)] px-2 font-code text-[10px] uppercase tracking-widest text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--button-radius)] px-2 noesis-eyebrow text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ChevronLeft className="size-4" /> <span className="hidden sm:inline">Works</span>
               </button>
@@ -1388,11 +1446,53 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 placeholder={`Untitled ${activeTypeLabel}`}
               />
               <div className="flex shrink-0 items-center justify-end gap-1 border-l border-border/30 pl-2 sm:gap-2">
+                <ContextualAiPanel
+                  key={active.id}
+                  itemHistory={active.aiReviewHistory || []}
+                  actions={['test_work_argument', 'find_work_weak_link', 'anticipate_work_objections', 'check_work_against_records', 'clarify_work_purpose']}
+                  iconOnly
+                  enabled={Boolean(aiSettings?.aiAssistanceEnabled)}
+                  showContextBeforeSending={aiSettings?.showContextBeforeSending}
+                  reasoningDepth={aiDepthFor(aiSettings, 'works')}
+                  promptLabel="What do you want to understand about what this work argues?"
+                  promptPlaceholder="For example: Does my support actually reach the conclusion?"
+                  buildEnvelope={(action) => ({
+                    action,
+                    targetType: 'work',
+                    targetId: active.id,
+                    scope: 'linked_items',
+                    itemMemory: [
+                      `Work: ${active.title || `Untitled ${activeTypeLabel}`}`,
+                      `Kind: ${activeTypeLabel}${active.workCategory ? ` (${active.workCategory})` : ''}`,
+                      `Status: ${active.status}`,
+                      `Purpose: ${active.workPurpose || 'Not recorded.'}${active.purposeNote ? ` — ${active.purposeNote}` : ''}`,
+                      `Central claim: ${active.argumentSkeleton?.centralClaim || 'Not recorded.'}`,
+                      `Supporting claims: ${(active.argumentSkeleton?.supportingClaims || []).join('; ') || 'Not recorded.'}`,
+                      `Evidence: ${(active.argumentSkeleton?.evidence || []).join('; ') || 'Not recorded.'}`,
+                      `Objections recorded: ${(active.argumentSkeleton?.objections || []).join('; ') || 'None recorded.'}`,
+                      `Responses recorded: ${(active.argumentSkeleton?.responses || []).join('; ') || 'None recorded.'}`,
+                      `Implications: ${(active.argumentSkeleton?.implications || []).join('; ') || 'Not recorded.'}`,
+                      `Conclusion: ${active.argumentSkeleton?.conclusion || 'Not recorded.'}`,
+                      `Body: ${(active.body || '').slice(0, 6000) || 'Empty.'}`,
+                    ],
+                    linkedMemory: [
+                      ...activePositions.slice(0, 6).map((entry) => `Position (${entry.confidence}% confidence): ${entry.statement || entry.title}`),
+                      ...activeInquiries.slice(0, 6).map((question) => `Inquiry: ${question.text}`),
+                      ...activeSources.slice(0, 6).map((item) => `Source: ${item.title}${item.creator ? ` by ${item.creator}` : ''}`),
+                      ...(workConcepts.length ? [`Concepts: ${workConcepts.join(', ')}`] : []),
+                    ],
+                  })}
+                  onAccept={async (result, text) => {
+                    if (!await saveActive({ aiReviewHistory: appendAiHistoryEntry(active.aiReviewHistory, result, text) })) {
+                      throw new Error('Could not save this review.');
+                    }
+                  }}
+                />
                 {isDocumentSurface && <Button type="button" variant="ghost" size="icon" className="size-9" aria-label={writingFocus ? 'Leave writing focus' : 'Enter writing focus'} aria-pressed={writingFocus} title={writingFocus ? 'Leave writing focus' : 'Writing focus'} onClick={() => setWritingFocus((value) => !value)}><Focus className="size-4" /></Button>}
-                {showExternalDocControls && <Button variant="outline" size="sm" onClick={openDocDialog} className="hidden h-9 rounded-md border-border/60 bg-card px-3 font-bold shadow-sm lg:inline-flex"><Link2 className="mr-2 size-4" />{active.externalDoc ? 'Open' : 'Connect'}</Button>}
+                {showExternalDocControls && <Button variant="outline" size="sm" onClick={openDocDialog} className="hidden lg:inline-flex"><Link2 className="mr-2 size-4" />{active.externalDoc ? 'Open' : 'Connect'}</Button>}
                 <div role="status" className="sr-only items-center gap-2 rounded-[var(--button-radius)] border border-border/30 bg-muted/10 px-3 py-1.5 sm:not-sr-only sm:flex">
-                  <div className={cn('size-2 rounded-full', saveStatus === 'saved' ? 'bg-emerald-500' : saveStatus === 'saving' ? 'bg-accent animate-pulse' : 'bg-destructive')} />
-                  <span className="font-code text-[8px] uppercase tracking-widest font-bold text-muted-foreground">
+                  <div className={cn('size-2 rounded-full', saveStatus === 'saved' ? 'bg-ok' : saveStatus === 'saving' ? 'bg-accent animate-pulse' : 'bg-destructive')} />
+                  <span className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">
                     {saveStatus === 'saved' ? 'Saved' : saveStatus === 'saving' ? 'Saving' : saveStatus === 'waiting' ? 'Waiting for server' : 'Unsaved'}
                   </span>
                 </div>
@@ -1400,18 +1500,17 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   {saveStatus === 'waiting' ? <CloudAlert className="size-4 sm:mr-2" /> : <Save className="size-4 sm:mr-2" />} <span className="hidden sm:inline">{dirty ? 'Save*' : 'Save'}</span>
                 </Button>
                 {activeCategory === 'writing' && (
-                    <Button variant="outline" size="sm" onClick={() => setIsVersionHistoryOpen(true)} className="hidden h-9 rounded-md border-border/60 bg-card px-3 font-bold shadow-sm md:inline-flex" title="Version history">
-                    <History className="size-4" /><span className="ml-2 hidden xl:inline">Versions</span>
+                    <Button variant="outline" size="sm" onClick={() => setIsVersionHistoryOpen(true)} className="hidden h-9 rounded-md border-border/60 bg-card px-3 font-bold shadow-sm md:inline-flex" aria-label="Version history" title="Version history">
+                    <History className="size-4" aria-hidden="true" /><span className="ml-2 hidden xl:inline">Versions</span>
                   </Button>
                 )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="size-9 rounded-md border-border/60 bg-card" aria-label="More work actions">
+                    <Button variant="outline" size="icon" className="size-9" aria-label="More work actions">
                       <MoreHorizontal className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
-                    <CopyRecordLink target={{ type: 'work', view: 'writing', id: active.id }} />
                     {activeCategory === 'writing' && (
                       <>
                         <DropdownMenuItem className="md:hidden" onSelect={() => setIsVersionHistoryOpen(true)}><History className="mr-2 size-4" /> Version history</DropdownMenuItem>
@@ -1428,49 +1527,106 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               </div>
             </div>
 
-            <div className={cn('flex min-w-0 flex-wrap items-center gap-2 border-t border-border/20 pt-2', writingFocus && 'hidden')}>
-              <Select value={compactWorkStatus(active.status)} onValueChange={(value) => updateActive({ status: value as DraftStatus, activeMode: value === 'drafting' ? 'draft' : 'final' })}>
-                <SelectTrigger className="h-8 w-28 shrink-0 rounded-md border-border/40 bg-background px-2 font-code text-[9px] font-bold uppercase tracking-wider shadow-sm">
+            <div className={cn('min-w-0 flex-wrap items-center gap-2 border-t border-border/20 pt-2', writingFocus ? 'hidden' : 'flex')}>
+              {!writingFocus && <Select value={compactWorkStatus(active.status)} onValueChange={(value) => updateActive({ status: value as DraftStatus, activeMode: value === 'drafting' ? 'draft' : 'final' })}>
+                <SelectTrigger className="h-8 w-28 shrink-0 rounded-md border-border/40 bg-background px-2 noesis-eyebrow noesis-eyebrow--sm font-bold shadow-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {WORK_STATUS_OPTIONS.map((status) => <SelectItem key={status.value} value={status.value} className="font-code text-[9px] uppercase">{status.label}</SelectItem>)}
+                  {WORK_STATUS_OPTIONS.map((status) => <SelectItem key={status.value} value={status.value} className="noesis-eyebrow noesis-eyebrow--sm">{status.label}</SelectItem>)}
                 </SelectContent>
-              </Select>
-              <div className="min-w-0 flex-[1_1_13rem]">
-                <ConceptTagPicker
-                  concepts={concepts}
-                  value={active.conceptTags || []}
-                  onChange={(tags) => updateActive({ conceptTags: normalizeConceptTags(tags) })}
-                  onCreateConcept={(name) => onAddConcept({ name, description: '', createdFrom: 'tag' })}
-                  compact
-                  inline
-                  className="min-w-0"
-                />
-              </div>
+              </Select>}
               <Sheet open={mobileRailOpen} onOpenChange={setMobileRailOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-9 shrink-0 px-2" aria-label="Open linked context" title="Linked context">
-                    <NotebookPen className="mr-2 size-4" /> <span>Context</span>
+                  <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0 xl:hidden">
+                    <NotebookPen className="size-4" aria-hidden="true" /> <span>Studio Reel</span>
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="bottom" className="max-h-[82dvh] overflow-y-auto rounded-t-2xl border-border bg-background p-4">
                   <SheetHeader className="pb-3 text-left">
-                    <SheetTitle className="font-headline text-2xl font-bold italic">Linked context</SheetTitle>
+                    <SheetTitle className="font-headline text-2xl font-bold italic">Studio Reel</SheetTitle>
                   </SheetHeader>
-                  <WorkRailContent
+                  <div className="noesis-rail-tabs mb-3" role="group" aria-label="Studio views">
+                    <button type="button" aria-pressed={mobileRailTab === 'reel'} onClick={() => setMobileRailTab('reel')}>Studio Reel</button>
+                    <button type="button" aria-pressed={mobileRailTab === 'linked'} onClick={() => setMobileRailTab('linked')}>Links</button>
+                  </div>
+                  {mobileRailTab === 'linked' ? <WorkLinks sources={activeSources} positions={activePositions} inquiries={activeInquiries} conceptCount={workConcepts.length} conceptPicker={conceptPicker} /> : <WorkRailContent
                     sources={activeSources}
                     positions={activePositions}
                     inquiries={activeInquiries}
                     concepts={workConcepts}
                     annotations={unusedAnnotations}
                     coherenceSignals={coherenceSignals}
-                  />
+                  />}
                   <AiAssistedHistory entries={active.aiReviewHistory || []} onChange={async (entries) => {
                     if (!await saveActive({ aiReviewHistory: entries })) throw new Error('Could not save this review history.');
                   }} />
                 </SheetContent>
               </Sheet>
+              {showPaperControls && (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <PageViewControls
+                    viewMode={viewMode}
+                    onViewModeChange={(next) => { setViewMode(next); updateDocumentSettings({ viewMode: next }); }}
+                    settings={{ pageSize, paperColor, paperPattern }}
+                    onChange={(patch) => {
+                      if (patch.pageSize) setPageSize(patch.pageSize);
+                      if (patch.paperColor) setPaperColor(patch.paperColor);
+                      if (patch.paperPattern) setPaperPattern(patch.paperPattern);
+                      updateDocumentSettings(patch);
+                    }}
+                    multiplePages={pageOptions.length > 1}
+                  />
+                  <div className="flex min-w-0 items-center gap-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm" className="min-h-10 min-w-0 flex-1 justify-start sm:w-auto sm:max-w-[280px]" aria-label={`Pages. Page ${currentPageIndex + 1} of ${pageOptions.length}: ${currentPageLabel}`}>
+                          <ListTree className="size-4 shrink-0 text-accent" />
+                          <span className="truncate">{currentPageLabel}</span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{currentPageIndex + 1}/{pageOptions.length}</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-72">
+                        <DropdownMenuLabel className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Document pages</DropdownMenuLabel>
+                        {pageOptions.map((page, index) => (
+                          <DropdownMenuItem key={page.id} onSelect={() => jumpToDocumentPage(page.id)} aria-current={resolvedCurrentPageId === page.id ? 'page' : undefined} className={cn('min-h-10 cursor-pointer', resolvedCurrentPageId === page.id && 'text-accent')}>
+                            <span className="w-5 text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+                            <span className="min-w-0 flex-1 truncate">{page.label}</span>
+                          </DropdownMenuItem>
+                        ))}
+                        {!!activeToolSections.length && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Tool windows</DropdownMenuLabel>
+                            {activeToolSections.map((section) => (
+                              <DropdownMenuItem key={section.id} onSelect={() => jumpToDocumentTool(section)} className={cn('cursor-pointer', focusedToolId === section.id && 'text-accent')}>
+                                <ListTree className="mr-2 size-4" />
+                                <span className="min-w-0 flex-1 truncate">{workToolLabel(section.tool)}</span>
+                                <span className="ml-2 max-w-24 truncate text-xs text-muted-foreground">{pageOptions.find(page => page.id === (section.pageId || 'main'))?.label || 'Main page'}</span>
+                              </DropdownMenuItem>
+                            ))}
+                          </>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={addDocumentPage} className="cursor-pointer font-medium">
+                          <FilePlus2 className="mr-2 size-4 text-accent" /> Add page
+                        </DropdownMenuItem>
+                        {resolvedCurrentPageId !== 'main' && <DropdownMenuItem className="text-destructive focus:text-destructive"
+                          onSelect={() => setPageToRemove(resolvedCurrentPageId)}>
+                          <Trash2 className="mr-2 size-4" /> Delete {currentPageLabel}
+                        </DropdownMenuItem>}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <PageSettingsControl
+                      pageLabel={currentPageLabel}
+                      settings={currentPageAppearance}
+                      onChange={(patch) => updatePageSettings(resolvedCurrentPageId, patch)}
+                      overridden={Boolean(active.pageSettings?.[resolvedCurrentPageId])}
+                      onReset={() => resetPageSettings(resolvedCurrentPageId)}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {active.bodyProvenance && <div className="flex">
@@ -1480,11 +1636,11 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               {showExternalDocControls && active.externalDoc && (
                 <div className="noesis-recommendation flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-code text-[9px] uppercase tracking-widest text-accent font-bold">External Writing Source</div>
+                    <div className="noesis-eyebrow noesis-eyebrow--sm text-accent font-bold">External Writing Source</div>
                     <p className="font-body text-sm italic text-foreground/80">
                       {providerLabels[active.externalDoc.provider]} - {active.externalDoc.title || active.title}
                     </p>
-                    <p className="font-code text-[8px] uppercase tracking-widest text-muted-foreground mt-1">
+                    <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground mt-1">
                       {active.externalDoc.lastSyncedAt ? `Last synced ${new Date(active.externalDoc.lastSyncedAt).toLocaleString()}` : 'Not synced yet'}
                       {active.externalDoc.syncError ? ` - ${active.externalDoc.syncError}` : ''}
                     </p>
@@ -1493,81 +1649,16 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                     <Button variant="outline" size="sm" onClick={() => syncExternalDoc(active)} disabled={syncingId === active.id} className="rounded-full bg-card">
                       <RefreshCw className={cn('mr-2 size-4', syncingId === active.id && 'animate-spin')} /> Sync Now
                     </Button>
-                    <Button variant="outline" size="sm" asChild className="rounded-full bg-card">
+                    <Button variant="outline" size="sm" asChild>
                       <a href={active.externalDoc.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" /> Open</a>
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={detachExternalDoc} className="rounded-full text-destructive hover:text-destructive">
+                    <Button variant="ghost" size="sm" onClick={detachExternalDoc} className="text-destructive hover:text-destructive">
                       <Unlink className="mr-2 size-4" /> Detach
                     </Button>
                   </div>
                 </div>
               )}
 
-              {showPaperControls && (
-                <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:justify-between sm:overflow-visible sm:pb-0">
-                  <PageViewControls
-                    className="shrink-0"
-                    viewMode={viewMode}
-                    onViewModeChange={(next) => { setViewMode(next); updateDocumentSettings({ viewMode: next }); }}
-                    pageSize={pageSize}
-                    onPageSizeChange={(next) => { setPageSize(next); updateDocumentSettings({ pageSize: next }); }}
-                    paperColor={paperColor}
-                    onPaperColorChange={(next) => { setPaperColor(next); updateDocumentSettings({ paperColor: next }); }}
-                    paperPattern={paperPattern}
-                    onPaperPatternChange={(next) => { setPaperPattern(next); updateDocumentSettings({ paperPattern: next }); }}
-                  />
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-9 min-w-0 flex-1 justify-start rounded-md border-border/60 bg-card px-3 shadow-sm sm:w-auto sm:max-w-[260px]" aria-label={`Document pages. Current page: ${currentPageLabel}`}>
-                          <ListTree className="size-4 shrink-0 text-accent" />
-                          <span className="truncate">{currentPageLabel}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-72">
-                        <DropdownMenuLabel className="font-code text-[9px] uppercase tracking-widest text-muted-foreground">Document pages</DropdownMenuLabel>
-                        <DropdownMenuItem onSelect={() => jumpToDocumentPage('main')} className={cn('cursor-pointer', resolvedCurrentPageId === 'main' && 'text-accent')}>
-                          <FileText className="mr-2 size-4" /> Main page
-                        </DropdownMenuItem>
-                        {activeDocumentPages.map((page, index) => (
-                          <DropdownMenuItem key={page.id} onSelect={() => jumpToDocumentPage(page.id)} className={cn('cursor-pointer', resolvedCurrentPageId === page.id && 'text-accent')}>
-                            <FileText className="mr-2 size-4" />
-                            <span className="min-w-0 flex-1 truncate">{page.title || `Page ${index + 2}`}</span>
-                          </DropdownMenuItem>
-                        ))}
-                        {!!activeToolSections.length && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuLabel className="font-code text-[9px] uppercase tracking-widest text-muted-foreground">Tool windows</DropdownMenuLabel>
-                            {activeToolSections.map((section) => (
-                              <DropdownMenuItem key={section.id} onSelect={() => jumpToDocumentTool(section)} className={cn('cursor-pointer', focusedToolId === section.id && 'text-accent')}>
-                                <ListTree className="mr-2 size-4" />
-                                <span className="min-w-0 flex-1 truncate">{workToolLabel(section.tool)}</span>
-                                <span className="ml-2 text-[9px] uppercase text-muted-foreground">{section.window?.minimized ? 'Minimized' : section.pageId && section.pageId !== 'main' ? 'Subpage' : 'Main'}</span>
-                              </DropdownMenuItem>
-                            ))}
-                          </>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={addDocumentPage} className="cursor-pointer font-medium">
-                          <FilePlus2 className="mr-2 size-4 text-accent" /> Add subpage
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <PageSettingsControl
-                      pageLabel={currentPageLabel}
-                      pageSize={currentPageAppearance.pageSize}
-                      onPageSizeChange={(next) => updatePageSettings(resolvedCurrentPageId, { pageSize: next })}
-                      paperColor={currentPageAppearance.paperColor}
-                      onPaperColorChange={(next) => updatePageSettings(resolvedCurrentPageId, { paperColor: next })}
-                      paperPattern={currentPageAppearance.paperPattern}
-                      onPaperPatternChange={(next) => updatePageSettings(resolvedCurrentPageId, { paperPattern: next })}
-                      overridden={Boolean(active.pageSettings?.[resolvedCurrentPageId])}
-                      onReset={() => resetPageSettings(resolvedCurrentPageId)}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </header>
@@ -1579,7 +1670,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
             {isDocumentSurface ? (
               <>
-                <div className="noesis-ribbon-row" data-collapsed={ribbonCollapsed || undefined}>
+                {!writingFocus && <div className="noesis-ribbon-row" data-collapsed={ribbonCollapsed || undefined}>
                 <div className="min-w-0 flex-1">
                 {!ribbonCollapsed && (editorRibbon === 'drawing' ? (
                   <DrawingOverlayToolbar
@@ -1603,10 +1694,11 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                       updateActive({ activeRibbon: 'writing' });
                     }}
                   />
-                ) : <FormattingToolbar saveStatus={saveStatus} onOpenDrawing={() => {
+                ) : <FormattingToolbar saveStatus={saveStatus} notebookRuling={currentPageAppearance.paperPattern === 'notebook'} onOpenDrawing={() => {
                   setEditorRibbon('drawing');
                   updateActive({ activeRibbon: 'drawing' });
-                }} onInsertTool={addDocumentTool} onUploadImage={uploadInlineImage} />)}
+                }} onInsertTool={addDocumentTool} onUploadImage={uploadInlineImage}
+                  onPhotoToText={() => setPhotoTextTarget({ workId: active.id, pageId: resolvedCurrentPageId, label: currentPageLabel })} />)}
                 </div>
                 <button
                     type="button"
@@ -1622,8 +1714,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   >
                     {ribbonCollapsed ? <><ChevronDown className="size-3.5" aria-hidden="true" /><span>Ribbon</span></> : <ChevronUp className="size-3.5" aria-hidden="true" />}
                   </button>
-                </div>
-                {pageTools.length > 0 && (
+                </div>}
+                {pageTools.length > 0 && !writingFocus && (
                   <div className="noesis-tool-strip hidden md:flex" role="toolbar" aria-label="Tools on this page">
                     <span className="noesis-tool-strip__label">On this page</span>
                     {pageTools.map((section) => (
@@ -1681,7 +1773,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   overlayBrushSize={writingStrokeSize}
                   overlayOpacity={writingStrokeOpacity}
                   overlayEnabled={editorRibbon === 'drawing'}
-                  inlineTools={inlineToolsForPage('main')}
+                  inlineTools={inlineToolsForPage('main', mainPageAppearance)}
+                  pageCount={pageOptions.length}
                   onCurrentPageChange={setCurrentPageId}
                   subpages={activeDocumentPages.length ? activeDocumentPages.map((page, index) => {
                     const appearance = resolveDocumentPageSettings(
@@ -1690,18 +1783,16 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                       page.id,
                     );
                     return (
-                      <section key={page.id} id={`work-page-${page.id}`} data-work-page-id={page.id} className="scroll-mt-6">
-                        <div className="mb-3 flex items-center gap-2">
+                      <section key={page.id} id={`work-page-${page.id}`} data-work-page-id={page.id} className={cn('mx-auto w-full scroll-mt-6', appearance.pageSize === 'a4' ? 'max-w-[827px]' : 'max-w-[850px]')}>
+                        <div className="mb-2 flex items-center gap-2 border-b border-border/60">
+                          <span className="shrink-0 px-1 text-xs tabular-nums text-muted-foreground">{index + 2}</span>
                           <Input
                             value={page.title}
                             onChange={(event) => updateDocumentPage(page.id, { title: event.target.value })}
                             aria-label={`Title for page ${index + 2}`}
                             placeholder={`Page ${index + 2}`}
-                            className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 font-headline text-lg font-semibold italic shadow-none focus-visible:ring-1"
+                            className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm font-medium shadow-none focus-visible:ring-1"
                           />
-                          <Button type="button" variant="ghost" size="icon" onClick={() => removeDocumentPage(page.id)} className="size-9 shrink-0 rounded-md text-muted-foreground hover:text-destructive" aria-label={`Remove ${page.title || `page ${index + 2}`}`}>
-                            <Trash2 className="size-4" />
-                          </Button>
                         </div>
                         <DocsPage
                           pageNumber={index + 2}
@@ -1745,12 +1836,12 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             positions={activePositions}
             inquiries={activeInquiries}
             concepts={workConcepts}
+            conceptPicker={conceptPicker}
             annotations={unusedAnnotations}
             coherenceSignals={coherenceSignals}
             collapsed={railCollapsed}
             onCollapsedChange={setRailPreference}
             onMarksChange={(marks) => updateActive({ marks })}
-            onOpenVersions={() => setIsVersionHistoryOpen(true)}
           />}
         </div>
 
@@ -1769,19 +1860,21 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               <DialogTitle className="font-headline text-3xl italic">Version history</DialogTitle>
               <p className="text-sm text-muted-foreground">Explicit saves preserve up to the latest 50 document versions.</p>
             </DialogHeader>
+            {active.bodyProvenance && <AiCreationHistory provenance={active.bodyProvenance}
+              target={contextDeskWorkTarget(active.id)} description="You saved a Noesis AI context review as this Work." />}
             <div className="space-y-2 pt-2">
               {(active.versionHistory || []).length ? [...(active.versionHistory || [])].reverse().map((revision) => (
                 <div key={revision.id} className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-background p-4">
                   <div className="min-w-0">
                     <p className="truncate font-headline text-lg font-bold italic">{revision.title || 'Untitled version'}</p>
-                    <p className="mt-1 font-code text-[9px] uppercase tracking-widest text-muted-foreground">
+                    <p className="mt-1 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
                       {new Date(revision.createdAt).toLocaleString()} · {revision.body.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length} words
                     </p>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="shrink-0 rounded-full bg-card"
+                    className="shrink-0"
                     onClick={() => {
                       updateActive({
                         title: revision.title,
@@ -1807,6 +1900,24 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             </div>
           </DialogContent>
         </Dialog>
+        {photoTextTarget?.workId === active.id && <WorkPhotoTextDialog pageLabel={photoTextTarget.label}
+          onClose={() => setPhotoTextTarget(null)}
+          onInsert={text => {
+            const current = latestDraftRef.current;
+            if (!current || current.id !== photoTextTarget.workId) return false;
+            const fragment = '<p>' + escapeTextAsHtml(text) + '</p>';
+            if (photoTextTarget.pageId === 'main') {
+              handleUpdateContent((current.body || current.draftContent || current.finalContent || '') + fragment);
+              return true;
+            }
+            const page = current.documentPages?.find(item => item.id === photoTextTarget.pageId);
+            if (!page) return false;
+            updateDocumentPage(page.id, { content: (page.content || '') + fragment });
+            return true;
+          }} />}
+        <ConfirmActionDialog open={Boolean(pageToRemove)} onOpenChange={open => { if (!open) setPageToRemove(null); }}
+          title="Remove this page?" description="The page's writing and ink will be removed. Its thinking tools will move to the main page."
+          confirmLabel="Remove page" destructive onConfirm={() => { if (pageToRemove) removeDocumentPage(pageToRemove); setPageToRemove(null); }} />
         <ConfirmActionDialog
           open={Boolean(deleteTarget)}
           onOpenChange={(open) => {
@@ -1819,23 +1930,15 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           onConfirm={async () => {
             if (!deleteTarget) return;
             const target = deleteTarget;
-            const deletingActive = activeId === target.id;
-            const wasPaused = autosavePausedRef.current;
-            if (deletingActive) autosavePausedRef.current = true;
-            try {
-              await saveQueueRef.current;
-              await onDeleteDraft(target.id);
-            } catch (error) {
-              if (deletingActive) autosavePausedRef.current = wasPaused;
-              throw error;
-            }
-            if (deletingActive) {
+            if (activeId === target.id) {
+              autosavePausedRef.current = true;
               latestDraftRef.current = null;
               setDraftBuffer(null);
               setDirty(false);
               setSaveStatus('saved');
               closeDraft();
             }
+            await onDeleteDraft(target.id);
             setDeleteTarget(null);
           }}
         />
@@ -1849,13 +1952,13 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         title="Works"
         description="Create writing, notes, drawings, and recordings that express the ideas gathered across Noesis."
         meta={
-          <span className="font-code text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60">
+          <span className="noesis-eyebrow text-muted-foreground/60">
             {workStats.total} works · {workStats.writing} writings · {workStats.notes} note{workStats.notes === 1 ? '' : 's'} · {workStats.awaitingRevision} need revision
           </span>
         }
         actions={
-          <Button onClick={() => setIsWorkTypeOpen(true)} size="sm" className="h-9 px-6 font-code text-[10px] tracking-widest rounded-full uppercase font-bold shadow-sm shadow-accent/20">
-            <Plus className="mr-2 size-4" /> Add work
+          <Button onClick={() => setIsWorkTypeOpen(true)} size="sm" className="h-9 px-6 noesis-figure tracking-widest rounded-full uppercase font-bold shadow-sm shadow-accent/20">
+            <Plus className="mr-2 size-4" /> Add Work
           </Button>
         }
       />
@@ -1866,31 +1969,31 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         searchPlaceholder="Search works..."
         resultCount={visibleDrafts.length}
         resultLabel="works"
-        sortLabel="Updated newest first"
+        sortControl={<SortPill label="Sort works" value={sortOrder} onChange={setSortOrder} options={COLLECTION_SORT_OPTIONS} />}
         activeFilterLabels={activeWorkFilterLabels}
         onClear={clearWorkFilters}
         clearDisabled={!workFiltersActive}
         className="mb-3"
       >
         <Select value={workTab} onValueChange={(value) => { setWorkTab(value as WorkTab); setFilter('all'); }}>
-          <SelectTrigger className="w-48 h-10 font-code text-[10px] uppercase rounded-full bg-card shadow-sm border-border/60">
+          <SelectTrigger className="w-48 h-10 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60">
             <SelectValue placeholder="Work Category" />
           </SelectTrigger>
           <SelectContent>
             {workTabs.map((tab) => (
-              <SelectItem key={tab} value={tab} className="font-code text-[10px] uppercase">
+              <SelectItem key={tab} value={tab} className="noesis-eyebrow">
                 {tab === 'all' ? 'All Categories' : WORK_CATEGORY_LABELS[tab]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Select value={filter} onValueChange={(value) => setFilter(value as WorkFilter)}>
-          <SelectTrigger className="w-48 h-10 font-code text-[10px] uppercase rounded-full bg-card shadow-sm border-border/60">
+          <SelectTrigger className="w-48 h-10 noesis-eyebrow rounded-full bg-card shadow-sm border-border/60">
             <SelectValue placeholder="Work View" />
           </SelectTrigger>
           <SelectContent>
             {workViewFilters.map((item) => (
-              <SelectItem key={item.id} value={item.id} className="font-code text-[10px] uppercase">{item.label}</SelectItem>
+              <SelectItem key={item.id} value={item.id} className="noesis-eyebrow">{item.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -1909,7 +2012,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             type="button"
             onClick={() => setFilter(filter === item.value ? 'all' : item.value)}
             className={cn(
-              "rounded-full border px-3 py-1.5 font-code text-[9px] uppercase tracking-widest transition-colors",
+              "rounded-full border px-3 py-1.5 noesis-eyebrow noesis-eyebrow--sm transition-colors",
               filter === item.value ? "border-accent bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"
             )}
           >
@@ -1925,7 +2028,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             type="button"
             onClick={() => setFilter(filter === item.filter ? 'all' : item.filter)}
             className={cn(
-              "rounded-full border px-3 py-1.5 font-code text-[9px] uppercase tracking-widest transition-colors",
+              "rounded-full border px-3 py-1.5 noesis-eyebrow noesis-eyebrow--sm transition-colors",
               filter === item.filter ? "border-accent bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"
             )}
           >
@@ -1937,8 +2040,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
       {visibleDrafts.length > 0 && (
         <div className="mb-5 rounded-xl border border-border/50 bg-card/80 p-3 shadow-sm">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Continue</div>
-            <span className="font-code text-[8px] uppercase tracking-widest text-muted-foreground/50">Recently edited</span>
+            <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Continue</div>
+            <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/50">Recently edited</span>
           </div>
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             {visibleDrafts.slice(0, 4).map((draft) => {
@@ -1954,7 +2057,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   <WorkTypeMark draft={draft} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-headline text-base font-bold italic text-foreground">{draft.title || 'Untitled Draft'}</span>
-                    <span className="mt-1 block truncate font-code text-[8px] uppercase tracking-widest text-muted-foreground">{presentation.action} - {formatEdited(draft.dateUpdated)}</span>
+                    <span className="mt-1 block truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{presentation.action} - {formatEdited(draft.dateUpdated)}</span>
                   </span>
                   <ActionIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
@@ -1964,7 +2067,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className={COLLECTION_GRID}>
         {visibleDrafts.map((draft) => (
           (() => {
             const hasActiveInquiry = (draft.questionIds || []).some((questionId) => {
@@ -1999,10 +2102,10 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 <WorkTypeMark draft={draft} />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-code text-[9px] uppercase tracking-widest text-muted-foreground/70 font-bold">
+                    <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/70 font-bold">
                       {presentation.label}
                     </span>
-                    <Badge variant="outline" className="rounded-full border border-accent/20 bg-accent/5 font-code text-[8px] uppercase tracking-widest text-accent">
+                    <Badge variant="outline" className="rounded-full border border-accent/20 bg-accent/5 noesis-eyebrow noesis-eyebrow--sm text-accent">
                       {draft.status}
                     </Badge>
                   </div>
@@ -2011,12 +2114,12 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               <div className="flex shrink-0 items-center gap-2">
                 {draft.externalDoc && <Cloud className="size-3.5 text-accent" aria-label="External document linked" />}
                 {hasActiveInquiry && (
-                  <Badge variant="secondary" className="font-code text-[8px] uppercase tracking-tighter bg-accent/10 text-accent border-transparent rounded-full font-bold px-2 py-0.5">
+                  <Badge variant="secondary" className="noesis-eyebrow noesis-eyebrow--sm bg-accent/10 text-accent border-transparent rounded-full font-bold px-2 py-0.5">
                     Inquiry
                   </Badge>
                 )}
                 {needsRevision && (
-                  <Badge variant="secondary" className="font-code text-[8px] uppercase tracking-tighter bg-muted text-muted-foreground border-transparent rounded-full font-bold px-2 py-0.5">
+                  <Badge variant="secondary" className="noesis-eyebrow noesis-eyebrow--sm bg-muted text-muted-foreground border-transparent rounded-full font-bold px-2 py-0.5">
                     Revise
                   </Badge>
                 )}
@@ -2084,17 +2187,17 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
 
             <div className="mb-4 flex flex-wrap gap-1.5">
               {(draft.workCategory || workCategoryForDraft(draft.type)) === 'writing' && (
-                <Badge variant="secondary" className="font-code text-[8px] uppercase tracking-widest bg-muted/20 border-transparent text-muted-foreground/60 rounded-full font-bold">
+                <Badge tone="work" className="noesis-eyebrow noesis-eyebrow--sm font-bold">
                   {WRITING_STYLE_LABELS[draft.writingStyle || writingDefaults.writingStyle]}
                 </Badge>
               )}
               {(draft.conceptTags || []).slice(0, 3).map((tag) => (
-                <Badge key={tag} variant="secondary" className="font-code text-[8px] uppercase tracking-widest bg-muted/20 border-transparent text-muted-foreground/60 rounded-full font-bold">
+                <Badge key={tag} tone="concept" className="noesis-eyebrow noesis-eyebrow--sm font-bold">
                   {tag}
                 </Badge>
               ))}
               {linkCount > 0 && (
-                <Badge variant="secondary" className="font-code text-[8px] uppercase tracking-widest bg-muted/20 border-transparent text-muted-foreground/60 rounded-full font-bold">
+                <Badge variant="secondary" className="noesis-eyebrow noesis-eyebrow--sm bg-muted/20 border-transparent text-muted-foreground/60 rounded-full font-bold">
                   {linkCount} links
                 </Badge>
               )}
@@ -2102,18 +2205,18 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
 
             <div className="flex items-center justify-between gap-3 border-t border-border/20 pt-4">
               <div className="min-w-0">
-                <div className="truncate font-code text-[8px] uppercase tracking-widest text-muted-foreground/50 font-bold">
+                <div className="truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/50 font-bold">
                   {metadata}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1.5">
-                  <Badge variant="outline" className="rounded-full bg-card font-code text-[8px] uppercase tracking-widest">{workStatusLabel(draft)}</Badge>
+                  <Badge variant="outline" className="rounded-full bg-card noesis-eyebrow noesis-eyebrow--sm">{workStatusLabel(draft)}</Badge>
                 </div>
               </div>
               <Button
                 type="button"
                 size="sm"
                 variant={isPlaying ? 'default' : 'outline'}
-                className="h-10 shrink-0 rounded-full px-3 font-code text-[9px] uppercase tracking-widest"
+                className="shrink-0"
                 aria-label={isPlaying ? `Pause ${presentation.ariaLabel}` : presentation.action}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -2144,7 +2247,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           <div className="size-12 rounded-full bg-card flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-md border border-border/30">
             <Plus className="size-6 text-muted-foreground" />
           </div>
-          <div className="readex-kicker text-muted-foreground font-bold text-[10px]">CREATE WORK</div>
+          <div className="readex-kicker text-muted-foreground font-bold text-label">CREATE WORK</div>
         </Card>
 
         {visibleDrafts.length === 0 && (
@@ -2159,7 +2262,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               filterCause={workFiltersActive ? 'Current filters may be hiding existing works.' : undefined}
               action={
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                  {workFiltersActive && <Button variant="outline" onClick={clearWorkFilters} className="rounded-full">Clear filters</Button>}
+                  {workFiltersActive && <Button variant="outline" onClick={clearWorkFilters}>Clear filters</Button>}
                   <Button onClick={() => setIsWorkTypeOpen(true)} className="rounded-full"><Plus className="mr-1.5 size-4" /> Add work</Button>
                 </div>
               }
@@ -2310,7 +2413,7 @@ function QuickNoteStudio({
         {isTalkToText && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 noesis-recommendation">
             <div>
-              <p className="font-code text-[10px] font-bold uppercase tracking-widest text-accent">Dictation</p>
+              <p className="noesis-eyebrow font-bold text-accent">Dictation</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {dictationState === 'listening'
                   ? 'Listening now. Your transcript will update in the note body.'
@@ -2321,17 +2424,17 @@ function QuickNoteStudio({
               {dictationError && <p className="mt-1 text-sm text-destructive">{dictationError}</p>}
             </div>
             <div className="flex gap-2">
-              <Button onClick={startDictation} disabled={dictationState === 'listening'} className="rounded-full">
+              <Button onClick={startDictation} disabled={dictationState === 'listening'}>
                 <Mic className="mr-2 size-4" /> Start Dictation
               </Button>
-              <Button onClick={stopDictation} disabled={dictationState !== 'listening'} variant="outline" className="rounded-full bg-background">
+              <Button onClick={stopDictation} disabled={dictationState !== 'listening'} variant="outline">
                 Stop
               </Button>
             </div>
           </div>
         )}
         <div className="space-y-3">
-          <Label className="readex-kicker text-[9px] font-bold uppercase">Note Body</Label>
+          <Label className="readex-kicker text-label-sm font-bold uppercase">Note Body</Label>
           <textarea
             value={draft.body || ''}
             onChange={(event) => updateActive({ body: event.target.value, draftContent: event.target.value })}
@@ -2610,7 +2713,7 @@ function RecordingStudio({
               </p>
             </div>
           </div>
-          <Badge variant="outline" className="rounded-full font-code text-[8px] uppercase tracking-widest">
+          <Badge variant="outline" className="rounded-full noesis-eyebrow noesis-eyebrow--sm">
             {state}
           </Badge>
         </div>
@@ -2646,7 +2749,7 @@ function RecordingStudio({
         </Card>
 
         <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
-          <div className="font-code text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Recorder Status</div>
+          <div className="noesis-eyebrow font-bold text-muted-foreground">Recorder Status</div>
           <div className="mt-4 space-y-3 text-sm leading-6 text-muted-foreground">
             <p>{audioOnly ? 'Use this for fast audio capture inside Notes.' : 'Use this for camera + microphone recordings inside Works.'}</p>
             <p>Duration: <span className="font-code text-foreground">{duration}s</span></p>
@@ -2661,7 +2764,7 @@ function RecordingStudio({
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             {!audioOnly && (
               <div className="space-y-2">
-                <Label htmlFor={`camera-${draft.id}`} className="readex-kicker text-[9px] font-bold uppercase">Camera</Label>
+                <Label htmlFor={`camera-${draft.id}`} className="readex-kicker text-label-sm font-bold uppercase">Camera</Label>
                 <Select value={cameraId} onValueChange={(value) => void changeCamera(value)} disabled={state === 'recording' || state === 'paused' || state === 'saving'}>
                   <SelectTrigger id={`camera-${draft.id}`} className="bg-background"><SelectValue placeholder="Default camera" /></SelectTrigger>
                   <SelectContent>
@@ -2671,7 +2774,7 @@ function RecordingStudio({
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor={`microphone-${draft.id}`} className="readex-kicker text-[9px] font-bold uppercase">Microphone</Label>
+              <Label htmlFor={`microphone-${draft.id}`} className="readex-kicker text-label-sm font-bold uppercase">Microphone</Label>
               <Select value={microphoneId} onValueChange={(value) => void changeMicrophone(value)} disabled={state === 'recording' || state === 'paused' || state === 'saving'}>
                 <SelectTrigger id={`microphone-${draft.id}`} className="bg-background"><SelectValue placeholder="Default microphone" /></SelectTrigger>
                 <SelectContent>
@@ -2681,7 +2784,7 @@ function RecordingStudio({
             </div>
           </div>
           <div className="mt-6 space-y-2">
-            <Label className="readex-kicker text-[9px] font-bold uppercase">Recording Notes</Label>
+            <Label className="readex-kicker text-label-sm font-bold uppercase">Recording Notes</Label>
             <textarea
               value={draft.body || ''}
               onChange={(event) => updateActive({ body: event.target.value, draftContent: event.target.value })}
@@ -2693,18 +2796,18 @@ function RecordingStudio({
             <Button onClick={() => void requestMedia()} disabled={state === 'requesting' || state === 'recording' || state === 'paused' || state === 'saving'} variant="outline" className="rounded-full bg-background">
               <Camera className="mr-2 size-4" /> {audioOnly ? 'Enable Microphone' : 'Enable Camera'}
             </Button>
-            <Button onClick={startRecording} disabled={state !== 'ready'} className="rounded-full">
+            <Button onClick={startRecording} disabled={state !== 'ready'}>
               <Video className="mr-2 size-4" /> Start Recording
             </Button>
-            <Button onClick={togglePause} disabled={state !== 'recording' && state !== 'paused'} variant="outline" className="rounded-full bg-background">
+            <Button onClick={togglePause} disabled={state !== 'recording' && state !== 'paused'} variant="outline">
               {state === 'paused' ? <CirclePlay className="mr-2 size-4" /> : <CirclePause className="mr-2 size-4" />}
               {state === 'paused' ? 'Resume' : 'Pause'}
             </Button>
-            <Button onClick={stopRecording} disabled={state !== 'recording' && state !== 'paused'} variant="outline" className="rounded-full bg-background">
+            <Button onClick={stopRecording} disabled={state !== 'recording' && state !== 'paused'} variant="outline">
               Stop Recording
             </Button>
             {(state === 'stopped' || state === 'saved') && (
-              <Button onClick={rerecord} variant="ghost" className="rounded-full text-muted-foreground">
+              <Button onClick={rerecord} variant="ghost" className="text-muted-foreground">
                 <RefreshCw className="mr-2 size-4" /> Re-record
               </Button>
             )}
@@ -3106,16 +3209,16 @@ function DrawingStudio({
                 <Icon className="size-4" /><span className="ml-1.5 hidden 2xl:inline">{label}</span>
               </Button>
             ))}
-            <label className="flex h-9 items-center gap-1 rounded-lg border border-border bg-background px-2 text-[10px] font-bold uppercase text-muted-foreground" title="Stroke color">
+            <label className="flex h-9 items-center gap-1 rounded-lg border border-border bg-background px-2 text-label font-bold uppercase text-muted-foreground" title="Stroke color">
               Ink <input type="color" value={color} onChange={(event) => setColor(event.target.value)} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" aria-label="Drawing color" />
             </label>
-            <label className="flex h-9 items-center gap-1 rounded-lg border border-border bg-background px-2 text-[10px] font-bold uppercase text-muted-foreground" title="Canvas color">
+            <label className="flex h-9 items-center gap-1 rounded-lg border border-border bg-background px-2 text-label font-bold uppercase text-muted-foreground" title="Canvas color">
               Paper <input type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" aria-label="Canvas background color" />
             </label>
-            <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-2 text-[10px] font-bold uppercase text-muted-foreground">
+            <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-2 text-label font-bold uppercase text-muted-foreground">
               Size <input type="range" min={1} max={36} value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} className="w-16" aria-label="Brush size" />
             </label>
-            <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-2 text-[10px] font-bold uppercase text-muted-foreground">
+            <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-2 text-label font-bold uppercase text-muted-foreground">
               Flow <input type="range" min={0.1} max={1} step={0.1} value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} className="w-14" aria-label="Brush opacity" />
             </label>
             <Button variant={showGrid ? 'default' : 'outline'} size="icon" onClick={() => setShowGrid((value) => !value)} className="size-9 rounded-lg" title="Toggle grid" aria-label="Toggle drawing grid">
@@ -3131,10 +3234,10 @@ function DrawingStudio({
             <Button variant="outline" size="icon" onClick={() => restoreHistory(Math.min(history.length - 1, historyIndex + 1))} disabled={historyIndex >= history.length - 1} className="size-9 rounded-lg bg-background" title="Redo" aria-label="Redo drawing action">
               <Redo2 className="size-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={exportDrawing} className="size-9 rounded-lg bg-background" title="Export PNG" aria-label="Export drawing as PNG">
+            <Button variant="outline" size="icon" onClick={exportDrawing} className="size-9" title="Export PNG" aria-label="Export drawing as PNG">
               <Download className="size-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={clearCanvas} className="size-9 rounded-lg bg-background" title="Clear canvas" aria-label="Clear drawing canvas">
+            <Button variant="outline" size="icon" onClick={clearCanvas} className="size-9" title="Clear canvas" aria-label="Clear drawing canvas">
               <Trash2 className="size-4" />
             </Button>
           </div>
@@ -3156,7 +3259,7 @@ function DrawingStudio({
           </div>
         </div>
         <Card className="min-h-0 overflow-y-auto rounded-2xl border-border bg-card p-4 shadow-sm">
-          <div className="font-code text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Drawing Notes</div>
+          <div className="noesis-eyebrow font-bold text-muted-foreground">Drawing Notes</div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {compact ? 'Keep this quick. Use text for labels, context, or one sharp takeaway.' : 'Use text for labels, context, explanation, or the argument behind the sketch.'}
           </p>
@@ -3181,32 +3284,37 @@ function WorkIntellectualRail({
   positions,
   inquiries,
   concepts,
+  conceptPicker,
   annotations,
   coherenceSignals,
   collapsed,
   onCollapsedChange,
   onMarksChange,
-  onOpenVersions,
 }: {
   onMarksChange: (marks: WorkMark[]) => void;
-  onOpenVersions?: () => void;
   active: Draft;
   sources: Media[];
   positions: VaultEntry[];
   inquiries: Question[];
   concepts: string[];
+  conceptPicker: React.ReactNode;
   annotations: WorkRailAnnotation[];
   coherenceSignals: Array<{ label: string; tone: 'support' | 'warning' | 'neutral'; detail: string }>;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
 }) {
   const category = active.workCategory || workCategoryForDraft(active.type);
-  const [railTab, setRailTab] = useState<'reel' | 'mark' | 'linked' | 'versions'>('reel');
+  const [railTab, setRailTab] = useState<'reel' | 'mark' | 'linked'>('reel');
+  /* The rail is 340px beside the page, which is enough to list what a work
+     draws on and not enough to read it. Full screen gives the reel the page's
+     own width without moving it anywhere else. */
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <aside className={cn(
       "hidden min-h-0 border-l border-border/40 bg-muted/10 xl:block",
-      collapsed ? "overflow-hidden p-2" : "overflow-y-auto p-4"
+      collapsed ? "overflow-hidden p-2" : "overflow-y-auto p-4",
+      expanded && "fixed inset-0 z-50 border-l-0 bg-background p-8"
     )}>
       {collapsed ? (
         <div className="flex h-full flex-col items-center gap-3">
@@ -3215,15 +3323,16 @@ function WorkIntellectualRail({
             size="icon"
             onClick={() => onCollapsedChange(false)}
             className="h-10 w-10 rounded-full bg-card"
-            aria-label="Expand studio rail"
+            aria-label="Expand Studio Reel"
+            title="Expand Studio Reel"
           >
             <ChevronLeft className="size-4 rotate-180" />
           </Button>
           <div className="h-px w-8 bg-border/60" />
-          <div className="[writing-mode:vertical-rl] rotate-180 font-code text-[9px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
+          <div className="[writing-mode:vertical-rl] rotate-180 noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">
             Studio Reel
           </div>
-          <Badge variant="outline" className="mt-auto rounded-full font-code text-[8px] uppercase tracking-widest">
+          <Badge variant="outline" className="mt-auto rounded-full noesis-eyebrow noesis-eyebrow--sm">
             {sources.length + positions.length + inquiries.length + concepts.length}
           </Badge>
         </div>
@@ -3232,14 +3341,25 @@ function WorkIntellectualRail({
         <div className="border-b border-border/60 pb-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Studio Reel</div>
+              <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Studio Reel</div>
               <h3 className="mt-1 font-headline text-xl font-bold italic">Reference rail</h3>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="rounded-md font-code text-[8px] uppercase tracking-widest">
+              <Badge tone="work" className="noesis-eyebrow noesis-eyebrow--sm">
                 {WORK_CATEGORY_LABELS[category]}
               </Badge>
               <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setExpanded((value) => !value)}
+                className="h-8 w-8 rounded-md"
+                aria-pressed={expanded}
+                aria-label={expanded ? 'Leave full screen' : 'Open the reel full screen'}
+                title={expanded ? 'Leave full screen' : 'Full screen'}
+              >
+                {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </Button>
+              {!expanded && <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => onCollapsedChange(true)}
@@ -3247,53 +3367,57 @@ function WorkIntellectualRail({
                 aria-label="Collapse studio rail"
               >
                 <ChevronLeft className="size-4" />
-              </Button>
+              </Button>}
             </div>
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">Linked material stays here, so the creative surface remains primary.</p>
         </div>
 
         <div className="noesis-rail-tabs" role="tablist" aria-label="Rail views">
-          {([['reel', 'Studio Reel'], ['mark', `Markup${(active.marks || []).length ? ` · ${(active.marks || []).length}` : ''}`], ['linked', 'Linked'], ['versions', 'Versions']] as const).map(([id, label]) => (
+          {([['reel', 'Studio Reel'], ['mark', `Markup${(active.marks || []).length ? ` · ${(active.marks || []).length}` : ''}`], ['linked', 'Links']] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={railTab === id} onClick={() => setRailTab(id)}>{label}</button>
           ))}
         </div>
+        <div hidden={railTab !== 'mark'}>
+          <WorkMarkPanel key={active.id} marks={active.marks || []} onChange={onMarksChange} />
+        </div>
         {railTab === 'linked' ? (
-          <div className="mt-3 grid gap-3">
-            {([['Sources', 'encounter', sources.map((item) => item.title)], ['Concepts', 'outline', concepts], ['Inquiries', 'examine', inquiries.map((item) => item.text)], ['Positions', 'claim', positions.map((item) => item.title)]] as Array<[string, string, string[]]>).map(([label, tone, items]) => (
-              <div key={label} data-stage-tone={tone} className="grid gap-1">
-                <div className="font-code text-[9px] uppercase tracking-[0.14em] text-[hsl(var(--stage))]">{label} · {items.length}</div>
-                {items.length ? items.map((item) => <p key={item} className="border-l-2 border-[hsl(var(--stage)/.6)] pl-2 text-sm leading-snug">{item}</p>) : <p className="text-sm text-muted-foreground">None linked.</p>}
-              </div>
-            ))}
-          </div>
-        ) : railTab === 'versions' ? (
-          <div className="mt-3 grid gap-2">
-            {[...(active.versionHistory || [])].reverse().slice(0, 12).map((version) => (
-              <div key={version.id} className="grid gap-0.5 border-l-2 border-border pl-2">
-                <span className="font-code text-[9px] uppercase tracking-[0.12em] text-muted-foreground">{Number.isFinite(Date.parse(version.createdAt)) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(version.createdAt)) : version.createdAt}</span>
-                <span className="text-sm">{version.title || 'Untitled'}</span>
-              </div>
-            ))}
-            {!(active.versionHistory || []).length && <p className="text-sm text-muted-foreground">No saved versions yet. Each explicit save keeps one.</p>}
-            {onOpenVersions && <Button type="button" variant="outline" size="sm" className="mt-1 justify-self-start rounded-full" onClick={onOpenVersions}>Open version history</Button>}
-          </div>
-        ) : railTab === 'mark'
-          ? <WorkMarkPanel key={active.id} marks={active.marks || []} onChange={onMarksChange} />
-          : <WorkRailContent sources={sources} positions={positions} inquiries={inquiries} concepts={concepts} annotations={annotations} coherenceSignals={coherenceSignals} hideIntro />}
+          <WorkLinks sources={sources} positions={positions} inquiries={inquiries} conceptCount={concepts.length} conceptPicker={conceptPicker} />
+        ) : railTab === 'reel' && <WorkRailContent sources={sources} positions={positions} inquiries={inquiries} concepts={concepts} annotations={annotations} coherenceSignals={coherenceSignals} hideIntro />}
       </div>
       )}
     </aside>
   );
 }
 
+function WorkLinks({ sources, positions, inquiries, conceptCount, conceptPicker }: {
+  sources: Media[];
+  positions: VaultEntry[];
+  inquiries: Question[];
+  conceptCount: number;
+  conceptPicker: React.ReactNode;
+}) {
+  return <div className="mt-3 grid min-w-0 gap-3">
+    <div data-tone="concept" className="grid min-w-0 gap-1">
+      <h3 className="noesis-eyebrow noesis-eyebrow--sm text-tone">Concepts · {conceptCount}</h3>
+      {conceptPicker}
+    </div>
+    {([['Sources', 'source', sources.map(item => item.title)], ['Inquiries', 'inquiry', inquiries.map(item => item.text)], ['Positions', 'position', positions.map(item => item.title)]] satisfies Array<[string, BadgeTone, string[]]>).map(([label, tone, items]) => (
+      <div key={label} data-tone={tone} className="grid gap-1">
+        <h3 className="noesis-eyebrow noesis-eyebrow--sm text-tone">{label} · {items.length}</h3>
+        {items.length ? items.map((item, index) => <p key={`${item}:${index}`} className="break-words border-s-2 border-tone/60 ps-2 text-sm leading-snug">{item}</p>) : <p className="text-sm text-muted-foreground">None linked.</p>}
+      </div>
+    ))}
+  </div>;
+}
+
 const MarkupIcon = iconForNoesisView('annotations');
-const MARK_KINDS: Array<{ id: WorkMark['kind']; label: string }> = [
-  { id: 'claim', label: 'Claim' },
-  { id: 'question', label: 'Question' },
-  { id: 'evidence', label: 'Evidence' },
-  { id: 'definition', label: 'Definition' },
-  { id: 'revisit', label: 'Revisit' },
+const MARK_KINDS: Array<{ id: WorkMark['kind']; label: string; tone: BadgeTone; stage?: 'integrate' }> = [
+  { id: 'claim', label: 'Claim', tone: 'position' },
+  { id: 'question', label: 'Question', tone: 'inquiry' },
+  { id: 'evidence', label: 'Evidence', tone: 'source' },
+  { id: 'definition', label: 'Definition', tone: 'concept' },
+  { id: 'revisit', label: 'Revisit', tone: 'stage', stage: 'integrate' },
 ];
 
 /**
@@ -3327,25 +3451,27 @@ function WorkMarkPanel({ marks, onChange }: { marks: WorkMark[]; onChange: (mark
     <div className="space-y-4">
       <div className="space-y-2">
         <h3 className="flex items-center gap-2 text-sm font-medium"><MarkupIcon className="size-4" aria-hidden="true" />Marks</h3>
-        {selection && <div className="space-y-2 border-b border-border pb-3">
-        <p className="mt-1 line-clamp-3 text-xs italic leading-5 text-muted-foreground">{`“${selection}”`}</p>
-        <Textarea className="my-2" aria-label="Note about selected passage" placeholder="Your note (optional)" value={note} onChange={event => setNote(event.target.value)} />
-        <MarkupVoice text={selection || note} onTranscript={words => setNote(prev => [prev.trimEnd(), words].filter(Boolean).join(' '))} />
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {MARK_KINDS.map((kind) => (
-            <button key={kind.id} type="button" data-stage-tone={markupTone(kind.id)} disabled={!selection} onClick={() => mark(kind.id)} className="noesis-mark-kind min-h-10">{kind.label}</button>
-          ))}
+        <div className="space-y-2 border-b border-border pb-3">
+          <p className="line-clamp-3 break-words text-xs leading-5 text-muted-foreground" aria-live="polite">
+            {selection ? <q className="italic">{selection}</q> : 'No passage selected'}
+          </p>
+          <Textarea aria-label="Note about selected passage" placeholder="Your note (optional)" value={note} onChange={event => setNote(event.target.value)} />
+          <MarkupVoice text={selection || note} onTranscript={words => setNote(prev => [prev.trimEnd(), words].filter(Boolean).join(' '))} />
+          <div className="flex flex-wrap gap-1.5">
+            {MARK_KINDS.map((kind) => (
+              <Pill key={kind.id} tone={kind.tone} data-stage-tone={kind.stage} disabled={!selection} onClick={() => mark(kind.id)} className="min-h-10">{kind.label}</Pill>
+            ))}
+          </div>
         </div>
-        </div>}
       </div>
       {MARK_KINDS.map((kind) => {
         const group = marks.filter((item) => item.kind === kind.id);
         if (!group.length) return null;
         return (
-          <div key={kind.id} data-stage-tone={markupTone(kind.id)} className="space-y-1.5">
-            <div className="noesis-stage-badge border-l-2 pl-2 font-code text-[9px] font-bold uppercase tracking-[0.16em]">{kind.label} · {group.length}</div>
+          <div key={kind.id} data-stage-tone={kind.stage} className="space-y-1.5">
+            <Badge tone={kind.tone} shape="rule" className="noesis-eyebrow noesis-eyebrow--sm font-bold">{kind.label} · {group.length}</Badge>
             {group.map((item) => (
-              <div key={item.id} className="noesis-markup-entry group/mark flex items-start gap-2 px-2 py-1.5 hover:bg-muted/40">
+              <div key={item.id} data-tone={kind.tone} className="group/mark flex items-start gap-2 border-s-2 border-tone/60 px-2 py-1.5 hover:bg-muted/40">
                 <button type="button" onClick={() => find(item.text)} className="min-w-0 flex-1 text-left text-xs leading-5" title="Find in the document">“{item.text}”{item.note && <span className="block not-italic text-muted-foreground">{item.note}</span>}</button>
                 <button type="button" onClick={() => onChange(marks.filter((entry) => entry.id !== item.id))} className="text-xs text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/mark:opacity-100 focus-visible:opacity-100" aria-label="Remove mark">×</button>
               </div>
@@ -3386,18 +3512,18 @@ function WorkRailContent({
   const unresolvedInquiries = inquiries.filter((question) => !['resolved', 'archived'].includes(question.status)).slice(0, 4).map((question) => question.text);
   return (
     <div className={cn('space-y-4', !hideIntro && 'pb-safe')}>
-      <RailSection stage="integrate" title="Claims Expressed" empty="No linked positions yet." items={relatedClaims} />
-      <RailSection stage="act" title="Supporting Material" empty="No linked sources or supporting evidence yet." items={supportingMaterial} />
-      <RailSection stage="claim" title="Unresolved Objections" empty="No objections are attached to linked positions." items={objections} tone="warning" />
-      <RailSection stage="examine" title="Relevant Concepts" empty="No concepts linked yet." items={concepts} compact />
-      <RailSection stage="examine" title="Open Inquiries" empty="No inquiries are linked to this work." items={unresolvedInquiries} />
-      <RailSection stage="encounter" title="Nearby Annotations" empty="No nearby annotations found." items={annotations.map((annotation) => `${annotation.text} (${annotation.sourceTitle})`)} />
+      <RailSection tone="position" title="Claims Expressed" empty="No linked positions yet." items={relatedClaims} />
+      <RailSection tone="source" title="Supporting Material" empty="No linked sources or supporting evidence yet." items={supportingMaterial} />
+      <RailSection tone="caution" title="Unresolved Objections" empty="No objections are attached to linked positions." items={objections} />
+      <RailSection tone="concept" title="Relevant Concepts" empty="No concepts linked yet." items={concepts} compact />
+      <RailSection tone="inquiry" title="Open Inquiries" empty="No inquiries are linked to this work." items={unresolvedInquiries} />
+      <RailSection tone="annotation" title="Nearby Annotations" empty="No nearby annotations found." items={annotations.map((annotation) => `${annotation.text} (${annotation.sourceTitle})`)} />
       <section className="border-t border-border/60 pt-4">
-        <div className="font-code text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Coherence Review</div>
+        <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Coherence Review</div>
         <div className="mt-3 space-y-3">
           {coherenceSignals.length ? coherenceSignals.map((signal) => (
             <div key={`${signal.label}:${signal.detail}`} className={cn('rounded-xl border p-3', signal.tone === 'warning' && 'border-destructive/30 bg-destructive/10 text-destructive', signal.tone === 'support' && 'border-accent/30 bg-accent/10 text-accent', signal.tone === 'neutral' && 'border-border/60 bg-muted/10 text-foreground')}>
-              <div className="font-code text-[8px] font-bold uppercase tracking-[0.18em] opacity-70">{signal.label}</div>
+              <div className="noesis-eyebrow noesis-eyebrow--sm font-bold opacity-70">{signal.label}</div>
               <p className="mt-1 text-sm leading-5">{signal.detail}</p>
             </div>
           )) : <p className="text-sm italic leading-6 text-muted-foreground">No coherence warnings yet.</p>}
@@ -3411,33 +3537,28 @@ function RailSection({
   title,
   items,
   empty,
-  tone = 'neutral',
+  tone,
   compact,
-  stage = 'more',
 }: {
-  stage?: string;
   title: string;
   items: string[];
   empty: string;
-  tone?: 'neutral' | 'warning';
+  tone: BadgeTone;
   compact?: boolean;
 }) {
   return (
-    <section className="noesis-reel-section" data-stage-tone={stage}>
+    <section className="noesis-reel-section" data-tone={tone}>
       <div className="noesis-reel-section__label">{title} · {items.length}</div>
       {items.length ? (
         <div className={cn('mt-3', compact ? 'flex flex-wrap gap-2' : 'space-y-2')}>
           {items.map((item, index) => compact ? (
-            <Badge key={`${item}:${index}`} variant="secondary" className="rounded-md font-code text-[8px] uppercase tracking-widest">
+            <Badge key={`${item}:${index}`} tone={tone} className="max-w-full break-words noesis-eyebrow noesis-eyebrow--sm">
               {item}
             </Badge>
           ) : (
             <div
               key={`${item}:${index}`}
-              className={cn(
-                'text-sm leading-5 text-foreground',
-                tone === 'warning' && 'text-foreground'
-              )}
+              className="break-words text-sm leading-5 text-foreground"
             >
               {item}
             </div>
@@ -3495,7 +3616,7 @@ function ExternalDocDialog({
         </DialogHeader>
         <div className="space-y-5 pt-4">
           <div className="space-y-2">
-            <Label className="readex-kicker uppercase opacity-50 font-bold text-[9px]">Platform</Label>
+            <Label className="readex-kicker uppercase opacity-50 font-bold text-label-sm">Platform</Label>
             <Select value={docDraft.provider} onValueChange={(value) => setDocDraft((prev) => ({ ...prev, provider: value as ExternalDocProvider }))}>
               <SelectTrigger className="h-11 rounded-full"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -3504,11 +3625,11 @@ function ExternalDocDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label className="readex-kicker uppercase opacity-50 font-bold text-[9px]">Document Name</Label>
+            <Label className="readex-kicker uppercase opacity-50 font-bold text-label-sm">Document Name</Label>
             <Input value={docDraft.title} onChange={(event) => setDocDraft((prev) => ({ ...prev, title: event.target.value }))} className="h-11" />
           </div>
           <div className="space-y-2">
-            <Label className="readex-kicker uppercase opacity-50 font-bold text-[9px]">Document URL</Label>
+            <Label className="readex-kicker uppercase opacity-50 font-bold text-label-sm">Document URL</Label>
             <Input
               value={docDraft.url}
               onChange={(event) => {
@@ -3527,7 +3648,7 @@ function ExternalDocDialog({
         </div>
         <DialogFooter className="pt-6 gap-3">
           <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-full">Cancel</Button>
-          <Button onClick={onConnect} disabled={!docDraft.url.trim()} className="rounded-full bg-accent px-8">Connect Document</Button>
+          <Button onClick={onConnect} disabled={!docDraft.url.trim()}>Connect Document</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

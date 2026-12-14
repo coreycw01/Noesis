@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -29,6 +29,10 @@ interface EntityPickerProps {
   createLabel?: (query: string) => string;
   compact?: boolean;
   inline?: boolean;
+  selectedTone?: BadgeTone;
+  triggerOnly?: boolean;
+  triggerClassName?: string;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -44,6 +48,10 @@ export function EntityPicker({
   createLabel = (query) => `Create "${query}"`,
   compact,
   inline,
+  selectedTone,
+  triggerOnly,
+  triggerClassName,
+  disabled,
   className,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
@@ -76,7 +84,7 @@ export function EntityPicker({
   }, [open]);
 
   const createItem = async () => {
-    if (!onCreate || !canCreate || creationLock.current) return;
+    if (!onCreate || !canCreate || disabled || creationLock.current) return;
     creationLock.current = true;
     setCreating(true);
     setCreationError('');
@@ -93,7 +101,7 @@ export function EntityPicker({
   };
 
   const selectActiveItem = () => {
-    if (creating) return;
+    if (creating || disabled) return;
     const item = filtered[activeIndex];
     if (item) {
       onToggle(item.id);
@@ -114,7 +122,8 @@ export function EntityPicker({
               type="button"
               variant="outline"
               size="sm"
-              className={cn('h-8 rounded-full border-dashed px-3 font-code text-[9px] uppercase tracking-widest', compact && 'h-7 px-2', inline && 'order-2')}
+              disabled={disabled && !open}
+              className={cn('h-8 rounded-full border-dashed px-3 noesis-eyebrow noesis-eyebrow--sm', compact && 'h-7 px-2', inline && 'order-2', triggerClassName)}
               onPointerDown={(event) => event.stopPropagation()}
             >
               <Plus className="mr-1.5 size-3" /> {triggerLabel}
@@ -174,6 +183,7 @@ export function EntityPicker({
                       type="button"
                       role="option"
                       aria-selected={isSelected}
+                      disabled={disabled || creating}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={(event) => {
                         event.preventDefault();
@@ -187,7 +197,7 @@ export function EntityPicker({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-headline font-semibold italic">{item.label}</span>
-                        {item.secondary && <span className="block truncate font-code text-[9px] uppercase tracking-wider text-muted-foreground">{item.secondary}</span>}
+                        {item.secondary && <span className="block truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{item.secondary}</span>}
                       </span>
                     </button>
                   );
@@ -198,7 +208,7 @@ export function EntityPicker({
                 {canCreate && (
                   <button
                     type="button"
-                    disabled={creating}
+                    disabled={disabled || creating}
                     onClick={(event) => {
                       event.preventDefault();
                       void createItem();
@@ -207,7 +217,7 @@ export function EntityPicker({
                     className="flex w-full items-center gap-2 rounded-lg border-t border-border/50 p-2 text-left text-accent hover:bg-accent/10"
                   >
                     <Plus className="size-3" />
-                    <span className="font-code text-[10px] uppercase tracking-wider">{creating ? 'Saving…' : createLabel(normalizedQuery)}</span>
+                    <span className="noesis-eyebrow">{creating ? 'Saving…' : createLabel(normalizedQuery)}</span>
                   </button>
                 )}
                 {creationError && <p role="alert" className="p-3 text-sm text-destructive">{creationError}</p>}
@@ -216,16 +226,16 @@ export function EntityPicker({
           </PopoverContent>
         </Popover>
       </div>
-      <div className={cn('flex min-h-[42px] flex-wrap items-start gap-1.5 rounded-lg border border-dashed border-border bg-muted/5 p-2', inline && 'order-1 min-h-0 border-0 bg-transparent p-0 sm:flex-nowrap sm:overflow-x-auto')}>
+      {!triggerOnly && <div className={cn('flex min-h-[42px] flex-wrap items-start gap-1.5 rounded-lg border border-dashed border-border bg-muted/5 p-2', inline && 'contents')}>
         {selected.length > 0 ? selected.map((item) => (
-          <Badge key={item.id} variant="secondary" className="flex shrink-0 items-center gap-1 bg-card font-body text-[11px]">
+          <Badge key={item.id} variant="secondary" tone={selectedTone} className={cn('flex shrink-0 items-center gap-1 font-body text-xs', !selectedTone && 'bg-card', inline && 'order-1')}>
             <span className="max-w-[180px] truncate italic">{item.label}</span>
-            <button type="button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); onToggle(item.id); }} aria-label={`Remove ${item.label}`} className="ml-1 hover:text-destructive">
+            <button type="button" disabled={disabled || creating} onClick={(event) => { event.stopPropagation(); onToggle(item.id); }} aria-label={`Remove ${item.label}`} className="ml-1 hover:text-destructive">
               <X className="size-3" />
             </button>
           </Badge>
-        )) : <span className="px-1 py-1 text-[11px] italic text-muted-foreground">{emptySelectedLabel}</span>}
-      </div>
+        )) : <span className="px-1 py-1 text-xs italic text-muted-foreground">{emptySelectedLabel}</span>}
+      </div>}
     </div>
   );
 }

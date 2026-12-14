@@ -1,12 +1,12 @@
 "use client";
 
-import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { MediaLibrary } from '@/components/Library/MediaLibrary';
 import { PageLoadingState } from '@/components/shared/PageState';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
-import { BookOpen, TableProperties } from 'lucide-react';
+import { BookOpen, Plus, TableProperties } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { AiSettings, Concept, Draft, Media, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
@@ -25,9 +25,9 @@ export interface LibraryRoutePageProps {
   focusedSourceId?: string | null;
   onAddMedia: (data: Partial<Media>) => void;
   onUpdateMedia: (media: Media, base?: Pick<Partial<Media>, 'dateUpdated'>, approval?: import('@/lib/source-ai-review').SourceReviewApproval) => void | Promise<unknown>;
+  onAttachSourcePhoto: (sourceId: string, photo: import('@/lib/types').StoredAsset) => Promise<void>;
   onDeleteMedia: (id: string) => void;
   onAddConcept: (data: Partial<Concept>) => void;
-  onCreateClaim: (data: { title: string; body: string; tags: string[]; sourceIds: string[] }) => void | Promise<unknown>;
   onDeleteVaultEntry: (id: string) => Promise<void>;
   onNavigate: (view: NoesisView, options?: { sourceId?: string | null }) => void;
   aiSettings?: AiSettings;
@@ -44,36 +44,38 @@ export function LibraryRoutePage({
   focusedSourceId,
   onAddMedia,
   onUpdateMedia,
+  onAttachSourcePhoto,
   onDeleteMedia,
   onAddConcept,
-  onCreateClaim,
   onDeleteVaultEntry,
   onNavigate,
   aiSettings,
 }: LibraryRoutePageProps) {
-  const creating = useSearchParams().get('create') === 'library';
   const [surface, setSurface] = useState<'library' | 'index'>('library');
+  const [addSourceRequested, setAddSourceRequested] = useState(false);
+  const [focusSwitcher, setFocusSwitcher] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('create') === 'library') return;
     try {
       const saved = window.localStorage.getItem('noesis:library-surface');
       if (saved === 'index' || saved === 'library') setSurface(saved);
     } catch { /* The Library remains usable when browser storage is unavailable. */ }
   }, []);
 
-  useEffect(() => { if (creating) setSurface('library'); }, [creating]);
-
   const chooseSurface = (next: 'library' | 'index') => {
+    setFocusSwitcher(true);
     setSurface(next);
     try { window.localStorage.setItem('noesis:library-surface', next); } catch { /* Saving a view preference is optional. */ }
   };
 
-  if (!creating && !focusedSourceId && surface === 'index') {
+  if (!focusedSourceId && surface === 'index') {
     return (
       <>
         <SourceIndex
-          headerTabs={<LibrarySurfaceTabs surface={surface} onChange={chooseSurface} />}
+          headerActions={<>
+            <LibrarySurfaceTabs surface={surface} onChange={chooseSurface} focusSelectedOnMount={focusSwitcher} />
+            <Button size="sm" onClick={() => { setFocusSwitcher(false); setAddSourceRequested(true); setSurface('library'); }}><Plus /> Add Source</Button>
+          </>}
           media={media}
           vault={vault}
           drafts={drafts}
@@ -88,7 +90,9 @@ export function LibraryRoutePage({
   return (
     <>
       <MediaLibrary
-        headerTabs={focusedSourceId ? undefined : <LibrarySurfaceTabs surface={surface} onChange={chooseSurface} />}
+        headerActions={focusedSourceId ? undefined : <LibrarySurfaceTabs surface={surface} onChange={chooseSurface} focusSelectedOnMount={focusSwitcher} />}
+        addSourceRequested={addSourceRequested}
+        onAddSourceRequestHandled={() => setAddSourceRequested(false)}
         media={media}
         concepts={concepts}
         vault={vault}
@@ -98,9 +102,9 @@ export function LibraryRoutePage({
         timeline={timeline}
         onAddMedia={onAddMedia}
         onUpdateMedia={onUpdateMedia}
+        onAttachSourcePhoto={onAttachSourcePhoto}
         onDeleteMedia={onDeleteMedia}
         onAddConcept={onAddConcept}
-        onCreateClaim={onCreateClaim}
         onDeleteVaultEntry={onDeleteVaultEntry}
         focusedSourceId={focusedSourceId}
         onOpenSourceRoute={(sourceId) => onNavigate('library', { sourceId })}
@@ -110,12 +114,15 @@ export function LibraryRoutePage({
   );
 }
 
-function LibrarySurfaceTabs({ surface, onChange }: { surface: 'library' | 'index'; onChange: (value: 'library' | 'index') => void }) {
+function LibrarySurfaceTabs({ surface, onChange, focusSelectedOnMount }: { surface: 'library' | 'index'; onChange: (value: 'library' | 'index') => void; focusSelectedOnMount: boolean }) {
   return (
     <WorkspaceTabs
       value={surface}
       onChange={onChange}
       label="Library views"
+      variant="segmented"
+      iconsOnly
+      focusSelectedOnMount={focusSelectedOnMount}
       items={[
         { id: 'library', label: 'Library', icon: BookOpen },
         { id: 'index', label: 'Source Index', icon: TableProperties },

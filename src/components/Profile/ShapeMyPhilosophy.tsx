@@ -19,13 +19,15 @@ import {
   type PhilosophyProcessState,
   type PhilosophySurveyItem,
 } from '@/lib/philosophy-process';
-import type { Concept, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, PhilosophicalLink, Practice, Question, ThinkingEvent, VaultEntry } from '@/lib/types';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const TYPE_TONE: Record<PhilosophySurveyItem['type'], string> = { position: 'claim', concept: 'examine', inquiry: 'examine', practice: 'act' };
 
 function TypeTag({ type }: { type: PhilosophySurveyItem['type'] }) {
-  return <span data-stage-tone={TYPE_TONE[type]} className="noesis-stage-badge inline-block border-l-2 pl-1.5 font-code text-[9px] font-bold uppercase tracking-[0.14em]">{type}</span>;
+  return <span data-stage-tone={TYPE_TONE[type]} className="noesis-stage-badge inline-block border-l-2 pl-1.5 noesis-eyebrow noesis-eyebrow--sm font-bold">{type}</span>;
 }
 
 /**
@@ -33,15 +35,15 @@ function TypeTag({ type }: { type: PhilosophySurveyItem['type'] }) {
  * answers. Progress is kept on this device until the person saves the
  * statement they wrote, which is stored exactly as written.
  */
-export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, links, initialStatement, onSaveStatement, onClose }: {
+export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, links, events = [], initialStatement, onSaveStatement }: {
   positions: VaultEntry[];
   concepts: Concept[];
   inquiries: Question[];
   practices: Practice[];
   links: PhilosophicalLink[];
+  events?: ThinkingEvent[];
   initialStatement?: string;
   onSaveStatement: (statement: string) => Promise<void>;
-  onClose: () => void;
 }) {
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
   const storageKey = workspacePreferenceKey(workspaceKey, 'shape-my-philosophy');
@@ -67,7 +69,39 @@ export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, l
     });
   };
 
-  const survey = useMemo(() => philosophySurvey({ positions, concepts, inquiries, practices, links }), [positions, concepts, inquiries, practices, links]);
+  const survey = useMemo(
+    () => philosophySurvey({ positions, concepts, inquiries, practices, links }, Number.POSITIVE_INFINITY, events),
+    [positions, concepts, inquiries, practices, links, events],
+  );
+  const [search, setSearch] = useState('');
+  const [kind, setKind] = useState<'all' | PhilosophySurveyItem['type']>('all');
+  const [undecidedOnly, setUndecidedOnly] = useState(false);
+  const terms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const shown = survey.filter((item) => {
+    if (kind !== 'all' && item.type !== kind) return false;
+    if (undecidedOnly && state.picks[item.key]) return false;
+    const haystack = `${item.title} ${item.words}`.toLocaleLowerCase();
+    return terms.every((term) => haystack.includes(term));
+  });
+  const finder = (
+    <div className="noesis-philosophy-finder">
+      <label className="relative flex-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your records" aria-label="Search your records" className="pl-9" />
+      </label>
+      <div className="flex flex-wrap gap-1.5">
+        {([['all', 'All'], ['position', 'Claims'], ['concept', 'Concepts'], ['inquiry', 'Inquiries'], ['practice', 'Practices']] as const).map(([value, label]) => (
+          <Button key={value} type="button" size="sm" variant={kind === value ? 'default' : 'outline'} className="rounded-full" onClick={() => setKind(value)}>{label}</Button>
+        ))}
+        <Button type="button" size="sm" variant={undecidedOnly ? 'default' : 'outline'} className="rounded-full" onClick={() => setUndecidedOnly((current) => !current)}>Undecided</Button>
+      </div>
+    </div>
+  );
+  const counted = (list: PhilosophySurveyItem[]) => (
+    <p className="text-xs text-muted-foreground">
+      {list.length} of {survey.length} shown{survey.length > list.length ? '. Clear the search to see the rest.' : ''}
+    </p>
+  );
   const chosen = survey.filter((item) => state.picks[item.key] === 'yes');
   const focusOf = (item: PhilosophySurveyItem) => (state.focus[item.key]?.length ? state.focus[item.key].join(' ') : item.title);
   const threads = useMemo(() => recurringWords(allProcessAnswers(state)), [state]);
@@ -79,19 +113,18 @@ export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, l
 
   const step = state.step;
   return (
-    <div className="noesis-philosophy-process space-y-5" data-stage-tone="integrate">
+    <div className="noesis-philosophy-process space-y-5" data-stage-tone="theme">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="noesis-stage-badge border-l-2 pl-2 font-code text-[10px] font-bold uppercase tracking-[0.16em]">Shape My Philosophy · a guided process</div>
+        <div className="noesis-stage-badge border-l-2 pl-2 noesis-eyebrow font-bold">Shape My Philosophy · a guided process</div>
         <div className="flex gap-2">
           {step > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => update(() => ({ ...EMPTY_PHILOSOPHY_PROCESS }))}>Start over</Button>}
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>Close</Button>
         </div>
       </div>
       <ol className="noesis-philosophy-steps" aria-label="Steps">
         {PHILOSOPHY_STEPS.map((label, index) => (
           <li key={label}>
             <button type="button" aria-current={index === step ? 'step' : undefined} disabled={index > 1 && !chosen.length} onClick={() => go(index)}>
-              <span className="font-code text-[10px]">{index + 1}</span>{label}
+              <span className="noesis-figure">{index + 1}</span>{label}
             </button>
           </li>
         ))}
@@ -100,14 +133,19 @@ export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, l
 
       {step === 0 && (
         <section className="space-y-3">
-          <p className="text-sm text-muted-foreground">Noesis looked through your workspace for what appears most often in your thinking. These are counts and facts, not judgements about what matters.</p>
-          {survey.map((item) => (
-            <div key={item.key} className="noesis-philosophy-item">
-              <TypeTag type={item.type} />
-              <p className="font-headline text-lg italic leading-snug">“{item.words}”</p>
-              <p className="text-xs text-muted-foreground">{item.facts.join(' · ')}</p>
-            </div>
-          ))}
+          <p className="text-sm text-muted-foreground">Noesis looked through your workspace for what appears most often in your thinking, including how often you came back to each one. These are counts and facts, not judgements about what matters.</p>
+          {finder}
+          {counted(shown)}
+          <div className="noesis-philosophy-scroll">
+            {shown.map((item) => (
+              <div key={item.key} className="noesis-philosophy-item">
+                <TypeTag type={item.type} />
+                <p className="font-headline text-lg italic leading-snug">“{item.words}”</p>
+                <p className="text-xs text-muted-foreground">{item.facts.join(' · ')}</p>
+              </div>
+            ))}
+            {!shown.length && survey.length > 0 && <p className="text-sm text-muted-foreground">Nothing matches that search.</p>}
+          </div>
           {!survey.length && <p className="text-sm text-muted-foreground">There is not enough recorded yet. Add a position, define a concept, or open an inquiry first.</p>}
           <Button type="button" onClick={() => go(1)} disabled={!survey.length}>Choose what belongs</Button>
         </section>
@@ -116,17 +154,23 @@ export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, l
       {step === 1 && (
         <section className="space-y-3">
           <p className="text-sm text-muted-foreground">Which of these belong in your philosophy? There is no right answer. “Not sure” is fine and will not be used.</p>
-          {survey.map((item) => (
+          {finder}
+          {counted(shown)}
+          <div className="noesis-philosophy-scroll">
+          {shown.map((item) => (
             <div key={item.key} className="noesis-philosophy-item">
               <TypeTag type={item.type} />
               <p className="font-headline text-lg italic leading-snug">“{item.words}”</p>
+              <p className="text-xs text-muted-foreground">{item.facts.join(' · ')}</p>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Does “${item.title}” belong?`}>
                 {([['yes', 'Belongs'], ['unsure', 'Not sure'], ['no', 'Not part of it']] as const).map(([value, label]) => (
-                  <Button key={value} type="button" size="sm" role="radio" aria-checked={state.picks[item.key] === value} variant={state.picks[item.key] === value ? 'default' : 'outline'} className="rounded-full" onClick={() => update((current) => ({ ...current, picks: { ...current.picks, [item.key]: value } }))}>{label}</Button>
+                  <Button key={value} type="button" size="sm" role="radio" aria-checked={state.picks[item.key] === value} variant={state.picks[item.key] === value ? 'default' : 'outline'} onClick={() => update((current) => ({ ...current, picks: { ...current.picks, [item.key]: value } }))}>{label}</Button>
                 ))}
               </div>
             </div>
           ))}
+          {!shown.length && survey.length > 0 && <p className="text-sm text-muted-foreground">Nothing matches that search.</p>}
+          </div>
           <Button type="button" onClick={() => go(2)} disabled={!chosen.length}>Clarify {chosen.length} item{chosen.length === 1 ? '' : 's'}</Button>
         </section>
       )}
@@ -218,7 +262,7 @@ export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, l
               <p className="font-headline text-lg italic">“{item.words}”</p>
               {SOCRATIC_QUESTIONS.map(([kind, template]) => (
                 <label key={kind} className="grid gap-1.5">
-                  <span className="text-sm"><b className="noesis-stage-badge font-code text-[10px] uppercase tracking-[0.12em]">{kind}</b> · {fillQuestion(template, focusOf(item), item.words)}</span>
+                  <span className="text-sm"><b className="noesis-stage-badge noesis-eyebrow">{kind}</b> · {fillQuestion(template, focusOf(item), item.words)}</span>
                   <Textarea value={state.socratic[item.key]?.[kind] || ''} onChange={(event) => answer('socratic', item.key, kind, event.target.value)} placeholder="Optional" className="min-h-14" />
                 </label>
               ))}
@@ -246,7 +290,7 @@ export function ShapeMyPhilosophy({ positions, concepts, inquiries, practices, l
             })}
           </div>
           <div className="noesis-philosophy-item h-fit space-y-3">
-            <div className="font-code text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Your working statement · written by you</div>
+            <div className="noesis-eyebrow font-bold text-muted-foreground">Your working statement · written by you</div>
             {threads.length > 0 && (
               <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
                 <b>A question, not a conclusion:</b> you used {threads.map(([word, count]) => `“${word}” (${count}×)`).join(', ')} in more than one answer. Is that a thread in your philosophy, or a coincidence? Only you can say.
