@@ -1,36 +1,45 @@
 # Noesis
 
-Noesis is a workspace for developing a personal philosophy from lived experience, sources, questions, and deliberate reflection. It helps people connect what they encounter to what they think, test those positions in practice, and keep a clear record as their views change.
+**A metacognition engine for learning from the world and noticing how you make sense of it.**
 
-## The thinking workflow
+Start with a passage you read, a conversation you keep thinking about, or something you notice in daily life. Follow the question it raises, look at it from another perspective, or try something and see what happens. Over time, you can trace what shaped your understanding and what changed how you see or act.
 
-Noesis supports a connected cycle:
+## What you can do
 
-1. Capture a source, experience, or observation in the Library.
-2. Save annotations and connect them to concepts.
-3. Develop open questions in Inquiries.
-4. Form provisional or considered Positions, with evidence, objections, and confidence.
-5. Use Practices to examine how a position holds up in life.
-6. Develop ideas into Works and review meaningful changes in Evolution.
+- **Explore and connect.** Collect sources in the **Library**, save passages and reflections in **Annotations**, and clarify recurring ideas in **Concepts**. Use **Atlas** to explore how these ideas relate.
+- **Investigate a question.** Follow it in **Inquiries**, practice a reasoning skill in the **Thinking Room**, or record a view in **Positions** with the evidence and objections that shape it.
+- **Learn through experience.** Explore the consequences of a choice in **Worlds**. In **Practices**, run an experiment, build a habit, or uphold a commitment and observe what happens in daily life.
+- **Create and reflect.** Make something from what you’re learning in **Works**, arrange ideas into a constellation in **Artifacts**, or use **Evolution** to see how your thinking has changed.
 
-This cycle is a guide, not a required sequence. People can enter through the kind of thinking they want to do and use only the areas that help them. Home may recommend a useful next step, but users remain free to take another route. Records remain user-owned; contextual AI is optional, manually invoked, and reviewable before anything is saved.
+You can begin anywhere, leave a question open, and pick up where you left off in **My Desk**. Your records belong to you. If you choose to use **Noesis AI**, **Context Desk** lets you review the records a request will use and decide what to save from the response.
 
-## Development
+## Run locally
 
-This is a Next.js application using Firebase for authentication and user-scoped data, with Capacitor for mobile packaging.
+From the repository root, use Node.js 22.x and run:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Useful checks:
+Open the [local demo](http://localhost:9002/demo) to explore a sample workspace without a Firebase project or an account.
+
+### Connect Firebase
+
+For the [signed-in workspace](http://localhost:9002), copy [`.env.example`](.env.example) to `.env.local`, fill in your Firebase web app configuration, and restart the dev server. Set `GEMINI_API_KEY` when developing contextual AI features.
+
+## Development checks
 
 ```bash
+npm run lint
 npm run typecheck
 npm run test:logic
 npm run test:security
 npm run build
 ```
 
-See `docs/cognitive-architecture/README.md` for the current data and AI boundaries.
+## Project documentation
+
+- [Product direction and roadmap](docs/NOESIS_PRODUCT_DIRECTION.md)
+- [Cognitive architecture and AI boundaries](docs/cognitive-architecture/README.md)
+- [Capacitor mobile setup](docs/MOBILE_CAPACITOR_SETUP.md)
