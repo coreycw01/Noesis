@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noesis workspace · Noesis vs Stoa theme kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Work+Sans:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Mock-up: the Noesis workspace "My Desk" screen, rendered with
+   the Noesis video theme and the Stoa video theme.
+
+   Every colour, font family and motion curve below is read
+   literally from:
+     video-theme-kit/themes/noesis.theme.json
+     video-theme-kit/themes/stoa.theme.json
+   Values NOT present in those files (the seven stage hues the
+   workspace navigation depends on) are marked DERIVED and
+   listed in the audit strip under each panel.
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #14131a;
+  color: #e9e6df;
+  font-family: "Work Sans", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- page chrome (not part of either theme) ---------- */
+.page { max-width: 1680px; margin: 0 auto; padding: 32px 24px 80px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; margin-bottom: 8px; }
+.page-head h1 { font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+.page-head p { margin: 4px 0 0; color: #8f8a9c; max-width: 62ch; font-size: 13px; }
+.controls { margin-left: auto; display: flex; gap: 8px; }
+.controls button {
+  font: inherit; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  background: #221f2b; color: #cfc9dd; border: 1px solid #38334a;
+  border-radius: 999px; padding: 7px 14px; cursor: pointer;
+}
+.controls button[aria-pressed="true"] { background: #cfc9dd; color: #1a1822; border-color: #cfc9dd; }
+
+.stage-grid { display: grid; gap: 24px; margin-top: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.stage-grid[data-layout="stack"] { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1180px) { .stage-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.panel-wrap { min-width: 0; }
+.panel-label { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+.panel-label b { font-family: "Playfair Display", Georgia, serif; font-size: 18px; font-weight: 600; }
+.panel-label span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #837d93; font-family: "JetBrains Mono", monospace; }
+
+/* ============================================================
+   THEME VARIABLE CONTRACT
+   Each .app panel sets the nine kit colours + three type roles.
+   Everything inside resolves from those. Swapping the block
+   below is the whole mock-up.
+   ============================================================ */
+
+/* ---- Noesis (video theme "Noesis" v1, kit 1.3.1) ---- */
+.app[data-kit="noesis"] {
+  --bg:       #261d38;   /* color.bg      */
+  --surface:  #33284a;   /* color.surface */
+  --ink:      #fff3df;   /* color.ink     */
+  --muted:    #b9a7d4;   /* color.muted   */
+  --accent:   #f4ce8b;   /* color.accent  */
+  --accent2:  #d9c1ff;   /* color.accent2 */
+  --good:     #9ddeae;   /* color.good    */
+  --warn:     #ee926d;   /* color.warn    */
+  --line:     #695284;   /* color.line    */
+  --on-accent: #261d38;
+
+  --font-title: "Playfair Display", Georgia, serif;  /* font.title */
+  --font-body:  "Work Sans", system-ui, sans-serif;  /* font.body  */
+  --font-label: "Work Sans", system-ui, sans-serif;  /* font.label */
+  --label-case: uppercase;      /* font.label $ext case: upper */
+  --label-track: .08em;         /* font.label letterSpacing    */
+  --label-weight: 600;
+
+  --ease: cubic-bezier(.16, 1, .3, 1);   /* motion.ease  */
+  --enter: 400ms;                        /* motion.enter */
+
+  --paper: 0.08; --grain: 0.05; --vignette: 0.12;  /* finish */
+
+  /* seven stage hues — the workspace's navigation spine */
+  --stage-encounter: #f4ce8b;  /* = accent  */
+  --stage-outline:   #8fd0c4;  /* DERIVED   */
+  --stage-examine:   #b3aef5;  /* DERIVED from accent2 */
+  --stage-claim:     #ee926d;  /* = warn    */
+  --stage-act:       #9ddeae;  /* = good    */
+  --stage-integrate: #d9c1ff;  /* = accent2 */
+  --stage-more:      #8fb8e8;  /* DERIVED   */
+
+  --card-radius: 14px;
+  --border-strength: .55;
+  --rule-weight: 1px;
+}
+
+/* ---- Stoa (video theme "Stoa" v1, kit 1.3.1) ---- */
+.app[data-kit="stoa"] {
+  --bg:       #f2f0ec;
+  --surface:  #e4e1da;
+  --ink:      #1d1f24;
+  --muted:    #6e6b66;
+  --accent:   #8c2f39;
+  --accent2:  #3c5a73;
+  --good:     #5e7d5a;
+  --warn:     #8c2f39;   /* NOTE: identical to accent in the file */
+  --line:     #1d1f24;   /* NOTE: identical to ink in the file   */
+  --on-accent: #f2f0ec;
+
+  --font-title: "Cormorant Garamond", Garamond, serif;
+  --font-body:  "EB Garamond", Garamond, serif;
+  --font-label: "EB Garamond", Garamond, serif;
+  --label-case: uppercase;
+  --label-track: .10em;   /* file says 0 — raised to .10em so an all-caps
+                             Garamond eyebrow is readable at 10px */
+  --label-weight: 600;
+
+  --ease: cubic-bezier(.25, .1, .25, 1);
+  --enter: 800ms;
+
+  --paper: 0.08; --grain: 0.05; --vignette: 0.12;
+
+  --stage-encounter: #8a6a24;  /* DERIVED — kit has no ochre */
+  --stage-outline:   #4f6f6a;  /* DERIVED */
+  --stage-examine:   #3c5a73;  /* = accent2 */
+  --stage-claim:     #8c2f39;  /* = accent (= warn) */
+  --stage-act:       #5e7d5a;  /* = good   */
+  --stage-integrate: #6b4a6e;  /* DERIVED */
+  --stage-more:      #2f4a5e;  /* DERIVED from accent2, darkened */
+
+  --card-radius: 2px;          /* "classical" cards: near-square */
+  --border-strength: .22;      /* line == ink, so borders need alpha */
+  --rule-weight: 1px;
+}
+
+/* ============================================================
+   THE WORKSPACE
+   ============================================================ */
+.app {
+  position: relative;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  border-radius: 6px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+}
+/* finish.paper + finish.vignette, at the strengths in the theme files */
+.app::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background:
+    radial-gradient(ellipse at 50% 42%, transparent 52%, color-mix(in srgb, var(--bg) 70%, #000) 100%);
+  opacity: var(--vignette);
+}
+.app::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
+  opacity: var(--paper);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.5) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 1px, transparent 1px 4px);
+  mix-blend-mode: overlay;
+}
+
+/* ---- top bar ---- */
+.topbar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 18px;
+  border-bottom: var(--rule-weight) solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 100%), transparent);
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+}
+.mark {
+  width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent);
+  font-family: var(--font-title); font-weight: 700; font-size: 16px; line-height: 1;
+  flex: none;
+}
+.app[data-kit="stoa"] .mark { border-radius: 1px; }
+.wordmark { font-family: var(--font-title); font-size: 19px; font-weight: 600; letter-spacing: .01em; }
+.topbar .season {
+  font-family: var(--font-label); font-size: 10px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case);
+  color: var(--muted);
+  padding: 4px 9px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 100%), transparent);
+}
+.app[data-kit="stoa"] .topbar .season { border-radius: 1px; }
+.topbar .spacer { margin-left: auto; }
+.topbar .icon-btn {
+  width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 100%), transparent);
+  color: var(--muted); font-size: 13px; background: transparent;
+}
+
+/* ---- page header (centred, as the prototype skin does) ---- */
+.page-header { text-align: center; padding: 30px 24px 22px; }
+.eyebrow {
+  font-family: var(--font-label); font-size: 10px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case);
+  color: var(--stage-encounter);
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.eyebrow::before { content: ""; width: 14px; height: 2px; background: currentColor; display: inline-block; }
+.page-header h2 {
+  font-family: var(--font-title); font-weight: 600;
+  font-size: 34px; line-height: 1.08; margin: 10px 0 6px; letter-spacing: -0.005em;
+}
+.page-header .sub { color: var(--muted); font-size: 14px; margin: 0 auto; max-width: 48ch; }
+
+/* ---- instrument row ---- */
+.instruments {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 10px; padding: 0 18px 18px;
+}
+@media (max-width: 760px) { .instruments { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.inst {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 100%), transparent);
+  border-radius: var(--card-radius);
+  padding: 12px 13px 13px;
+  border-top: 2px solid var(--tone, var(--accent));
+}
+.inst .k {
+  font-family: var(--font-label); font-size: 9px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case);
+  color: var(--muted);
+}
+.inst .v { font-family: var(--font-title); font-size: 28px; line-height: 1.1; margin-top: 6px; font-weight: 600; }
+.inst .d { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.inst .bar { height: 3px; margin-top: 10px; background: color-mix(in srgb, var(--line) 30%, transparent); border-radius: 2px; overflow: hidden; }
+.inst .bar i { display: block; height: 100%; background: var(--tone, var(--accent)); }
+
+/* ---- desk body ---- */
+.desk { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; padding: 0 18px 96px; }
+@media (max-width: 900px) { .desk { grid-template-columns: minmax(0,1fr); } }
+
+.card {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 100%), transparent);
+  border-radius: var(--card-radius);
+  padding: 15px 16px 16px;
+  margin-bottom: 14px;
+}
+.card > header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.card > header .t {
+  font-family: var(--font-label); font-size: 10px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case); color: var(--muted);
+}
+.card > header .more { margin-left: auto; font-size: 11.5px; color: var(--accent2); }
+
+/* record rows: each tinted by its kind/stage */
+.rec {
+  display: flex; gap: 11px; align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 70%), transparent);
+}
+.rec:first-of-type { border-top: 0; padding-top: 0; }
+.rec .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--tone); margin-top: 6px; flex: none; }
+.app[data-kit="stoa"] .rec .dot { border-radius: 0; transform: rotate(45deg); }
+.rec .body { min-width: 0; }
+.rec .kind {
+  font-family: var(--font-label); font-size: 9px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case); color: var(--tone);
+}
+.rec .ttl { font-family: var(--font-title); font-size: 17px; font-weight: 600; line-height: 1.22; margin: 2px 0 2px; }
+.rec .meta { font-size: 12px; color: var(--muted); }
+.rec .act { margin-left: auto; flex: none; }
+
+.btn {
+  font-family: var(--font-label); font-size: 10.5px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case);
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--tone, var(--accent));
+  color: var(--tone, var(--accent)); background: transparent; white-space: nowrap;
+}
+.btn--solid { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.app[data-kit="stoa"] .btn { border-radius: 1px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+  font-size: 11px; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tone, var(--line)) 55%, transparent);
+  color: color-mix(in srgb, var(--tone, var(--ink)) 85%, var(--ink));
+  background: color-mix(in srgb, var(--tone, var(--line)) 14%, transparent);
+}
+.app[data-kit="stoa"] .chip { border-radius: 1px; }
+
+/* status pills — the second colour axis */
+.status { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
+.status span {
+  font-family: var(--font-label); font-size: 9px; font-weight: var(--label-weight);
+  letter-spacing: var(--label-track); text-transform: var(--label-case);
+  padding: 4px 9px; border-radius: 999px;
+}
+.app[data-kit="stoa"] .status span { border-radius: 1px; }
+.s-ok   { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); }
+.s-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
+.s-info { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 15%, transparent); border: 1px solid color-mix(in srgb, var(--accent2) 45%, transparent); }
+
+/* thought starter */
+.starter {
+  border: var(--rule-weight) dashed color-mix(in srgb, var(--line) calc(var(--border-strength) * 130%), transparent);
+  border-radius: var(--card-radius); padding: 15px 16px; margin-bottom: 14px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+}
+.starter q { font-family: var(--font-title); font-size: 19px; line-height: 1.3; display: block; font-weight: 500; }
+.starter .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* argument/confidence meter */
+.meter { display: grid; gap: 8px; }
+.meter .m { display: grid; grid-template-columns: 96px 1fr 34px; gap: 9px; align-items: center; font-size: 11.5px; }
+.meter .m span:first-child { color: var(--muted); }
+.meter .track { height: 6px; background: color-mix(in srgb, var(--line) 26%, transparent); border-radius: 3px; overflow: hidden; }
+.app[data-kit="stoa"] .meter .track { border-radius: 0; }
+.meter .track i { display: block; height: 100%; background: var(--tone); }
+.meter .m b { font-family: var(--font-title); font-weight: 600; text-align: right; }
+
+/* ---- the Loop dock ---- */
+.loop {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6;
+  display: flex; align-items: center; gap: 2px;
+  padding: 6px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--line) calc(var(--border-strength) * 140%), transparent);
+  backdrop-filter: blur(6px);
+  max-width: calc(100% - 28px);
+}
+.app[data-kit="stoa"] .loop { border-radius: 2px; }
+.loop .st { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+.loop .st i { width: 9px; height: 9px; border-radius: 999px; border: 2px solid var(--tone); display: block; flex: none; }
+.app[data-kit="stoa"] .loop .st i { border-radius: 0; transform: rotate(45deg); }
+.loop .st.is-on { background: color-mix(in srgb, var(--tone) 16%, transparent); }
+.loop .st.is-on i { background: var(--tone); }
+.loop .st span { font-size: 12px; color: var(--muted); font-family: var(--font-body); }
+.loop .st.is-on span { color: var(--ink); }
+.loop .sep { width: 1px; height: 18px; background: color-mix(in srgb, var(--line) 40%, transparent); margin: 0 5px; }
+
+/* ---- audit strip under each panel ---- */
+.audit {
+  margin-top: 14px; border: 1px solid #332e42; border-radius: 6px; background: #1b1924;
+  font-size: 12px; color: #a39db2; overflow: hidden;
+}
+.audit h3 {
+  margin: 0; padding: 9px 13px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  font-family: "JetBrains Mono", monospace; color: #cdc6dd; background: #232031; font-weight: 500;
+}
+.audit ul { margin: 0; padding: 10px 13px 12px 28px; }
+.audit li { margin: 0 0 6px; }
+.audit li:last-child { margin-bottom: 0; }
+.audit code { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #e4dcf2; background: #2b2739; padding: 1px 4px; border-radius: 3px; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: baseline; margin-right: 3px; border: 1px solid rgba(255,255,255,.22); }
+.flag { color: #f0a07a; font-weight: 600; }
+.ok { color: #9ddeae; font-weight: 600; }
+
+.ramp { display: flex; gap: 0; margin: 2px 0 0; border-radius: 3px; overflow: hidden; }
+.ramp div { flex: 1; height: 16px; }
+
+footer.note {
+  margin-top: 36px; border-top: 1px solid #2c2838; padding-top: 18px;
+  color: #8a8499; font-size: 12.5px; max-width: 92ch;
+}
+footer.note b { color: #cfc9dd; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-head">
+    <div>
+      <h1>Noesis workspace · two theme kits</h1>
+      <p>The same “My Desk” screen, with every colour, type family, corner and motion curve read from
+         <code style="font-family:'JetBrains Mono',monospace;font-size:11px">themes/noesis.theme.json</code> and
+         <code style="font-family:'JetBrains Mono',monospace;font-size:11px">themes/stoa.theme.json</code>.
+         Content is the demo workspace. Mock-up only — nothing in <code style="font-family:'JetBrains Mono',monospace;font-size:11px">src/</code> was changed.</p>
+    </div>
+    <div class="controls">
+      <button id="btn-side" aria-pressed="true">Side by side</button>
+      <button id="btn-stack" aria-pressed="false">Stacked</button>
+    </div>
+  </div>
+
+  <div class="stage-grid" id="grid" data-layout="side">
+
+    <!-- ===================== NOESIS ===================== -->
+    <div class="panel-wrap">
+      <p class="panel-label"><b>Noesis</b><span>plum · gold · Playfair + Work Sans</span></p>
+
+      <div class="app" data-kit="noesis">
+        <div class="topbar">
+          <div class="mark">N</div>
+          <div class="wordmark">Noesis</div>
+          <div class="season">Season · Practice</div>
+          <div class="spacer"></div>
+          <div class="icon-btn">⌕</div>
+          <div class="icon-btn">◐</div>
+        </div>
+
+        <div class="page-header">
+          <div class="eyebrow">My Desk</div>
+          <h2>What deserves attention now</h2>
+          <p class="sub">Four sources in motion, two positions short of grounds, and a practice you have not logged since Thursday.</p>
+        </div>
+
+        <div class="instruments">
+          <div class="inst" style="--tone: var(--stage-encounter)">
+            <div class="k">Annotations to process</div><div class="v">12</div>
+            <div class="d">from 3 sources</div><div class="bar"><i style="width:62%"></i></div>
+          </div>
+          <div class="inst" style="--tone: var(--stage-examine)">
+            <div class="k">Open inquiries</div><div class="v">5</div>
+            <div class="d">2 with no evidence</div><div class="bar"><i style="width:40%"></i></div>
+          </div>
+          <div class="inst" style="--tone: var(--stage-claim)">
+            <div class="k">Positions needing grounds</div><div class="v">2</div>
+            <div class="d">confidence mismatch</div><div class="bar"><i style="width:28%"></i></div>
+          </div>
+          <div class="inst" style="--tone: var(--stage-act)">
+            <div class="k">Active practices</div><div class="v">4</div>
+            <div class="d">1 missed today</div><div class="bar"><i style="width:75%"></i></div>
+          </div>
+        </div>
+
+        <div class="desk">
+          <div>
+            <div class="starter">
+              <div class="eyebrow" style="color: var(--accent)">Start with a thought</div>
+              <q style="margin-top:9px">If freedom is the condition and not the reward, what does a practice owe to a day that goes badly?</q>
+              <div class="row">
+                <button class="btn btn--solid">Think on this</button>
+                <button class="btn" style="--tone: var(--muted)">Open as inquiry</button>
+                <button class="btn" style="--tone: var(--muted)">Edit thought</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <header><span class="t">In the middle of</span><span class="more">Workspace at a glance →</span></header>
+
+              <div class="rec" style="--tone: var(--stage-encounter)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Source · Consuming</div>
+                  <div class="ttl">The Myth of Sisyphus</div>
+                  <div class="meta">Camus · 7 annotations · last opened 2 days ago</div>
+                  <div class="chips">
+                    <span class="chip" style="--tone: var(--stage-outline)">Absurdity</span>
+                    <span class="chip" style="--tone: var(--stage-outline)">Freedom</span>
+                    <span class="chip" style="--tone: var(--stage-outline)">Revolt</span>
+                  </div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-encounter)">Open source</button></div>
+              </div>
+
+              <div class="rec" style="--tone: var(--stage-examine)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Inquiry · Examining</div>
+                  <div class="ttl">Can a self be honest with itself?</div>
+                  <div class="meta">3 of 6 unknowns answered · 2 sources attached</div>
+                  <div class="status">
+                    <span class="s-warn">Open unknowns</span>
+                    <span class="s-info">Needs a source</span>
+                  </div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-examine)">Investigate</button></div>
+              </div>
+
+              <div class="rec" style="--tone: var(--stage-claim)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Position · Contested</div>
+                  <div class="ttl">Responsibility precedes meaning</div>
+                  <div class="meta">Confidence 0.74 · grounds 2 · objections 3</div>
+                  <div class="meter" style="margin-top:11px">
+                    <div class="m" style="--tone: var(--good)"><span>Grounds</span><span class="track"><i style="width:34%"></i></span><b>34%</b></div>
+                    <div class="m" style="--tone: var(--warn)"><span>Objections</span><span class="track"><i style="width:61%"></i></span><b>61%</b></div>
+                  </div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-claim)">Build grounds</button></div>
+              </div>
+
+              <div class="rec" style="--tone: var(--stage-act)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Practice · Missed today</div>
+                  <div class="ttl">Evening review, ten minutes</div>
+                  <div class="meta">Streak 11 days · last logged Thursday</div>
+                  <div class="status"><span class="s-ok">Checked in 4 of 7</span><span class="s-warn">Missed today</span></div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-act)">Log today</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <header><span class="t">Measured judgment</span></header>
+              <div class="meter">
+                <div class="m" style="--tone: var(--stage-claim)"><span>Self-mastery</span><span class="track"><i style="width:78%"></i></span><b>78</b></div>
+                <div class="m" style="--tone: var(--stage-examine)"><span>Meaning</span><span class="track"><i style="width:54%"></i></span><b>54</b></div>
+                <div class="m" style="--tone: var(--stage-act)"><span>Practice</span><span class="track"><i style="width:66%"></i></span><b>66</b></div>
+                <div class="m" style="--tone: var(--stage-more)"><span>Community</span><span class="track"><i style="width:21%"></i></span><b>21</b></div>
+              </div>
+              <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0">Community and accountability remain less developed than the self-mastery themes.</p>
+            </div>
+
+            <div class="card">
+              <header><span class="t">AI suggestion</span></header>
+              <div style="font-size:13.5px">Three of your positions lean on the same two sources. Reading one counter-source would move
+                <em>Responsibility precedes meaning</em> off a single foundation.</div>
+              <div class="row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                <button class="btn btn--solid">Explore</button>
+                <button class="btn" style="--tone: var(--muted)">Dismiss</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <header><span class="t">Concepts to define</span></header>
+              <div class="chips" style="margin-top:0">
+                <span class="chip" style="--tone: var(--stage-outline)">Authenticity</span>
+                <span class="chip" style="--tone: var(--stage-outline)">Accountability</span>
+                <span class="chip" style="--tone: var(--stage-outline)">Equanimity</span>
+                <span class="chip" style="--tone: var(--stage-outline)">Attention</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="loop">
+          <div class="st is-on" style="--tone: var(--stage-encounter)"><i></i><span>My Desk</span></div>
+          <div class="sep"></div>
+          <div class="st" style="--tone: var(--stage-encounter)"><i></i><span>Encounter</span></div>
+          <div class="st" style="--tone: var(--stage-outline)"><i></i><span>Define</span></div>
+          <div class="st" style="--tone: var(--stage-examine)"><i></i><span>Question</span></div>
+          <div class="st" style="--tone: var(--stage-claim)"><i></i><span>Claim</span></div>
+          <div class="st" style="--tone: var(--stage-act)"><i></i><span>Enact</span></div>
+          <div class="st" style="--tone: var(--stage-more)"><i></i><span>Express</span></div>
+          <div class="sep"></div>
+          <div class="st" style="--tone: var(--muted)"><i></i><span>More</span></div>
+        </div>
+      </div>
+
+      <div class="audit">
+        <h3>What the Noesis theme file actually gives the app</h3>
+        <ul>
+          <li><span class="ok">Direct hits:</span> every one of the nine colours maps onto a real app token.
+            <code>bg</code>→background, <code>surface</code>→card, <code>ink</code>→foreground,
+            <code>muted</code>→muted-foreground, <code>line</code>→border, <code>accent</code>→accent/primary,
+            <code>good</code>→--ok, <code>warn</code>→--caution, <code>accent2</code>→--info.</li>
+          <li><span class="ok">Four of seven stage hues come free:</span>
+            <span class="sw" style="background:#f4ce8b"></span>Encounter = accent,
+            <span class="sw" style="background:#ee926d"></span>Claim = warn,
+            <span class="sw" style="background:#9ddeae"></span>Enact = good,
+            <span class="sw" style="background:#d9c1ff"></span>Review = accent2.
+            <div class="ramp" style="margin-top:6px">
+              <div style="background:#f4ce8b"></div><div style="background:#8fd0c4"></div><div style="background:#b3aef5"></div>
+              <div style="background:#ee926d"></div><div style="background:#9ddeae"></div><div style="background:#d9c1ff"></div><div style="background:#8fb8e8"></div>
+            </div></li>
+          <li><span class="flag">Invented here:</span> Define <span class="sw" style="background:#8fd0c4"></span><code>#8fd0c4</code>,
+            Question <span class="sw" style="background:#b3aef5"></span><code>#b3aef5</code> and
+            Express <span class="sw" style="background:#8fb8e8"></span><code>#8fb8e8</code>.
+            The kit has no teal and no blue. Three of the Loop's seven rings are not in the theme file.</li>
+          <li><span class="flag">It is a dark theme.</span> <code>bg #261d38</code> inverts the app, whose prototype skin is warm paper
+            (<code>60 23% 97%</code>). This is the Noesis <em>night</em> identity, not the ivory one. There is no light Noesis variant in the file.</li>
+          <li><span class="ok">Contrast is fine:</span> ink on bg ≈ 13.5:1, muted on bg ≈ 6.4:1, accent on bg ≈ 9.9:1. Eyebrows and meta text hold at 10–12px.</li>
+          <li>Type lands cleanly: Playfair Display for titles, Work Sans for body and the all-caps eyebrows the app already uses at
+            <code>.12em</code>. The file's <code>.08em</code> label tracking is close enough to keep.
+            <span class="flag">Casualty:</span> Spectral and JetBrains Mono both leave — the app's mono eyebrow becomes a sans eyebrow.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ===================== STOA ===================== -->
+    <div class="panel-wrap">
+      <p class="panel-label"><b>Stoa</b><span>marble · crimson · Cormorant + EB Garamond</span></p>
+
+      <div class="app" data-kit="stoa">
+        <div class="topbar">
+          <div class="mark">N</div>
+          <div class="wordmark">Noesis</div>
+          <div class="season">Season · Practice</div>
+          <div class="spacer"></div>
+          <div class="icon-btn">⌕</div>
+          <div class="icon-btn">◐</div>
+        </div>
+
+        <div class="page-header">
+          <div class="eyebrow">My Desk</div>
+          <h2>What deserves attention now</h2>
+          <p class="sub">Four sources in motion, two positions short of grounds, and a practice you have not logged since Thursday.</p>
+        </div>
+
+        <div class="instruments">
+          <div class="inst" style="--tone: var(--stage-encounter)">
+            <div class="k">Annotations to process</div><div class="v">12</div>
+            <div class="d">from 3 sources</div><div class="bar"><i style="width:62%"></i></div>
+          </div>
+          <div class="inst" style="--tone: var(--stage-examine)">
+            <div class="k">Open inquiries</div><div class="v">5</div>
+            <div class="d">2 with no evidence</div><div class="bar"><i style="width:40%"></i></div>
+          </div>
+          <div class="inst" style="--tone: var(--stage-claim)">
+            <div class="k">Positions needing grounds</div><div class="v">2</div>
+            <div class="d">confidence mismatch</div><div class="bar"><i style="width:28%"></i></div>
+          </div>
+          <div class="inst" style="--tone: var(--stage-act)">
+            <div class="k">Active practices</div><div class="v">4</div>
+            <div class="d">1 missed today</div><div class="bar"><i style="width:75%"></i></div>
+          </div>
+        </div>
+
+        <div class="desk">
+          <div>
+            <div class="starter">
+              <div class="eyebrow" style="color: var(--accent)">Start with a thought</div>
+              <q style="margin-top:9px">If freedom is the condition and not the reward, what does a practice owe to a day that goes badly?</q>
+              <div class="row">
+                <button class="btn btn--solid">Think on this</button>
+                <button class="btn" style="--tone: var(--muted)">Open as inquiry</button>
+                <button class="btn" style="--tone: var(--muted)">Edit thought</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <header><span class="t">In the middle of</span><span class="more">Workspace at a glance →</span></header>
+
+              <div class="rec" style="--tone: var(--stage-encounter)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Source · Consuming</div>
+                  <div class="ttl">The Myth of Sisyphus</div>
+                  <div class="meta">Camus · 7 annotations · last opened 2 days ago</div>
+                  <div class="chips">
+                    <span class="chip" style="--tone: var(--stage-outline)">Absurdity</span>
+                    <span class="chip" style="--tone: var(--stage-outline)">Freedom</span>
+                    <span class="chip" style="--tone: var(--stage-outline)">Revolt</span>
+                  </div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-encounter)">Open source</button></div>
+              </div>
+
+              <div class="rec" style="--tone: var(--stage-examine)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Inquiry · Examining</div>
+                  <div class="ttl">Can a self be honest with itself?</div>
+                  <div class="meta">3 of 6 unknowns answered · 2 sources attached</div>
+                  <div class="status">
+                    <span class="s-warn">Open unknowns</span>
+                    <span class="s-info">Needs a source</span>
+                  </div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-examine)">Investigate</button></div>
+              </div>
+
+              <div class="rec" style="--tone: var(--stage-claim)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Position · Contested</div>
+                  <div class="ttl">Responsibility precedes meaning</div>
+                  <div class="meta">Confidence 0.74 · grounds 2 · objections 3</div>
+                  <div class="meter" style="margin-top:11px">
+                    <div class="m" style="--tone: var(--good)"><span>Grounds</span><span class="track"><i style="width:34%"></i></span><b>34%</b></div>
+                    <div class="m" style="--tone: var(--warn)"><span>Objections</span><span class="track"><i style="width:61%"></i></span><b>61%</b></div>
+                  </div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-claim)">Build grounds</button></div>
+              </div>
+
+              <div class="rec" style="--tone: var(--stage-act)">
+                <div class="dot"></div>
+                <div class="body">
+                  <div class="kind">Practice · Missed today</div>
+                  <div class="ttl">Evening review, ten minutes</div>
+                  <div class="meta">Streak 11 days · last logged Thursday</div>
+                  <div class="status"><span class="s-ok">Checked in 4 of 7</span><span class="s-warn">Missed today</span></div>
+                </div>
+                <div class="act"><button class="btn" style="--tone: var(--stage-act)">Log today</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <header><span class="t">Measured judgment</span></header>
+              <div class="meter">
+                <div class="m" style="--tone: var(--stage-claim)"><span>Self-mastery</span><span class="track"><i style="width:78%"></i></span><b>78</b></div>
+                <div class="m" style="--tone: var(--stage-examine)"><span>Meaning</span><span class="track"><i style="width:54%"></i></span><b>54</b></div>
+                <div class="m" style="--tone: var(--stage-act)"><span>Practice</span><span class="track"><i style="width:66%"></i></span><b>66</b></div>
+                <div class="m" style="--tone: var(--stage-more)"><span>Community</span><span class="track"><i style="width:21%"></i></span><b>21</b></div>
+              </div>
+              <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0">Community and accountability remain less developed than the self-mastery themes.</p>
+            </div>
+
+            <div class="card">
+              <header><span class="t">AI suggestion</span></header>
+              <div style="font-size:14.5px">Three of your positions lean on the same two sources. Reading one counter-source would move
+                <em>Responsibility precedes meaning</em> off a single foundation.</div>
+              <div class="row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                <button class="btn btn--solid">Explore</button>
+                <button class="btn" style="--tone: var(--muted)">Dismiss</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <header><span class="t">Concepts to define</span></header>
+              <div class="chips" style="margin-top:0">
+                <span class="chip" style="--tone: var(--stage-outline)">Authenticity</span>
+                <span class="chip" style="--tone: var(--stage-outline)">Accountability</span>
+                <span class="chip" style="--tone: var(--stage-outline)">Equanimity</span>
+                <span class="chip" style="--tone: var(--stage-outline)">Attention</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="loop">
+          <div class="st is-on" style="--tone: var(--stage-encounter)"><i></i><span>My Desk</span></div>
+          <div class="sep"></div>
+          <div class="st" style="--tone: var(--stage-encounter)"><i></i><span>Encounter</span></div>
+          <div class="st" style="--tone: var(--stage-outline)"><i></i><span>Define</span></div>
+          <div class="st" style="--tone: var(--stage-examine)"><i></i><span>Question</span></div>
+          <div class="st" style="--tone: var(--stage-claim)"><i></i><span>Claim</span></div>
+          <div class="st" style="--tone: var(--stage-act)"><i></i><span>Enact</span></div>
+          <div class="st" style="--tone: var(--stage-more)"><i></i><span>Express</span></div>
+          <div class="sep"></div>
+          <div class="st" style="--tone: var(--muted)"><i></i><span>More</span></div>
+        </div>
+      </div>
+
+      <div class="audit">
+        <h3>What the Stoa theme file actually gives the app</h3>
+        <ul>
+          <li><span class="flag">Two colours collide out of the box:</span>
+            <code>warn</code> and <code>accent</code> are both <span class="sw" style="background:#8c2f39"></span><code>#8c2f39</code>,
+            so a primary button and a caution badge are the same red; and <code>line</code> equals <code>ink</code>
+            (<span class="sw" style="background:#1d1f24"></span><code>#1d1f24</code>), so every hairline draws at full black unless
+            given alpha. The panel above uses <code>22%</code>; at 100% the card grid reads like a ledger.</li>
+          <li><span class="flag">Only three stage hues survive.</span> Of seven rings on the Loop, the kit supplies
+            Question <span class="sw" style="background:#3c5a73"></span>, Claim <span class="sw" style="background:#8c2f39"></span>
+            and Enact <span class="sw" style="background:#5e7d5a"></span>. Encounter, Define, Review and Express are invented:
+            <span class="sw" style="background:#8a6a24"></span><code>#8a6a24</code>,
+            <span class="sw" style="background:#4f6f6a"></span><code>#4f6f6a</code>,
+            <span class="sw" style="background:#6b4a6e"></span><code>#6b4a6e</code>,
+            <span class="sw" style="background:#2f4a5e"></span><code>#2f4a5e</code>.
+            <div class="ramp" style="margin-top:6px">
+              <div style="background:#8a6a24"></div><div style="background:#4f6f6a"></div><div style="background:#3c5a73"></div>
+              <div style="background:#8c2f39"></div><div style="background:#5e7d5a"></div><div style="background:#6b4a6e"></div><div style="background:#2f4a5e"></div>
+            </div>
+            Four of those seven are within a narrow mid-dark band; on marble they separate far less than the current amber/indigo/rust/green set.</li>
+          <li><span class="ok">Light, and close to home.</span> <code>bg #f2f0ec</code> is a neutral cousin of the current
+            warm paper, so the app's whole light surface model carries over untouched. Contrast: ink ≈ 15.4:1, muted ≈ 4.9:1, accent ≈ 7.3:1.</li>
+          <li><span class="flag">Type is the real cost.</span> Cormorant Garamond is a display face cut for 132px;
+            at the app's 17–20px card headings it goes spindly, and below 14px it is unusable. EB Garamond for body means
+            <em>everything</em> is a serif — body, controls, counts, meta. The label role is also EB Garamond at
+            <code>letterSpacing: 0</code> with <code>case: upper</code>; a 10px all-caps Garamond eyebrow with no tracking is
+            illegible, so this mock-up raises it to <code>.10em</code>. There is no mono in the kit, so instrument
+            readouts lose their tabular figures.</li>
+          <li><code>cards: "classical"</code> and <code>transitions: "ink"</code> read as near-square corners and slow washes.
+            Combined with <code>motion.enter: 800ms</code> and a <code>267ms</code> stagger, that is <span class="flag">twice to three times</span>
+            the app's current motion budget — fine for video, sluggish for a desk you work in all day. Use the curve, not the durations.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="note">
+    <p><b>The honest headline:</b> these are video themes. Nine colours and three type roles are plenty for a 1920×1080 card
+    seen for four seconds; the workspace needs roughly thirty semantic tokens and seven mutually distinguishable stage hues.
+    Both kits give you a convincing <em>palette and voice</em>; neither gives you a navigation colour system. Whichever you pick,
+    the stage ramp has to be authored separately and then checked against the kit — not derived from it.</p>
+    <p><b>If you want one answer:</b> Noesis maps better. It fills four of seven stage rings from its own palette, has no colour
+    collisions, keeps a sans for UI chrome, and its motion (400ms / 133ms) is already in app range. Its cost is that it flips
+    the workspace to dark plum — so it is a <em>Noesis night</em> skin, and you would still need a light sibling.
+    Stoa is the better <em>surface</em> (light, close to today's paper) but the worse <em>system</em>: accent = warn,
+    line = ink, only three usable stage hues, and an all-serif stack with no mono.</p>
+  </footer>
+</div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const side = document.getElementById('btn-side');
+  const stack = document.getElementById('btn-stack');
+  function set(layout) {
+    grid.dataset.layout = layout;
+    side.setAttribute('aria-pressed', String(layout === 'side'));
+    stack.setAttribute('aria-pressed', String(layout === 'stack'));
+  }
+  side.addEventListener('click', () => set('side'));
+  stack.addEventListener('click', () => set('stack'));
+</script>
+</body>
+</html>
