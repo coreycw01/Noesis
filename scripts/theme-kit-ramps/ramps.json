@@ -1,0 +1,874 @@
+{
+ "noesis-fieldnote": {
+  "label": "Noesis · Field Note (kit palette \"noesis\" — plum, as shipped)",
+  "bg": "#261D38",
+  "surface": "#33284A",
+  "stages": {
+   "encounter": {
+    "hex": "#F4CE8B",
+    "hsl": "38 83% 75%",
+    "vsSurface": 9.1,
+    "vsBg": 10.68,
+    "kept": true,
+    "onFill": "#261D38",
+    "onFillRatio": 10.68
+   },
+   "outline": {
+    "hex": "#989587",
+    "hsl": "49 8% 56%",
+    "vsSurface": 4.53,
+    "vsBg": 5.31,
+    "kept": false,
+    "onFill": "#261D38",
+    "onFillRatio": 5.31
+   },
+   "examine": {
+    "hex": "#8491d1",
+    "hsl": "230 46% 67%",
+    "vsSurface": 4.51,
+    "vsBg": 5.29,
+    "kept": false,
+    "onFill": "#261D38",
+    "onFillRatio": 5.29
+   },
+   "claim": {
+    "hex": "#EE926D",
+    "hsl": "17 79% 68%",
+    "vsSurface": 5.81,
+    "vsBg": 6.82,
+    "kept": true,
+    "onFill": "#261D38",
+    "onFillRatio": 6.82
+   },
+   "act": {
+    "hex": "#9DDEAE",
+    "hsl": "136 50% 74%",
+    "vsSurface": 8.74,
+    "vsBg": 10.26,
+    "kept": true,
+    "onFill": "#261D38",
+    "onFillRatio": 10.26
+   },
+   "integrate": {
+    "hex": "#D9C1FF",
+    "hsl": "263 100% 88%",
+    "vsSurface": 8.44,
+    "vsBg": 9.9,
+    "kept": true,
+    "onFill": "#261D38",
+    "onFillRatio": 9.9
+   },
+   "more": {
+    "hex": "#4e9fbc",
+    "hsl": "196 45% 52%",
+    "vsSurface": 4.54,
+    "vsBg": 5.33,
+    "kept": false,
+    "onFill": "#261D38",
+    "onFillRatio": 5.33
+   }
+  },
+  "minDE": 17.8,
+  "minPair": "examine/more",
+  "pairs": [
+   {
+    "p": "examine/more",
+    "de": 17.8
+   },
+   {
+    "p": "examine/integrate",
+    "de": 18.4
+   },
+   {
+    "p": "encounter/claim",
+    "de": 21.7
+   },
+   {
+    "p": "encounter/outline",
+    "de": 23.4
+   },
+   {
+    "p": "outline/more",
+    "de": 23.9
+   },
+   {
+    "p": "outline/claim",
+    "de": 24.1
+   },
+   {
+    "p": "outline/act",
+    "de": 25.2
+   },
+   {
+    "p": "encounter/act",
+    "de": 26.3
+   },
+   {
+    "p": "outline/examine",
+    "de": 29.3
+   },
+   {
+    "p": "integrate/more",
+    "de": 30.5
+   },
+   {
+    "p": "act/more",
+    "de": 32.9
+   },
+   {
+    "p": "outline/integrate",
+    "de": 33.6
+   },
+   {
+    "p": "claim/integrate",
+    "de": 35.1
+   },
+   {
+    "p": "act/integrate",
+    "de": 37.7
+   },
+   {
+    "p": "examine/claim",
+    "de": 38.1
+   },
+   {
+    "p": "examine/act",
+    "de": 41.2
+   },
+   {
+    "p": "encounter/more",
+    "de": 42.5
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 42.9
+   },
+   {
+    "p": "claim/act",
+    "de": 45.3
+   },
+   {
+    "p": "encounter/examine",
+    "de": 46.5
+   },
+   {
+    "p": "claim/more",
+    "de": 46.6
+   }
+  ],
+  "weakest": [
+   {
+    "p": "examine/more",
+    "de": 17.8
+   },
+   {
+    "p": "examine/integrate",
+    "de": 18.4
+   },
+   {
+    "p": "encounter/claim",
+    "de": 21.7
+   }
+  ]
+ },
+ "noesis-paper": {
+  "label": "Noesis · Paper Study (kit palette \"noesis_paper\" — ivory, as shipped)",
+  "bg": "#F4ECDC",
+  "surface": "#EADFC9",
+  "stages": {
+   "encounter": {
+    "hex": "#835d00",
+    "hsl": "43 100% 26%",
+    "vsSurface": 4.5,
+    "vsBg": 5.06,
+    "kept": false,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 5.06
+   },
+   "outline": {
+    "hex": "#676357",
+    "hsl": "45 8% 37%",
+    "vsSurface": 4.54,
+    "vsBg": 5.11,
+    "kept": false,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 5.11
+   },
+   "examine": {
+    "hex": "#4363a0",
+    "hsl": "219 41% 45%",
+    "vsSurface": 4.5,
+    "vsBg": 5.06,
+    "kept": false,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 5.06
+   },
+   "claim": {
+    "hex": "#ac4025",
+    "hsl": "12 65% 41%",
+    "vsSurface": 4.52,
+    "vsBg": 5.09,
+    "kept": false,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 5.09
+   },
+   "act": {
+    "hex": "#346f4b",
+    "hsl": "143 36% 32%",
+    "vsSurface": 4.51,
+    "vsBg": 5.08,
+    "kept": false,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 5.08
+   },
+   "integrate": {
+    "hex": "#674482",
+    "hsl": "274 31% 39%",
+    "vsSurface": 5.83,
+    "vsBg": 6.56,
+    "kept": true,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 6.56
+   },
+   "more": {
+    "hex": "#026c8a",
+    "hsl": "193 97% 27%",
+    "vsSurface": 4.52,
+    "vsBg": 5.09,
+    "kept": false,
+    "onFill": "#F4ECDC",
+    "onFillRatio": 5.09
+   }
+  },
+  "minDE": 14.1,
+  "minPair": "examine/more",
+  "pairs": [
+   {
+    "p": "examine/more",
+    "de": 14.1
+   },
+   {
+    "p": "examine/integrate",
+    "de": 17.9
+   },
+   {
+    "p": "encounter/outline",
+    "de": 19.3
+   },
+   {
+    "p": "outline/act",
+    "de": 19.8
+   },
+   {
+    "p": "encounter/claim",
+    "de": 23.9
+   },
+   {
+    "p": "outline/more",
+    "de": 24.2
+   },
+   {
+    "p": "outline/claim",
+    "de": 25.4
+   },
+   {
+    "p": "act/more",
+    "de": 28
+   },
+   {
+    "p": "outline/examine",
+    "de": 28.4
+   },
+   {
+    "p": "integrate/more",
+    "de": 29.3
+   },
+   {
+    "p": "encounter/act",
+    "de": 30
+   },
+   {
+    "p": "outline/integrate",
+    "de": 31.1
+   },
+   {
+    "p": "claim/integrate",
+    "de": 34.7
+   },
+   {
+    "p": "examine/act",
+    "de": 36.4
+   },
+   {
+    "p": "act/integrate",
+    "de": 38.7
+   },
+   {
+    "p": "examine/claim",
+    "de": 40.4
+   },
+   {
+    "p": "encounter/more",
+    "de": 43
+   },
+   {
+    "p": "encounter/examine",
+    "de": 46.2
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 48.4
+   },
+   {
+    "p": "claim/act",
+    "de": 49.1
+   },
+   {
+    "p": "claim/more",
+    "de": 49.1
+   }
+  ],
+  "weakest": [
+   {
+    "p": "examine/more",
+    "de": 14.1
+   },
+   {
+    "p": "examine/integrate",
+    "de": 17.9
+   },
+   {
+    "p": "encounter/outline",
+    "de": 19.3
+   }
+  ]
+ },
+ "noesis-thinkingroom": {
+  "label": "Noesis · Thinking Room (kit palette \"noesis_thinking_room\" — charcoal and cream, as shipped)",
+  "bg": "#1C1A19",
+  "surface": "#2F2A25",
+  "stages": {
+   "encounter": {
+    "hex": "#E9BA72",
+    "hsl": "36 73% 68%",
+    "vsSurface": 7.93,
+    "vsBg": 9.69,
+    "kept": true,
+    "onFill": "#1C1A19",
+    "onFillRatio": 9.69
+   },
+   "outline": {
+    "hex": "#9b9083",
+    "hsl": "33 11% 56%",
+    "vsSurface": 4.54,
+    "vsBg": 5.54,
+    "kept": false,
+    "onFill": "#1C1A19",
+    "onFillRatio": 5.54
+   },
+   "examine": {
+    "hex": "#6c93cb",
+    "hsl": "215 48% 61%",
+    "vsSurface": 4.51,
+    "vsBg": 5.51,
+    "kept": false,
+    "onFill": "#1C1A19",
+    "onFillRatio": 5.51
+   },
+   "claim": {
+    "hex": "#EE926D",
+    "hsl": "17 79% 68%",
+    "vsSurface": 6.06,
+    "vsBg": 7.4,
+    "kept": true,
+    "onFill": "#1C1A19",
+    "onFillRatio": 7.4
+   },
+   "act": {
+    "hex": "#9DDEAE",
+    "hsl": "136 50% 74%",
+    "vsSurface": 9.12,
+    "vsBg": 11.14,
+    "kept": true,
+    "onFill": "#1C1A19",
+    "onFillRatio": 11.14
+   },
+   "integrate": {
+    "hex": "#B99BD4",
+    "hsl": "272 40% 72%",
+    "vsSurface": 5.88,
+    "vsBg": 7.18,
+    "kept": true,
+    "onFill": "#1C1A19",
+    "onFillRatio": 7.18
+   },
+   "more": {
+    "hex": "#359fa9",
+    "hsl": "185 52% 44%",
+    "vsSurface": 4.52,
+    "vsBg": 5.52,
+    "kept": false,
+    "onFill": "#1C1A19",
+    "onFillRatio": 5.52
+   }
+  },
+  "minDE": 18.4,
+  "minPair": "encounter/claim",
+  "pairs": [
+   {
+    "p": "encounter/claim",
+    "de": 18.4
+   },
+   {
+    "p": "examine/integrate",
+    "de": 19.9
+   },
+   {
+    "p": "examine/more",
+    "de": 19.9
+   },
+   {
+    "p": "outline/claim",
+    "de": 20.9
+   },
+   {
+    "p": "encounter/outline",
+    "de": 21.3
+   },
+   {
+    "p": "outline/more",
+    "de": 26.1
+   },
+   {
+    "p": "outline/examine",
+    "de": 26.4
+   },
+   {
+    "p": "act/more",
+    "de": 27.1
+   },
+   {
+    "p": "outline/integrate",
+    "de": 27.5
+   },
+   {
+    "p": "outline/act",
+    "de": 29.1
+   },
+   {
+    "p": "encounter/act",
+    "de": 29.4
+   },
+   {
+    "p": "claim/integrate",
+    "de": 32.9
+   },
+   {
+    "p": "integrate/more",
+    "de": 33.8
+   },
+   {
+    "p": "act/integrate",
+    "de": 39.1
+   },
+   {
+    "p": "encounter/more",
+    "de": 39.9
+   },
+   {
+    "p": "examine/claim",
+    "de": 40.1
+   },
+   {
+    "p": "examine/act",
+    "de": 40.3
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 43.4
+   },
+   {
+    "p": "claim/more",
+    "de": 44.2
+   },
+   {
+    "p": "encounter/examine",
+    "de": 44.5
+   },
+   {
+    "p": "claim/act",
+    "de": 45.3
+   }
+  ],
+  "weakest": [
+   {
+    "p": "encounter/claim",
+    "de": 18.4
+   },
+   {
+    "p": "examine/integrate",
+    "de": 19.9
+   },
+   {
+    "p": "examine/more",
+    "de": 19.9
+   }
+  ]
+ },
+ "stoa-light": {
+  "label": "Stoa · light (kit palette \"marble\", as shipped)",
+  "bg": "#F2F0EC",
+  "surface": "#E4E1DA",
+  "stages": {
+   "encounter": {
+    "hex": "#885b07",
+    "hsl": "39 90% 28%",
+    "vsSurface": 4.53,
+    "vsBg": 5.2,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.2
+   },
+   "outline": {
+    "hex": "#65655a",
+    "hsl": "60 6% 37%",
+    "vsSurface": 4.51,
+    "vsBg": 5.18,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.18
+   },
+   "examine": {
+    "hex": "#3C5A73",
+    "hsl": "207 31% 34%",
+    "vsSurface": 5.54,
+    "vsBg": 6.36,
+    "kept": true,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 6.36
+   },
+   "claim": {
+    "hex": "#8C2F39",
+    "hsl": "354 50% 37%",
+    "vsSurface": 6.23,
+    "vsBg": 7.15,
+    "kept": true,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 7.15
+   },
+   "act": {
+    "hex": "#4b6c47",
+    "hsl": "114 21% 35%",
+    "vsSurface": 4.55,
+    "vsBg": 5.22,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.22
+   },
+   "integrate": {
+    "hex": "#78588b",
+    "hsl": "278 22% 45%",
+    "vsSurface": 4.51,
+    "vsBg": 5.17,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.17
+   },
+   "more": {
+    "hex": "#116f70",
+    "hsl": "181 74% 25%",
+    "vsSurface": 4.55,
+    "vsBg": 5.22,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.22
+   }
+  },
+  "minDE": 14.9,
+  "minPair": "outline/act",
+  "pairs": [
+   {
+    "p": "outline/act",
+    "de": 14.9
+   },
+   {
+    "p": "act/more",
+    "de": 17.2
+   },
+   {
+    "p": "examine/more",
+    "de": 17.4
+   },
+   {
+    "p": "outline/examine",
+    "de": 19.9
+   },
+   {
+    "p": "outline/more",
+    "de": 19.9
+   },
+   {
+    "p": "examine/integrate",
+    "de": 19.9
+   },
+   {
+    "p": "encounter/outline",
+    "de": 21
+   },
+   {
+    "p": "claim/integrate",
+    "de": 24
+   },
+   {
+    "p": "encounter/act",
+    "de": 27.4
+   },
+   {
+    "p": "examine/act",
+    "de": 28.8
+   },
+   {
+    "p": "outline/claim",
+    "de": 29.1
+   },
+   {
+    "p": "outline/integrate",
+    "de": 29.6
+   },
+   {
+    "p": "encounter/claim",
+    "de": 30.3
+   },
+   {
+    "p": "integrate/more",
+    "de": 33
+   },
+   {
+    "p": "act/integrate",
+    "de": 35.5
+   },
+   {
+    "p": "examine/claim",
+    "de": 35.7
+   },
+   {
+    "p": "encounter/more",
+    "de": 36.7
+   },
+   {
+    "p": "encounter/examine",
+    "de": 37.1
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 43.4
+   },
+   {
+    "p": "claim/act",
+    "de": 46.2
+   },
+   {
+    "p": "claim/more",
+    "de": 47.7
+   }
+  ],
+  "weakest": [
+   {
+    "p": "outline/act",
+    "de": 14.9
+   },
+   {
+    "p": "act/more",
+    "de": 17.2
+   },
+   {
+    "p": "examine/more",
+    "de": 17.4
+   }
+  ]
+ },
+ "stoa-dark": {
+  "label": "Stoa · dark (NO kit source — ink-mode inversion, invented here)",
+  "bg": "#1D1F24",
+  "surface": "#282B31",
+  "stages": {
+   "encounter": {
+    "hex": "#b88942",
+    "hsl": "36 47% 49%",
+    "vsSurface": 4.52,
+    "vsBg": 5.26,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.26
+   },
+   "outline": {
+    "hex": "#929286",
+    "hsl": "60 5% 55%",
+    "vsSurface": 4.51,
+    "vsBg": 5.24,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.24
+   },
+   "examine": {
+    "hex": "#6396c1",
+    "hsl": "207 43% 57%",
+    "vsSurface": 4.5,
+    "vsBg": 5.23,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.23
+   },
+   "claim": {
+    "hex": "#c97c7f",
+    "hsl": "358 42% 64%",
+    "vsSurface": 4.51,
+    "vsBg": 5.24,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.24
+   },
+   "act": {
+    "hex": "#739c6e",
+    "hsl": "113 19% 52%",
+    "vsSurface": 4.53,
+    "vsBg": 5.27,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.27
+   },
+   "integrate": {
+    "hex": "#a585ba",
+    "hsl": "276 28% 63%",
+    "vsSurface": 4.5,
+    "vsBg": 5.23,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.23
+   },
+   "more": {
+    "hex": "#459f9f",
+    "hsl": "180 39% 45%",
+    "vsSurface": 4.54,
+    "vsBg": 5.27,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.27
+   }
+  },
+  "minDE": 16.2,
+  "minPair": "outline/act",
+  "pairs": [
+   {
+    "p": "outline/act",
+    "de": 16.2
+   },
+   {
+    "p": "examine/more",
+    "de": 18.2
+   },
+   {
+    "p": "act/more",
+    "de": 18.4
+   },
+   {
+    "p": "encounter/outline",
+    "de": 19.8
+   },
+   {
+    "p": "outline/more",
+    "de": 20.5
+   },
+   {
+    "p": "claim/integrate",
+    "de": 20.6
+   },
+   {
+    "p": "examine/integrate",
+    "de": 23.3
+   },
+   {
+    "p": "outline/examine",
+    "de": 24.4
+   },
+   {
+    "p": "encounter/claim",
+    "de": 26.8
+   },
+   {
+    "p": "outline/claim",
+    "de": 26.8
+   },
+   {
+    "p": "encounter/act",
+    "de": 26.9
+   },
+   {
+    "p": "outline/integrate",
+    "de": 29.5
+   },
+   {
+    "p": "integrate/more",
+    "de": 33.6
+   },
+   {
+    "p": "examine/act",
+    "de": 34.8
+   },
+   {
+    "p": "encounter/more",
+    "de": 36.1
+   },
+   {
+    "p": "examine/claim",
+    "de": 36.8
+   },
+   {
+    "p": "act/integrate",
+    "de": 36.8
+   },
+   {
+    "p": "encounter/examine",
+    "de": 40.3
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 42.1
+   },
+   {
+    "p": "claim/act",
+    "de": 44.1
+   },
+   {
+    "p": "claim/more",
+    "de": 45
+   }
+  ],
+  "weakest": [
+   {
+    "p": "outline/act",
+    "de": 16.2
+   },
+   {
+    "p": "examine/more",
+    "de": 18.2
+   },
+   {
+    "p": "act/more",
+    "de": 18.4
+   }
+  ]
+ },
+ "_baseline": {
+  "light": {
+   "minDE": 10.4,
+   "minPair": "outline/more",
+   "fails": []
+  },
+  "dark": {
+   "minDE": 9.4,
+   "minPair": "examine/more",
+   "fails": []
+  }
+ }
+}

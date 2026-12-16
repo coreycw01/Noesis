@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage ramps · Noesis and Stoa theme kits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Work+Sans:wght@400;500;600&family=Cormorant+Garamond:wght@500;600&family=EB+Garamond:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#14131a;color:#e9e6df;font-family:"Work Sans",system-ui,sans-serif;font-size:14px;line-height:1.5}
+.page{max-width:1280px;margin:0 auto;padding:34px 24px 80px}
+h1{font-family:"Playfair Display",serif;font-weight:600;font-size:28px;margin:0 0 6px}
+.lede{color:#9a93a8;max-width:76ch;margin:0 0 10px;font-size:13.5px}
+.lede code,code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#262231;color:#ded6ee;padding:1px 5px;border-radius:3px}
+.ramp{margin-top:34px;border:1px solid #2e2a3c;border-radius:9px;overflow:hidden;background:#1a1823}
+.ramp>header{padding:15px 18px;background:#221f2d;border-bottom:1px solid #2e2a3c}
+.ramp h2{font-family:"Playfair Display",serif;font-size:19px;font-weight:600;margin:0}
+.stat{margin:5px 0 0;font-size:12.5px;color:#a49db4}
+.stat b{color:#efe9fa}.vs{color:#7d7690}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding:16px 18px}
+@media(max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-family:"JetBrains Mono",monospace;color:#8f889f;margin:0 0 8px;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:12px}
+.sw th{text-align:left;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#7d7690;font-weight:500;padding:0 8px 7px 0;font-family:"JetBrains Mono",monospace}
+.sw td{padding:6px 8px 6px 0;border-top:1px solid #2a2635;vertical-align:middle}
+.sw td i{display:inline-block;width:15px;height:15px;border-radius:3px;margin-right:8px;vertical-align:-3px;border:1px solid rgba(255,255,255,.2)}
+.pass{color:#9ddeae}.fail{color:#ee926d;font-weight:600}
+.kit{color:#f4ce8b;font-weight:600}.der{color:#8d86a0}
+.mx th{font-size:9.5px;color:#7d7690;font-weight:500;padding:3px 2px;font-family:"JetBrains Mono",monospace;text-align:center}
+.mx tbody th{text-align:right;padding-right:7px}
+.mx td{text-align:center;padding:4px 2px;font-family:"JetBrains Mono",monospace;font-size:11px;border-radius:2px}
+.mx .bad{background:#54242a;color:#ffc9bf}.mx .mid{background:#4a4226;color:#f2e2b4}.mx .good{background:#24402f;color:#bfe9cd}.mx .self{color:#413c4e}
+.legend{font-size:11px;color:#8d86a0;margin:9px 0 0}
+.sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 9px;vertical-align:0}
+.sq.bad{background:#54242a}.sq.mid{background:#4a4226}.sq.good{background:#24402f}
+.situ{background:var(--bg);color:var(--ink);padding:16px 18px 14px;border-top:1px solid #2e2a3c;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+@media(max-width:940px){.situ{grid-template-columns:minmax(0,1fr)}}
+.situ-cards{background:var(--surface);border-radius:var(--rad);padding:4px 13px 8px;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.r{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--ink) 13%,transparent)}
+.r:first-child{border-top:0}
+.r .d{width:8px;height:8px;border-radius:999px;background:var(--t);margin-top:5px;flex:none}
+.r .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--t);font-weight:600}
+.r .tt{font-size:16px;font-weight:600;line-height:1.2;margin:2px 0 1px}
+.r .m{font-size:11.5px;color:var(--muted)}
+.r .b{margin-left:auto;flex:none;background:transparent;border:1px solid var(--t);color:var(--t);border-radius:999px;padding:4px 11px;font:inherit;font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.situ-tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
+.tile{background:var(--surface);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-top:2px solid var(--t);border-radius:var(--rad);padding:9px 10px}
+.tile .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--t);font-weight:600}
+.tile .v{font-size:21px;font-weight:600;line-height:1.1;margin-top:2px}
+.tile .bar{height:3px;margin-top:7px;background:color-mix(in srgb,var(--ink) 15%,transparent);border-radius:2px;overflow:hidden}
+.tile .bar i{display:block;height:100%;background:var(--t)}
+.dock{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px;align-items:center;justify-content:center;background:color-mix(in srgb,var(--surface) 88%,var(--bg));border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:999px;padding:5px 9px;margin-top:2px}
+.dock .st{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dock .st i{width:8px;height:8px;border-radius:999px;border:2px solid var(--t)}
+.dock .st.on{background:color-mix(in srgb,var(--t) 17%,transparent);color:var(--ink)}
+.dock .st.on i{background:var(--t)}
+.method{margin-top:36px;border-top:1px solid #2c2838;padding-top:18px;color:#938c a6;font-size:13px}
+.method{color:#948da4}
+.method h3{margin-bottom:10px}
+.method ol{padding-left:20px;margin:0 0 14px}.method li{margin-bottom:7px}
+.method b{color:#d5cee4}
+</style></head><body><div class="page">
+<h1>Stage ramps · Noesis and Stoa theme kits</h1>
+<p class="lede">Seven loop stages, four ramps, solved rather than picked. Tokens are in
+<code>prototypes/theme-kit-stage-ramps.css</code>; every number on this page is generated from the same data.
+Companion to <code>prototypes/theme-kit-workspace-mockup.html</code>. Nothing under <code>src/</code> is wired to this.</p>
+<section class="ramp" id="noesis-fieldnote">
+    <header><h2>Noesis · Field Note (kit palette "noesis" — plum, as shipped)</h2>
+      <p class="stat"><b>4</b> of 7 from the kit · <b>3</b> derived ·
+      closest pair <b>Question / Express</b> at ΔE<sub>00</sub> <b>17.8</b>
+      <span class="vs">(app today: 9.4)</span> · all seven ≥ 4.5:1</p></header>
+    <div class="cols"><div><table class="sw"><thead><tr><th>Stage</th><th>Hex</th><th>HSL token</th><th>on surface</th><th>on bg</th><th>Source</th></tr></thead><tbody><tr><td><i style="background:#F4CE8B"></i>Encounter</td><td><code>#F4CE8B</code></td><td><code>38 83% 75%</code></td><td class="pass">9.10:1</td><td>10.68:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#989587"></i>Define</td><td><code>#989587</code></td><td><code>49 8% 56%</code></td><td class="pass">4.53:1</td><td>5.31:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#8491d1"></i>Question</td><td><code>#8491d1</code></td><td><code>230 46% 67%</code></td><td class="pass">4.51:1</td><td>5.29:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#EE926D"></i>Claim</td><td><code>#EE926D</code></td><td><code>17 79% 68%</code></td><td class="pass">5.81:1</td><td>6.82:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#9DDEAE"></i>Enact</td><td><code>#9DDEAE</code></td><td><code>136 50% 74%</code></td><td class="pass">8.74:1</td><td>10.26:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#D9C1FF"></i>Review</td><td><code>#D9C1FF</code></td><td><code>263 100% 88%</code></td><td class="pass">8.44:1</td><td>9.90:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#4e9fbc"></i>Express</td><td><code>#4e9fbc</code></td><td><code>196 45% 52%</code></td><td class="pass">4.54:1</td><td>5.33:1</td><td><span class="der">derived</span></td></tr></tbody></table></div><div class="mxwrap"><h3>Pairwise ΔE<sub>00</sub></h3><table class="mx"><thead><tr><th></th><th>Enco</th><th>Defi</th><th>Ques</th><th>Clai</th><th>Enac</th><th>Revi</th><th>Expr</th></tr></thead><tbody><tr><th>Encounter</th><td class="self">–</td><td class="good">23</td><td class="good">47</td><td class="good">22</td><td class="good">26</td><td class="good">43</td><td class="good">42</td></tr><tr><th>Define</th><td class="good">23</td><td class="self">–</td><td class="good">29</td><td class="good">24</td><td class="good">25</td><td class="good">34</td><td class="good">24</td></tr><tr><th>Question</th><td class="good">47</td><td class="good">29</td><td class="self">–</td><td class="good">38</td><td class="good">41</td><td class="good">18</td><td class="mid">18</td></tr><tr><th>Claim</th><td class="good">22</td><td class="good">24</td><td class="good">38</td><td class="self">–</td><td class="good">45</td><td class="good">35</td><td class="good">47</td></tr><tr><th>Enact</th><td class="good">26</td><td class="good">25</td><td class="good">41</td><td class="good">45</td><td class="self">–</td><td class="good">38</td><td class="good">33</td></tr><tr><th>Review</th><td class="good">43</td><td class="good">34</td><td class="good">18</td><td class="good">35</td><td class="good">38</td><td class="self">–</td><td class="good">31</td></tr><tr><th>Express</th><td class="good">42</td><td class="good">24</td><td class="mid">18</td><td class="good">47</td><td class="good">33</td><td class="good">31</td><td class="self">–</td></tr></tbody></table>
+      <p class="legend"><span class="sq bad"></span>&lt;12 risky <span class="sq mid"></span>12–18 workable <span class="sq good"></span>≥18 clear</p></div></div>
+    <div class="situ" style="--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--rad:14px;font-family:'Work Sans', system-ui, sans-serif">
+    <div class="situ-cards">
+      <div class="r" style="--t:#F4CE8B">
+        <span class="d"></span><div><div class="k">Source · Consuming</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">The Myth of Sisyphus</div><div class="m">Camus · 7 annotations</div></div>
+        <button class="b" style="--t:#F4CE8B">Open</button></div><div class="r" style="--t:#8491d1">
+        <span class="d"></span><div><div class="k">Inquiry · Examining</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Can a self be honest with itself?</div><div class="m">3 of 6 unknowns answered</div></div>
+        <button class="b" style="--t:#8491d1">Open</button></div><div class="r" style="--t:#EE926D">
+        <span class="d"></span><div><div class="k">Position · Contested</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Responsibility precedes meaning</div><div class="m">confidence 0.74 · objections 3</div></div>
+        <button class="b" style="--t:#EE926D">Open</button></div><div class="r" style="--t:#9DDEAE">
+        <span class="d"></span><div><div class="k">Practice · Missed today</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Evening review, ten minutes</div><div class="m">streak 11 days</div></div>
+        <button class="b" style="--t:#9DDEAE">Open</button></div>
+    </div>
+    <div class="situ-tiles">
+      <div class="tile" style="--t:#F4CE8B">
+        <div class="k">Encounter</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">12</div>
+        <div class="bar"><i style="width:62%"></i></div></div><div class="tile" style="--t:#989587">
+        <div class="k">Define</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">8</div>
+        <div class="bar"><i style="width:44%"></i></div></div><div class="tile" style="--t:#D9C1FF">
+        <div class="k">Review</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">5</div>
+        <div class="bar"><i style="width:31%"></i></div></div><div class="tile" style="--t:#4e9fbc">
+        <div class="k">Express</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">3</div>
+        <div class="bar"><i style="width:18%"></i></div></div>
+    </div>
+    <div class="dock"><span class="st on" style="--t:#F4CE8B"><i></i>Encounter</span><span class="st" style="--t:#989587"><i></i>Define</span><span class="st" style="--t:#8491d1"><i></i>Question</span><span class="st" style="--t:#EE926D"><i></i>Claim</span><span class="st" style="--t:#9DDEAE"><i></i>Enact</span><span class="st" style="--t:#D9C1FF"><i></i>Review</span><span class="st" style="--t:#4e9fbc"><i></i>Express</span></div>
+  </div>
+  </section>
+<section class="ramp" id="noesis-thinkingroom">
+    <header><h2>Noesis · Thinking Room (kit palette "noesis_thinking_room" — charcoal and cream, as shipped)</h2>
+      <p class="stat"><b>4</b> of 7 from the kit · <b>3</b> derived ·
+      closest pair <b>Encounter / Claim</b> at ΔE<sub>00</sub> <b>18.4</b>
+      <span class="vs">(app today: 9.4)</span> · all seven ≥ 4.5:1</p></header>
+    <div class="cols"><div><table class="sw"><thead><tr><th>Stage</th><th>Hex</th><th>HSL token</th><th>on surface</th><th>on bg</th><th>Source</th></tr></thead><tbody><tr><td><i style="background:#E9BA72"></i>Encounter</td><td><code>#E9BA72</code></td><td><code>36 73% 68%</code></td><td class="pass">7.93:1</td><td>9.69:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#9b9083"></i>Define</td><td><code>#9b9083</code></td><td><code>33 11% 56%</code></td><td class="pass">4.54:1</td><td>5.54:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#6c93cb"></i>Question</td><td><code>#6c93cb</code></td><td><code>215 48% 61%</code></td><td class="pass">4.51:1</td><td>5.51:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#EE926D"></i>Claim</td><td><code>#EE926D</code></td><td><code>17 79% 68%</code></td><td class="pass">6.06:1</td><td>7.40:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#9DDEAE"></i>Enact</td><td><code>#9DDEAE</code></td><td><code>136 50% 74%</code></td><td class="pass">9.12:1</td><td>11.14:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#B99BD4"></i>Review</td><td><code>#B99BD4</code></td><td><code>272 40% 72%</code></td><td class="pass">5.88:1</td><td>7.18:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#359fa9"></i>Express</td><td><code>#359fa9</code></td><td><code>185 52% 44%</code></td><td class="pass">4.52:1</td><td>5.52:1</td><td><span class="der">derived</span></td></tr></tbody></table></div><div class="mxwrap"><h3>Pairwise ΔE<sub>00</sub></h3><table class="mx"><thead><tr><th></th><th>Enco</th><th>Defi</th><th>Ques</th><th>Clai</th><th>Enac</th><th>Revi</th><th>Expr</th></tr></thead><tbody><tr><th>Encounter</th><td class="self">–</td><td class="good">21</td><td class="good">44</td><td class="good">18</td><td class="good">29</td><td class="good">43</td><td class="good">40</td></tr><tr><th>Define</th><td class="good">21</td><td class="self">–</td><td class="good">26</td><td class="good">21</td><td class="good">29</td><td class="good">27</td><td class="good">26</td></tr><tr><th>Question</th><td class="good">44</td><td class="good">26</td><td class="self">–</td><td class="good">40</td><td class="good">40</td><td class="good">20</td><td class="good">20</td></tr><tr><th>Claim</th><td class="good">18</td><td class="good">21</td><td class="good">40</td><td class="self">–</td><td class="good">45</td><td class="good">33</td><td class="good">44</td></tr><tr><th>Enact</th><td class="good">29</td><td class="good">29</td><td class="good">40</td><td class="good">45</td><td class="self">–</td><td class="good">39</td><td class="good">27</td></tr><tr><th>Review</th><td class="good">43</td><td class="good">27</td><td class="good">20</td><td class="good">33</td><td class="good">39</td><td class="self">–</td><td class="good">34</td></tr><tr><th>Express</th><td class="good">40</td><td class="good">26</td><td class="good">20</td><td class="good">44</td><td class="good">27</td><td class="good">34</td><td class="self">–</td></tr></tbody></table>
+      <p class="legend"><span class="sq bad"></span>&lt;12 risky <span class="sq mid"></span>12–18 workable <span class="sq good"></span>≥18 clear</p></div></div>
+    <div class="situ" style="--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--rad:14px;font-family:'Work Sans', system-ui, sans-serif">
+    <div class="situ-cards">
+      <div class="r" style="--t:#E9BA72">
+        <span class="d"></span><div><div class="k">Source · Consuming</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">The Myth of Sisyphus</div><div class="m">Camus · 7 annotations</div></div>
+        <button class="b" style="--t:#E9BA72">Open</button></div><div class="r" style="--t:#6c93cb">
+        <span class="d"></span><div><div class="k">Inquiry · Examining</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Can a self be honest with itself?</div><div class="m">3 of 6 unknowns answered</div></div>
+        <button class="b" style="--t:#6c93cb">Open</button></div><div class="r" style="--t:#EE926D">
+        <span class="d"></span><div><div class="k">Position · Contested</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Responsibility precedes meaning</div><div class="m">confidence 0.74 · objections 3</div></div>
+        <button class="b" style="--t:#EE926D">Open</button></div><div class="r" style="--t:#9DDEAE">
+        <span class="d"></span><div><div class="k">Practice · Missed today</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Evening review, ten minutes</div><div class="m">streak 11 days</div></div>
+        <button class="b" style="--t:#9DDEAE">Open</button></div>
+    </div>
+    <div class="situ-tiles">
+      <div class="tile" style="--t:#E9BA72">
+        <div class="k">Encounter</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">12</div>
+        <div class="bar"><i style="width:62%"></i></div></div><div class="tile" style="--t:#9b9083">
+        <div class="k">Define</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">8</div>
+        <div class="bar"><i style="width:44%"></i></div></div><div class="tile" style="--t:#B99BD4">
+        <div class="k">Review</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">5</div>
+        <div class="bar"><i style="width:31%"></i></div></div><div class="tile" style="--t:#359fa9">
+        <div class="k">Express</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">3</div>
+        <div class="bar"><i style="width:18%"></i></div></div>
+    </div>
+    <div class="dock"><span class="st on" style="--t:#E9BA72"><i></i>Encounter</span><span class="st" style="--t:#9b9083"><i></i>Define</span><span class="st" style="--t:#6c93cb"><i></i>Question</span><span class="st" style="--t:#EE926D"><i></i>Claim</span><span class="st" style="--t:#9DDEAE"><i></i>Enact</span><span class="st" style="--t:#B99BD4"><i></i>Review</span><span class="st" style="--t:#359fa9"><i></i>Express</span></div>
+  </div>
+  </section>
+<section class="ramp" id="noesis-paper">
+    <header><h2>Noesis · Paper Study (kit palette "noesis_paper" — ivory, as shipped)</h2>
+      <p class="stat"><b>1</b> of 7 from the kit · <b>6</b> derived ·
+      closest pair <b>Question / Express</b> at ΔE<sub>00</sub> <b>14.1</b>
+      <span class="vs">(app today: 10.4)</span> · all seven ≥ 4.5:1</p></header>
+    <div class="cols"><div><table class="sw"><thead><tr><th>Stage</th><th>Hex</th><th>HSL token</th><th>on surface</th><th>on bg</th><th>Source</th></tr></thead><tbody><tr><td><i style="background:#835d00"></i>Encounter</td><td><code>#835d00</code></td><td><code>43 100% 26%</code></td><td class="pass">4.50:1</td><td>5.06:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#676357"></i>Define</td><td><code>#676357</code></td><td><code>45 8% 37%</code></td><td class="pass">4.54:1</td><td>5.11:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#4363a0"></i>Question</td><td><code>#4363a0</code></td><td><code>219 41% 45%</code></td><td class="pass">4.50:1</td><td>5.06:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#ac4025"></i>Claim</td><td><code>#ac4025</code></td><td><code>12 65% 41%</code></td><td class="pass">4.52:1</td><td>5.09:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#346f4b"></i>Enact</td><td><code>#346f4b</code></td><td><code>143 36% 32%</code></td><td class="pass">4.51:1</td><td>5.08:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#674482"></i>Review</td><td><code>#674482</code></td><td><code>274 31% 39%</code></td><td class="pass">5.83:1</td><td>6.56:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#026c8a"></i>Express</td><td><code>#026c8a</code></td><td><code>193 97% 27%</code></td><td class="pass">4.52:1</td><td>5.09:1</td><td><span class="der">derived</span></td></tr></tbody></table></div><div class="mxwrap"><h3>Pairwise ΔE<sub>00</sub></h3><table class="mx"><thead><tr><th></th><th>Enco</th><th>Defi</th><th>Ques</th><th>Clai</th><th>Enac</th><th>Revi</th><th>Expr</th></tr></thead><tbody><tr><th>Encounter</th><td class="self">–</td><td class="good">19</td><td class="good">46</td><td class="good">24</td><td class="good">30</td><td class="good">48</td><td class="good">43</td></tr><tr><th>Define</th><td class="good">19</td><td class="self">–</td><td class="good">28</td><td class="good">25</td><td class="good">20</td><td class="good">31</td><td class="good">24</td></tr><tr><th>Question</th><td class="good">46</td><td class="good">28</td><td class="self">–</td><td class="good">40</td><td class="good">36</td><td class="mid">18</td><td class="mid">14</td></tr><tr><th>Claim</th><td class="good">24</td><td class="good">25</td><td class="good">40</td><td class="self">–</td><td class="good">49</td><td class="good">35</td><td class="good">49</td></tr><tr><th>Enact</th><td class="good">30</td><td class="good">20</td><td class="good">36</td><td class="good">49</td><td class="self">–</td><td class="good">39</td><td class="good">28</td></tr><tr><th>Review</th><td class="good">48</td><td class="good">31</td><td class="mid">18</td><td class="good">35</td><td class="good">39</td><td class="self">–</td><td class="good">29</td></tr><tr><th>Express</th><td class="good">43</td><td class="good">24</td><td class="mid">14</td><td class="good">49</td><td class="good">28</td><td class="good">29</td><td class="self">–</td></tr></tbody></table>
+      <p class="legend"><span class="sq bad"></span>&lt;12 risky <span class="sq mid"></span>12–18 workable <span class="sq good"></span>≥18 clear</p></div></div>
+    <div class="situ" style="--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--rad:14px;font-family:'Work Sans', system-ui, sans-serif">
+    <div class="situ-cards">
+      <div class="r" style="--t:#835d00">
+        <span class="d"></span><div><div class="k">Source · Consuming</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">The Myth of Sisyphus</div><div class="m">Camus · 7 annotations</div></div>
+        <button class="b" style="--t:#835d00">Open</button></div><div class="r" style="--t:#4363a0">
+        <span class="d"></span><div><div class="k">Inquiry · Examining</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Can a self be honest with itself?</div><div class="m">3 of 6 unknowns answered</div></div>
+        <button class="b" style="--t:#4363a0">Open</button></div><div class="r" style="--t:#ac4025">
+        <span class="d"></span><div><div class="k">Position · Contested</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Responsibility precedes meaning</div><div class="m">confidence 0.74 · objections 3</div></div>
+        <button class="b" style="--t:#ac4025">Open</button></div><div class="r" style="--t:#346f4b">
+        <span class="d"></span><div><div class="k">Practice · Missed today</div>
+        <div class="tt" style="font-family:'Playfair Display', Georgia, serif">Evening review, ten minutes</div><div class="m">streak 11 days</div></div>
+        <button class="b" style="--t:#346f4b">Open</button></div>
+    </div>
+    <div class="situ-tiles">
+      <div class="tile" style="--t:#835d00">
+        <div class="k">Encounter</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">12</div>
+        <div class="bar"><i style="width:62%"></i></div></div><div class="tile" style="--t:#676357">
+        <div class="k">Define</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">8</div>
+        <div class="bar"><i style="width:44%"></i></div></div><div class="tile" style="--t:#674482">
+        <div class="k">Review</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">5</div>
+        <div class="bar"><i style="width:31%"></i></div></div><div class="tile" style="--t:#026c8a">
+        <div class="k">Express</div><div class="v" style="font-family:'Playfair Display', Georgia, serif">3</div>
+        <div class="bar"><i style="width:18%"></i></div></div>
+    </div>
+    <div class="dock"><span class="st on" style="--t:#835d00"><i></i>Encounter</span><span class="st" style="--t:#676357"><i></i>Define</span><span class="st" style="--t:#4363a0"><i></i>Question</span><span class="st" style="--t:#ac4025"><i></i>Claim</span><span class="st" style="--t:#346f4b"><i></i>Enact</span><span class="st" style="--t:#674482"><i></i>Review</span><span class="st" style="--t:#026c8a"><i></i>Express</span></div>
+  </div>
+  </section>
+<section class="ramp" id="stoa-light">
+    <header><h2>Stoa · light (kit palette "marble", as shipped)</h2>
+      <p class="stat"><b>2</b> of 7 from the kit · <b>5</b> derived ·
+      closest pair <b>Define / Enact</b> at ΔE<sub>00</sub> <b>14.9</b>
+      <span class="vs">(app today: 10.4)</span> · all seven ≥ 4.5:1</p></header>
+    <div class="cols"><div><table class="sw"><thead><tr><th>Stage</th><th>Hex</th><th>HSL token</th><th>on surface</th><th>on bg</th><th>Source</th></tr></thead><tbody><tr><td><i style="background:#885b07"></i>Encounter</td><td><code>#885b07</code></td><td><code>39 90% 28%</code></td><td class="pass">4.53:1</td><td>5.20:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#65655a"></i>Define</td><td><code>#65655a</code></td><td><code>60 6% 37%</code></td><td class="pass">4.51:1</td><td>5.18:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#3C5A73"></i>Question</td><td><code>#3C5A73</code></td><td><code>207 31% 34%</code></td><td class="pass">5.54:1</td><td>6.36:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#8C2F39"></i>Claim</td><td><code>#8C2F39</code></td><td><code>354 50% 37%</code></td><td class="pass">6.23:1</td><td>7.15:1</td><td><b class="kit">kit value</b></td></tr><tr><td><i style="background:#4b6c47"></i>Enact</td><td><code>#4b6c47</code></td><td><code>114 21% 35%</code></td><td class="pass">4.55:1</td><td>5.22:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#78588b"></i>Review</td><td><code>#78588b</code></td><td><code>278 22% 45%</code></td><td class="pass">4.51:1</td><td>5.17:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#116f70"></i>Express</td><td><code>#116f70</code></td><td><code>181 74% 25%</code></td><td class="pass">4.55:1</td><td>5.22:1</td><td><span class="der">derived</span></td></tr></tbody></table></div><div class="mxwrap"><h3>Pairwise ΔE<sub>00</sub></h3><table class="mx"><thead><tr><th></th><th>Enco</th><th>Defi</th><th>Ques</th><th>Clai</th><th>Enac</th><th>Revi</th><th>Expr</th></tr></thead><tbody><tr><th>Encounter</th><td class="self">–</td><td class="good">21</td><td class="good">37</td><td class="good">30</td><td class="good">27</td><td class="good">43</td><td class="good">37</td></tr><tr><th>Define</th><td class="good">21</td><td class="self">–</td><td class="good">20</td><td class="good">29</td><td class="mid">15</td><td class="good">30</td><td class="good">20</td></tr><tr><th>Question</th><td class="good">37</td><td class="good">20</td><td class="self">–</td><td class="good">36</td><td class="good">29</td><td class="good">20</td><td class="mid">17</td></tr><tr><th>Claim</th><td class="good">30</td><td class="good">29</td><td class="good">36</td><td class="self">–</td><td class="good">46</td><td class="good">24</td><td class="good">48</td></tr><tr><th>Enact</th><td class="good">27</td><td class="mid">15</td><td class="good">29</td><td class="good">46</td><td class="self">–</td><td class="good">36</td><td class="mid">17</td></tr><tr><th>Review</th><td class="good">43</td><td class="good">30</td><td class="good">20</td><td class="good">24</td><td class="good">36</td><td class="self">–</td><td class="good">33</td></tr><tr><th>Express</th><td class="good">37</td><td class="good">20</td><td class="mid">17</td><td class="good">48</td><td class="mid">17</td><td class="good">33</td><td class="self">–</td></tr></tbody></table>
+      <p class="legend"><span class="sq bad"></span>&lt;12 risky <span class="sq mid"></span>12–18 workable <span class="sq good"></span>≥18 clear</p></div></div>
+    <div class="situ" style="--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--rad:2px;font-family:'EB Garamond', serif">
+    <div class="situ-cards">
+      <div class="r" style="--t:#885b07">
+        <span class="d"></span><div><div class="k">Source · Consuming</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">The Myth of Sisyphus</div><div class="m">Camus · 7 annotations</div></div>
+        <button class="b" style="--t:#885b07">Open</button></div><div class="r" style="--t:#3C5A73">
+        <span class="d"></span><div><div class="k">Inquiry · Examining</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">Can a self be honest with itself?</div><div class="m">3 of 6 unknowns answered</div></div>
+        <button class="b" style="--t:#3C5A73">Open</button></div><div class="r" style="--t:#8C2F39">
+        <span class="d"></span><div><div class="k">Position · Contested</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">Responsibility precedes meaning</div><div class="m">confidence 0.74 · objections 3</div></div>
+        <button class="b" style="--t:#8C2F39">Open</button></div><div class="r" style="--t:#4b6c47">
+        <span class="d"></span><div><div class="k">Practice · Missed today</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">Evening review, ten minutes</div><div class="m">streak 11 days</div></div>
+        <button class="b" style="--t:#4b6c47">Open</button></div>
+    </div>
+    <div class="situ-tiles">
+      <div class="tile" style="--t:#885b07">
+        <div class="k">Encounter</div><div class="v" style="font-family:'Cormorant Garamond', serif">12</div>
+        <div class="bar"><i style="width:62%"></i></div></div><div class="tile" style="--t:#65655a">
+        <div class="k">Define</div><div class="v" style="font-family:'Cormorant Garamond', serif">8</div>
+        <div class="bar"><i style="width:44%"></i></div></div><div class="tile" style="--t:#78588b">
+        <div class="k">Review</div><div class="v" style="font-family:'Cormorant Garamond', serif">5</div>
+        <div class="bar"><i style="width:31%"></i></div></div><div class="tile" style="--t:#116f70">
+        <div class="k">Express</div><div class="v" style="font-family:'Cormorant Garamond', serif">3</div>
+        <div class="bar"><i style="width:18%"></i></div></div>
+    </div>
+    <div class="dock"><span class="st on" style="--t:#885b07"><i></i>Encounter</span><span class="st" style="--t:#65655a"><i></i>Define</span><span class="st" style="--t:#3C5A73"><i></i>Question</span><span class="st" style="--t:#8C2F39"><i></i>Claim</span><span class="st" style="--t:#4b6c47"><i></i>Enact</span><span class="st" style="--t:#78588b"><i></i>Review</span><span class="st" style="--t:#116f70"><i></i>Express</span></div>
+  </div>
+  </section>
+<section class="ramp" id="stoa-dark">
+    <header><h2>Stoa · dark (NO kit source — ink-mode inversion, invented here)</h2>
+      <p class="stat"><b>0</b> of 7 from the kit · <b>7</b> derived ·
+      closest pair <b>Define / Enact</b> at ΔE<sub>00</sub> <b>16.2</b>
+      <span class="vs">(app today: 9.4)</span> · all seven ≥ 4.5:1</p></header>
+    <div class="cols"><div><table class="sw"><thead><tr><th>Stage</th><th>Hex</th><th>HSL token</th><th>on surface</th><th>on bg</th><th>Source</th></tr></thead><tbody><tr><td><i style="background:#b88942"></i>Encounter</td><td><code>#b88942</code></td><td><code>36 47% 49%</code></td><td class="pass">4.52:1</td><td>5.26:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#929286"></i>Define</td><td><code>#929286</code></td><td><code>60 5% 55%</code></td><td class="pass">4.51:1</td><td>5.24:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#6396c1"></i>Question</td><td><code>#6396c1</code></td><td><code>207 43% 57%</code></td><td class="pass">4.50:1</td><td>5.23:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#c97c7f"></i>Claim</td><td><code>#c97c7f</code></td><td><code>358 42% 64%</code></td><td class="pass">4.51:1</td><td>5.24:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#739c6e"></i>Enact</td><td><code>#739c6e</code></td><td><code>113 19% 52%</code></td><td class="pass">4.53:1</td><td>5.27:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#a585ba"></i>Review</td><td><code>#a585ba</code></td><td><code>276 28% 63%</code></td><td class="pass">4.50:1</td><td>5.23:1</td><td><span class="der">derived</span></td></tr><tr><td><i style="background:#459f9f"></i>Express</td><td><code>#459f9f</code></td><td><code>180 39% 45%</code></td><td class="pass">4.54:1</td><td>5.27:1</td><td><span class="der">derived</span></td></tr></tbody></table></div><div class="mxwrap"><h3>Pairwise ΔE<sub>00</sub></h3><table class="mx"><thead><tr><th></th><th>Enco</th><th>Defi</th><th>Ques</th><th>Clai</th><th>Enac</th><th>Revi</th><th>Expr</th></tr></thead><tbody><tr><th>Encounter</th><td class="self">–</td><td class="good">20</td><td class="good">40</td><td class="good">27</td><td class="good">27</td><td class="good">42</td><td class="good">36</td></tr><tr><th>Define</th><td class="good">20</td><td class="self">–</td><td class="good">24</td><td class="good">27</td><td class="mid">16</td><td class="good">30</td><td class="good">21</td></tr><tr><th>Question</th><td class="good">40</td><td class="good">24</td><td class="self">–</td><td class="good">37</td><td class="good">35</td><td class="good">23</td><td class="good">18</td></tr><tr><th>Claim</th><td class="good">27</td><td class="good">27</td><td class="good">37</td><td class="self">–</td><td class="good">44</td><td class="good">21</td><td class="good">45</td></tr><tr><th>Enact</th><td class="good">27</td><td class="mid">16</td><td class="good">35</td><td class="good">44</td><td class="self">–</td><td class="good">37</td><td class="good">18</td></tr><tr><th>Review</th><td class="good">42</td><td class="good">30</td><td class="good">23</td><td class="good">21</td><td class="good">37</td><td class="self">–</td><td class="good">34</td></tr><tr><th>Express</th><td class="good">36</td><td class="good">21</td><td class="good">18</td><td class="good">45</td><td class="good">18</td><td class="good">34</td><td class="self">–</td></tr></tbody></table>
+      <p class="legend"><span class="sq bad"></span>&lt;12 risky <span class="sq mid"></span>12–18 workable <span class="sq good"></span>≥18 clear</p></div></div>
+    <div class="situ" style="--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--rad:2px;font-family:'EB Garamond', serif">
+    <div class="situ-cards">
+      <div class="r" style="--t:#b88942">
+        <span class="d"></span><div><div class="k">Source · Consuming</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">The Myth of Sisyphus</div><div class="m">Camus · 7 annotations</div></div>
+        <button class="b" style="--t:#b88942">Open</button></div><div class="r" style="--t:#6396c1">
+        <span class="d"></span><div><div class="k">Inquiry · Examining</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">Can a self be honest with itself?</div><div class="m">3 of 6 unknowns answered</div></div>
+        <button class="b" style="--t:#6396c1">Open</button></div><div class="r" style="--t:#c97c7f">
+        <span class="d"></span><div><div class="k">Position · Contested</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">Responsibility precedes meaning</div><div class="m">confidence 0.74 · objections 3</div></div>
+        <button class="b" style="--t:#c97c7f">Open</button></div><div class="r" style="--t:#739c6e">
+        <span class="d"></span><div><div class="k">Practice · Missed today</div>
+        <div class="tt" style="font-family:'Cormorant Garamond', serif">Evening review, ten minutes</div><div class="m">streak 11 days</div></div>
+        <button class="b" style="--t:#739c6e">Open</button></div>
+    </div>
+    <div class="situ-tiles">
+      <div class="tile" style="--t:#b88942">
+        <div class="k">Encounter</div><div class="v" style="font-family:'Cormorant Garamond', serif">12</div>
+        <div class="bar"><i style="width:62%"></i></div></div><div class="tile" style="--t:#929286">
+        <div class="k">Define</div><div class="v" style="font-family:'Cormorant Garamond', serif">8</div>
+        <div class="bar"><i style="width:44%"></i></div></div><div class="tile" style="--t:#a585ba">
+        <div class="k">Review</div><div class="v" style="font-family:'Cormorant Garamond', serif">5</div>
+        <div class="bar"><i style="width:31%"></i></div></div><div class="tile" style="--t:#459f9f">
+        <div class="k">Express</div><div class="v" style="font-family:'Cormorant Garamond', serif">3</div>
+        <div class="bar"><i style="width:18%"></i></div></div>
+    </div>
+    <div class="dock"><span class="st on" style="--t:#b88942"><i></i>Encounter</span><span class="st" style="--t:#929286"><i></i>Define</span><span class="st" style="--t:#6396c1"><i></i>Question</span><span class="st" style="--t:#c97c7f"><i></i>Claim</span><span class="st" style="--t:#739c6e"><i></i>Enact</span><span class="st" style="--t:#a585ba"><i></i>Review</span><span class="st" style="--t:#459f9f"><i></i>Express</span></div>
+  </div>
+  </section>
+<div class="method">
+<h3>Method</h3>
+<ol>
+<li><b>Anchor on the kit.</b> Where a kit colour already carries a stage's meaning, it is used unchanged — hue, chroma and all. Noesis dark keeps four of seven that way; Stoa light keeps two.</li>
+<li><b>Fill gaps on the app's existing logic</b>, not on taste: Define is near-neutral, Question is blue-violet, Express is a cooler blue, and each new hue takes the chroma of its kit neighbours so it still belongs to the palette.</li>
+<li><b>Solve lightness, don't guess it.</b> Each hue's OKLCH lightness is binary-searched until it clears <b>4.5:1 against its own surface</b> — the harder of the two backgrounds in every mode. 4.5 rather than 3.0 because the app sets stage colours as 10px eyebrow text, not only as dots and rules.</li>
+<li><b>Check separation in CIEDE2000</b>, every pair, and report the worst. The app's current ramp is the benchmark: 10.4 light, 9.4 dark. All four ramps here land between 14.1 and 17.8.</li>
+</ol>
+<h3>What is still open</h3>
+<ol>
+<li><b>Three Noesis looks, one theme file.</b> Only Field Note is in <code>noesis.theme.json</code>. Paper Study and Thinking Room are the kit's other two Noesis palettes (<code>noesis_paper</code>, <code>noesis_thinking_room</code>) — same brand family, but no theme file names them yet.</li>
+<li><b>Thinking Room is the strongest ramp here</b> at ΔE<sub>00</sub> 18.4. Its near-neutral Define sits clear of both the gold and the blues, which is exactly what Field Note's plum crowds.</li>
+<li><b>Gold cannot be text on ivory.</b> Paper Study's Encounter is a deep bronze <code>#835d00</code>, not the kit's <code>#C99A3E</code>, which reads 2.2:1 on paper. The gold stays usable for rules and fills; it cannot carry an eyebrow.</li>
+<li><b>Stoa dark is invented end to end.</b> The kit has no dark marble, so its background, surface and all seven hues are mine. If Stoa only ever ships light, delete that block.</li>
+<li><b>Stoa's Define moved off slate.</b> The kit's <code>accent2</code> already owns blue-grey; Define and Question collided at ΔE 7.0. Define is now warm stone, which suits marble but is a decision, not a derivation.</li>
+<li>Not checked: these are measured, not seen on a calibrated display, and no one has used the app in them for a day.</li>
+</ol></div>
+</div></body></html>
