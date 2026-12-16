@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useMobileDrawer, useNavStyle, writeMobileDrawer, writeNavStyle } from '@/components/app-shell/LoopDock';
+import { NOESIS_THEME_KITS, NOESIS_THEME_KIT_EVENT, NOESIS_THEME_KIT_LABELS, readThemeKit, writeThemeKit, type NoesisThemeKit } from '@/lib/theme-kit';
 import { useToast } from '@/hooks/use-toast';
 import { noesisGuide } from '@/lib/noesis-guide';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -570,6 +571,7 @@ export function SettingsPage({
                 </Field>
               </div>
               <div className="mt-5 grid gap-3">
+                <ThemeKitRow />
                 <SwitchRow label="Reduced motion" checked={drafts.appearance.reducedMotion} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, reducedMotion: checked } }))} />
                 <SwitchRow label="High contrast mode" checked={drafts.appearance.highContrastMode} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, highContrastMode: checked } }))} />
                 <LoopNavigationRow />
@@ -1360,6 +1362,42 @@ function ClassificationCard({ title, body }: { title: string; body: string }) {
       <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-accent">Classification system</div>
       <div className="mt-1 font-headline text-xl font-semibold italic text-foreground">{title}</div>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
+    </div>
+  );
+}
+
+/**
+ * The theme kit is a per-device choice too, so it applies at once rather than
+ * waiting for Save. Off is the default and removes the attribute entirely, so
+ * the workspace is byte-identical to how it ships.
+ */
+function ThemeKitRow() {
+  const [kit, setKit] = useState<NoesisThemeKit>('off');
+  useEffect(() => {
+    setKit(readThemeKit());
+    const update = () => setKit(readThemeKit());
+    window.addEventListener(NOESIS_THEME_KIT_EVENT, update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener(NOESIS_THEME_KIT_EVENT, update);
+      window.removeEventListener('storage', update);
+    };
+  }, []);
+  return (
+    <div className="grid gap-1">
+      <Field label="Theme kit">
+        <Select value={kit} onValueChange={(value) => { setKit(value as NoesisThemeKit); writeThemeKit(value as NoesisThemeKit); }}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {NOESIS_THEME_KITS.map((id) => <SelectItem key={id} value={id}>{NOESIS_THEME_KIT_LABELS[id]}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Field>
+      <p className="px-1 text-xs text-muted-foreground">
+        Noesis Study is one palette pair from the video theme kit: Paper Study (warm ivory, deep ink, purple)
+        in light, Thinking Room (warm charcoal, cream, gold) in dark. Colour only — typography is unchanged.
+        Mode, interface shape and any per-stage colours you have set still apply on top. This device only; applies immediately.
+      </p>
     </div>
   );
 }

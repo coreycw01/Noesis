@@ -8,7 +8,12 @@ node scripts/theme-kit-ramps/build.cjs    # solve the ramps -> ramps.json
 node scripts/theme-kit-ramps/emit.cjs     # -> prototypes/theme-kit-stage-ramps.css
 node scripts/theme-kit-ramps/page.cjs     # -> prototypes/theme-kit-stage-ramps.html
 node scripts/theme-kit-ramps/mockup.cjs   # -> prototypes/theme-kit-workspace-mockup.html
+node scripts/theme-kit-ramps/emit-app.cjs # -> src/app/theme-kit.css  (the shipped theme)
 ```
+
+`emit-app.cjs` is the only one that writes into `src/`. It builds the
+"Noesis Study" pair the app can opt into: Paper Study in light, Thinking Room
+in dark. Turn it on in Settings -> Appearance -> Theme kit.
 
 `color.cjs` holds sRGB/OKLCH/CIE Lab conversion, WCAG contrast and CIEDE2000;
 no dependencies. `pages.cjs` holds the four looks and the six mocked screens.
