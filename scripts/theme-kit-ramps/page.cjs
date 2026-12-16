@@ -4,13 +4,16 @@ const r = require('./ramps.json');
 const S = ['encounter','outline','examine','claim','act','integrate','more'];
 const N = { encounter:'Encounter', outline:'Define', examine:'Question', claim:'Claim', act:'Enact', integrate:'Review', more:'Express' };
 const FACE = {
-  'noesis-paper':        { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#211927', muted:'#5E5266', radius:'14px' },
-  'noesis-fieldnote':    { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#FFF3DF', muted:'#B9A7D4', radius:'14px' },
-  'noesis-thinkingroom': { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#FBEDDA', muted:'#BEB2A3', radius:'14px' },
-  'stoa-light':          { font:"'Cormorant Garamond', serif", body:"'EB Garamond', serif", ink:'#1D1F24', muted:'#6E6B66', radius:'2px' },
+  'noesis-marble-light': { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#211927', muted:'#5E5266', radius:'14px' },
+  'noesis-marble-dark':  { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#E9E7E2', muted:'#9BA0A8', radius:'14px' },
+  'stoa-family-light':   { font:"'Cormorant Garamond', serif", body:"'EB Garamond', serif", ink:'#1D1F24', muted:'#6E6B66', radius:'2px' },
   'stoa-dark':           { font:"'Cormorant Garamond', serif", body:"'EB Garamond', serif", ink:'#E8E5DE', muted:'#9A968F', radius:'2px' },
+  'noesis-paper':        { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#211927', muted:'#5E5266', radius:'14px' },
+  'noesis-thinkingroom': { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#FBEDDA', muted:'#BEB2A3', radius:'14px' },
+  'noesis-fieldnote':    { font:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif", ink:'#FFF3DF', muted:'#B9A7D4', radius:'14px' },
+  'stoa-light':          { font:"'Cormorant Garamond', serif", body:"'EB Garamond', serif", ink:'#1D1F24', muted:'#6E6B66', radius:'2px' },
 };
-const ORDER = ['noesis-fieldnote','noesis-thinkingroom','noesis-paper','stoa-light','stoa-dark'];
+const ORDER = ['noesis-marble-light','noesis-marble-dark','stoa-family-light','stoa-dark','noesis-paper','noesis-thinkingroom'];
 
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 

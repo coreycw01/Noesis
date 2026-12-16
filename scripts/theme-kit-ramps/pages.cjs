@@ -5,22 +5,22 @@ const N = { encounter:'Encounter', outline:'Define', examine:'Question', claim:'
 
 /* ---- the four looks. Colours are the kit palettes verbatim. ---- */
 const THEMES = [
-  { id:'fieldnote', ramp:'noesis-fieldnote', name:'Field Note', sub:'Noesis · plum',
-    c:{bg:'#261D38',surface:'#33284A',ink:'#FFF3DF',muted:'#B9A7D4',accent:'#F4CE8B',accent2:'#D9C1FF',good:'#9DDEAE',warn:'#EE926D',line:'#695284'},
-    onAccent:'#261D38', title:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif",
-    rad:'14px', pill:'999px', border:.55, track:'.08em', canvas:'#1a1326' },
-  { id:'paper', ramp:'noesis-paper', name:'Paper Study', sub:'Noesis · ivory',
-    c:{bg:'#F4ECDC',surface:'#EADFC9',ink:'#211927',muted:'#5E5266',accent:'#674482',accent2:'#C99A3E',good:'#3F7A55',warn:'#B2452A',line:'#302339'},
-    onAccent:'#F4ECDC', title:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif",
-    rad:'14px', pill:'999px', border:.24, track:'.08em', canvas:'#E6DAC2' },
-  { id:'thinkingroom', ramp:'noesis-thinkingroom', name:'Thinking Room', sub:'Noesis · charcoal and cream',
-    c:{bg:'#1C1A19',surface:'#2F2A25',ink:'#FBEDDA',muted:'#BEB2A3',accent:'#E9BA72',accent2:'#B99BD4',good:'#9DDEAE',warn:'#EE926D',line:'#6A5B49'},
-    onAccent:'#1C1A19', title:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif",
-    rad:'14px', pill:'999px', border:.60, track:'.08em', canvas:'#141211' },
-  { id:'stoa', ramp:'stoa-light', name:'Stoa', sub:'marble and ink',
-    c:{bg:'#F2F0EC',surface:'#E4E1DA',ink:'#1D1F24',muted:'#6E6B66',accent:'#8C2F39',accent2:'#3C5A73',good:'#5E7D5A',warn:'#8C2F39',line:'#1D1F24'},
+  { id:'noesis-day', ramp:'noesis-marble-light', name:'Noesis · day', sub:'warm-lit marble, purple figure',
+    c:{bg:'#F2EFE8',surface:'#E6E2D9',ink:'#211927',muted:'#5E5266',accent:'#674482',accent2:'#C99A3E',good:'#3F7A55',warn:'#B2452A',line:'#302339'},
+    onAccent:'#F2EFE8', title:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif",
+    rad:'14px', pill:'999px', border:.22, track:'.08em', canvas:'#E6E2D9', stars:false },
+  { id:'noesis-night', ramp:'noesis-marble-dark', name:'Noesis · night', sub:'cool grey marble, lilac, star field',
+    c:{bg:'#1D1F24',surface:'#282B31',ink:'#E9E7E2',muted:'#9BA0A8',accent:'#B99BD4',accent2:'#E9BA72',good:'#9DDEAE',warn:'#EE926D',line:'#454B55'},
+    onAccent:'#1D1F24', title:"'Playfair Display', Georgia, serif", body:"'Work Sans', system-ui, sans-serif",
+    rad:'14px', pill:'999px', border:.70, track:'.08em', canvas:'#15171B', stars:true },
+  { id:'stoa-day', ramp:'stoa-family-light', name:'Stoa · day', sub:'marble, classical form, purple accent',
+    c:{bg:'#F2F0EC',surface:'#E4E1DA',ink:'#1D1F24',muted:'#6E6B66',accent:'#674482',accent2:'#3C5A73',good:'#5E7D5A',warn:'#8C2F39',line:'#1D1F24'},
     onAccent:'#F2F0EC', title:"'Cormorant Garamond', Garamond, serif", body:"'EB Garamond', Garamond, serif",
-    rad:'2px', pill:'2px', border:.22, track:'.10em', canvas:'#DCD8D0' },
+    rad:'2px', pill:'2px', border:.22, track:'.10em', canvas:'#DCD8D0', stars:false },
+  { id:'stoa-night', ramp:'stoa-dark', name:'Stoa · night', sub:'dark marble, classical form',
+    c:{bg:'#1D1F24',surface:'#282B31',ink:'#E8E5DE',muted:'#9A968F',accent:'#A98BC8',accent2:'#6E9BBF',good:'#8FB38B',warn:'#C97C7F',line:'#4A4F57'},
+    onAccent:'#1D1F24', title:"'Cormorant Garamond', Garamond, serif", body:"'EB Garamond', Garamond, serif",
+    rad:'2px', pill:'2px', border:.60, track:'.10em', canvas:'#15171B', stars:false },
 ];
 
 const st = (t, s) => r[t.ramp].stages[s].hex;
@@ -30,7 +30,7 @@ function vars(t) {
   return `${q}--bg:${t.c.bg};--surface:${t.c.surface};--ink:${t.c.ink};--muted:${t.c.muted};--accent:${t.c.accent};`
     + `--accent2:${t.c.accent2};--good:${t.c.good};--warn:${t.c.warn};--line:${t.c.line};--on-accent:${t.onAccent};`
     + `--rad:${t.rad};--pill:${t.pill};--bw:${t.border};--track:${t.track};--canvas:${t.canvas};`
-    + `--f-title:${t.title};--f-body:${t.body};`;
+    + `--f-title:${t.title};--f-body:${t.body};--stars:${t.stars ? 1 : 0};`;
 }
 
 /* ---------- shared bits ---------- */

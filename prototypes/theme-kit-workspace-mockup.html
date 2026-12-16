@@ -10,7 +10,7 @@ body{margin:0;background:#14131a;color:#e9e6df;font-family:"Work Sans",system-ui
 h1{font-family:"Playfair Display",serif;font-weight:600;font-size:26px;margin:0 0 5px}
 .lede{color:#9a93a8;max-width:84ch;margin:0 0 16px;font-size:13px}
 code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#262231;color:#ded6ee;padding:1px 5px;border-radius:3px}
-.bar{position:sticky;top:0;z-index:40;background:#14131aee;backdrop-filter:blur(8px);padding:11px 0 12px;margin-bottom:4px;border-bottom:1px solid #2a2635}
+.chrome-bar{position:sticky;top:0;z-index:40;background:#14131aee;backdrop-filter:blur(8px);padding:11px 0 12px;margin-bottom:4px;border-bottom:1px solid #2a2635}
 .grp{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:7px}
 .grp>em{font-style:normal;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#7d7690;font-family:"JetBrains Mono",monospace;width:58px;flex:none}
 button{font:inherit;cursor:pointer;background:#221f2b;color:#cfc9dd;border:1px solid #38334a;border-radius:7px;padding:6px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:8px}
@@ -35,6 +35,17 @@ footer p{margin:0 0 9px}
   border:1px solid color-mix(in srgb,var(--line) 40%,transparent);border-radius:7px}
 .app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;opacity:.12;
   background:radial-gradient(ellipse at 50% 42%,transparent 54%,color-mix(in srgb,var(--bg) 70%,#000) 100%)}
+.app[data-stars="on"]::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%, color-mix(in srgb,var(--accent) 85%,#fff) 50%, transparent 100%),
+    radial-gradient(1px 1px at 31% 64%, color-mix(in srgb,var(--ink) 70%,transparent) 50%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 54% 12%, color-mix(in srgb,var(--accent2) 80%,#fff) 50%, transparent 100%),
+    radial-gradient(1px 1px at 72% 41%, color-mix(in srgb,var(--ink) 55%,transparent) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 88% 73%, color-mix(in srgb,var(--accent) 70%,#fff) 50%, transparent 100%),
+    radial-gradient(1px 1px at 22% 87%, color-mix(in srgb,var(--ink) 45%,transparent) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 64% 92%, color-mix(in srgb,var(--accent2) 60%,#fff) 50%, transparent 100%),
+    radial-gradient(900px 420px at 78% -8%, color-mix(in srgb,var(--accent) 13%,transparent) 0%, transparent 70%);
+  opacity:.75}
 .bd2{--b:color-mix(in srgb,var(--line) calc(var(--bw)*100%),transparent)}
 .tb{display:flex;align-items:center;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--surface) 55%,var(--bg));
   border-bottom:1px solid color-mix(in srgb,var(--line) calc(var(--bw)*100%),transparent)}
@@ -177,13 +188,13 @@ footer p{margin:0 0 9px}
 Stage hues come from <code>prototypes/theme-kit-stage-ramps.css</code>, not invented per screen.
 Nothing under <code>src/</code> is wired to this.</p>
 
-<div class="bar">
+<div class="chrome-bar">
   <div class="grp"><em>Look</em>
-    <button class="tbtn" data-t="fieldnote" aria-pressed="false">
-      <span class="sws"><i style="background:#261D38"></i><i style="background:#33284A"></i><i style="background:#FFF3DF"></i><i style="background:#F4CE8B"></i><i style="background:#D9C1FF"></i><i style="background:#9DDEAE"></i><i style="background:#EE926D"></i></span>Field Note <small>Noesis · plum</small></button><button class="tbtn" data-t="paper" aria-pressed="false">
-      <span class="sws"><i style="background:#F4ECDC"></i><i style="background:#EADFC9"></i><i style="background:#211927"></i><i style="background:#674482"></i><i style="background:#C99A3E"></i><i style="background:#3F7A55"></i><i style="background:#B2452A"></i></span>Paper Study <small>Noesis · ivory</small></button><button class="tbtn" data-t="thinkingroom" aria-pressed="true">
-      <span class="sws"><i style="background:#1C1A19"></i><i style="background:#2F2A25"></i><i style="background:#FBEDDA"></i><i style="background:#E9BA72"></i><i style="background:#B99BD4"></i><i style="background:#9DDEAE"></i><i style="background:#EE926D"></i></span>Thinking Room <small>Noesis · charcoal and cream</small></button><button class="tbtn" data-t="stoa" aria-pressed="false">
-      <span class="sws"><i style="background:#F2F0EC"></i><i style="background:#E4E1DA"></i><i style="background:#1D1F24"></i><i style="background:#8C2F39"></i><i style="background:#3C5A73"></i><i style="background:#5E7D5A"></i><i style="background:#8C2F39"></i></span>Stoa <small>marble and ink</small></button>
+    <button class="tbtn" data-t="noesis-day" aria-pressed="false">
+      <span class="sws"><i style="background:#F2EFE8"></i><i style="background:#E6E2D9"></i><i style="background:#211927"></i><i style="background:#674482"></i><i style="background:#C99A3E"></i><i style="background:#3F7A55"></i><i style="background:#B2452A"></i></span>Noesis · day <small>warm-lit marble, purple figure</small></button><button class="tbtn" data-t="noesis-night" aria-pressed="true">
+      <span class="sws"><i style="background:#1D1F24"></i><i style="background:#282B31"></i><i style="background:#E9E7E2"></i><i style="background:#B99BD4"></i><i style="background:#E9BA72"></i><i style="background:#9DDEAE"></i><i style="background:#EE926D"></i></span>Noesis · night <small>cool grey marble, lilac, star field</small></button><button class="tbtn" data-t="stoa-day" aria-pressed="false">
+      <span class="sws"><i style="background:#F2F0EC"></i><i style="background:#E4E1DA"></i><i style="background:#1D1F24"></i><i style="background:#674482"></i><i style="background:#3C5A73"></i><i style="background:#5E7D5A"></i><i style="background:#8C2F39"></i></span>Stoa · day <small>marble, classical form, purple accent</small></button><button class="tbtn" data-t="stoa-night" aria-pressed="false">
+      <span class="sws"><i style="background:#1D1F24"></i><i style="background:#282B31"></i><i style="background:#E8E5DE"></i><i style="background:#A98BC8"></i><i style="background:#6E9BBF"></i><i style="background:#8FB38B"></i><i style="background:#C97C7F"></i></span>Stoa · night <small>dark marble, classical form</small></button>
     <button id="cmp" aria-pressed="false">Compare all four</button>
   </div>
   <div class="grp"><em>Screen</em>
@@ -193,10 +204,10 @@ Nothing under <code>src/</code> is wired to this.</p>
 </div>
 
 <div class="wrap" id="wrap">
-<div class="tcol" data-theme="fieldnote">
+<div class="tcol" data-theme="noesis-day">
 <div class="screen" data-screen="desk">
-  <p class="scr-label"><b>My Desk</b><span>Field Note</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#F4CE8B;--stage-outline:#989587;--stage-examine:#8491d1;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#D9C1FF;--stage-more:#4e9fbc;--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--accent:#F4CE8B;--accent2:#D9C1FF;--good:#9DDEAE;--warn:#EE926D;--line:#695284;--on-accent:#261D38;--rad:14px;--pill:999px;--bw:0.55;--track:.08em;--canvas:#1a1326;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>My Desk</b><span>Noesis · day</span></p>
+  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#845e01;--stage-outline:#696559;--stage-examine:#4464a2;--stage-claim:#ae4227;--stage-act:#35704c;--stage-integrate:#674482;--stage-more:#006e8c;--bg:#F2EFE8;--surface:#E6E2D9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F2EFE8;--rad:14px;--pill:999px;--bw:0.22;--track:.08em;--canvas:#E6E2D9;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">My Desk</div><div class="sp"></div>
@@ -243,8 +254,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="library">
-  <p class="scr-label"><b>Library</b><span>Field Note</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#F4CE8B;--stage-outline:#989587;--stage-examine:#8491d1;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#D9C1FF;--stage-more:#4e9fbc;--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--accent:#F4CE8B;--accent2:#D9C1FF;--good:#9DDEAE;--warn:#EE926D;--line:#695284;--on-accent:#261D38;--rad:14px;--pill:999px;--bw:0.55;--track:.08em;--canvas:#1a1326;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Library</b><span>Noesis · day</span></p>
+  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#845e01;--stage-outline:#696559;--stage-examine:#4464a2;--stage-claim:#ae4227;--stage-act:#35704c;--stage-integrate:#674482;--stage-more:#006e8c;--bg:#F2EFE8;--surface:#E6E2D9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F2EFE8;--rad:14px;--pill:999px;--bw:0.22;--track:.08em;--canvas:#E6E2D9;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Library · The Myth of Sisyphus</div><div class="sp"></div>
@@ -291,8 +302,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="positions">
-  <p class="scr-label"><b>Positions</b><span>Field Note</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#F4CE8B;--stage-outline:#989587;--stage-examine:#8491d1;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#D9C1FF;--stage-more:#4e9fbc;--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--accent:#F4CE8B;--accent2:#D9C1FF;--good:#9DDEAE;--warn:#EE926D;--line:#695284;--on-accent:#261D38;--rad:14px;--pill:999px;--bw:0.55;--track:.08em;--canvas:#1a1326;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Positions</b><span>Noesis · day</span></p>
+  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#845e01;--stage-outline:#696559;--stage-examine:#4464a2;--stage-claim:#ae4227;--stage-act:#35704c;--stage-integrate:#674482;--stage-more:#006e8c;--bg:#F2EFE8;--surface:#E6E2D9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F2EFE8;--rad:14px;--pill:999px;--bw:0.22;--track:.08em;--canvas:#E6E2D9;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Positions · Responsibility precedes meaning</div><div class="sp"></div>
@@ -329,8 +340,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="atlas">
-  <p class="scr-label"><b>Atlas</b><span>Field Note</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#F4CE8B;--stage-outline:#989587;--stage-examine:#8491d1;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#D9C1FF;--stage-more:#4e9fbc;--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--accent:#F4CE8B;--accent2:#D9C1FF;--good:#9DDEAE;--warn:#EE926D;--line:#695284;--on-accent:#261D38;--rad:14px;--pill:999px;--bw:0.55;--track:.08em;--canvas:#1a1326;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Atlas</b><span>Noesis · day</span></p>
+  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#845e01;--stage-outline:#696559;--stage-examine:#4464a2;--stage-claim:#ae4227;--stage-act:#35704c;--stage-integrate:#674482;--stage-more:#006e8c;--bg:#F2EFE8;--surface:#E6E2D9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F2EFE8;--rad:14px;--pill:999px;--bw:0.22;--track:.08em;--canvas:#E6E2D9;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Atlas</div><div class="sp"></div>
@@ -380,8 +391,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="works">
-  <p class="scr-label"><b>Works</b><span>Field Note</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#F4CE8B;--stage-outline:#989587;--stage-examine:#8491d1;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#D9C1FF;--stage-more:#4e9fbc;--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--accent:#F4CE8B;--accent2:#D9C1FF;--good:#9DDEAE;--warn:#EE926D;--line:#695284;--on-accent:#261D38;--rad:14px;--pill:999px;--bw:0.55;--track:.08em;--canvas:#1a1326;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Works</b><span>Noesis · day</span></p>
+  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#845e01;--stage-outline:#696559;--stage-examine:#4464a2;--stage-claim:#ae4227;--stage-act:#35704c;--stage-integrate:#674482;--stage-more:#006e8c;--bg:#F2EFE8;--surface:#E6E2D9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F2EFE8;--rad:14px;--pill:999px;--bw:0.22;--track:.08em;--canvas:#E6E2D9;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Works · On carrying on</div><div class="sp"></div>
@@ -418,8 +429,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="evolution">
-  <p class="scr-label"><b>Evolution</b><span>Field Note</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#F4CE8B;--stage-outline:#989587;--stage-examine:#8491d1;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#D9C1FF;--stage-more:#4e9fbc;--bg:#261D38;--surface:#33284A;--ink:#FFF3DF;--muted:#B9A7D4;--accent:#F4CE8B;--accent2:#D9C1FF;--good:#9DDEAE;--warn:#EE926D;--line:#695284;--on-accent:#261D38;--rad:14px;--pill:999px;--bw:0.55;--track:.08em;--canvas:#1a1326;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Evolution</b><span>Noesis · day</span></p>
+  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#845e01;--stage-outline:#696559;--stage-examine:#4464a2;--stage-claim:#ae4227;--stage-act:#35704c;--stage-integrate:#674482;--stage-more:#006e8c;--bg:#F2EFE8;--surface:#E6E2D9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F2EFE8;--rad:14px;--pill:999px;--bw:0.22;--track:.08em;--canvas:#E6E2D9;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Evolution</div><div class="sp"></div>
@@ -447,10 +458,10 @@ Nothing under <code>src/</code> is wired to this.</p>
 </div>
   </div>
 </div></div>
-<div class="tcol" data-theme="paper">
+<div class="tcol" data-theme="noesis-night">
 <div class="screen" data-screen="desk">
-  <p class="scr-label"><b>My Desk</b><span>Paper Study</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#835d00;--stage-outline:#676357;--stage-examine:#4363a0;--stage-claim:#ac4025;--stage-act:#346f4b;--stage-integrate:#674482;--stage-more:#026c8a;--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F4ECDC;--rad:14px;--pill:999px;--bw:0.24;--track:.08em;--canvas:#E6DAC2;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>My Desk</b><span>Noesis · night</span></p>
+  <div class="app bd2" data-kit="noesis" data-stars="on" style="--stage-encounter:#E9BA72;--stage-outline:#bcc7cc;--stage-examine:#7c8ed3;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#34a0a5;--bg:#1D1F24;--surface:#282B31;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--accent2:#E9BA72;--good:#9DDEAE;--warn:#EE926D;--line:#454B55;--on-accent:#1D1F24;--rad:14px;--pill:999px;--bw:0.7;--track:.08em;--canvas:#15171B;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:1;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">My Desk</div><div class="sp"></div>
@@ -497,8 +508,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="library">
-  <p class="scr-label"><b>Library</b><span>Paper Study</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#835d00;--stage-outline:#676357;--stage-examine:#4363a0;--stage-claim:#ac4025;--stage-act:#346f4b;--stage-integrate:#674482;--stage-more:#026c8a;--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F4ECDC;--rad:14px;--pill:999px;--bw:0.24;--track:.08em;--canvas:#E6DAC2;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Library</b><span>Noesis · night</span></p>
+  <div class="app bd2" data-kit="noesis" data-stars="on" style="--stage-encounter:#E9BA72;--stage-outline:#bcc7cc;--stage-examine:#7c8ed3;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#34a0a5;--bg:#1D1F24;--surface:#282B31;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--accent2:#E9BA72;--good:#9DDEAE;--warn:#EE926D;--line:#454B55;--on-accent:#1D1F24;--rad:14px;--pill:999px;--bw:0.7;--track:.08em;--canvas:#15171B;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:1;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Library · The Myth of Sisyphus</div><div class="sp"></div>
@@ -545,8 +556,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="positions">
-  <p class="scr-label"><b>Positions</b><span>Paper Study</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#835d00;--stage-outline:#676357;--stage-examine:#4363a0;--stage-claim:#ac4025;--stage-act:#346f4b;--stage-integrate:#674482;--stage-more:#026c8a;--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F4ECDC;--rad:14px;--pill:999px;--bw:0.24;--track:.08em;--canvas:#E6DAC2;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Positions</b><span>Noesis · night</span></p>
+  <div class="app bd2" data-kit="noesis" data-stars="on" style="--stage-encounter:#E9BA72;--stage-outline:#bcc7cc;--stage-examine:#7c8ed3;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#34a0a5;--bg:#1D1F24;--surface:#282B31;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--accent2:#E9BA72;--good:#9DDEAE;--warn:#EE926D;--line:#454B55;--on-accent:#1D1F24;--rad:14px;--pill:999px;--bw:0.7;--track:.08em;--canvas:#15171B;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:1;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Positions · Responsibility precedes meaning</div><div class="sp"></div>
@@ -583,8 +594,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="atlas">
-  <p class="scr-label"><b>Atlas</b><span>Paper Study</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#835d00;--stage-outline:#676357;--stage-examine:#4363a0;--stage-claim:#ac4025;--stage-act:#346f4b;--stage-integrate:#674482;--stage-more:#026c8a;--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F4ECDC;--rad:14px;--pill:999px;--bw:0.24;--track:.08em;--canvas:#E6DAC2;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Atlas</b><span>Noesis · night</span></p>
+  <div class="app bd2" data-kit="noesis" data-stars="on" style="--stage-encounter:#E9BA72;--stage-outline:#bcc7cc;--stage-examine:#7c8ed3;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#34a0a5;--bg:#1D1F24;--surface:#282B31;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--accent2:#E9BA72;--good:#9DDEAE;--warn:#EE926D;--line:#454B55;--on-accent:#1D1F24;--rad:14px;--pill:999px;--bw:0.7;--track:.08em;--canvas:#15171B;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:1;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Atlas</div><div class="sp"></div>
@@ -634,8 +645,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="works">
-  <p class="scr-label"><b>Works</b><span>Paper Study</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#835d00;--stage-outline:#676357;--stage-examine:#4363a0;--stage-claim:#ac4025;--stage-act:#346f4b;--stage-integrate:#674482;--stage-more:#026c8a;--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F4ECDC;--rad:14px;--pill:999px;--bw:0.24;--track:.08em;--canvas:#E6DAC2;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Works</b><span>Noesis · night</span></p>
+  <div class="app bd2" data-kit="noesis" data-stars="on" style="--stage-encounter:#E9BA72;--stage-outline:#bcc7cc;--stage-examine:#7c8ed3;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#34a0a5;--bg:#1D1F24;--surface:#282B31;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--accent2:#E9BA72;--good:#9DDEAE;--warn:#EE926D;--line:#454B55;--on-accent:#1D1F24;--rad:14px;--pill:999px;--bw:0.7;--track:.08em;--canvas:#15171B;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:1;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Works · On carrying on</div><div class="sp"></div>
@@ -672,8 +683,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="evolution">
-  <p class="scr-label"><b>Evolution</b><span>Paper Study</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#835d00;--stage-outline:#676357;--stage-examine:#4363a0;--stage-claim:#ac4025;--stage-act:#346f4b;--stage-integrate:#674482;--stage-more:#026c8a;--bg:#F4ECDC;--surface:#EADFC9;--ink:#211927;--muted:#5E5266;--accent:#674482;--accent2:#C99A3E;--good:#3F7A55;--warn:#B2452A;--line:#302339;--on-accent:#F4ECDC;--rad:14px;--pill:999px;--bw:0.24;--track:.08em;--canvas:#E6DAC2;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Evolution</b><span>Noesis · night</span></p>
+  <div class="app bd2" data-kit="noesis" data-stars="on" style="--stage-encounter:#E9BA72;--stage-outline:#bcc7cc;--stage-examine:#7c8ed3;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#34a0a5;--bg:#1D1F24;--surface:#282B31;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--accent2:#E9BA72;--good:#9DDEAE;--warn:#EE926D;--line:#454B55;--on-accent:#1D1F24;--rad:14px;--pill:999px;--bw:0.7;--track:.08em;--canvas:#15171B;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;--stars:1;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Evolution</div><div class="sp"></div>
@@ -701,10 +712,10 @@ Nothing under <code>src/</code> is wired to this.</p>
 </div>
   </div>
 </div></div>
-<div class="tcol" data-theme="thinkingroom">
+<div class="tcol" data-theme="stoa-day">
 <div class="screen" data-screen="desk">
-  <p class="scr-label"><b>My Desk</b><span>Thinking Room</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#E9BA72;--stage-outline:#9b9083;--stage-examine:#6c93cb;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#359fa9;--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--accent:#E9BA72;--accent2:#B99BD4;--good:#9DDEAE;--warn:#EE926D;--line:#6A5B49;--on-accent:#1C1A19;--rad:14px;--pill:999px;--bw:0.6;--track:.08em;--canvas:#141211;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>My Desk</b><span>Stoa · day</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#674482;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">My Desk</div><div class="sp"></div>
@@ -751,8 +762,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="library">
-  <p class="scr-label"><b>Library</b><span>Thinking Room</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#E9BA72;--stage-outline:#9b9083;--stage-examine:#6c93cb;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#359fa9;--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--accent:#E9BA72;--accent2:#B99BD4;--good:#9DDEAE;--warn:#EE926D;--line:#6A5B49;--on-accent:#1C1A19;--rad:14px;--pill:999px;--bw:0.6;--track:.08em;--canvas:#141211;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Library</b><span>Stoa · day</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#674482;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Library · The Myth of Sisyphus</div><div class="sp"></div>
@@ -799,8 +810,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="positions">
-  <p class="scr-label"><b>Positions</b><span>Thinking Room</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#E9BA72;--stage-outline:#9b9083;--stage-examine:#6c93cb;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#359fa9;--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--accent:#E9BA72;--accent2:#B99BD4;--good:#9DDEAE;--warn:#EE926D;--line:#6A5B49;--on-accent:#1C1A19;--rad:14px;--pill:999px;--bw:0.6;--track:.08em;--canvas:#141211;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Positions</b><span>Stoa · day</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#674482;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Positions · Responsibility precedes meaning</div><div class="sp"></div>
@@ -837,8 +848,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="atlas">
-  <p class="scr-label"><b>Atlas</b><span>Thinking Room</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#E9BA72;--stage-outline:#9b9083;--stage-examine:#6c93cb;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#359fa9;--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--accent:#E9BA72;--accent2:#B99BD4;--good:#9DDEAE;--warn:#EE926D;--line:#6A5B49;--on-accent:#1C1A19;--rad:14px;--pill:999px;--bw:0.6;--track:.08em;--canvas:#141211;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Atlas</b><span>Stoa · day</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#674482;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Atlas</div><div class="sp"></div>
@@ -888,8 +899,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="works">
-  <p class="scr-label"><b>Works</b><span>Thinking Room</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#E9BA72;--stage-outline:#9b9083;--stage-examine:#6c93cb;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#359fa9;--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--accent:#E9BA72;--accent2:#B99BD4;--good:#9DDEAE;--warn:#EE926D;--line:#6A5B49;--on-accent:#1C1A19;--rad:14px;--pill:999px;--bw:0.6;--track:.08em;--canvas:#141211;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Works</b><span>Stoa · day</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#674482;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Works · On carrying on</div><div class="sp"></div>
@@ -926,8 +937,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="evolution">
-  <p class="scr-label"><b>Evolution</b><span>Thinking Room</span></p>
-  <div class="app bd2" data-kit="noesis" style="--stage-encounter:#E9BA72;--stage-outline:#9b9083;--stage-examine:#6c93cb;--stage-claim:#EE926D;--stage-act:#9DDEAE;--stage-integrate:#B99BD4;--stage-more:#359fa9;--bg:#1C1A19;--surface:#2F2A25;--ink:#FBEDDA;--muted:#BEB2A3;--accent:#E9BA72;--accent2:#B99BD4;--good:#9DDEAE;--warn:#EE926D;--line:#6A5B49;--on-accent:#1C1A19;--rad:14px;--pill:999px;--bw:0.6;--track:.08em;--canvas:#141211;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif;">
+  <p class="scr-label"><b>Evolution</b><span>Stoa · day</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#674482;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Evolution</div><div class="sp"></div>
@@ -955,10 +966,10 @@ Nothing under <code>src/</code> is wired to this.</p>
 </div>
   </div>
 </div></div>
-<div class="tcol" data-theme="stoa">
+<div class="tcol" data-theme="stoa-night">
 <div class="screen" data-screen="desk">
-  <p class="scr-label"><b>My Desk</b><span>Stoa</span></p>
-  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#78588b;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#8C2F39;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;">
+  <p class="scr-label"><b>My Desk</b><span>Stoa · night</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#b88942;--stage-outline:#929286;--stage-examine:#6396c1;--stage-claim:#c97c7f;--stage-act:#739c6e;--stage-integrate:#a585ba;--stage-more:#459f9f;--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--accent:#A98BC8;--accent2:#6E9BBF;--good:#8FB38B;--warn:#C97C7F;--line:#4A4F57;--on-accent:#1D1F24;--rad:2px;--pill:2px;--bw:0.6;--track:.10em;--canvas:#15171B;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">My Desk</div><div class="sp"></div>
@@ -1005,8 +1016,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="library">
-  <p class="scr-label"><b>Library</b><span>Stoa</span></p>
-  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#78588b;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#8C2F39;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;">
+  <p class="scr-label"><b>Library</b><span>Stoa · night</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#b88942;--stage-outline:#929286;--stage-examine:#6396c1;--stage-claim:#c97c7f;--stage-act:#739c6e;--stage-integrate:#a585ba;--stage-more:#459f9f;--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--accent:#A98BC8;--accent2:#6E9BBF;--good:#8FB38B;--warn:#C97C7F;--line:#4A4F57;--on-accent:#1D1F24;--rad:2px;--pill:2px;--bw:0.6;--track:.10em;--canvas:#15171B;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Library · The Myth of Sisyphus</div><div class="sp"></div>
@@ -1053,8 +1064,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="positions">
-  <p class="scr-label"><b>Positions</b><span>Stoa</span></p>
-  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#78588b;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#8C2F39;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;">
+  <p class="scr-label"><b>Positions</b><span>Stoa · night</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#b88942;--stage-outline:#929286;--stage-examine:#6396c1;--stage-claim:#c97c7f;--stage-act:#739c6e;--stage-integrate:#a585ba;--stage-more:#459f9f;--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--accent:#A98BC8;--accent2:#6E9BBF;--good:#8FB38B;--warn:#C97C7F;--line:#4A4F57;--on-accent:#1D1F24;--rad:2px;--pill:2px;--bw:0.6;--track:.10em;--canvas:#15171B;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Positions · Responsibility precedes meaning</div><div class="sp"></div>
@@ -1091,8 +1102,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="atlas">
-  <p class="scr-label"><b>Atlas</b><span>Stoa</span></p>
-  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#78588b;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#8C2F39;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;">
+  <p class="scr-label"><b>Atlas</b><span>Stoa · night</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#b88942;--stage-outline:#929286;--stage-examine:#6396c1;--stage-claim:#c97c7f;--stage-act:#739c6e;--stage-integrate:#a585ba;--stage-more:#459f9f;--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--accent:#A98BC8;--accent2:#6E9BBF;--good:#8FB38B;--warn:#C97C7F;--line:#4A4F57;--on-accent:#1D1F24;--rad:2px;--pill:2px;--bw:0.6;--track:.10em;--canvas:#15171B;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Atlas</div><div class="sp"></div>
@@ -1142,8 +1153,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="works">
-  <p class="scr-label"><b>Works</b><span>Stoa</span></p>
-  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#78588b;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#8C2F39;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;">
+  <p class="scr-label"><b>Works</b><span>Stoa · night</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#b88942;--stage-outline:#929286;--stage-examine:#6396c1;--stage-claim:#c97c7f;--stage-act:#739c6e;--stage-integrate:#a585ba;--stage-more:#459f9f;--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--accent:#A98BC8;--accent2:#6E9BBF;--good:#8FB38B;--warn:#C97C7F;--line:#4A4F57;--on-accent:#1D1F24;--rad:2px;--pill:2px;--bw:0.6;--track:.10em;--canvas:#15171B;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Works · On carrying on</div><div class="sp"></div>
@@ -1180,8 +1191,8 @@ Nothing under <code>src/</code> is wired to this.</p>
   </div>
 </div>
 <div class="screen" data-screen="evolution">
-  <p class="scr-label"><b>Evolution</b><span>Stoa</span></p>
-  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#885b07;--stage-outline:#65655a;--stage-examine:#3C5A73;--stage-claim:#8C2F39;--stage-act:#4b6c47;--stage-integrate:#78588b;--stage-more:#116f70;--bg:#F2F0EC;--surface:#E4E1DA;--ink:#1D1F24;--muted:#6E6B66;--accent:#8C2F39;--accent2:#3C5A73;--good:#5E7D5A;--warn:#8C2F39;--line:#1D1F24;--on-accent:#F2F0EC;--rad:2px;--pill:2px;--bw:0.22;--track:.10em;--canvas:#DCD8D0;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;">
+  <p class="scr-label"><b>Evolution</b><span>Stoa · night</span></p>
+  <div class="app bd2" data-kit="stoa" style="--stage-encounter:#b88942;--stage-outline:#929286;--stage-examine:#6396c1;--stage-claim:#c97c7f;--stage-act:#739c6e;--stage-integrate:#a585ba;--stage-more:#459f9f;--bg:#1D1F24;--surface:#282B31;--ink:#E8E5DE;--muted:#9A968F;--accent:#A98BC8;--accent2:#6E9BBF;--good:#8FB38B;--warn:#C97C7F;--line:#4A4F57;--on-accent:#1D1F24;--rad:2px;--pill:2px;--bw:0.6;--track:.10em;--canvas:#15171B;--f-title:'Cormorant Garamond', Garamond, serif;--f-body:'EB Garamond', Garamond, serif;--stars:0;">
     <div class="tb">
   <div class="mk">N</div><div class="wm">Noesis</div>
   <div class="crumb">Evolution</div><div class="sp"></div>
@@ -1212,17 +1223,22 @@ Nothing under <code>src/</code> is wired to this.</p>
 </div>
 
 <footer>
-<p><b>Thinking Room is the one to look at.</b> It drops the plum for a warm charcoal and lets the cream
-(<code>#FBEDDA</code>) do the work the lilac was doing in Field Note. It also lands the best stage separation of the
-five ramps — ΔE<sub>00</sub> 18.4 at its closest pair, against 9.4 for the app's current dark set — because its
-near-neutral Define sits well clear of both the gold and the blues.</p>
-<p><b>Paper Study</b> is the only genuinely light Noesis look. Its gold cannot carry text on ivory (2.2:1), so
-Encounter is a deep bronze there; the gold stays for rules and fills.</p>
-<p><b>Stoa</b> still has the two collisions from the theme file — <code>warn</code> equals <code>accent</code>, and
-<code>line</code> equals <code>ink</code> — which is why its caution badges and primary buttons read as the same red
-on the Positions screen. Borders run at 22% alpha here; at full strength the card grid reads like a ledger.</p>
-<p><b>Not done:</b> no screen here is wired to real data, the Atlas map is a diagram rather than the real canvas, and
-none of these has been used for a working day. Contrast is measured, not judged on a calibrated display.</p>
+<p><b>One system, two expressions — not two brands.</b> What stays the same is the bones: the grid, the type
+scale, the seven-stage colour logic, purple as the thinking colour, and marble as the material. What changes is
+the light and the ornament. Noesis is marble at night — cool grey stone, lilac, a sparse star field. Stoa is
+marble in daylight — the same stone, square corners, classical type, hard ink rules, no stars.</p>
+<p><b>Purple is the figure, never the ground.</b> That is the rule that fixes what went wrong with the plum look:
+there, purple was the field, the surface and the accent at once. Here the ground is stone in both expressions and
+purple only marks the things you act on — accent, Review, links. The ink itself carries a purple cast
+(<code>#211927</code> by day) so the brand is present without being loud.</p>
+<p><b>On the two marks.</b> Book-and-star and the interlocking-book N are not two identities, they are two jobs.
+One mark leads everywhere — product, favicon, app icon — and the other is a secondary for editorial and print
+lockups, in the same palette and type. Two peer identities for one product splits recognition and doubles the
+upkeep; a master mark with a secondary does not. The star is the stronger lead: it survives 16px, it carries the
+wonder, and it is already the app icon. An interlocking monogram muddies at small sizes.</p>
+<p><b>Not done:</b> the star field is CSS, not the real mark; Stoa night is invented (the kit has no dark marble);
+nothing here is wired to real data; and none of it has been used for a working day. Contrast is measured, not
+judged on a calibrated display.</p>
 </footer>
 </div>
 <script>
@@ -1230,7 +1246,7 @@ const wrap = document.getElementById('wrap');
 const tbtns = [...document.querySelectorAll('.tbtn')];
 const sbtns = [...document.querySelectorAll('.sbtn')];
 const cmp = document.getElementById('cmp');
-let theme = 'thinkingroom', screen = 'all', compare = false;
+let theme = 'noesis-night', screen = 'all', compare = false;
 function paint(){
   wrap.classList.toggle('compare', compare);
   [...wrap.children].forEach(c => c.classList.toggle('on', compare || c.dataset.theme === theme));

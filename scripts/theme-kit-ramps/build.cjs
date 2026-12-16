@@ -17,10 +17,11 @@ function buildRamp(spec) {
   const { bg, surface, ink, dir, target, hues } = spec;
   const out = {};
   for (const s of STAGES) {
-    const { H, C, lockHex } = hues[s];
+    const { H, C, lockHex, target: own } = hues[s];
+    const want = own || target;
     let hex;
-    if (lockHex && contrast(lockHex, surface) >= target) hex = lockHex;      // kit value passes as-is
-    else hex = oklch2hex([solveL(H, C, surface, target, dir), C, H]);
+    if (lockHex && contrast(lockHex, surface) >= want) hex = lockHex;        // kit value passes as-is
+    else hex = oklch2hex([solveL(H, C, surface, want, dir), C, H]);
     const onFill = contrast(hex, ink) >= 4.5 ? ink : (contrast(hex, bg) >= 4.5 ? bg : (dir === 'down' ? '#ffffff' : '#000000'));
     out[s] = {
       hex, hsl: hex2hslStr(hex),
@@ -81,6 +82,50 @@ const PLANS = {
       act:       { H: 152.2, C: 0.094, lockHex: '#9DDEAE' },   // good
       integrate: { H: 310,   C: 0.075, lockHex: '#B99BD4' },   // accent2 lilac
       more:      { H: 205,   C: 0.095 },
+    },
+  },
+  'noesis-marble-light': {
+    label: 'Noesis Marble · day (warm-lit marble, purple figure)',
+    bg: '#F2EFE8', surface: '#E6E2D9', ink: '#F2EFE8', dir: 'down', target: 4.5,
+    hues: {
+      encounter: { H: 81.2,  C: 0.121 },
+      outline:   { H: 95,    C: 0.020 },
+      examine:   { H: 262,   C: 0.105 },
+      claim:     { H: 35.1,  C: 0.148 },
+      act:       { H: 154.7, C: 0.086 },
+      integrate: { H: 308.8, C: 0.105, lockHex: '#674482' },
+      more:      { H: 225,   C: 0.105 },
+    },
+  },
+  'noesis-marble-dark': {
+    label: 'Noesis Marble · night (cool grey marble, lilac figure, star field)',
+    /* Stoa's own ink #1D1F24 as the ground: cool grey-blue stone, not warm
+       charcoal. Same material as the day ramp, different light. */
+    bg: '#1D1F24', surface: '#282B31', ink: '#1D1F24', dir: 'up', target: 4.5,
+    hues: {
+      encounter: { H: 79,    C: 0.090, lockHex: '#E9BA72' },
+      /* Define is the only near-neutral. Lifted above the 4.5 floor so it does
+         not share a lightness with Question, which is what made the two
+         collide at dE 13 when both solved to the same ratio. */
+      outline:   { H: 232,   C: 0.014, target: 8.2 },
+      examine:   { H: 272,   C: 0.105 },
+      claim:     { H: 42.5,  C: 0.123, lockHex: '#EE926D' },
+      act:       { H: 152.2, C: 0.094, lockHex: '#9DDEAE' },
+      integrate: { H: 310,   C: 0.075, lockHex: '#B99BD4' },
+      more:      { H: 200,   C: 0.095 },
+    },
+  },
+  'stoa-family-light': {
+    label: 'Stoa · day (marble, classical form, Noesis purple accent)',
+    bg: '#F2F0EC', surface: '#E4E1DA', ink: '#F2F0EC', dir: 'down', target: 4.5,
+    hues: {
+      encounter: { H: 75,    C: 0.105 },
+      outline:   { H: 110,   C: 0.018 },
+      examine:   { H: 244.5, C: 0.075, lockHex: '#3C5A73' },
+      claim:     { H: 17.6,  C: 0.126, lockHex: '#8C2F39' },
+      act:       { H: 141.8, C: 0.070 },
+      integrate: { H: 308.8, C: 0.105, lockHex: '#674482' },
+      more:      { H: 196,   C: 0.080 },
     },
   },
   'stoa-light': {

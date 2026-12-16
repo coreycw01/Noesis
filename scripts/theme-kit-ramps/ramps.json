@@ -515,6 +515,522 @@
    }
   ]
  },
+ "noesis-marble-light": {
+  "label": "Noesis Marble · day (warm-lit marble, purple figure)",
+  "bg": "#F2EFE8",
+  "surface": "#E6E2D9",
+  "stages": {
+   "encounter": {
+    "hex": "#845e01",
+    "hsl": "43 98% 26%",
+    "vsSurface": 4.53,
+    "vsBg": 5.1,
+    "kept": false,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 5.1
+   },
+   "outline": {
+    "hex": "#696559",
+    "hsl": "45 8% 38%",
+    "vsSurface": 4.5,
+    "vsBg": 5.07,
+    "kept": false,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 5.07
+   },
+   "examine": {
+    "hex": "#4464a2",
+    "hsl": "220 41% 45%",
+    "vsSurface": 4.52,
+    "vsBg": 5.09,
+    "kept": false,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 5.09
+   },
+   "claim": {
+    "hex": "#ae4227",
+    "hsl": "12 63% 42%",
+    "vsSurface": 4.5,
+    "vsBg": 5.07,
+    "kept": false,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 5.07
+   },
+   "act": {
+    "hex": "#35704c",
+    "hsl": "143 36% 32%",
+    "vsSurface": 4.55,
+    "vsBg": 5.12,
+    "kept": false,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 5.12
+   },
+   "integrate": {
+    "hex": "#674482",
+    "hsl": "274 31% 39%",
+    "vsSurface": 5.96,
+    "vsBg": 6.71,
+    "kept": true,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 6.71
+   },
+   "more": {
+    "hex": "#006e8c",
+    "hsl": "193 100% 27%",
+    "vsSurface": 4.5,
+    "vsBg": 5.07,
+    "kept": false,
+    "onFill": "#F2EFE8",
+    "onFillRatio": 5.07
+   }
+  },
+  "minDE": 14.5,
+  "minPair": "examine/more",
+  "pairs": [
+   {
+    "p": "examine/more",
+    "de": 14.5
+   },
+   {
+    "p": "examine/integrate",
+    "de": 18.1
+   },
+   {
+    "p": "encounter/outline",
+    "de": 19.3
+   },
+   {
+    "p": "outline/act",
+    "de": 19.8
+   },
+   {
+    "p": "encounter/claim",
+    "de": 23.9
+   },
+   {
+    "p": "outline/more",
+    "de": 24.3
+   },
+   {
+    "p": "outline/claim",
+    "de": 25.4
+   },
+   {
+    "p": "act/more",
+    "de": 27.9
+   },
+   {
+    "p": "outline/examine",
+    "de": 28.6
+   },
+   {
+    "p": "integrate/more",
+    "de": 29.8
+   },
+   {
+    "p": "encounter/act",
+    "de": 29.9
+   },
+   {
+    "p": "outline/integrate",
+    "de": 31.2
+   },
+   {
+    "p": "claim/integrate",
+    "de": 34.8
+   },
+   {
+    "p": "examine/act",
+    "de": 36.5
+   },
+   {
+    "p": "act/integrate",
+    "de": 38.8
+   },
+   {
+    "p": "examine/claim",
+    "de": 40.4
+   },
+   {
+    "p": "encounter/more",
+    "de": 43
+   },
+   {
+    "p": "encounter/examine",
+    "de": 46.4
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 48.5
+   },
+   {
+    "p": "claim/act",
+    "de": 49.1
+   },
+   {
+    "p": "claim/more",
+    "de": 49.5
+   }
+  ],
+  "weakest": [
+   {
+    "p": "examine/more",
+    "de": 14.5
+   },
+   {
+    "p": "examine/integrate",
+    "de": 18.1
+   },
+   {
+    "p": "encounter/outline",
+    "de": 19.3
+   }
+  ]
+ },
+ "noesis-marble-dark": {
+  "label": "Noesis Marble · night (cool grey marble, lilac figure, star field)",
+  "bg": "#1D1F24",
+  "surface": "#282B31",
+  "stages": {
+   "encounter": {
+    "hex": "#E9BA72",
+    "hsl": "36 73% 68%",
+    "vsSurface": 7.93,
+    "vsBg": 9.21,
+    "kept": true,
+    "onFill": "#1D1F24",
+    "onFillRatio": 9.21
+   },
+   "outline": {
+    "hex": "#bcc7cc",
+    "hsl": "199 14% 77%",
+    "vsSurface": 8.23,
+    "vsBg": 9.56,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 9.56
+   },
+   "examine": {
+    "hex": "#7c8ed3",
+    "hsl": "228 50% 66%",
+    "vsSurface": 4.5,
+    "vsBg": 5.23,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.23
+   },
+   "claim": {
+    "hex": "#EE926D",
+    "hsl": "17 79% 68%",
+    "vsSurface": 6.06,
+    "vsBg": 7.04,
+    "kept": true,
+    "onFill": "#1D1F24",
+    "onFillRatio": 7.04
+   },
+   "act": {
+    "hex": "#9DDEAE",
+    "hsl": "136 50% 74%",
+    "vsSurface": 9.12,
+    "vsBg": 10.59,
+    "kept": true,
+    "onFill": "#1D1F24",
+    "onFillRatio": 10.59
+   },
+   "integrate": {
+    "hex": "#B99BD4",
+    "hsl": "272 40% 72%",
+    "vsSurface": 5.88,
+    "vsBg": 6.83,
+    "kept": true,
+    "onFill": "#1D1F24",
+    "onFillRatio": 6.83
+   },
+   "more": {
+    "hex": "#34a0a5",
+    "hsl": "183 52% 43%",
+    "vsSurface": 4.54,
+    "vsBg": 5.27,
+    "kept": false,
+    "onFill": "#1D1F24",
+    "onFillRatio": 5.27
+   }
+  },
+  "minDE": 15.2,
+  "minPair": "examine/integrate",
+  "pairs": [
+   {
+    "p": "examine/integrate",
+    "de": 15.2
+   },
+   {
+    "p": "encounter/claim",
+    "de": 18.4
+   },
+   {
+    "p": "outline/integrate",
+    "de": 19.5
+   },
+   {
+    "p": "outline/act",
+    "de": 22.3
+   },
+   {
+    "p": "outline/examine",
+    "de": 22.5
+   },
+   {
+    "p": "outline/more",
+    "de": 23.2
+   },
+   {
+    "p": "act/more",
+    "de": 25.5
+   },
+   {
+    "p": "examine/more",
+    "de": 25.9
+   },
+   {
+    "p": "encounter/outline",
+    "de": 26.7
+   },
+   {
+    "p": "encounter/act",
+    "de": 29.4
+   },
+   {
+    "p": "outline/claim",
+    "de": 30.4
+   },
+   {
+    "p": "claim/integrate",
+    "de": 32.9
+   },
+   {
+    "p": "integrate/more",
+    "de": 34.4
+   },
+   {
+    "p": "act/integrate",
+    "de": 39.1
+   },
+   {
+    "p": "encounter/more",
+    "de": 39.3
+   },
+   {
+    "p": "examine/claim",
+    "de": 39.3
+   },
+   {
+    "p": "examine/act",
+    "de": 42.4
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 43.4
+   },
+   {
+    "p": "claim/more",
+    "de": 44.8
+   },
+   {
+    "p": "claim/act",
+    "de": 45.3
+   },
+   {
+    "p": "encounter/examine",
+    "de": 46.9
+   }
+  ],
+  "weakest": [
+   {
+    "p": "examine/integrate",
+    "de": 15.2
+   },
+   {
+    "p": "encounter/claim",
+    "de": 18.4
+   },
+   {
+    "p": "outline/integrate",
+    "de": 19.5
+   }
+  ]
+ },
+ "stoa-family-light": {
+  "label": "Stoa · day (marble, classical form, Noesis purple accent)",
+  "bg": "#F2F0EC",
+  "surface": "#E4E1DA",
+  "stages": {
+   "encounter": {
+    "hex": "#885b07",
+    "hsl": "39 90% 28%",
+    "vsSurface": 4.53,
+    "vsBg": 5.2,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.2
+   },
+   "outline": {
+    "hex": "#65655a",
+    "hsl": "60 6% 37%",
+    "vsSurface": 4.51,
+    "vsBg": 5.18,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.18
+   },
+   "examine": {
+    "hex": "#3C5A73",
+    "hsl": "207 31% 34%",
+    "vsSurface": 5.54,
+    "vsBg": 6.36,
+    "kept": true,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 6.36
+   },
+   "claim": {
+    "hex": "#8C2F39",
+    "hsl": "354 50% 37%",
+    "vsSurface": 6.23,
+    "vsBg": 7.15,
+    "kept": true,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 7.15
+   },
+   "act": {
+    "hex": "#4b6c47",
+    "hsl": "114 21% 35%",
+    "vsSurface": 4.55,
+    "vsBg": 5.22,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.22
+   },
+   "integrate": {
+    "hex": "#674482",
+    "hsl": "274 31% 39%",
+    "vsSurface": 5.9,
+    "vsBg": 6.77,
+    "kept": true,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 6.77
+   },
+   "more": {
+    "hex": "#116f70",
+    "hsl": "181 74% 25%",
+    "vsSurface": 4.55,
+    "vsBg": 5.22,
+    "kept": false,
+    "onFill": "#F2F0EC",
+    "onFillRatio": 5.22
+   }
+  },
+  "minDE": 14.9,
+  "minPair": "outline/act",
+  "pairs": [
+   {
+    "p": "outline/act",
+    "de": 14.9
+   },
+   {
+    "p": "act/more",
+    "de": 17.2
+   },
+   {
+    "p": "examine/more",
+    "de": 17.4
+   },
+   {
+    "p": "examine/integrate",
+    "de": 17.8
+   },
+   {
+    "p": "outline/examine",
+    "de": 19.9
+   },
+   {
+    "p": "outline/more",
+    "de": 19.9
+   },
+   {
+    "p": "encounter/outline",
+    "de": 21
+   },
+   {
+    "p": "claim/integrate",
+    "de": 24.4
+   },
+   {
+    "p": "encounter/act",
+    "de": 27.4
+   },
+   {
+    "p": "examine/act",
+    "de": 28.8
+   },
+   {
+    "p": "outline/claim",
+    "de": 29.1
+   },
+   {
+    "p": "encounter/claim",
+    "de": 30.3
+   },
+   {
+    "p": "outline/integrate",
+    "de": 32
+   },
+   {
+    "p": "integrate/more",
+    "de": 32.9
+   },
+   {
+    "p": "examine/claim",
+    "de": 35.7
+   },
+   {
+    "p": "encounter/more",
+    "de": 36.7
+   },
+   {
+    "p": "encounter/examine",
+    "de": 37.1
+   },
+   {
+    "p": "act/integrate",
+    "de": 37.9
+   },
+   {
+    "p": "claim/act",
+    "de": 46.2
+   },
+   {
+    "p": "encounter/integrate",
+    "de": 46.5
+   },
+   {
+    "p": "claim/more",
+    "de": 47.7
+   }
+  ],
+  "weakest": [
+   {
+    "p": "outline/act",
+    "de": 14.9
+   },
+   {
+    "p": "act/more",
+    "de": 17.2
+   },
+   {
+    "p": "examine/more",
+    "de": 17.4
+   }
+  ]
+ },
  "stoa-light": {
   "label": "Stoa · light (kit palette \"marble\", as shipped)",
   "bg": "#F2F0EC",

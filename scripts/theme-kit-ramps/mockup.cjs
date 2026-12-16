@@ -6,6 +6,17 @@ const APP_CSS = `
   border:1px solid color-mix(in srgb,var(--line) 40%,transparent);border-radius:7px}
 .app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;opacity:.12;
   background:radial-gradient(ellipse at 50% 42%,transparent 54%,color-mix(in srgb,var(--bg) 70%,#000) 100%)}
+.app[data-stars="on"]::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%, color-mix(in srgb,var(--accent) 85%,#fff) 50%, transparent 100%),
+    radial-gradient(1px 1px at 31% 64%, color-mix(in srgb,var(--ink) 70%,transparent) 50%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 54% 12%, color-mix(in srgb,var(--accent2) 80%,#fff) 50%, transparent 100%),
+    radial-gradient(1px 1px at 72% 41%, color-mix(in srgb,var(--ink) 55%,transparent) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 88% 73%, color-mix(in srgb,var(--accent) 70%,#fff) 50%, transparent 100%),
+    radial-gradient(1px 1px at 22% 87%, color-mix(in srgb,var(--ink) 45%,transparent) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 64% 92%, color-mix(in srgb,var(--accent2) 60%,#fff) 50%, transparent 100%),
+    radial-gradient(900px 420px at 78% -8%, color-mix(in srgb,var(--accent) 13%,transparent) 0%, transparent 70%);
+  opacity:.75}
 .bd2{--b:color-mix(in srgb,var(--line) calc(var(--bw)*100%),transparent)}
 .tb{display:flex;align-items:center;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--surface) 55%,var(--bg));
   border-bottom:1px solid color-mix(in srgb,var(--line) calc(var(--bw)*100%),transparent)}
@@ -145,7 +156,7 @@ const APP_CSS = `
 const screensFor = (t) => SCREENS.map(sc => `
 <div class="screen" data-screen="${sc.id}">
   <p class="scr-label"><b>${sc.label}</b><span>${t.name}</span></p>
-  <div class="app bd2" data-kit="${t.id==='stoa'?'stoa':'noesis'}" style="${vars(t)}">
+  <div class="app bd2" data-kit="${t.id.startsWith('stoa') ? 'stoa' : 'noesis'}"${t.stars ? ' data-stars="on"' : ''} style="${vars(t)}">
     ${topbar(sc.crumb)}
     ${sc.render()}
     <div class="dockpad"></div>
@@ -170,7 +181,7 @@ body{margin:0;background:#14131a;color:#e9e6df;font-family:"Work Sans",system-ui
 h1{font-family:"Playfair Display",serif;font-weight:600;font-size:26px;margin:0 0 5px}
 .lede{color:#9a93a8;max-width:84ch;margin:0 0 16px;font-size:13px}
 code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#262231;color:#ded6ee;padding:1px 5px;border-radius:3px}
-.bar{position:sticky;top:0;z-index:40;background:#14131aee;backdrop-filter:blur(8px);padding:11px 0 12px;margin-bottom:4px;border-bottom:1px solid #2a2635}
+.chrome-bar{position:sticky;top:0;z-index:40;background:#14131aee;backdrop-filter:blur(8px);padding:11px 0 12px;margin-bottom:4px;border-bottom:1px solid #2a2635}
 .grp{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:7px}
 .grp>em{font-style:normal;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#7d7690;font-family:"JetBrains Mono",monospace;width:58px;flex:none}
 button{font:inherit;cursor:pointer;background:#221f2b;color:#cfc9dd;border:1px solid #38334a;border-radius:7px;padding:6px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:8px}
@@ -198,9 +209,9 @@ ${APP_CSS}
 Stage hues come from <code>prototypes/theme-kit-stage-ramps.css</code>, not invented per screen.
 Nothing under <code>src/</code> is wired to this.</p>
 
-<div class="bar">
+<div class="chrome-bar">
   <div class="grp"><em>Look</em>
-    ${THEMES.map((t,i)=>`<button class="tbtn" data-t="${t.id}" aria-pressed="${t.id==='thinkingroom'}">
+    ${THEMES.map((t,i)=>`<button class="tbtn" data-t="${t.id}" aria-pressed="${t.id==='noesis-night'}">
       <span class="sws">${swatchRow(t)}</span>${t.name} <small>${t.sub}</small></button>`).join('')}
     <button id="cmp" aria-pressed="false">Compare all four</button>
   </div>
@@ -215,17 +226,22 @@ ${themeCols}
 </div>
 
 <footer>
-<p><b>Thinking Room is the one to look at.</b> It drops the plum for a warm charcoal and lets the cream
-(<code>#FBEDDA</code>) do the work the lilac was doing in Field Note. It also lands the best stage separation of the
-five ramps — ΔE<sub>00</sub> 18.4 at its closest pair, against 9.4 for the app's current dark set — because its
-near-neutral Define sits well clear of both the gold and the blues.</p>
-<p><b>Paper Study</b> is the only genuinely light Noesis look. Its gold cannot carry text on ivory (2.2:1), so
-Encounter is a deep bronze there; the gold stays for rules and fills.</p>
-<p><b>Stoa</b> still has the two collisions from the theme file — <code>warn</code> equals <code>accent</code>, and
-<code>line</code> equals <code>ink</code> — which is why its caution badges and primary buttons read as the same red
-on the Positions screen. Borders run at 22% alpha here; at full strength the card grid reads like a ledger.</p>
-<p><b>Not done:</b> no screen here is wired to real data, the Atlas map is a diagram rather than the real canvas, and
-none of these has been used for a working day. Contrast is measured, not judged on a calibrated display.</p>
+<p><b>One system, two expressions — not two brands.</b> What stays the same is the bones: the grid, the type
+scale, the seven-stage colour logic, purple as the thinking colour, and marble as the material. What changes is
+the light and the ornament. Noesis is marble at night — cool grey stone, lilac, a sparse star field. Stoa is
+marble in daylight — the same stone, square corners, classical type, hard ink rules, no stars.</p>
+<p><b>Purple is the figure, never the ground.</b> That is the rule that fixes what went wrong with the plum look:
+there, purple was the field, the surface and the accent at once. Here the ground is stone in both expressions and
+purple only marks the things you act on — accent, Review, links. The ink itself carries a purple cast
+(<code>#211927</code> by day) so the brand is present without being loud.</p>
+<p><b>On the two marks.</b> Book-and-star and the interlocking-book N are not two identities, they are two jobs.
+One mark leads everywhere — product, favicon, app icon — and the other is a secondary for editorial and print
+lockups, in the same palette and type. Two peer identities for one product splits recognition and doubles the
+upkeep; a master mark with a secondary does not. The star is the stronger lead: it survives 16px, it carries the
+wonder, and it is already the app icon. An interlocking monogram muddies at small sizes.</p>
+<p><b>Not done:</b> the star field is CSS, not the real mark; Stoa night is invented (the kit has no dark marble);
+nothing here is wired to real data; and none of it has been used for a working day. Contrast is measured, not
+judged on a calibrated display.</p>
 </footer>
 </div>
 <script>
@@ -233,7 +249,7 @@ const wrap = document.getElementById('wrap');
 const tbtns = [...document.querySelectorAll('.tbtn')];
 const sbtns = [...document.querySelectorAll('.sbtn')];
 const cmp = document.getElementById('cmp');
-let theme = 'thinkingroom', screen = 'all', compare = false;
+let theme = 'noesis-night', screen = 'all', compare = false;
 function paint(){
   wrap.classList.toggle('compare', compare);
   [...wrap.children].forEach(c => c.classList.toggle('on', compare || c.dataset.theme === theme));
