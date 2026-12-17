@@ -15,6 +15,7 @@ import { MEDIA_LABELS, MEDIA_STATUS_LABELS, conceptKey } from '@/lib/readex';
 import { cn } from '@/lib/utils';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { useToast } from '@/hooks/use-toast';
+import { saveFile } from '@/lib/save-file';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
 import { searchMatches } from '@/lib/search';
 import { inquirySourceIds } from '@/lib/inquiry-state';
@@ -466,18 +467,16 @@ export function SourceIndex({ media, vault, drafts, practices, questions, onOpen
   const citationPreview = `References\n\n${bibliographySources.map(apaCitation).join('\n\n')}`;
   const bibtexPreview = sourceBibtex(bibliographySources);
   const copyAllCitations = () => copyReferences(citationPreview, bibliographySources.length);
-  const downloadBibtex = () => {
+  const downloadBibtex = async () => {
     const blob = new Blob([bibtexPreview], { type: 'application/x-bibtex;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'noesis-sources.bib';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try {
+      await saveFile('noesis-sources.bib', blob);
+    } catch {
+      toast({ title: 'Export failed', description: 'The BibTeX file could not be saved. Please try again.', variant: 'destructive' });
+      return;
+    }
     setExportPreviewOpen(false);
-    toast({ title: 'BibTeX exported', description: `${bibliographySources.length} entries downloaded.` });
+    toast({ title: 'BibTeX exported', description: `${bibliographySources.length} entries exported.` });
   };
 
   const clearFilters = () => {

@@ -48,12 +48,13 @@ const localAddress = (value: string | undefined) => {
   return { host: match[1], port: Number(match[2]) };
 };
 
-function context(uid?: string) {
+// Signed-in test users have a confirmed email unless a test says otherwise.
+function context(uid?: string, claims: Record<string, unknown> = { email_verified: true }) {
   const firestoreAddress = localAddress(process.env.FIRESTORE_EMULATOR_HOST);
   const storageAddress = localAddress(process.env.FIREBASE_STORAGE_EMULATOR_HOST);
   const app = initializeApp({ projectId, storageBucket: `${projectId}.appspot.com` }, `noesis-rules-${apps.length}`);
   apps.push(app);
-  const options = uid ? { mockUserToken: { sub: uid } } : {};
+  const options = uid ? { mockUserToken: { sub: uid, ...claims } } : {};
   return {
     firestore() {
       const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
@@ -973,6 +974,20 @@ test('Works uploads require the matching owner, record metadata and permitted fi
   await assertFails(getBytes(ref(outsider, path)));
   await assertFails(deleteObject(ref(outsider, path)));
   await assertSucceeds(deleteObject(ref(owner, path)));
+});
+
+test('an unconfirmed email cannot publish a profile or upload audio or video, but can upload images', async () => {
+  const uid = 'unverified-owner';
+  const db = env.authenticatedContext(uid, { email_verified: false }).firestore();
+  const storage = env.authenticatedContext(uid, { email_verified: false }).storage();
+  const profile = { id: 'unverified', ownerId: uid, shareSlug: 'unverified', displayName: 'New', enabled: true, themes: [], works: [] };
+  await assertFails(setDoc(doc(db, 'publicProfiles/unverified'), profile));
+  const bytes = new Uint8Array([1, 2, 3]);
+  const meta = (contentType: string) => ({ contentType, customMetadata: { ownerUid: uid, entityId: 'draft' } });
+  await assertFails(uploadBytes(ref(storage, `users/${uid}/works/draft/clip.mp4`), bytes, meta('video/mp4')));
+  await assertFails(uploadBytes(ref(storage, `users/${uid}/works/draft/voice.webm`), bytes, meta('audio/webm')));
+  await assertSucceeds(uploadBytes(ref(storage, `users/${uid}/works/draft/image.png`), bytes, meta('image/png')));
+  await assertSucceeds(deleteObject(ref(storage, `users/${uid}/works/draft/image.png`)));
 });
 
 test('account upload cleanup removes Works and Atlas files but not another account with a similar ID', async () => {

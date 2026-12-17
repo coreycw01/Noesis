@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageErrorState } from '@/components/shared/PageState';
+import { EmailVerificationBanner } from '@/components/Auth/EmailVerificationBanner';
 import { REVIEW_ACCOUNT_EMAIL, REVIEW_WORKSPACE_UID } from '@/lib/review-workspace-config';
 
 const LoginPage = lazy(() => import('@/components/Auth/LoginPage').then(({ LoginPage }) => ({ default: LoginPage })));
@@ -87,6 +88,7 @@ export function NoesisWorkspaceGate({
 
   return (
     <>
+      {workspaceUser && <EmailVerificationBanner user={workspaceUser} />}
       {children({
         user: workspaceUser,
         uid: workspaceUid,

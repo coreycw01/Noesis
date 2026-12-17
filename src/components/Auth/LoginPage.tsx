@@ -13,6 +13,7 @@ import {
   createUserWithEmailAndPassword,
   getRedirectResult,
   GoogleAuthProvider,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -111,6 +112,9 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
       if (mode === 'signup') {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (displayName.trim()) await updateProfile(credential.user, { displayName: displayName.trim() });
+        // Server features require a verified email, so send the link right away.
+        // A failure here must not block the new account; the banner offers "Send again".
+        await sendEmailVerification(credential.user).catch((err) => console.warn('Verification email not sent', err));
       } else {
         await signInWithEmailAndPassword(auth, email.trim(), password);
       }
