@@ -299,6 +299,10 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
     const status = conclude ? 'concluded' as const : normalizePracticeStatusForSave(draft);
     const payload = {
       ...draft,
+      // Check-ins are saved the moment they are made (here or on another page), so the
+      // editor never owns them. Taking them from the live record stops an editor save
+      // from overwriting check-ins added elsewhere while the editor was open.
+      ...(previous ? { logs: previous.logs, logDates: previous.logDates } : {}),
       title: draft.title.trim(),
       status,
       ...(isPracticeConcluded({ status }) && previous && !previous.runClosedOn && !isPracticeConcluded(previous) ? { runClosedOn: localDay } : {}),
