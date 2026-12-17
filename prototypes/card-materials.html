@@ -30,8 +30,9 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
 .brand{display:flex;align-items:center;gap:9px}
 .mark-star{width:26px;height:26px;color:var(--accent);flex:none}
 .brand__name{font-family:var(--f-title);font-size:19px;font-weight:600;letter-spacing:.01em}
-.mark-word{font-family:var(--f-title);font-size:23px;letter-spacing:.015em}
-.mark-word__n{display:inline-block;padding:0 1px;border-bottom:2px solid var(--accent);color:var(--accent)}
+.mark-word{display:block;width:118px;color:var(--ink);line-height:0}
+.mark-word svg{width:100%;height:auto;display:block}
+.wm-star{fill:var(--accent)}
 .top__r{display:flex;gap:6px}
 .dot{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb, var(--muted) 45%, transparent)}
 
@@ -98,15 +99,64 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
 [data-mat='on'] .c--stock:hover{transform:translateY(-3px) rotate(-.4deg);
   box-shadow:0 10px 20px -10px rgba(var(--shade),.4)}
 
-[data-mat='on'] .desk{display:grid;gap:18px}
+/* The desk is a surface. Day: linen board, a faint weave you feel more
+   than see. Night: dark felt, one notch lighter than the page so the board
+   reads as an object on the stone. Pins need something to go into. */
+[data-mat='on'] .desk{display:grid;gap:20px;padding:20px 16px 18px;border-radius:calc(var(--radius) + 4px);
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--shade),.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(var(--shade),.02) 0 1px, transparent 1px 3px),
+    color-mix(in srgb, var(--card) 55%, var(--bg));
+  box-shadow:inset 0 1px 3px rgba(var(--shade),.14), inset 0 0 0 1px color-mix(in srgb, var(--line) 40%, transparent)}
+
+/* Arrival: a pinned card is placed, not painted in. It comes down a few
+   pixels from slightly more tilted, the pin presses, it settles. Staggered,
+   so the desk fills like someone laying things out. 260ms each. */
+@keyframes place{
+  0%{opacity:0;transform:translateY(-10px) rotate(calc(var(--tilt,0deg) * 3))}
+  70%{opacity:1;transform:translateY(1px) rotate(var(--tilt,0deg))}
+  100%{opacity:1;transform:translateY(0) rotate(var(--tilt,0deg))}}
+@keyframes press{0%,60%{transform:scale(1.35)}100%{transform:scale(1)}}
+[data-mat='on'] .desk.is-arriving .c--pinned{animation:place .26s cubic-bezier(.2,.8,.3,1) both}
+[data-mat='on'] .desk.is-arriving .c--pinned::before{animation:press .26s ease-out both}
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(2),
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(2)::before{animation-delay:.09s}
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(3),
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(3)::before{animation-delay:.18s}
+
+/* Marks of use. */
+[data-mat='on'] .c--handled{transition:box-shadow .2s ease}
+[data-mat='on'] .c--handled[data-handled='fresh']{
+  background:linear-gradient(170deg, color-mix(in srgb, hsl(var(--stage-encounter)) 8%, var(--card)), var(--card) 70%);
+  box-shadow:0 1px 2px rgba(var(--shade),.10), 0 8px 16px -10px rgba(var(--shade),.32)}
+/* The turned corner. No clip-path: it clips the element's own shadow too,
+   which would kill the lift. Instead the pseudo-element paints the ground
+   colour over the corner and the back of the page beneath the fold line. */
+[data-mat='on'] .c--handled[data-handled='fresh']::after{content:'';position:absolute;top:-1px;right:-1px;width:16px;height:16px;
+  background:linear-gradient(225deg, var(--bg) 50%, color-mix(in srgb, var(--card) 82%, var(--ink) 10%) 50%);
+  border-bottom-left-radius:3px;box-shadow:-1px 1px 2px rgba(var(--shade),.20)}
+[data-mat='on'] .c--handled[data-handled='cold']{
+  background:color-mix(in srgb, var(--card) 70%, var(--bg));
+  border-color:color-mix(in srgb, var(--line) 38%, transparent);
+  filter:saturate(.45)}
+[data-mat='on'] .c--handled[data-handled='cold'] :is(h3,p){opacity:.68}
+
+.replay{margin:0 0 18px;padding:7px 14px;border-radius:999px;border:1px solid #3a3d45;background:#1f2126;
+  color:#d8d5cf;font:500 12px/1 'Work Sans',system-ui,sans-serif;cursor:pointer}
+.replay:hover{border-color:#B99BD4;color:#fff}
 
 /* ---- Stoa: rule, not material. Thin top line is welcome here. ---- */
 [data-mat='off'] .c{border-radius:2px}
 [data-mat='off'] .c::before{content:'';position:absolute;inset:0 0 auto 0;height:2px;background:var(--tint)}
 [data-mat='off'] .c__in{padding-top:16px}
 [data-mat='off'] .desk{display:grid;gap:12px}
+/* Stoa keeps one honest signal for age, and it is typographic: cold records
+   go to secondary ink. No warmth, no fold, no lift. A document, not a desk. */
+[data-mat='off'] .c--handled[data-handled='cold'] :is(h3,p){opacity:.62}
 
 @media (prefers-reduced-motion: reduce){
+  [data-mat='on'] .desk.is-arriving .c--pinned,
+  [data-mat='on'] .desk.is-arriving .c--pinned::before{animation:none}
   [data-mat='on'] .c--pinned{transform:none}
   [data-mat='on'] .c--stock{transition:none}
   [data-mat='on'] .c--stock:hover{transform:none}
@@ -116,6 +166,7 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
 <p class="lede"><b>Style only.</b> Same components, same grid, same markup shape, same flows. Every treatment here is background, border, box-shadow, a pseudo-element or a sub-degree rotate on the card box that already exists. None of it moves anything.<br><br>
 <b>The split:</b> Noesis is material — paper, pins, stacks. Stoa is rule — hairlines, square corners, the thin top strip, no shadow. Same bones, different ornament.<br><br>
 <b>The constraint:</b> material is earned, not ambient. Pinned things get the pin. Everything else gets ruling or nothing. If every card is special, none of them is, and a dense index stops scanning.</p>
+<button class="replay" type="button" onclick="document.querySelectorAll('.desk').forEach(d=>{d.classList.remove('is-arriving');void d.offsetWidth;d.classList.add('is-arriving')})">Replay arrival</button>
 <div class="grid">
 <div class="screen" data-mat="on" data-stars="on" style="--stage-encounter:36 73% 68%;--stage-outline:199 14% 77%;--stage-examine:228 50% 66%;--stage-claim:17 79% 68%;--stage-act:136 50% 74%;--stage-integrate:272 40% 72%;--stage-more:183 52% 43%;--bg:#1D1F24;--card:#282B31;--line:#3A3E46;--ink:#E9E7E2;--muted:#9BA0A8;--accent:#B99BD4;--rule:#4A4F58;--shade:0,0,0;--radius:14px;--f-title:'Playfair Display', Georgia, serif;--f-body:'Work Sans', system-ui, sans-serif">
   <div class="sheet">
@@ -206,9 +257,9 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
     
 <section class="spec">
   <h4 class="spec__h">My Desk</h4>
-  <p class="spec__n">The same card component, pinned. No grid change, no markup change.</p>
+  <p class="spec__n">The same card component, pinned. The desk is a surface now, and things on it were put there. Hit replay to watch them land.</p>
   <div class="spec__b">
-<div class="desk">
+<div class="desk is-arriving">
   
 <article class="c c--pinned" style="--tint:hsl(var(--stage-examine));--tilt:-0.6deg">
   <div class="c__in">
@@ -237,6 +288,37 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
   </div>
 </article>
 </div></div>
+</section>
+
+    
+<section class="spec">
+  <h4 class="spec__h">Marks of use — paper remembers</h4>
+  <p class="spec__n">Worked today: warm, lifted, the corner turned. Last month: ordinary. Untouched since spring: cool and flat. You read what you have been living with before you read a word.</p>
+  <div class="spec__b">
+<article class="c c--handled" data-handled="fresh" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked today</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="recent" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked 3 weeks ago</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="cold" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">untouched since May</div>
+  </div>
+</article></div>
 </section>
   </div>
 </div>
@@ -329,9 +411,9 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
     
 <section class="spec">
   <h4 class="spec__h">My Desk</h4>
-  <p class="spec__n">The same card component, pinned. No grid change, no markup change.</p>
+  <p class="spec__n">The same card component, pinned. The desk is a surface now, and things on it were put there. Hit replay to watch them land.</p>
   <div class="spec__b">
-<div class="desk">
+<div class="desk is-arriving">
   
 <article class="c c--pinned" style="--tint:hsl(var(--stage-examine));--tilt:-0.6deg">
   <div class="c__in">
@@ -360,13 +442,53 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
   </div>
 </article>
 </div></div>
+</section>
+
+    
+<section class="spec">
+  <h4 class="spec__h">Marks of use — paper remembers</h4>
+  <p class="spec__n">Worked today: warm, lifted, the corner turned. Last month: ordinary. Untouched since spring: cool and flat. You read what you have been living with before you read a word.</p>
+  <div class="spec__b">
+<article class="c c--handled" data-handled="fresh" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked today</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="recent" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked 3 weeks ago</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="cold" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">untouched since May</div>
+  </div>
+</article></div>
 </section>
   </div>
 </div>
 <div class="screen" data-mat="off" data-stars="off" style="--stage-encounter:39 90% 28%;--stage-outline:60 6% 37%;--stage-examine:207 31% 34%;--stage-claim:354 50% 37%;--stage-act:114 21% 35%;--stage-integrate:274 31% 39%;--stage-more:181 74% 25%;--bg:#F2F0EC;--card:#FAF9F6;--line:#1D1F24;--ink:#1D1F24;--muted:#6E6B66;--accent:#674482;--rule:#CBC8C1;--shade:29,31,36;--radius:2px;--f-title:'Cormorant Garamond', serif;--f-body:'EB Garamond', serif">
   <div class="sheet">
     <header class="top">
-      <div class="brand"><span class="mark-word"><span class="mark-word__n" title="slot: interlocking-book N">N</span>oesis</span></div>
+      <div class="brand"><span class="mark-word"><svg xmlns="http://www.w3.org/2000/svg" viewBox="135 45 3127 910" role="img" aria-label="Noesis"><title>Noesis</title><g id="wm1-book">
+  <path fill="currentColor" d="M229 124h80q13 0 13 13v15H234v709a11 11 0 0 1-22 0V140q0-16 17-16z"/>
+  <path fill="#F6E4C7" d="M235 153h71v688q0 16-16 16h-55z"/>
+  <path fill="none" stroke="#C1A587" stroke-width="3" d="M253 162v682m15-682v682m15-682v682"/>
+  <path fill="currentColor" d="M236 126h68q13 0 13 9v7h-81z"/>
+</g>
+<use href="#wm1-book" transform="rotate(180 500 500)" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#wm1-book"/>
+<g id="wm1-covers" stroke-linecap="round" fill="none">
+  <path stroke="currentColor" stroke-width="25" d="M320 141 662 880M338 120 680 859"/>
+</g><g id="wm1-letters"><path fill="currentColor" transform="translate(815.000 866) scale(1.07 -1.07)" d="M274 529Q338 529 389.0 501.0Q440 473 470.5 413.0Q501 353 501 257Q501 161 470.5 101.5Q440 42 389.0 14.0Q338 -14 274 -14Q211 -14 159.5 14.0Q108 42 77.5 101.5Q47 161 47 257Q47 353 77.5 413.0Q108 473 159.5 501.0Q211 529 274 529ZM274 509Q217 509 180.5 450.0Q144 391 144 257Q144 123 180.5 64.5Q217 6 274 6Q331 6 367.5 64.5Q404 123 404 257Q404 391 367.5 450.0Q331 509 274 509Z"/><path fill="currentColor" transform="translate(1391.360 866) scale(1.07 -1.07)" d="M272 529Q360 529 409.5 475.5Q459 422 459 309H106L105 328H363Q365 377 355.0 418.5Q345 460 323.5 485.0Q302 510 268 510Q222 510 186.5 464.0Q151 418 144 318L147 314Q145 299 144.0 281.0Q143 263 143 245Q143 177 165.0 128.0Q187 79 222.5 53.5Q258 28 296 28Q326 28 353.0 37.5Q380 47 403.0 69.0Q426 91 443 128L463 120Q452 87 427.0 56.0Q402 25 364.0 5.5Q326 -14 276 -14Q204 -14 152.5 19.0Q101 52 73.5 110.5Q46 169 46 245Q46 333 74.0 396.5Q102 460 153.0 494.5Q204 529 272 529Z"/><path fill="currentColor" transform="translate(1922.780 866) scale(1.07 -1.07)" d="M208 529Q248 529 276.0 516.0Q304 503 317 492Q350 465 357 528H380Q378 500 377.0 461.5Q376 423 376 358H353Q347 395 332.5 430.0Q318 465 290.0 487.5Q262 510 217 510Q182 510 158.5 490.5Q135 471 135 433Q135 403 153.0 381.5Q171 360 200.0 341.5Q229 323 263 301Q301 277 332.0 252.0Q363 227 381.5 197.0Q400 167 400 126Q400 80 376.0 49.0Q352 18 313.5 2.0Q275 -14 229 -14Q207 -14 187.5 -10.5Q168 -7 150 0Q140 5 129.5 12.0Q119 19 109 27Q99 35 91.0 26.5Q83 18 79 -7H56Q58 25 59.0 71.0Q60 117 60 193H83Q90 137 103.0 95.0Q116 53 144.0 29.5Q172 6 222 6Q242 6 262.5 15.0Q283 24 297.0 45.0Q311 66 311 101Q311 145 279.0 173.0Q247 201 198 232Q162 255 130.5 278.0Q99 301 79.5 330.0Q60 359 60 400Q60 445 80.5 473.5Q101 502 135.0 515.5Q169 529 208 529Z"/><path class="wm-star" transform="translate(2387.570 72.500) scale(5.125)" d="M32 9c1.6 6.9 4.2 9.5 11 11-6.8 1.6-9.4 4.2-11 11-1.5-6.8-4.1-9.4-11-11 6.9-1.5 9.5-4.1 11-11Z"/><path fill="currentColor" transform="translate(2391.070 866) scale(1.07 -1.07)" d="M195 526V93Q195 51 212.5 36.0Q230 21 271 21V0Q254 1 219.5 2.5Q185 4 150 4Q116 4 81.0 2.5Q46 1 29 0V21Q70 21 87.5 36.0Q105 51 105 93V406Q105 451 89.0 472.5Q73 494 29 494V515Q61 512 91 512Q120 512 146.5 515.5Q173 519 195 526Z"/><path fill="currentColor" transform="translate(2694.580 866) scale(1.07 -1.07)" d="M208 529Q248 529 276.0 516.0Q304 503 317 492Q350 465 357 528H380Q378 500 377.0 461.5Q376 423 376 358H353Q347 395 332.5 430.0Q318 465 290.0 487.5Q262 510 217 510Q182 510 158.5 490.5Q135 471 135 433Q135 403 153.0 381.5Q171 360 200.0 341.5Q229 323 263 301Q301 277 332.0 252.0Q363 227 381.5 197.0Q400 167 400 126Q400 80 376.0 49.0Q352 18 313.5 2.0Q275 -14 229 -14Q207 -14 187.5 -10.5Q168 -7 150 0Q140 5 129.5 12.0Q119 19 109 27Q99 35 91.0 26.5Q83 18 79 -7H56Q58 25 59.0 71.0Q60 117 60 193H83Q90 137 103.0 95.0Q116 53 144.0 29.5Q172 6 222 6Q242 6 262.5 15.0Q283 24 297.0 45.0Q311 66 311 101Q311 145 279.0 173.0Q247 201 198 232Q162 255 130.5 278.0Q99 301 79.5 330.0Q60 359 60 400Q60 445 80.5 473.5Q101 502 135.0 515.5Q169 529 208 529Z"/></g></svg></span></div>
       <div class="top__r"><span class="dot"></span><span class="dot"></span></div>
     </header>
 
@@ -449,9 +571,9 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
     
 <section class="spec">
   <h4 class="spec__h">My Desk</h4>
-  <p class="spec__n">The same card component, pinned. No grid change, no markup change.</p>
+  <p class="spec__n">The same card component, pinned. The desk is a surface now, and things on it were put there. Hit replay to watch them land.</p>
   <div class="spec__b">
-<div class="desk">
+<div class="desk is-arriving">
   
 <article class="c c--pinned" style="--tint:hsl(var(--stage-examine));--tilt:-0.6deg">
   <div class="c__in">
@@ -480,13 +602,53 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
   </div>
 </article>
 </div></div>
+</section>
+
+    
+<section class="spec">
+  <h4 class="spec__h">Marks of use — paper remembers</h4>
+  <p class="spec__n">Worked today: warm, lifted, the corner turned. Last month: ordinary. Untouched since spring: cool and flat. You read what you have been living with before you read a word.</p>
+  <div class="spec__b">
+<article class="c c--handled" data-handled="fresh" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked today</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="recent" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked 3 weeks ago</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="cold" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">untouched since May</div>
+  </div>
+</article></div>
 </section>
   </div>
 </div>
 <div class="screen" data-mat="off" data-stars="off" style="--stage-encounter:36 47% 49%;--stage-outline:60 5% 55%;--stage-examine:207 43% 57%;--stage-claim:358 42% 64%;--stage-act:113 19% 52%;--stage-integrate:276 28% 63%;--stage-more:180 39% 45%;--bg:#1D1F24;--card:#24272D;--line:#5A5E66;--ink:#E8E5DE;--muted:#9A968F;--accent:#B99BD4;--rule:#464A52;--shade:0,0,0;--radius:2px;--f-title:'Cormorant Garamond', serif;--f-body:'EB Garamond', serif">
   <div class="sheet">
     <header class="top">
-      <div class="brand"><span class="mark-word"><span class="mark-word__n" title="slot: interlocking-book N">N</span>oesis</span></div>
+      <div class="brand"><span class="mark-word"><svg xmlns="http://www.w3.org/2000/svg" viewBox="135 45 3127 910" role="img" aria-label="Noesis"><title>Noesis</title><g id="wm2-book">
+  <path fill="currentColor" d="M229 124h80q13 0 13 13v15H234v709a11 11 0 0 1-22 0V140q0-16 17-16z"/>
+  <path fill="#F6E4C7" d="M235 153h71v688q0 16-16 16h-55z"/>
+  <path fill="none" stroke="#C1A587" stroke-width="3" d="M253 162v682m15-682v682m15-682v682"/>
+  <path fill="currentColor" d="M236 126h68q13 0 13 9v7h-81z"/>
+</g>
+<use href="#wm2-book" transform="rotate(180 500 500)" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#wm2-book"/>
+<g id="wm2-covers" stroke-linecap="round" fill="none">
+  <path stroke="currentColor" stroke-width="25" d="M320 141 662 880M338 120 680 859"/>
+</g><g id="wm2-letters"><path fill="currentColor" transform="translate(815.000 866) scale(1.07 -1.07)" d="M274 529Q338 529 389.0 501.0Q440 473 470.5 413.0Q501 353 501 257Q501 161 470.5 101.5Q440 42 389.0 14.0Q338 -14 274 -14Q211 -14 159.5 14.0Q108 42 77.5 101.5Q47 161 47 257Q47 353 77.5 413.0Q108 473 159.5 501.0Q211 529 274 529ZM274 509Q217 509 180.5 450.0Q144 391 144 257Q144 123 180.5 64.5Q217 6 274 6Q331 6 367.5 64.5Q404 123 404 257Q404 391 367.5 450.0Q331 509 274 509Z"/><path fill="currentColor" transform="translate(1391.360 866) scale(1.07 -1.07)" d="M272 529Q360 529 409.5 475.5Q459 422 459 309H106L105 328H363Q365 377 355.0 418.5Q345 460 323.5 485.0Q302 510 268 510Q222 510 186.5 464.0Q151 418 144 318L147 314Q145 299 144.0 281.0Q143 263 143 245Q143 177 165.0 128.0Q187 79 222.5 53.5Q258 28 296 28Q326 28 353.0 37.5Q380 47 403.0 69.0Q426 91 443 128L463 120Q452 87 427.0 56.0Q402 25 364.0 5.5Q326 -14 276 -14Q204 -14 152.5 19.0Q101 52 73.5 110.5Q46 169 46 245Q46 333 74.0 396.5Q102 460 153.0 494.5Q204 529 272 529Z"/><path fill="currentColor" transform="translate(1922.780 866) scale(1.07 -1.07)" d="M208 529Q248 529 276.0 516.0Q304 503 317 492Q350 465 357 528H380Q378 500 377.0 461.5Q376 423 376 358H353Q347 395 332.5 430.0Q318 465 290.0 487.5Q262 510 217 510Q182 510 158.5 490.5Q135 471 135 433Q135 403 153.0 381.5Q171 360 200.0 341.5Q229 323 263 301Q301 277 332.0 252.0Q363 227 381.5 197.0Q400 167 400 126Q400 80 376.0 49.0Q352 18 313.5 2.0Q275 -14 229 -14Q207 -14 187.5 -10.5Q168 -7 150 0Q140 5 129.5 12.0Q119 19 109 27Q99 35 91.0 26.5Q83 18 79 -7H56Q58 25 59.0 71.0Q60 117 60 193H83Q90 137 103.0 95.0Q116 53 144.0 29.5Q172 6 222 6Q242 6 262.5 15.0Q283 24 297.0 45.0Q311 66 311 101Q311 145 279.0 173.0Q247 201 198 232Q162 255 130.5 278.0Q99 301 79.5 330.0Q60 359 60 400Q60 445 80.5 473.5Q101 502 135.0 515.5Q169 529 208 529Z"/><path class="wm-star" transform="translate(2387.570 72.500) scale(5.125)" d="M32 9c1.6 6.9 4.2 9.5 11 11-6.8 1.6-9.4 4.2-11 11-1.5-6.8-4.1-9.4-11-11 6.9-1.5 9.5-4.1 11-11Z"/><path fill="currentColor" transform="translate(2391.070 866) scale(1.07 -1.07)" d="M195 526V93Q195 51 212.5 36.0Q230 21 271 21V0Q254 1 219.5 2.5Q185 4 150 4Q116 4 81.0 2.5Q46 1 29 0V21Q70 21 87.5 36.0Q105 51 105 93V406Q105 451 89.0 472.5Q73 494 29 494V515Q61 512 91 512Q120 512 146.5 515.5Q173 519 195 526Z"/><path fill="currentColor" transform="translate(2694.580 866) scale(1.07 -1.07)" d="M208 529Q248 529 276.0 516.0Q304 503 317 492Q350 465 357 528H380Q378 500 377.0 461.5Q376 423 376 358H353Q347 395 332.5 430.0Q318 465 290.0 487.5Q262 510 217 510Q182 510 158.5 490.5Q135 471 135 433Q135 403 153.0 381.5Q171 360 200.0 341.5Q229 323 263 301Q301 277 332.0 252.0Q363 227 381.5 197.0Q400 167 400 126Q400 80 376.0 49.0Q352 18 313.5 2.0Q275 -14 229 -14Q207 -14 187.5 -10.5Q168 -7 150 0Q140 5 129.5 12.0Q119 19 109 27Q99 35 91.0 26.5Q83 18 79 -7H56Q58 25 59.0 71.0Q60 117 60 193H83Q90 137 103.0 95.0Q116 53 144.0 29.5Q172 6 222 6Q242 6 262.5 15.0Q283 24 297.0 45.0Q311 66 311 101Q311 145 279.0 173.0Q247 201 198 232Q162 255 130.5 278.0Q99 301 79.5 330.0Q60 359 60 400Q60 445 80.5 473.5Q101 502 135.0 515.5Q169 529 208 529Z"/></g></svg></span></div>
       <div class="top__r"><span class="dot"></span><span class="dot"></span></div>
     </header>
 
@@ -569,9 +731,9 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
     
 <section class="spec">
   <h4 class="spec__h">My Desk</h4>
-  <p class="spec__n">The same card component, pinned. No grid change, no markup change.</p>
+  <p class="spec__n">The same card component, pinned. The desk is a surface now, and things on it were put there. Hit replay to watch them land.</p>
   <div class="spec__b">
-<div class="desk">
+<div class="desk is-arriving">
   
 <article class="c c--pinned" style="--tint:hsl(var(--stage-examine));--tilt:-0.6deg">
   <div class="c__in">
@@ -600,6 +762,37 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
   </div>
 </article>
 </div></div>
+</section>
+
+    
+<section class="spec">
+  <h4 class="spec__h">Marks of use — paper remembers</h4>
+  <p class="spec__n">Worked today: warm, lifted, the corner turned. Last month: ordinary. Untouched since spring: cool and flat. You read what you have been living with before you read a word.</p>
+  <div class="spec__b">
+<article class="c c--handled" data-handled="fresh" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked today</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="recent" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">worked 3 weeks ago</div>
+  </div>
+</article>
+<article class="c c--handled" data-handled="cold" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    <span class="tag" data-t="claim">Position</span>
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    <div class="meta">untouched since May</div>
+  </div>
+</article></div>
 </section>
   </div>
 </div></div>

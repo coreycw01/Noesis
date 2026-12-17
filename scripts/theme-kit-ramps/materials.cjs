@@ -71,12 +71,29 @@ const STAR = `<svg class="mark-star" viewBox="0 0 64 64" aria-hidden="true">
   <path fill="currentColor" opacity=".72" d="M11 34c7.5-1.6 14.1.6 19 5.7V54c-5.8-4.4-12-5.9-19-4.5V34Zm42 0c-7.5-1.6-14.1.6-19 5.7V54c5.8-4.4 12-5.9 19-4.5V34Z"/>
 </svg>`;
 
-// The interlocking-book N does not exist as an asset in the repo. This is the
-// slot it occupies, at the size it has to work at, so the gap is visible
-// rather than papered over with a substitute.
-const WORD = `<span class="mark-word"><span class="mark-word__n" title="slot: interlocking-book N">N</span>oesis</span>`;
+// The approved unified wordmark (Brand Assets, Dec 14): interlocking-book N,
+// Playfair letterforms, four-point star as the dot over the i. Its ink is
+// hardcoded plum #342243, which vanishes on a dark ground, so ink becomes
+// currentColor and the star takes the accent. Book pages keep their paper
+// colour; on night they read as lit pages, which is the point.
+// Ids are suffixed per instance: the mark uses <use href="#left-book">, and
+// two inlined copies would otherwise share an id.
+const WORD_SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'noesis-wordmark.svg'), 'utf8');
+let wordN = 0;
+const WORD = () => {
+  const k = 'wm' + (++wordN);
+  return '<span class="mark-word">' + WORD_SRC
+    .replace(/<\?xml[^>]*>/, '')
+    .replace(/fill="#342243"/g, 'fill="currentColor"')
+    .replace(/stroke="#342243"/g, 'stroke="currentColor"')
+    .replace(/fill="#8968A1"/g, 'class="wm-star"')
+    .replace(/id="left-book"/g, `id="${k}-book"`)
+    .replace(/#left-book/g, `#${k}-book`)
+    .replace(/id="interlocking-covers"/g, `id="${k}-covers"`)
+    .replace(/id="wordmark-letterforms"/g, `id="${k}-letters"`) + '</span>';
+};
 
-const brand = (t) => `<div class="brand">${t.mark === 'star' ? STAR + '<span class="brand__name">Noesis</span>' : WORD}</div>`;
+const brand = (t) => `<div class="brand">${t.mark === 'star' ? STAR + '<span class="brand__name">Noesis</span>' : WORD()}</div>`;
 
 // ---------------------------------------------------------------- cards
 const tag = (tone, txt) => `<span class="tag" data-t="${tone}">${txt}</span>`;
@@ -151,11 +168,28 @@ const specimen = (title, note, inner) => `
 </section>`;
 
 const deskStrip = () => `
-<div class="desk">
+<div class="desk is-arriving">
   ${pinnedCard(-0.6, 'examine', 'Inquiry', 'Can testimony transmit warrant it never had?', 'Two positions depend on how this resolves.', 'pinned Monday')}
   ${pinnedCard(0.45, 'encounter', 'Encounter', 'Lackey, <i>Learning from Words</i>, ch. 4', 'Marked three passages against the basic-source claim.', 'pinned Monday')}
   ${pinnedCard(-0.3, 'claim', 'Position', 'Testimony is a basic source', 'Revised twice. Confidence slipping.', 'pinned last week')}
 </div>`;
+
+/** Marks of use. The same card at three ages. Paper you worked today is
+ *  warm, lifted, dog-eared at the corner where you last turned it. Paper
+ *  nobody has touched in months has gone cool and flat. Nothing else in the
+ *  app tells you, at a glance and without a number, what you have been
+ *  living with and what you have left. This is the one treatment that needs
+ *  something beyond CSS: one data attribute per card, computed from the
+ *  record's own updatedAt. No markup restructuring. */
+const handledCard = (age, when) => `
+<article class="c c--handled" data-handled="${age}" style="--tint:hsl(var(--stage-claim))">
+  <div class="c__in">
+    ${tag('claim', 'Position')}
+    <h3>Testimony is a basic source of knowledge</h3>
+    <p>Held since March.</p>
+    ${meta(when)}
+  </div>
+</article>`;
 
 const page = (t) => `
 <div class="screen" data-mat="${t.mat}" data-stars="${t.stars ? 'on' : 'off'}" style="${vars(t)}">
@@ -175,7 +209,9 @@ const page = (t) => `
 
     ${specimen('4 · Card stock — practices', 'Heavier board, flat at rest, lifts on hover. Flat at rest is deliberate — a list of lifted cards stops scanning.', stockCard())}
 
-    ${specimen('My Desk', 'The same card component, pinned. No grid change, no markup change.', deskStrip())}
+    ${specimen('My Desk', 'The same card component, pinned. The desk is a surface now, and things on it were put there. Hit replay to watch them land.', deskStrip())}
+
+    ${specimen('Marks of use — paper remembers', 'Worked today: warm, lifted, the corner turned. Last month: ordinary. Untouched since spring: cool and flat. You read what you have been living with before you read a word.', handledCard('fresh','worked today') + handledCard('recent','worked 3 weeks ago') + handledCard('cold','untouched since May'))}
   </div>
 </div>`;
 
@@ -206,8 +242,9 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
 .brand{display:flex;align-items:center;gap:9px}
 .mark-star{width:26px;height:26px;color:var(--accent);flex:none}
 .brand__name{font-family:var(--f-title);font-size:19px;font-weight:600;letter-spacing:.01em}
-.mark-word{font-family:var(--f-title);font-size:23px;letter-spacing:.015em}
-.mark-word__n{display:inline-block;padding:0 1px;border-bottom:2px solid var(--accent);color:var(--accent)}
+.mark-word{display:block;width:118px;color:var(--ink);line-height:0}
+.mark-word svg{width:100%;height:auto;display:block}
+.wm-star{fill:var(--accent)}
 .top__r{display:flex;gap:6px}
 .dot{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb, var(--muted) 45%, transparent)}
 
@@ -274,15 +311,64 @@ body{margin:0;background:#15161a;font-family:'Work Sans',system-ui,sans-serif;co
 [data-mat='on'] .c--stock:hover{transform:translateY(-3px) rotate(-.4deg);
   box-shadow:0 10px 20px -10px rgba(var(--shade),.4)}
 
-[data-mat='on'] .desk{display:grid;gap:18px}
+/* The desk is a surface. Day: linen board, a faint weave you feel more
+   than see. Night: dark felt, one notch lighter than the page so the board
+   reads as an object on the stone. Pins need something to go into. */
+[data-mat='on'] .desk{display:grid;gap:20px;padding:20px 16px 18px;border-radius:calc(var(--radius) + 4px);
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--shade),.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(var(--shade),.02) 0 1px, transparent 1px 3px),
+    color-mix(in srgb, var(--card) 55%, var(--bg));
+  box-shadow:inset 0 1px 3px rgba(var(--shade),.14), inset 0 0 0 1px color-mix(in srgb, var(--line) 40%, transparent)}
+
+/* Arrival: a pinned card is placed, not painted in. It comes down a few
+   pixels from slightly more tilted, the pin presses, it settles. Staggered,
+   so the desk fills like someone laying things out. 260ms each. */
+@keyframes place{
+  0%{opacity:0;transform:translateY(-10px) rotate(calc(var(--tilt,0deg) * 3))}
+  70%{opacity:1;transform:translateY(1px) rotate(var(--tilt,0deg))}
+  100%{opacity:1;transform:translateY(0) rotate(var(--tilt,0deg))}}
+@keyframes press{0%,60%{transform:scale(1.35)}100%{transform:scale(1)}}
+[data-mat='on'] .desk.is-arriving .c--pinned{animation:place .26s cubic-bezier(.2,.8,.3,1) both}
+[data-mat='on'] .desk.is-arriving .c--pinned::before{animation:press .26s ease-out both}
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(2),
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(2)::before{animation-delay:.09s}
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(3),
+[data-mat='on'] .desk.is-arriving .c--pinned:nth-child(3)::before{animation-delay:.18s}
+
+/* Marks of use. */
+[data-mat='on'] .c--handled{transition:box-shadow .2s ease}
+[data-mat='on'] .c--handled[data-handled='fresh']{
+  background:linear-gradient(170deg, color-mix(in srgb, hsl(var(--stage-encounter)) 8%, var(--card)), var(--card) 70%);
+  box-shadow:0 1px 2px rgba(var(--shade),.10), 0 8px 16px -10px rgba(var(--shade),.32)}
+/* The turned corner. No clip-path: it clips the element's own shadow too,
+   which would kill the lift. Instead the pseudo-element paints the ground
+   colour over the corner and the back of the page beneath the fold line. */
+[data-mat='on'] .c--handled[data-handled='fresh']::after{content:'';position:absolute;top:-1px;right:-1px;width:16px;height:16px;
+  background:linear-gradient(225deg, var(--bg) 50%, color-mix(in srgb, var(--card) 82%, var(--ink) 10%) 50%);
+  border-bottom-left-radius:3px;box-shadow:-1px 1px 2px rgba(var(--shade),.20)}
+[data-mat='on'] .c--handled[data-handled='cold']{
+  background:color-mix(in srgb, var(--card) 70%, var(--bg));
+  border-color:color-mix(in srgb, var(--line) 38%, transparent);
+  filter:saturate(.45)}
+[data-mat='on'] .c--handled[data-handled='cold'] :is(h3,p){opacity:.68}
+
+.replay{margin:0 0 18px;padding:7px 14px;border-radius:999px;border:1px solid #3a3d45;background:#1f2126;
+  color:#d8d5cf;font:500 12px/1 'Work Sans',system-ui,sans-serif;cursor:pointer}
+.replay:hover{border-color:#B99BD4;color:#fff}
 
 /* ---- Stoa: rule, not material. Thin top line is welcome here. ---- */
 [data-mat='off'] .c{border-radius:2px}
 [data-mat='off'] .c::before{content:'';position:absolute;inset:0 0 auto 0;height:2px;background:var(--tint)}
 [data-mat='off'] .c__in{padding-top:16px}
 [data-mat='off'] .desk{display:grid;gap:12px}
+/* Stoa keeps one honest signal for age, and it is typographic: cold records
+   go to secondary ink. No warmth, no fold, no lift. A document, not a desk. */
+[data-mat='off'] .c--handled[data-handled='cold'] :is(h3,p){opacity:.62}
 
 @media (prefers-reduced-motion: reduce){
+  [data-mat='on'] .desk.is-arriving .c--pinned,
+  [data-mat='on'] .desk.is-arriving .c--pinned::before{animation:none}
   [data-mat='on'] .c--pinned{transform:none}
   [data-mat='on'] .c--stock{transition:none}
   [data-mat='on'] .c--stock:hover{transform:none}
@@ -299,6 +385,7 @@ const html = `<!DOCTYPE html>
 <p class="lede"><b>Style only.</b> Same components, same grid, same markup shape, same flows. Every treatment here is background, border, box-shadow, a pseudo-element or a sub-degree rotate on the card box that already exists. None of it moves anything.<br><br>
 <b>The split:</b> Noesis is material — paper, pins, stacks. Stoa is rule — hairlines, square corners, the thin top strip, no shadow. Same bones, different ornament.<br><br>
 <b>The constraint:</b> material is earned, not ambient. Pinned things get the pin. Everything else gets ruling or nothing. If every card is special, none of them is, and a dense index stops scanning.</p>
+<button class="replay" type="button" onclick="document.querySelectorAll('.desk').forEach(d=>{d.classList.remove('is-arriving');void d.offsetWidth;d.classList.add('is-arriving')})">Replay arrival</button>
 <div class="grid">${THEMES.map(page).join('')}</div>
 </div></body></html>`;
 
