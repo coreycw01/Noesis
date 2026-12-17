@@ -38,8 +38,8 @@ const LOOKS = {
     borderT:.50, mutedBgT:.55 },
 };
 
-function block(mode) {
-  const L = LOOKS[mode];
+function block(mode, set = LOOKS) {
+  const L = set[mode];
   const ramp = r[L.key].stages;
   const border = mix(L.line, L.bg, L.borderT);
   const mutedBg = mode === 'light' ? mix(L.line, L.surface, L.mutedBgT) : mix(L.surface, L.bg, L.mutedBgT + .45);
@@ -83,15 +83,17 @@ function block(mode) {
     return `  ${pad('stage-'+s)} ${o.hsl};`.padEnd(46) +
       ` /* ${o.hex} · ${NAME[s].padEnd(9)} · ${String(o.vsSurface).padStart(5)}:1 on card${o.kept?' · kit value':''} */`;
   }).join('\n');
-  // The sidebar is always dark, so both modes take the Thinking Room ramp.
+  // The sidebar is always dark, so both modes take the dark look's ramp.
   const sbLines = S.map(s => {
-    const o = r['noesis-thinkingroom'].stages[s];
+    const o = r[set.dark.key].stages[s];
     return `  ${pad('sidebar-stage-'+s)} ${o.hsl};`.padEnd(50) + ` /* ${o.hex} */`;
   }).join('\n');
 
   return { lines: lines.map(fmt).join('\n'), status: status.map(fmt).join('\n'), stageLines, sbLines, L, ramp };
 }
 
+module.exports = { block, LOOKS };
+if (require.main === module) {
 const lo = block('light'), da = block('dark');
 const sel = ':root[data-theme-kit="noesis-study"][data-theme]';
 const selDark = ':root[data-theme-kit="noesis-study"].dark[data-theme]';
@@ -157,3 +159,4 @@ fs.writeFileSync('/home/user/Noesis/src/app/theme-kit.css', css);
 console.log('wrote src/app/theme-kit.css,', css.split('\n').length, 'lines');
 console.log('light accent on page', contrast(LOOKS.light.accent, LOOKS.light.bg).toFixed(2));
 console.log('dark  accent on page', contrast(LOOKS.dark.accent, LOOKS.dark.bg).toFixed(2));
+}

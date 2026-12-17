@@ -1,0 +1,112 @@
+/* ==========================================================================
+   Altitude. One world, and every page stands at a height in it.
+
+   Corey's direction (Product Additions handoff, Dec 10): "The product should
+   feel like a world the user is building." Atlas is "what you can feel, walk
+   on, touch"; Artifacts are "what you are dreaming about … you can see it but
+   you can't reach it yet." Brand line: "Grounded in understanding. Guided by
+   possibility." motion.css already says it: the Artifact sky breathes, the
+   Atlas is ground.
+
+   So the loop is a climb. Encounter pages stand on the ground looking at what
+   is in front of you; each stage after it stands a little higher; Express
+   stands under open sky. One number, --altitude, set from the stage tone that
+   <main> already carries. The page paints its sky and floor from it.
+
+   This is one effect varied by one number, not six looks, so it keeps
+   motion.css rule 1b: no page borrows another page's effect, because there
+   is only the world, seen from different heights.
+
+   The star rule (Brand Packet: "Star: undecided"): a star means possibility.
+   Stars appear where possibility is in view, from Question upward, thickening
+   toward Express, and never on the ground. Atlas has none.
+
+   Moving between pages: #noesis-main-content is one persistent node whose
+   data-stage-tone changes on navigation, and --altitude is a registered
+   number, so the horizon glides to the new height in pure CSS. 620ms, the
+   motion.css ceiling, with --ease-noesis. Reduced motion: it simply arrives.
+
+   Style only. No layout, markup or behaviour changes.
+   ========================================================================== */
+
+@property --altitude { syntax: '<number>'; inherits: true; initial-value: .3; }
+
+#noesis-main-content {
+  isolation: isolate;
+  /* Night: deep blue-violet sky over stone. */
+  --sky: 246 36% 15%;
+  --sky-glow: 268 48% 72%;
+  --star: 40 30% 96%;
+  --star-2: 268 60% 84%;
+  --floor: 220 10% 34%;
+  transition: --altitude 620ms var(--ease-noesis, cubic-bezier(.2, .7, .2, 1));
+}
+:root:not(.dark) #noesis-main-content {
+  /* Day: lilac haze over warm marble; the stars are small purple margin
+     marks, as the Brand Packet asks of Paper Study. */
+  --sky: 262 45% 88%;
+  --sky-glow: 268 55% 62%;
+  --star: 270 38% 40%;
+  --star-2: 36 60% 42%;
+  --floor: 36 22% 74%;
+}
+
+/* The heights. My Desk sits just above the ground: it is where you work,
+   on things you have already picked up. */
+#noesis-main-content[data-stage-tone="encounter"] { --altitude: .04; }
+#noesis-main-content[data-stage-tone="theme"]     { --altitude: .16; }
+#noesis-main-content[data-stage-tone="outline"]   { --altitude: .30; }
+#noesis-main-content[data-stage-tone="examine"]   { --altitude: .44; }
+#noesis-main-content[data-stage-tone="claim"]     { --altitude: .58; }
+#noesis-main-content[data-stage-tone="act"]       { --altitude: .72; }
+#noesis-main-content[data-stage-tone="more"]      { --altitude: .86; }
+/* The two poles, from Corey's own words. */
+#noesis-main-content:has([data-noesis-route="atlas"])     { --altitude: 0; }
+#noesis-main-content:has([data-noesis-route="artifacts"]) { --altitude: 1; }
+
+/* Sky and floor. The sky comes down from the top as altitude rises, with a
+   faint glow where possibility is; the floor lifts at the bottom as altitude
+   falls, so ground pages stand on something. */
+#noesis-main-content::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(130% calc(8% + var(--altitude) * 62%) at 50% 0%,
+      hsl(var(--sky-glow) / calc(var(--altitude) * .14)), transparent 72%),
+    linear-gradient(to bottom,
+      hsl(var(--sky) / calc(.10 + var(--altitude) * .90)) 0%,
+      hsl(var(--sky) / 0) calc(6% + var(--altitude) * 54%)),
+    linear-gradient(to top,
+      hsl(var(--floor) / calc((1 - var(--altitude)) * .20)) 0%,
+      transparent calc(12% + (1 - var(--altitude)) * 22%));
+}
+
+/* Stars. A fixed field; what changes is how much of it the sky reveals and
+   how bright it is, so density rises with altitude without a second field. */
+#noesis-main-content::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at  7% 6%,  hsl(var(--star)),   transparent),
+    radial-gradient(1px 1px     at 16% 19%, hsl(var(--star-2)), transparent),
+    radial-gradient(1.2px 1.2px at 27% 4%,  hsl(var(--star)),   transparent),
+    radial-gradient(1px 1px     at 34% 27%, hsl(var(--star)),   transparent),
+    radial-gradient(1.6px 1.6px at 43% 12%, hsl(var(--star-2)), transparent),
+    radial-gradient(1px 1px     at 52% 33%, hsl(var(--star)),   transparent),
+    radial-gradient(1.3px 1.3px at 61% 7%,  hsl(var(--star)),   transparent),
+    radial-gradient(1px 1px     at 69% 22%, hsl(var(--star-2)), transparent),
+    radial-gradient(1.5px 1.5px at 78% 14%, hsl(var(--star)),   transparent),
+    radial-gradient(1px 1px     at 86% 31%, hsl(var(--star)),   transparent),
+    radial-gradient(1.2px 1.2px at 93% 9%,  hsl(var(--star-2)), transparent),
+    radial-gradient(1px 1px     at 22% 41%, hsl(var(--star)),   transparent),
+    radial-gradient(1.1px 1.1px at 74% 44%, hsl(var(--star)),   transparent),
+    radial-gradient(1px 1px     at 48% 49%, hsl(var(--star-2)), transparent);
+  opacity: clamp(0, calc((var(--altitude) - .36) * 1.6), .9);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, transparent calc(4% + var(--altitude) * 52%));
+          mask-image: linear-gradient(to bottom, #000 0, transparent calc(4% + var(--altitude) * 52%));
+}
+
+/* Stoa is daylight in a colonnade: grounded, no sky, no stars. */
+:root[data-theme-kit^="stoa"] #noesis-main-content::before,
+:root[data-theme-kit^="stoa"] #noesis-main-content::after { content: none; }
+
+@media (prefers-reduced-motion: reduce) { #noesis-main-content { transition: none; } }
+.reduce-motion #noesis-main-content { transition: none; }
