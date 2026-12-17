@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noesis · theme concept (Day, Night, Stoa)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Spectral:ital,wght@0,400;0,500;1,400&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   Concept only. Nothing under src/ reads this file.
+   Style-only: the layout below mirrors My Desk; only material, sky and
+   card treatment change between looks.
+   Colour values come from "Noesis - Color Tokens.csv".
+   ========================================================================== */
+:root {
+  --ease: cubic-bezier(.2,.7,.2,1);
+  /* A spring, written as linear() so it costs no JavaScript. */
+  --spring: linear(0, .009, .035 2.1%, .141 4.4%, .281 6.7%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.077, 1.121 24.6%, 1.149, 1.157 30.2%, 1.15 32.6%, 1.071 41.7%, 1.025 48.1%, .999 55.6%, .989 63.2%, 1.001 88.8%, 1);
+}
+
+/* ---------- Looks ---------- */
+[data-look="noesis-day"] {
+  --ground: 42 45% 93%; --ground-2: 40 38% 88%;
+  --vein: 34 22% 62%;
+  --card: 43 52% 96%; --ink: 270 22% 14%; --muted: 270 8% 40%;
+  --line: 34 18% 74%; --accent: 262 45% 40%; --accent-ink: 43 52% 97%;
+  --shadow: 30 30% 30%;
+  --encounter: #8E6C06; --concept: #59677D; --inquiry: #4841A4; --claim: #B2452A; --act: #206F49; --more: #2F5E93;
+}
+[data-look="noesis-night"] {
+  --ground: 225 9% 13%; --ground-2: 228 10% 10%;
+  --vein: 228 8% 34%;
+  --card: 226 9% 17%; --ink: 260 30% 94%; --muted: 240 8% 66%;
+  --line: 240 6% 30%; --accent: 263 100% 86%; --accent-ink: 262 30% 14%;
+  --shadow: 230 40% 2%;
+  --encounter: #EFCC3E; --concept: #C2CAD6; --inquiry: #9F9DE2; --claim: #DC7B5B; --act: #41B97F; --more: #90B1D5;
+}
+[data-look="stoa-day"] {
+  --ground: 40 14% 92%; --ground-2: 40 10% 88%;
+  --vein: 36 8% 70%;
+  --card: 40 18% 95%; --ink: 270 18% 14%; --muted: 270 6% 40%;
+  --line: 36 8% 76%; --accent: 262 45% 40%; --accent-ink: 40 18% 97%;
+  --shadow: 30 10% 30%;
+  --encounter: #8E6C06; --concept: #59677D; --inquiry: #4841A4; --claim: #B2452A; --act: #206F49; --more: #2F5E93;
+}
+[data-look="stoa-night"] {
+  --ground: 230 6% 12%; --ground-2: 230 6% 10%;
+  --vein: 230 5% 28%;
+  --card: 230 6% 16%; --ink: 40 15% 92%; --muted: 230 5% 64%;
+  --line: 230 5% 28%; --accent: 263 100% 86%; --accent-ink: 262 30% 14%;
+  --shadow: 230 30% 2%;
+  --encounter: #EFCC3E; --concept: #C2CAD6; --inquiry: #9F9DE2; --claim: #DC7B5B; --act: #41B97F; --more: #90B1D5;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 15px/1.55 "Work Sans", system-ui, sans-serif; background: #141218; color: #e9e4ef; }
+button { font: inherit; cursor: pointer; }
+
+/* ---------- Control bar (not part of the design) ---------- */
+.bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 12px 20px; background: #141218ee; backdrop-filter: blur(8px); border-bottom: 1px solid #2a2730; font-size: 13px; }
+.bar b { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #8d879a; }
+.seg { display: inline-flex; gap: 4px; }
+.seg button { border: 1px solid #34303c; background: transparent; color: #d7d0e2; padding: 6px 11px; border-radius: 999px; }
+.seg button[aria-pressed="true"] { background: #d9c1ff; color: #1d1628; border-color: #d9c1ff; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; color: #b9b2c6; }
+.bar input[type=range] { accent-color: #d9c1ff; width: 110px; }
+
+/* ---------- The place ---------- */
+.place { position: relative; min-height: 100vh; overflow: hidden; isolation: isolate;
+  background: hsl(var(--ground)); color: hsl(var(--ink)); transition: background .5s var(--ease), color .5s var(--ease); }
+.marble { position: absolute; inset: 0; z-index: -3; pointer-events: none; }
+.marble svg { width: 100%; height: 100%; display: block; }
+.sky { position: absolute; inset: 0 0 auto 0; height: 70vh; z-index: -2; pointer-events: none; }
+.sky canvas { width: 100%; height: 100%; display: block; }
+/* Stars fade out toward the content, so the sky is above you, not behind the cards. */
+.sky { -webkit-mask-image: linear-gradient(#000 0 35%, transparent 100%); mask-image: linear-gradient(#000 0 35%, transparent 100%); }
+
+.wisps { position: absolute; inset: 0 0 auto 0; height: 55vh; z-index: -2; pointer-events: none; overflow: hidden; }
+.wisp { position: absolute; width: 520px; height: 120px; border-radius: 50%;
+  background: radial-gradient(closest-side, hsl(var(--wisp-c, 30 25% 55%) / var(--wisp-a, .09)), transparent);
+  filter: blur(14px) url(#wispwarp); animation: drift linear infinite; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(120vw); } }
+
+.app { max-width: 1180px; margin: 0 auto; padding: 0 28px 80px; }
+.top { display: flex; align-items: center; gap: 14px; padding: 22px 0 18px; border-bottom: 1px solid hsl(var(--line)); }
+.top .logo-mark { width: 38px; height: 38px; border-radius: 10px; }
+.top .logo-word { height: 30px; display: none; }
+.top .brand { font: 600 20px/1 "Playfair Display", serif; }
+.top nav { margin-left: auto; display: flex; gap: 4px; font-size: 13px; }
+.top nav a { color: hsl(var(--muted)); text-decoration: none; padding: 6px 10px; border-radius: 999px; }
+.top nav a.on { color: hsl(var(--ink)); background: hsl(var(--accent) / .12); }
+[data-family="stoa"] .top .logo-mark, [data-family="stoa"] .top .brand { display: none; }
+[data-family="stoa"] .top .logo-word { display: block; }
+[data-family="stoa"] .top nav a { border-radius: 3px; }
+
+.hero { text-align: center; padding: 56px 0 34px; }
+.eyebrow { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--accent)); }
+[data-look$="day"] .eyebrow { color: hsl(var(--accent)); }
+.hero h1 { font: 500 clamp(30px, 4vw, 44px)/1.1 "Playfair Display", serif; margin: 12px 0 10px; letter-spacing: -.01em; }
+.hero p { margin: 0 auto; max-width: 520px; color: hsl(var(--muted)); }
+[data-family="stoa"] .hero h1, [data-family="stoa"] .card h3 { font-family: "Spectral", serif; font-weight: 500; }
+
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+.span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+@media (max-width: 860px) { .span-4, .span-6, .span-8 { grid-column: span 12; } }
+
+/* ---------- Cards: base ---------- */
+.card { position: relative; background: hsl(var(--card)); border: 1px solid hsl(var(--line)); border-radius: 12px; padding: 20px 22px 18px;
+  transition: transform .45s var(--spring), box-shadow .3s var(--ease), background .5s var(--ease); }
+.card .kind { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--tone); display: flex; align-items: center; gap: 8px; }
+.card h3 { font: 500 19px/1.3 "Playfair Display", serif; margin: 10px 0 6px; }
+.card p { margin: 0; color: hsl(var(--muted)); font-size: 14px; }
+.card .meta { margin-top: 14px; display: flex; gap: 10px; align-items: center; font-size: 12px; color: hsl(var(--muted)); }
+.btn { border: 1px solid hsl(var(--accent) / .5); color: hsl(var(--accent)); background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; letter-spacing: .02em;
+  transition: transform .35s var(--spring), background .2s; }
+.btn:active { transform: scale(.96); }
+.btn.solid { background: hsl(var(--accent)); color: hsl(var(--accent-ink)); border-color: transparent; }
+[data-family="stoa"] .btn, [data-family="stoa"] .card { border-radius: 4px; }
+.card:hover { transform: translateY(-2px); }
+.card[data-kind="inquiry"] { --tone: var(--inquiry); } .card[data-kind="concept"] { --tone: var(--concept); }
+.card[data-kind="position"] { --tone: var(--claim); } .card[data-kind="annotation"] { --tone: var(--encounter); }
+.card[data-kind="practice"] { --tone: var(--act); } .card[data-kind="source"] { --tone: var(--encounter); }
+
+/* ---------- Stoa: the thin top line stays ---------- */
+[data-family="stoa"] .card::before { content: ""; position: absolute; inset: -1px -1px auto -1px; height: 2px; background: var(--tone, hsl(var(--accent))); }
+/* Stoa's one touch of wonder: a single star beside the page eyebrow. */
+.stoa-star { display: none; }
+[data-family="stoa"] .stoa-star { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; background: hsl(var(--accent)); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+
+/* ---------- Noesis: three materials, chosen by what the card is ---------- */
+/* 1. Plate — Inquiry, Concept, Position. Taken from the instruments: ink
+      outline and two screws, the way the loop-gears board is mounted. */
+[data-family="noesis"] .card.plate { border: 1.5px solid hsl(var(--ink) / .72); border-radius: 10px;
+  box-shadow: inset 0 0 0 5px hsl(var(--card)), inset 0 0 0 6px hsl(var(--line) / .9); padding: 22px 26px 20px; }
+[data-family="noesis"] .card.plate .screw { display: block; }
+.screw { display: none; position: absolute; top: 11px; width: 9px; height: 9px; border-radius: 50%; border: 1.2px solid hsl(var(--ink) / .7); background: hsl(var(--card)); }
+.screw::after { content: ""; position: absolute; left: 1px; right: 1px; top: 3.2px; height: 1.2px; background: hsl(var(--ink) / .7); transform: rotate(var(--r, 35deg)); }
+.screw.l { left: 11px; } .screw.r { right: 11px; --r: -20deg; }
+[data-family="noesis"] .card.plate .kind::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+
+/* 2. Leaf — Annotation and My Desk notes. Faint rules and a soft lifted
+      shadow, as if set down on the desk. Not a sticky note: no colour fill,
+      no curl. */
+[data-family="noesis"] .card.leaf { border-radius: 3px 3px 3px 3px; border-color: hsl(var(--line) / .7);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, hsl(var(--vein) / .22) 25px 26px), linear-gradient(hsl(var(--card)), hsl(var(--card)));
+  background-position: 0 14px, 0 0;
+  box-shadow: 0 1px 0 hsl(var(--shadow) / .06), 0 10px 18px -12px hsl(var(--shadow) / .35), 0 18px 30px -24px hsl(var(--shadow) / .3);
+  transform: rotate(var(--tilt, -.35deg)); }
+[data-family="noesis"] .card.leaf:hover { transform: rotate(0) translateY(-3px); }
+[data-family="noesis"] .card.leaf::before { content: ""; position: absolute; left: 28px; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--tone) 35%, transparent); }
+[data-family="noesis"] .card.leaf > * { padding-left: 18px; }
+
+/* 3. Rule — Practices. A tick rule along the left edge, as on the caliper:
+      days are counted, so the card is measured. */
+[data-family="noesis"] .card.rule { padding-left: 40px; border-radius: 10px; }
+[data-family="noesis"] .card.rule::before { content: ""; position: absolute; left: 12px; top: 14px; bottom: 14px; width: 12px;
+  border-right: 1.2px solid hsl(var(--ink) / .6);
+  background: repeating-linear-gradient(to bottom, hsl(var(--ink) / .55) 0 1px, transparent 1px 8px) right / 5px 100% no-repeat,
+              repeating-linear-gradient(to bottom, hsl(var(--ink) / .6) 0 1.2px, transparent 1.2px 40px) right / 10px 100% no-repeat; }
+.days { display: flex; gap: 6px; margin-top: 12px; }
+.day { width: 22px; height: 22px; border-radius: 50%; border: 1.2px solid hsl(var(--ink) / .45); position: relative; overflow: hidden; }
+.day.kept::after { content: ""; position: absolute; inset: 0; background: var(--act); opacity: .8; border-radius: 50%; }
+
+/* Stat tiles: Noesis loses the top line; the figure sits on a small dial tick. */
+.stat { padding: 16px 18px; }
+.stat .n { font: 500 30px/1 "Playfair Display", serif; margin: 10px 0 4px; }
+.stat .bar-t { margin-top: 12px; height: 3px; border-radius: 2px; background: hsl(var(--line)); overflow: hidden; }
+.stat .bar-t i { display: block; height: 100%; background: var(--tone); width: var(--w); }
+[data-family="noesis"] .stat { border-radius: 10px; }
+[data-family="noesis"] .stat .bar-t { height: 9px; background: repeating-linear-gradient(90deg, hsl(var(--ink) / .35) 0 1px, transparent 1px 10px); border-radius: 0; border-bottom: 1px solid hsl(var(--ink) / .4); }
+[data-family="noesis"] .stat .bar-t i { height: 3px; margin-top: 6px; border-radius: 0; }
+
+/* ---------- Signature panels ---------- */
+.section-h { display: flex; align-items: baseline; gap: 12px; margin: 46px 0 14px; }
+.section-h h2 { font: 500 22px/1.2 "Playfair Display", serif; margin: 0; }
+[data-family="stoa"] .section-h h2 { font-family: "Spectral", serif; }
+.section-h span { color: hsl(var(--muted)); font-size: 13px; }
+
+/* Echoes: rings go out from where you touched, then a fainter second answer. */
+.echo-field { position: relative; overflow: hidden; min-height: 230px; cursor: crosshair; user-select: none; }
+.echo-field blockquote { font: italic 400 20px/1.45 "Spectral", serif; margin: 22px 0 8px; max-width: 560px; transition: opacity .6s var(--ease), filter .6s var(--ease); }
+.echo-field.heard blockquote { animation: hear 1.4s var(--ease); }
+@keyframes hear { 0% { opacity: .15; filter: blur(3px); } 60% { opacity: 1; filter: blur(0); } }
+.ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 1.5px solid var(--act); pointer-events: none; animation: ring 1.1s cubic-bezier(.1,.6,.3,1) forwards; }
+.ring.late { animation-delay: .34s; opacity: 0; border-width: 1px; animation-name: ring2; }
+@keyframes ring { from { transform: scale(1); opacity: .9; } to { transform: scale(16); opacity: 0; } }
+@keyframes ring2 { 0% { transform: scale(1); opacity: .5; } to { transform: scale(22); opacity: 0; } }
+
+/* Time capsule: the note folds in, the seam closes, the capsule sinks below ground. */
+.capsule-stage { position: relative; height: 230px; display: grid; place-items: center; overflow: hidden; }
+.ground { z-index: 2; position: absolute; left: 0; right: 0; bottom: 46px; height: 1.5px; background: hsl(var(--ink) / .5); }
+.ground::after { content: ""; position: absolute; left: 0; right: 0; top: 1.5px; height: 46px; background: repeating-linear-gradient(135deg, hsl(var(--ink) / .08) 0 1px, transparent 1px 7px), hsl(var(--card)); }
+.note { position: absolute; width: 200px; padding: 14px 16px; font: italic 14px/1.4 "Spectral", serif; background: hsl(var(--card)); border: 1px solid hsl(var(--line)); box-shadow: 0 10px 18px -12px hsl(var(--shadow) / .4); transition: transform .5s var(--ease), opacity .4s var(--ease); }
+.capsule { position: absolute; width: 150px; height: 64px; border-radius: 32px; border: 1.5px solid hsl(var(--ink) / .75); background: hsl(var(--card)); display: flex; overflow: hidden; opacity: 0; transform: translateY(0); }
+.capsule .half { flex: 1; transition: transform .45s var(--spring); }
+.capsule .l { border-right: 1.5px solid hsl(var(--ink) / .75); transform: translateX(-26px); }
+.capsule .r { transform: translateX(26px); }
+.capsule .lock { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; background: hsl(var(--accent)); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); transform: scale(0); transition: transform .4s var(--spring) .1s; }
+.capsule-stage:not([data-step="0"]) .note { transform: scale(.35) translateY(10px); opacity: 0; }
+.capsule-stage[data-step="1"] .capsule, .capsule-stage[data-step="2"] .capsule, .capsule-stage[data-step="3"] .capsule { opacity: 1; }
+.capsule-stage[data-step="2"] .capsule .half, .capsule-stage[data-step="3"] .capsule .half { transform: none; }
+.capsule-stage[data-step="2"] .lock, .capsule-stage[data-step="3"] .lock { transform: scale(1); }
+.capsule-stage[data-step="2"] .capsule { animation: thud .3s var(--ease); }
+@keyframes thud { 40% { transform: translateY(2px) scaleY(.96); } }
+.capsule-stage[data-step="3"] .capsule { transition: transform 1.1s cubic-bezier(.5,0,.3,1); transform: translateY(96px); }
+.until { z-index: 3; position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted)); opacity: 0; transition: opacity .4s .9s; }
+.capsule-stage[data-step="3"] .until { opacity: 1; }
+
+/* Belief river: confidence over time, drawn as you scrub. */
+.river svg { width: 100%; height: 180px; display: block; }
+.river .r-path { fill: none; stroke-linecap: round; }
+.river .moment { transition: r .3s var(--spring), opacity .3s; }
+
+/* ---------- Altitude label ---------- */
+.alt-tag { position: absolute; top: 14px; right: 18px; font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wisp, .ring, .card, .capsule * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="wispwarp"><feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="60"/></filter>
+</svg>
+
+<div class="bar" role="toolbar" aria-label="Concept controls">
+  <b>Look</b>
+  <span class="seg" id="looks">
+    <button data-v="noesis-day" aria-pressed="true">Noesis · Day</button>
+    <button data-v="noesis-night">Noesis · Night</button>
+    <button data-v="stoa-day">Stoa · Day</button>
+    <button data-v="stoa-night">Stoa · Night</button>
+  </span>
+  <b>Altitude</b>
+  <span class="seg" id="alts">
+    <button data-v="0">Atlas</button>
+    <button data-v="1" aria-pressed="true">My Desk</button>
+    <button data-v="2">Positions</button>
+    <button data-v="3">Artifacts</button>
+  </span>
+  <label>Wisps <input id="wispA" type="range" min="0" max="18" value="9"> <span id="wispV">9%</span></label>
+</div>
+
+<main class="place" id="place" data-look="noesis-day" data-family="noesis">
+  <div class="marble" aria-hidden="true">
+    <svg preserveAspectRatio="none">
+      <filter id="marble" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="turbulence" baseFrequency=".0016 .0055" numOctaves="4" seed="11" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -9 0 0 0 1.0" result="veins"/>
+        <feGaussianBlur in="veins" stdDeviation=".6" result="veins"/>
+        <feComposite in="SourceGraphic" in2="veins" operator="in"/>
+      </filter>
+      <rect width="100%" height="100%" fill="hsl(var(--vein))" filter="url(#marble)" opacity=".26"/>
+    </svg>
+  </div>
+  <div class="sky" aria-hidden="true"><canvas id="stars"></canvas></div>
+  <div class="wisps" id="wisps" aria-hidden="true"></div>
+  <span class="alt-tag" id="altTag">Altitude · My Desk</span>
+
+  <div class="app">
+    <header class="top">
+      <img class="logo-mark" src="theme-assets/noesis-book-star.svg" alt="">
+      <span class="brand">Noesis</span>
+      <img class="logo-word" id="wordmark" src="theme-assets/noesis-wordmark.svg" alt="Noesis">
+      <nav><a class="on" href="#">My Desk</a><a href="#">Library</a><a href="#">Inquiries</a><a href="#">Positions</a><a href="#">Atlas</a><a href="#">Evolution</a></nav>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="stoa-star"></span>My Desk</div>
+      <h1>What deserves attention now</h1>
+      <p>Four sources in motion, two positions short of grounds, and a practice not logged since Thursday.</p>
+    </section>
+
+    <div class="grid">
+      <div class="card stat span-4" data-kind="annotation" style="grid-column: span 3"><div class="kind">Annotations to process</div><div class="n">12</div><p>from 3 sources</p><div class="bar-t"><i style="--w:62%"></i></div></div>
+      <div class="card stat span-4" data-kind="inquiry" style="grid-column: span 3"><div class="kind">Open inquiries</div><div class="n">5</div><p>2 with no evidence</p><div class="bar-t"><i style="--w:40%"></i></div></div>
+      <div class="card stat span-4" data-kind="position" style="grid-column: span 3"><div class="kind">Positions needing grounds</div><div class="n">2</div><p>confidence mismatch</p><div class="bar-t"><i style="--w:30%"></i></div></div>
+      <div class="card stat span-4" data-kind="practice" style="grid-column: span 3"><div class="kind">Active practices</div><div class="n">4</div><p>1 missed today</p><div class="bar-t"><i style="--w:75%"></i></div></div>
+
+      <article class="card leaf span-8" data-kind="annotation" style="--tilt:-.3deg">
+        <div class="kind">Annotation · The Myth of Sisyphus</div>
+        <h3>“One must imagine Sisyphus happy.”</h3>
+        <p>Not resignation — the climb is the point. Does that hold for a practice I keep failing at?</p>
+        <div class="meta"><button class="btn solid">Think on this</button><button class="btn">Open as inquiry</button></div>
+      </article>
+      <article class="card plate span-4" data-kind="concept">
+        <span class="screw l"></span><span class="screw r"></span>
+        <div class="kind">Concept</div>
+        <h3>Courage</h3>
+        <p>Acting rightly in the face of danger you feel, when you could have avoided it.</p>
+        <div class="meta"><button class="btn">Run a test</button><span>3 boundary cases</span></div>
+      </article>
+
+      <article class="card plate span-6" data-kind="inquiry">
+        <span class="screw l"></span><span class="screw r"></span>
+        <div class="kind">Inquiry · Examining</div>
+        <h3>Does freedom come before meaning, or after it?</h3>
+        <p>Two answers on the scale; one has no evidence under it yet.</p>
+        <div class="meta"><button class="btn">Investigate</button><span>5 sources · 2 weighed</span></div>
+      </article>
+      <article class="card plate span-6" data-kind="position">
+        <span class="screw l"></span><span class="screw r"></span>
+        <div class="kind">Position · 62% confident</div>
+        <h3>Responsibility precedes meaning</h3>
+        <p>Stands on two sources. One strong objection unanswered.</p>
+        <div class="meta"><button class="btn">Add ground</button><button class="btn">Add objection</button></div>
+      </article>
+
+      <article class="card rule span-6" data-kind="practice">
+        <div class="kind">Practice · Day 9</div>
+        <h3>Ten minutes before the phone</h3>
+        <p>Write one sentence on what today is for.</p>
+        <div class="days"><span class="day kept"></span><span class="day kept"></span><span class="day"></span><span class="day kept"></span><span class="day kept"></span><span class="day kept"></span><span class="day"></span></div>
+      </article>
+      <article class="card leaf span-6" data-kind="source" style="--tilt:.4deg">
+        <div class="kind">In the middle of</div>
+        <h3>The Myth of Sisyphus</h3>
+        <p>Camus · 7 annotations · opened 2 days ago</p>
+        <div class="meta"><button class="btn">Open source</button></div>
+      </article>
+    </div>
+
+    <div class="section-h"><h2>Evolution · signature moments</h2><span>Concepts for the motion pass, shown in this look.</span></div>
+    <div class="grid">
+      <article class="card plate span-6 echo-field" data-kind="practice" id="echo" tabindex="0" aria-label="Echo. Tap anywhere to hear it again.">
+        <span class="screw l"></span><span class="screw r"></span>
+        <div class="kind" style="--tone:var(--act)">An Echo · March 3, nine months ago</div>
+        <blockquote>“I keep the practice because I said I would, not because it helps.”</blockquote>
+        <p>Tap anywhere on this card.</p>
+      </article>
+
+      <article class="card plate span-6" data-kind="concept">
+        <span class="screw l"></span><span class="screw r"></span>
+        <div class="kind" style="--tone:var(--more)">Time capsule</div>
+        <div class="capsule-stage" id="capsule" data-step="0">
+          <div class="note">“By June I hope I've stopped needing the streak to feel it counts.”</div>
+          <div class="capsule"><span class="half l"></span><span class="half r"></span><span class="lock"></span></div>
+          <div class="ground"></div>
+          <div class="until">Sealed · opens June 1, 2027</div>
+        </div>
+        <div class="meta"><button class="btn solid" id="seal">Seal capsule</button><button class="btn" id="reset">Reset</button><span>Once sealed, it cannot be edited or opened early.</span></div>
+      </article>
+
+      <article class="card plate span-12 river" data-kind="position">
+        <span class="screw l"></span><span class="screw r"></span>
+        <div class="kind">Belief river · Responsibility precedes meaning</div>
+        <svg viewBox="0 0 1000 180" preserveAspectRatio="none" id="riverSvg" aria-label="Confidence over time"></svg>
+        <div class="meta"><label>Through <input type="range" id="scrub" min="0" max="100" value="100" style="accent-color:hsl(var(--accent));width:260px"></label><span id="scrubLabel">Dec 2026</span></div>
+      </article>
+    </div>
+  </div>
+</main>
+
+<script>
+const place = document.getElementById('place');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let altitude = 1;
+
+function press(group, btn) { group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn)); }
+
+document.getElementById('looks').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; press(e.currentTarget, b);
+  place.dataset.look = b.dataset.v;
+  place.dataset.family = b.dataset.v.split('-')[0];
+  document.getElementById('wordmark').src = b.dataset.v === 'stoa-night' ? 'theme-assets/noesis-wordmark-night.svg' : 'theme-assets/noesis-wordmark.svg';
+  drawSky(); buildWisps();
+});
+document.getElementById('alts').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; press(e.currentTarget, b);
+  altitude = +b.dataset.v;
+  document.getElementById('altTag').textContent = 'Altitude · ' + b.textContent;
+  drawSky(); buildWisps();
+});
+const wispA = document.getElementById('wispA');
+wispA.addEventListener('input', () => { document.getElementById('wispV').textContent = wispA.value + '%'; buildWisps(); });
+
+/* ---------- Stars (Noesis Night). Density follows altitude: Atlas is
+   ground, so none; Artifacts is the full sky. A few twinkle; most hold. */
+const cvs = document.getElementById('stars'); const ctx = cvs.getContext('2d');
+let stars = [], raf;
+function drawSky() {
+  cancelAnimationFrame(raf);
+  const dpr = devicePixelRatio || 1;
+  cvs.width = cvs.clientWidth * dpr; cvs.height = cvs.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cvs.clientWidth, cvs.clientHeight);
+  if (place.dataset.look !== 'noesis-night') return;
+  const count = [0, 55, 120, 240][altitude];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  stars = Array.from({ length: count }, () => {
+    const y = Math.pow(rnd(), 1.8) * cvs.clientHeight; // more stars higher up
+    return { x: rnd() * cvs.clientWidth, y, r: rnd() < .08 ? 1.5 : .55 + rnd() * .6, base: .25 + rnd() * .5, tw: rnd() < .22, ph: rnd() * 6.28, sp: .6 + rnd() * 1.4 };
+  });
+  const tick = t => {
+    ctx.clearRect(0, 0, cvs.clientWidth, cvs.clientHeight);
+    for (const s of stars) {
+      const a = s.tw && !reduce ? s.base * (.55 + .45 * Math.sin(t / 1000 * s.sp + s.ph)) : s.base;
+      ctx.fillStyle = `rgba(226,214,255,${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+      if (s.r > 1.2) { ctx.fillStyle = `rgba(217,193,255,${a * .25})`; ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 6.283); ctx.fill(); }
+    }
+    if (!reduce) raf = requestAnimationFrame(tick);
+  };
+  tick(0);
+}
+
+/* ---------- Wisps (Noesis Day). Top half only; count follows altitude. */
+function buildWisps() {
+  const box = document.getElementById('wisps'); box.innerHTML = '';
+  if (place.dataset.look !== 'noesis-day') return;
+  const n = [0, 4, 5, 7][altitude];
+  const a = wispA.value / 100;
+  for (let i = 0; i < n; i++) {
+    const w = document.createElement('span'); w.className = 'wisp';
+    const dur = 70 + i * 17;
+    w.style.cssText = `top:${4 + i * 9}vh; width:${380 + (i % 3) * 160}px; height:${70 + (i % 2) * 50}px; --wisp-a:${a * (i % 2 ? .8 : 1)}; --wisp-c:${i % 2 ? '268 20% 60%' : '30 25% 55%'}; animation-duration:${dur}s; animation-delay:-${(i * 0.37 % 1) * dur}s;`;
+    box.appendChild(w);
+  }
+}
+
+/* ---------- Echo ---------- */
+const echo = document.getElementById('echo');
+function ripple(x, y) {
+  for (const late of [false, true]) {
+    const r = document.createElement('span'); r.className = 'ring' + (late ? ' late' : '');
+    r.style.left = x + 'px'; r.style.top = y + 'px'; echo.appendChild(r);
+    setTimeout(() => r.remove(), 1600);
+  }
+  echo.classList.remove('heard'); void echo.offsetWidth; echo.classList.add('heard');
+  navigator.vibrate?.(8);
+}
+echo.addEventListener('pointerdown', e => { const b = echo.getBoundingClientRect(); ripple(e.clientX - b.left, e.clientY - b.top); });
+echo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ripple(echo.clientWidth / 2, echo.clientHeight / 2); } });
+
+/* ---------- Capsule ---------- */
+const cap = document.getElementById('capsule');
+document.getElementById('seal').addEventListener('click', () => {
+  if (cap.dataset.step !== '0') return;
+  const steps = reduce ? [[0, '3']] : [[0, '1'], [480, '2'], [1150, '3']];
+  steps.forEach(([t, s]) => setTimeout(() => { cap.dataset.step = s; if (s === '2') navigator.vibrate?.(15); }, t));
+});
+document.getElementById('reset').addEventListener('click', () => cap.dataset.step = '0');
+
+/* ---------- Belief river ---------- */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const conf = [40, 44, 52, 50, 61, 58, 45, 49, 57, 63, 60, 62];
+const moments = { 4: 'Read Frankl', 6: 'Objection: Camus', 9: 'Practice held' };
+const svg = document.getElementById('riverSvg');
+function river(p) {
+  const upto = p / 100 * (conf.length - 1);
+  const pts = conf.map((c, i) => [i / (conf.length - 1) * 1000, 160 - c * 2]);
+  const cut = pts.filter((_, i) => i <= Math.floor(upto));
+  const fi = Math.floor(upto), fr = upto - fi;
+  if (fi < pts.length - 1) cut.push([pts[fi][0] + (pts[fi + 1][0] - pts[fi][0]) * fr, pts[fi][1] + (pts[fi + 1][1] - pts[fi][1]) * fr]);
+  const d = cut.map((pt, i) => (i ? 'L' : 'M') + pt[0].toFixed(1) + ' ' + pt[1].toFixed(1)).join(' ');
+  const tone = getComputedStyle(place).getPropertyValue('--claim');
+  const ink = 'hsl(var(--ink) / .35)';
+  let out = `<path d="M0 160 H1000" stroke="${ink}" stroke-width="1"/>`;
+  for (let i = 0; i < 12; i++) out += `<path d="M${i / 11 * 1000} 160 v6" stroke="${ink}"/>`;
+  // width of the river = how confident
+  cut.forEach((pt, i) => { if (i) { const w = 2 + conf[Math.min(i, 11)] / 9; out += `<path class="r-path" d="M${cut[i-1][0]} ${cut[i-1][1]} L${pt[0]} ${pt[1]}" stroke="${tone}" stroke-opacity=".18" stroke-width="${w}"/>`; } });
+  out += `<path class="r-path" d="${d}" stroke="${tone}" stroke-width="2"/>`;
+  for (const [i, label] of Object.entries(moments)) {
+    const on = i <= upto; const [x, y] = pts[i];
+    out += `<circle class="moment" cx="${x}" cy="${y}" r="${on ? 5 : 0}" fill="hsl(var(--card))" stroke="${tone}" stroke-width="1.5"/>`;
+    if (on) out += `<text x="${x}" y="${y - 12}" text-anchor="middle" font-size="12" fill="hsl(var(--muted))" font-family="Work Sans">${label}</text>`;
+  }
+  svg.innerHTML = out;
+  document.getElementById('scrubLabel').textContent = months[Math.min(11, Math.round(upto))] + ' 2026';
+}
+document.getElementById('scrub').addEventListener('input', e => river(+e.target.value));
+new MutationObserver(() => river(+document.getElementById('scrub').value)).observe(place, { attributes: true, attributeFilter: ['data-look'] });
+
+addEventListener('resize', drawSky);
+drawSky(); buildWisps(); river(100);
+</script>
+</body>
+</html>
