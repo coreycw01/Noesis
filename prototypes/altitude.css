@@ -39,16 +39,19 @@
   --star: 40 30% 96%;
   --star-2: 268 60% 84%;
   --floor: 220 10% 34%;
+  --sky-strength: 1;
   transition: --altitude 620ms var(--ease-noesis, cubic-bezier(.2, .7, .2, 1));
 }
 :root:not(.dark) #noesis-main-content {
-  /* Day: lilac haze over warm marble; the stars are small purple margin
-     marks, as the Brand Packet asks of Paper Study. */
-  --sky: 262 45% 88%;
+  /* Day: lilac haze over warm marble. No stars by day; see the wisps below. */
+  --sky: 258 46% 87%;
   --sky-glow: 268 55% 62%;
   --star: 270 38% 40%;
   --star-2: 36 60% 42%;
   --floor: 36 22% 74%;
+  /* A deep sky reads as night; in daylight the same strength reads as a
+     tint over the page. Day keeps about 60% of it. */
+  --sky-strength: .6;
 }
 
 /* The heights. My Desk sits just above the ground: it is where you work,
@@ -71,9 +74,9 @@
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(130% calc(8% + var(--altitude) * 62%) at 50% 0%,
-      hsl(var(--sky-glow) / calc(var(--altitude) * .14)), transparent 72%),
+      hsl(var(--sky-glow) / calc(var(--altitude) * .14 * var(--sky-strength))), transparent 72%),
     linear-gradient(to bottom,
-      hsl(var(--sky) / calc(.10 + var(--altitude) * .90)) 0%,
+      hsl(var(--sky) / calc((.10 + var(--altitude) * .90) * var(--sky-strength))) 0%,
       hsl(var(--sky) / 0) calc(6% + var(--altitude) * 54%)),
     linear-gradient(to top,
       hsl(var(--floor) / calc((1 - var(--altitude)) * .20)) 0%,
@@ -102,6 +105,21 @@
   opacity: clamp(0, calc((var(--altitude) - .36) * 1.6), .9);
   -webkit-mask-image: linear-gradient(to bottom, #000 0, transparent calc(4% + var(--altitude) * 52%));
           mask-image: linear-gradient(to bottom, #000 0, transparent calc(4% + var(--altitude) * 52%));
+}
+
+/* Day has no stars. It has weather: a few high wisps, like thin smoke or
+   cirrus, at low opacity. Stretched fractal noise (feTurbulence), white,
+   with a faint lilac underside 7px below for depth, thresholded so only
+   the densest streaks show and the rest is clear sky. Drawn once as a still
+   image; it never drifts, because motion.css rule 1 says nothing loops.
+   Same rule as the stars: wisps appear where possibility is in view, from
+   Question upward, and never on the ground. */
+:root:not(.dark) #noesis-main-content::after {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%271600%27%20height%3D%27700%27%3E%3Cfilter%20id%3D%27w%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.0018%20.010%27%20numOctaves%3D%274%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27matrix%27%20values%3D%270%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%201%200%200%200%200%27%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D%27table%27%20tableValues%3D%270%200%20.044%20.22%20.44%27%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23w)%27%2F%3E%3C%2Fsvg%3E"), url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%271600%27%20height%3D%27700%27%3E%3Cfilter%20id%3D%27w%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.0018%20.010%27%20numOctaves%3D%274%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27matrix%27%20values%3D%270%200%200%200%200.55%20%200%200%200%200%200.47%20%200%200%200%200%200.68%20%201%200%200%200%200%27%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D%27table%27%20tableValues%3D%270%200%20.0096%20.042%20.072%27%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23w)%27%2F%3E%3C%2Fsvg%3E");
+  background-size: 1600px 700px;
+  background-position: 0 0, 0 7px;
+  background-repeat: repeat-x;
+  opacity: clamp(0, calc((var(--altitude) - .36) * 1.6), 1);
 }
 
 /* Stoa is daylight in a colonnade: grounded, no sky, no stars. */
