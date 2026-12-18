@@ -132,6 +132,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tool svg { width: 64px; height: 56px; overflow: visible; }
 .tool svg * { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .tool svg .fill { fill: var(--tone); stroke: none; opacity: .9; }
+.tool .home { font: 500 8.5px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
 .tool .nm { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .tool:hover { transform: translateY(-10px); }
 .tool:hover .nm { color: var(--ink); }
@@ -310,7 +311,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <div><h1>Thinking Room</h1><p>Short games about what you believe, ask, and do.</p></div>
       <span class="tag mono" style="color:var(--enact)">Enact · Thinking practice</span>
     </div>
-    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. The instruments sit on the desktop, the unbuilt ones on the open shelf at the side, and one is set out for today, picked from your records. Open the Concepts drawer to pull out a sheet; Works is empty in this demo, so it opens a starter sheet. The window shows the theme's sky. Faded instruments aren't built yet.</p>
+    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. Only the record tools your workspace needs today are set out on the desk, each labelled with its collection. The shelf holds the open thought experiments, which have no other home. Open the Concepts drawer to pull out a sheet; Works is empty in this demo, so it opens a starter sheet. The window shows the theme's sky.</p>
 
     <div class="room" id="theRoom">
       <div class="window" id="win"></div>
@@ -322,7 +323,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
         <div class="desk-body">
           <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" id="conceptsDrawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" id="worksDrawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Empty · a starter sheet</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
           <div class="kneehole"></div>
-          <div class="side-shelf"><span class="mono ped-cap">Lower shelf · next, merged, parked</span><div class="tools2" id="tools2"></div></div>
+          <div class="side-shelf"><span class="mono ped-cap">Shelf · open thought experiments</span><div class="tools2" id="tools2"></div></div>
         </div>
       </div>
       <div class="floor">
@@ -533,7 +534,7 @@ const G = {
   crucible: '<path d="M14 14h36l-5 30H19z"/><path d="M20 22h24"/><path class="fill" d="M28 40c0-5 4-6 4-11 2 3 5 5 5 9a4.5 4.5 0 0 1-9 2z"/>',
   caliper: '<path d="M6 12h52v8H6z"/><path d="M10 20v26l6 8V20"/><path d="M44 20v26l-6 8V20"/><path d="M14 12v-4M24 12v-3M34 12v-4M44 12v-3"/>',
   rulebox: '<rect x="10" y="14" width="44" height="32" rx="3"/><circle class="fill" cx="46" cy="22" r="4"/><path d="M16 38h8M28 38h8"/>',
-  ordertrap: '<path d="M32 8v38M12 18h40"/><path d="M12 18l-7 14h14z M52 18l-7 14h14z"/><path d="M24 50h16"/><circle class="fill" cx="12" cy="30" r="3"/>',
+  ordertrap: '<rect x="6" y="18" width="30" height="22" rx="2" transform="rotate(-8 21 29)"/><path d="M7 20l14 10 14-12" transform="rotate(-8 21 29)"/><rect x="28" y="14" width="30" height="22" rx="2" transform="rotate(7 43 25)"/><path d="M29 16l14 10 14-10" transform="rotate(7 43 25)"/><text x="17" y="48" font-size="9" fill="currentColor" stroke="none">1</text><text x="47" y="46" font-size="9" fill="currentColor" stroke="none">2</text><circle class="fill" cx="43" cy="25" r="3"/>',
   sieve: '<path d="M8 18h48l-8 20H16z"/><path d="M18 26h28M22 32h20" stroke-dasharray="2 4"/><circle class="fill" cx="32" cy="46" r="3"/>',
   fusebox: '<rect x="12" y="8" width="40" height="44" rx="3"/><rect x="20" y="16" width="8" height="14"/><rect x="36" y="16" width="8" height="14"/><path class="fill" d="M36 34h8v4h-8z"/>',
   ladder: '<path d="M20 52V8M44 52V8M20 16h24M20 28h24M20 40h24"/><circle class="fill" cx="32" cy="28" r="2.5"/>',
@@ -552,7 +553,7 @@ const G = {
 const T = [
   ['caliper','The caliper','var(--define)','Finding the core of an idea','Concept page · before the Test Bench','wave 1'],
   ['rulebox','The rule box','var(--question)','Testing to break your idea','Inquiry page · when one answer is ahead','wave 1'],
-  ['ordertrap','The order trap','var(--claim)','Seeing what detail moves your judgement','Room only · crowd game','wave 1'],
+  ['ordertrap','The order trap','var(--question)','Seeing whether order or one detail moves your judgement','Shelf · also offered on an inquiry that compares two cases','wave 1'],
   ['sieve','The sieve','var(--question)','Updating by the right amount','Inquiry · when one striking piece of evidence is added','wave 1'],
   ['crucible','The Crucible','var(--claim)','Pressure-testing a position','Every position card · Test in Crucible','built'],
   ['fusebox','The fuse box','var(--enact)','Spotting risk while you can act','Practices · right after you commit','wave 1'],
@@ -561,19 +562,21 @@ const T = [
   ['loopgears','Loop gears','var(--enact)','Seeing cycles, not single causes','Practices · after a repeated miss','wave 2'],
   ['iceberg','The iceberg','var(--enact)','Fixing causes, not incidents','Practices · merged with Loop gears as one “why does this keep happening” step','wave 2'],
   ['bridge','The analogy bridge','var(--define)','Not being fooled by comparisons','Concepts and Positions · when grounds say “it’s like…”','wave 2'],
-  ['veil','The veil','var(--claim)','Fairness that doesn’t depend on where you stand','Positions tagged Principle','wave 2'],
-  ['twothirds','Two thirds of the average','var(--gold)','Modelling other people’s choices','Room only · crowd game','wave 2'],
+  ['veil','The veil','var(--claim)','Fairness that doesn’t depend on where you stand','Shelf · open thought experiment','wave 2'],
+  ['twothirds','Two thirds of the average','var(--gold)','Modelling other people’s choices','Shelf · crowd game','wave 2'],
   ['valves','The valves','var(--enact)','Looking past the first effect','Merged into the Fuse box','merge'],
-  ['dice','Three dice','var(--gold)','Leaving your own vantage point','Room only, or cut · closest to a prompt','park'],
-  ['ship','The ship','var(--define)','Where you draw lines on gradual change','Room only · reflection','park'],
-  ['machine','The machine','var(--review)','Valuing reality vs. preferring comfort','Room only · pure thought experiment','park'],
+  ['dice','Three dice','var(--question)','Leaving your own vantage point','Inquiry · when it has been stuck for weeks','wave 2'],
+  ['ship','The ship','var(--define)','Where you draw lines on gradual change','Shelf · open thought experiment','wave 2'],
+  ['machine','The machine','var(--review)','Valuing reality vs. preferring comfort','Shelf · open thought experiment','wave 2'],
 ];
 const tools = document.getElementById('tools');
+const HOME = { caliper: 'Concepts', rulebox: 'Inquiry', sieve: 'Inquiry', crucible: 'Positions', fusebox: 'Practices' };
 const btn = i => { const [id, n, tone, , , st] = T[i];
-  return `<button class="tool${id === 'crucible' ? ' today' : ''}${st === 'park' || st === 'merge' ? ' later' : ''}" data-i="${i}" style="--tone:${tone}"><svg viewBox="0 0 64 56">${G[id]}</svg><span class="nm">${n}</span></button>`; };
-const onBench = [0, 1, 3, 4, 5, 6, 2]; // built + wave 1, Crucible (today) in the middle
+  return `<button class="tool${id === 'crucible' ? ' today' : ''}${st === 'park' || st === 'merge' ? ' later' : ''}" data-i="${i}" style="--tone:${tone}"><svg viewBox="0 0 64 56">${G[id]}</svg><span class="nm">${n}</span>${HOME[id] ? `<span class="home" style="color:${tone}">${HOME[id]}</span>` : ''}</button>`; };
+const onBench = [0, 1, 4, 3, 5]; // set out today: record tools the workspace needs
+const onShelf = ['ordertrap','twothirds','veil','ship','machine'].map(id => T.findIndex(t => t[0] === id));
 tools.innerHTML = onBench.map(btn).join('');
-document.getElementById('tools2').innerHTML = T.map((_, i) => i).filter(i => !onBench.includes(i)).map(btn).join('');
+document.getElementById('tools2').innerHTML = onShelf.map(btn).join('');
 const detail = document.getElementById('detail');
 document.getElementById('theRoom').addEventListener('pointerover', e => { const b = e.target.closest('.tool'); if (!b) return; const [, n, tone, tr, where, st] = T[b.dataset.i];
   detail.innerHTML = `<span class="mono" style="color:${tone}">${st === 'built' ? 'In the app now' : st === 'park' ? 'Parked' : st === 'merge' ? 'Merged' : 'Build · ' + st}</span><h5 style="margin-top:8px">${n}</h5><p>Trains: ${tr}</p><div class="where"><span>${where}</span></div>`; });
