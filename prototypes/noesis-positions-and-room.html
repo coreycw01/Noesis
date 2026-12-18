@@ -65,12 +65,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .conf { cursor: pointer; }
 .candle { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .candle svg { width: 52px; height: 62px; overflow: visible; flex: none; }
-.candle .halo { fill: #ffb347; opacity: calc(var(--glow) * .4); filter: blur(7px); }
-.candle .outer { fill: #f0a03a; opacity: var(--b); }
-.candle .side { fill: #d9702a; opacity: var(--b); }
-.candle .core { fill: #fff0c4; opacity: var(--b); }
-.candle[data-tier="small"] .outer { fill: #e9b24f; }
-.candle[data-tier="blaze"] .outer { fill: #f08a2c; }
+.candle .halo { fill: #ffbe5c; opacity: calc(var(--glow) * .45); filter: blur(7px); }
+.candle .outer { fill: #f2a640; opacity: var(--b); }
+.candle .core { fill: #fff3d0; opacity: var(--b); }
+.candle[data-flare="true"] .outer { fill: #ef7f2a; }
+.candle[data-flare="true"] .side { fill: #d4502a; opacity: calc(var(--b) * .9); }
+.candle[data-flare="true"] .halo { fill: #ff7a3a; }
 .scale { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 16px; padding: 14px 22px; border: 1px solid var(--line); border-radius: 14px; }
 .scale .candle { flex-direction: column; gap: 4px; margin: 0; }
 .scale .cl { display: none; }
@@ -263,27 +263,30 @@ let filter = 'all', view = 'grid', focus = null;
 const shown = () => P.filter(p => filter === 'all' || (filter === 'gap' ? p.gap : !p.gap));
 
 const fire = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11l-1.5 9h-8z M4 7h8"/></svg>';
-/* Confidence as a flame. No candle, no motion: only size and light.
-   Under 40: a candle flame. 40–74: a larger flame. 75 and up: a blaze,
-   three tongues of amber. The scale stops at 99, because no position in
-   Noesis is beyond revision. When confidence runs past its grounds the
-   flame leans, still, as if in a draught. */
+/* Confidence as a flame. No motion: only size and light.
+   Grounded confidence is one tall, steady flame; low confidence is a faint
+   glow you almost miss. Confidence that runs past its grounds FLARES: wide,
+   ragged, more fire than its fuel can hold. Caps at 99. */
 function tongue(cx, base, h, w) {
   return `M${cx} ${base - h} C ${cx + w} ${base - h * .5}, ${cx + w * .9} ${base}, ${cx} ${base} C ${cx - w * .9} ${base}, ${cx - w} ${base - h * .5}, ${cx} ${base - h}Z`;
 }
 function candle(p) {
   const v = Math.min(p.conf, 99), c = v / 100, gap = Math.max(0, p.conf - p.ground) / 100;
-  const tier = v < 40 ? 'small' : v < 75 ? 'large' : 'blaze';
-  const base = 66, h = 16 + c * 44, w = 6 + c * 9;
-  let outer = tongue(30, base, h, w), core = tongue(30, base, h * .45, w * .45), extra = '';
-  if (tier === 'blaze') extra = tongue(20, base, h * .62, w * .7) + ' ' + tongue(40, base, h * .7, w * .7);
-  const lean = gap > .15 ? -10 : 0;
-  return `<div class="candle" data-tier="${tier}" style="--glow:${(.12 + c * .6).toFixed(2)};--b:${(.5 + c * .5).toFixed(2)}">
+  const flare = gap > .15, base = 66, h = 10 + c * 50, w = 4 + c * 6;
+  const b = Math.pow(c, 1.6) * .95 + .05; // steep dim at the low end
+  let shape;
+  if (flare) {
+    shape = `<path class="side" d="${tongue(17, base, h * .55, w * 1.1)} ${tongue(43, base, h * .6, w * 1.1)} ${tongue(10, base, h * .3, w * .8)} ${tongue(50, base, h * .34, w * .8)}"/>
+      <path class="outer" d="${tongue(30, base, h * .85, w * 1.7)}"/><path class="core" d="${tongue(30, base, h * .35, w * .7)}"/>`;
+  } else {
+    shape = `<path class="outer" d="${tongue(30, base, h, w)}"/><path class="core" d="${tongue(30, base, h * .5, w * .45)}"/>`;
+  }
+  return `<div class="candle" data-flare="${flare}" style="--glow:${(b * .8).toFixed(2)};--b:${b.toFixed(2)}">
     <svg viewBox="0 0 60 70" aria-hidden="true">
-      <circle class="halo" cx="30" cy="${base - h * .45}" r="${8 + c * 26}"/>
-      <g transform="rotate(${lean} 30 ${base})">${extra ? `<path class="side" d="${extra}"/>` : ''}<path class="outer" d="${outer}"/><path class="core" d="${core}"/></g>
+      <ellipse class="halo" cx="30" cy="${base - h * .45}" rx="${(flare ? 14 : 6) + c * 20}" ry="${6 + c * 24}"/>
+      ${shape}
     </svg>
-    <div><div class="cv">${v}%</div><div class="cl">Your confidence${gap > .15 ? `<br><span class="warn">${Math.round(gap * 100)} points past its grounds</span>` : ''}</div></div>
+    <div><div class="cv">${v}%</div><div class="cl">Your confidence${flare ? `<br><span class="warn">Flaring · ${Math.round(gap * 100)} points past its grounds</span>` : ''}</div></div>
   </div>`;
 }
 function grid() {
@@ -354,7 +357,7 @@ document.getElementById('chips').addEventListener('click', e => {
   setView(view);
 });
 setView('grid');
-document.getElementById('flameScale').innerHTML = [10,25,39,40,55,74,75,88,99].map(v => candle({ conf: v, ground: v })).join('');
+document.getElementById('flameScale').innerHTML = [5,15,30,45,60,75,90,99].map(v => candle({ conf: v, ground: v })).concat([candle({ conf: 81, ground: 50 })]).join('');
 
 /* ---------- Thinking Room ---------- */
 const win = document.getElementById('win');
