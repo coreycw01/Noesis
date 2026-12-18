@@ -98,8 +98,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Thinking Room ---------- */
 .room { position: relative; margin-top: 22px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
-  background: linear-gradient(#1c1a19 0 648px, #221f1c 648px 100%); min-height: 900px; }
-.room::after { /* the floorline */ content: ""; position: absolute; left: 0; right: 0; top: 648px; height: 1px; background: #3d3833; }
+  background: linear-gradient(#1c1a19 0 880px, #221f1c 880px 100%); min-height: 1080px; }
+.room::after { /* the floorline */ content: ""; position: absolute; left: 0; right: 0; top: 880px; height: 1px; background: #3d3833; }
 .window { position: absolute; left: 50%; top: 34px; width: 260px; height: 170px; margin-left: -130px; border: 1.5px solid #4a443e; border-radius: 130px 130px 6px 6px; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, #2a2538, #14121a 70%); }
 .window::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: #4a443e; }
 .window::after { content: ""; position: absolute; left: 0; right: 0; top: 58%; height: 1.5px; background: #4a443e; }
@@ -151,6 +151,54 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card-detail h5 { margin: 0; font: 600 18px/1.2 "Playfair Display", serif; }
 .card-detail p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
 
+
+/* ---------- Crucible ---------- */
+.cru { display: grid; grid-template-columns: 340px 1fr; gap: 22px; margin-top: 22px; }
+.cru-side, .cru-main { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 22px; }
+.cru-title { font: 600 21px/1.25 "Playfair Display", serif; margin: 10px 0 14px; }
+.cru-side .candle svg { width: 84px; height: 100px; }
+.cru-side .cv { font-size: 34px; }
+.rounds { list-style: none; padding: 0; margin: 22px 0 0; display: flex; gap: 6px; }
+.rounds li { flex: 1; text-align: center; font: 500 9px/1 "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 0; border-top: 2px solid var(--line); }
+.rounds li.now { color: var(--claim); border-color: var(--claim); }
+.rounds li.done { color: var(--ink); border-color: #6a5e55; }
+.log { margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+.log div { padding: 6px 0; border-top: 1px dashed var(--line); }
+.log b { color: var(--ink); font-weight: 500; }
+.obj-from { color: var(--muted); font-size: 13px; }
+.obj { font: italic 24px/1.4 Spectral, serif; margin: 10px 0 8px; }
+.obj-why { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+.moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.move { text-align: left; border: 1px solid var(--line); background: #252220; border-radius: 12px; padding: 14px 16px; transition: transform .4s var(--spring), border-color .2s; }
+.move:hover { transform: translateY(-3px); border-color: var(--tone); }
+.move b { display: block; font-weight: 500; color: var(--tone); margin-bottom: 4px; }
+.move span { font-size: 13px; color: var(--muted); }
+.sub { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
+.pick { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+.pick:hover { border-color: var(--enact); }
+.pick small { display: block; color: var(--muted); }
+.cru-main textarea { width: 100%; min-height: 90px; background: #1a1918; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 15px/1.5 Spectral, serif; }
+.go { margin-top: 10px; background: var(--claim); color: #22120c; border: 0; border-radius: 999px; padding: 8px 16px; }
+.ghost { margin-top: 10px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; margin-left: 6px; }
+.end h2 { font: 600 28px/1.2 "Playfair Display", serif; margin: 6px 0 10px; }
+.end p { color: var(--muted); }
+
+/* ---------- Desk ---------- */
+.desk { position: absolute; left: 60px; right: 60px; top: 250px; }
+.desktop { height: 20px; border: 1.5px solid #5f574f; border-radius: 4px; background: linear-gradient(#332e2a, #2a2623); }
+.desk-body { display: grid; grid-template-columns: 330px 1fr 420px; margin: 0 16px; }
+.pedestal, .side-shelf { border: 1.5px solid #4f4842; border-top: 0; background: #211e1c; padding: 10px; }
+.ped-cap { display: block; color: var(--muted); padding: 4px 4px 10px; font-size: 9px; }
+.drawer { display: flex; gap: 12px; align-items: center; width: 100%; height: 42px; margin: 0 0 6px; padding: 0 14px; text-align: left;
+  background: linear-gradient(#2a2623, #24211f); border: 1.2px solid #4a433d; border-radius: 3px; position: relative; transition: transform .45s var(--spring), box-shadow .3s, border-color .2s; }
+.drawer .label { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.drawer .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.drawer .h { font-size: 12px; color: var(--muted); }
+.drawer .pullbar { position: absolute; right: 16px; top: 50%; width: 34px; height: 7px; margin-top: -3.5px; border: 1.4px solid #6b625a; border-radius: 4px; }
+.drawer:hover { transform: translateX(14px); border-color: var(--tone); box-shadow: -14px 0 0 -6px #171514 inset, 0 8px 14px -10px #000; }
+.kneehole { border-bottom: 1.5px solid transparent; }
+.side-shelf { border-left: 1.5px solid #4f4842; display: flex; flex-direction: column; justify-content: flex-end; }
+.side-shelf .tools2 { border-bottom: 1.5px solid #4a443e; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -158,6 +206,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <div class="switcher"><b class="mono">Concept</b>
   <button data-s="positions" aria-pressed="true">Positions · Rivers view</button>
   <button data-s="room">Thinking Room</button>
+  <button data-s="crucible">Crucible</button>
 </div>
 
 <div class="app">
@@ -197,36 +246,48 @@ button { font: inherit; color: inherit; cursor: pointer; }
     </div>
   </section>
 
+  <!-- =================== CRUCIBLE =================== -->
+  <section class="screen" id="crucible">
+    <div class="ph">
+      <div><h1>The Crucible</h1><p>Three objections at most. The flame settles at the size its fuel can hold.</p></div>
+      <span class="tag mono" style="color:var(--claim)">Claim · Test</span>
+    </div>
+    <p class="note"><b>What changed:</b> no blank page. The Crucible brings the objection to you, you make one move, and the flame answers straight away. It is offered on flaring positions only and ends in about two minutes.</p>
+    <div class="cru">
+      <aside class="cru-side">
+        <span class="mono" style="color:var(--muted)">Position</span>
+        <h3 class="cru-title">Response to friction is philosophy in motion</h3>
+        <div id="cruFlame"></div>
+        <div class="meter"><span>Grounds in support</span><b id="cruG">50%</b></div>
+        <div class="track"><i id="cruGbar" style="width:50%;background:var(--enact)"></i></div>
+        <ol class="rounds" id="rounds"><li>Round 1</li><li>Round 2</li><li>Round 3</li></ol>
+        <div class="log" id="log"></div>
+      </aside>
+      <main class="cru-main" id="cruMain"></main>
+    </div>
+  </section>
+
   <!-- =================== THINKING ROOM =================== -->
   <section class="screen" id="room">
     <div class="ph">
       <div><h1>Thinking Room</h1><p>Short games about what you believe, ask, and do.</p></div>
       <span class="tag mono" style="color:var(--enact)">Enact · Thinking practice</span>
     </div>
-    <p class="note"><b>What changed:</b> the ring of circles becomes a room. The collections you already have (Sources, Concepts, Questions, Beliefs, Actions, Works, Mixed) are drawers on the wall. The instruments sit on the bench, and one is set out for today, picked from your records. The window shows the theme's sky. Faded instruments aren't built yet.</p>
+    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. The instruments sit on the desktop, the unbuilt ones on the open shelf at the side, and one is set out for today, picked from your records. The window shows the theme's sky. Faded instruments aren't built yet.</p>
 
     <div class="room" id="theRoom">
       <div class="window" id="win"></div>
       <div class="window-cap">The sky outside follows Day and Night.</div>
 
-      <div class="shelves left"><h4 class="mono">Drawers · your records</h4>
-        <button class="drawer" style="--tone:var(--encounter)"><span class="dot"></span><span><span class="t">Sources</span><span class="h">Trace an idea back to where you found it</span></span></button>
-        <button class="drawer" style="--tone:var(--define)"><span class="dot"></span><span><span class="t">Concepts</span><span class="h">Recall meanings, tell neighbours apart</span></span></button>
-        <button class="drawer" style="--tone:var(--question)"><span class="dot"></span><span><span class="t">Questions</span><span class="h">Find hidden assumptions</span></span></button>
-        <button class="drawer" style="--tone:var(--claim)"><span class="dot"></span><span><span class="t">Beliefs</span><span class="h">Test a claim, find its strongest objection</span></span></button>
-      </div>
-      <div class="shelves right"><h4 class="mono" style="text-align:right">&nbsp;</h4>
-        <button class="drawer" style="--tone:var(--enact)"><span class="dot"></span><span><span class="t">Actions</span><span class="h">Make a choice and weigh its cost</span></span></button>
-        <button class="drawer" style="--tone:var(--express)"><span class="dot"></span><span><span class="t">Works</span><span class="h">Find the ideas your work develops</span></span></button>
-        <button class="drawer" style="--tone:var(--gold)"><span class="dot"></span><span><span class="t">Mixed</span><span class="h">Play across collections</span></span></button>
-      </div>
-
-      <div class="bench">
+      <div class="desk">
         <div class="tools" id="tools"></div>
-        <div class="bench-top"></div>
-        <div class="bench-legs"><i></i><div class="under"><span class="mono">Lower shelf · next to build, merged, parked</span><div class="tools2" id="tools2"></div></div><i></i></div>
+        <div class="desktop"></div>
+        <div class="desk-body">
+          <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Find the ideas</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
+          <div class="kneehole"></div>
+          <div class="side-shelf"><span class="mono ped-cap">Lower shelf · next, merged, parked</span><div class="tools2" id="tools2"></div></div>
+        </div>
       </div>
-
       <div class="floor">
         <div class="slate"><span class="mono" style="color:var(--muted)">On the slate</span>
           <div class="q">“Identity is enacted before it is explained” is 32 points more confident than its evidence.</div>
@@ -424,6 +485,73 @@ document.getElementById('tools2').innerHTML = T.map((_, i) => i).filter(i => !on
 const detail = document.getElementById('detail');
 document.getElementById('theRoom').addEventListener('pointerover', e => { const b = e.target.closest('.tool'); if (!b) return; const [, n, tone, tr, where, st] = T[b.dataset.i];
   detail.innerHTML = `<span class="mono" style="color:${tone}">${st === 'built' ? 'In the app now' : st === 'park' ? 'Parked' : st === 'merge' ? 'Merged' : 'Build · ' + st}</span><h5 style="margin-top:8px">${n}</h5><p>Trains: ${tr}</p><div class="where"><span>${where}</span></div>`; });
+
+/* ---------- Crucible ---------- */
+const OBJ = [
+  { from: 'Paterson, The Burnout Society', text: 'Calling every friction "philosophy" turns exhaustion into virtue. Some friction is just harm.',
+    why: 'Your strongest unanswered objection.', grounds: [['Practice: solitude walk, kept 9 of 14 days', 'You met friction and recorded what it taught'], ['Annotation on Epictetus, Handbook 5', '“It is not things that disturb us, but our judgements about them.”']] },
+  { from: 'Your inquiry: “Does discipline collapse into control?”', text: 'If every response counts as philosophy, the claim can never be wrong.',
+    why: 'An objection you raised yourself in June.', grounds: [['Concept: Friction (your definition)', 'Excludes avoidance and plain endurance'], ['Position: Moral action requires provisional commitment', '74%, steady']] },
+  { from: 'Camus, The Myth of Sisyphus', text: 'Sisyphus responds to friction perfectly and it changes nothing. Motion is not the same as philosophy.',
+    why: 'From a source you are reading now.', grounds: [['Annotation: “One must imagine Sisyphus happy”', 'Your note: the meaning is in the stance, not the outcome']] },
+];
+let cru;
+function cruStart() { cru = { round: 0, conf: 81, ground: 50, log: [] }; cruDraw(); }
+function cruSide() {
+  document.getElementById('cruFlame').innerHTML = candle({ conf: cru.conf, ground: cru.ground });
+  document.getElementById('cruG').textContent = cru.ground + '%';
+  document.getElementById('cruGbar').style.width = cru.ground + '%';
+  document.querySelectorAll('#rounds li').forEach((li, i) => li.className = i < cru.round ? 'done' : i === cru.round ? 'now' : '');
+  document.getElementById('log').innerHTML = cru.log.map(l => `<div>${l}</div>`).join('');
+}
+function cruDraw(sub = '') {
+  cruSide();
+  const main = document.getElementById('cruMain');
+  const steady = cru.conf - cru.ground <= 15;
+  if (cru.round >= 3 || (steady && cru.round > 0 && sub === 'check')) return cruEnd();
+  const o = OBJ[cru.round];
+  main.innerHTML = `<span class="mono" style="color:var(--claim)">Objection ${cru.round + 1} of 3</span>
+    <div class="obj">“${o.text}”</div>
+    <div class="obj-from">From ${o.from} · ${o.why}</div>
+    <div style="height:22px"></div>
+    <div class="moves">
+      <button class="move" style="--tone:var(--enact)" data-m="ground"><b>Meet it with a ground</b><span>Pick something from your records that answers it. Feeds the flame.</span></button>
+      <button class="move" style="--tone:var(--question)" data-m="answer"><b>Answer in your words</b><span>One or two sentences. Saved as a reply, but it's not evidence.</span></button>
+      <button class="move" style="--tone:var(--claim)" data-m="concede"><b>Concede the point</b><span>The flame comes down to match. That's a good outcome too.</span></button>
+    </div>
+    <div class="sub" id="cruSub" ${sub ? '' : 'hidden'}></div>`;
+  main.querySelector('.moves').addEventListener('click', e => { const b = e.target.closest('.move'); if (b) cruMove(b.dataset.m); });
+}
+function cruMove(m) {
+  const sub = document.getElementById('cruSub'), o = OBJ[cru.round]; sub.hidden = false;
+  if (m === 'ground') {
+    sub.innerHTML = '<span class="mono" style="color:var(--muted)">From your records</span><div style="height:10px"></div>' +
+      o.grounds.map((g, i) => `<button class="pick" data-i="${i}"><span>＋</span><span>${g[0]}<small>${g[1]}</small></span></button>`).join('');
+    sub.onclick = e => { const b = e.target.closest('.pick'); if (!b) return;
+      cru.ground = Math.min(95, cru.ground + 12); cru.log.push(`<b>Round ${cru.round + 1}</b> · met with “${o.grounds[b.dataset.i][0]}”. Grounds +12.`); cruNext(); };
+  } else if (m === 'answer') {
+    sub.innerHTML = '<textarea id="ans" placeholder="Your answer…"></textarea><button class="go" id="ansGo">Save answer</button><button class="ghost" id="ansHelp">Show me one</button>';
+    document.getElementById('ansHelp').onclick = () => document.getElementById('ans').value = 'Endurance alone isn’t the claim. The claim is about friction that changes how I act next time.';
+    document.getElementById('ansGo').onclick = () => { cru.ground = Math.min(95, cru.ground + 3); cru.log.push(`<b>Round ${cru.round + 1}</b> · answered in your words. Grounds +3.`); cruNext(); };
+  } else {
+    cru.conf = Math.max(5, cru.conf - 10); cru.log.push(`<b>Round ${cru.round + 1}</b> · conceded. Confidence −10.`); cruNext();
+  }
+}
+function cruNext() { cru.round++; cruDraw('check'); }
+function cruEnd() {
+  cruSide(); document.querySelectorAll('#rounds li').forEach(li => li.className = 'done');
+  const suggest = Math.min(cru.conf, cru.ground + 10), gap = cru.conf - cru.ground;
+  document.getElementById('cruMain').innerHTML = `<div class="end"><span class="mono" style="color:var(--enact)">${gap <= 15 ? 'The flame holds steady' : 'Still flaring'}</span>
+    <h2>${gap <= 15 ? 'Your confidence now matches what it stands on.' : `Your grounds reach ${cru.ground}%. Settle near ${suggest}%?`}</h2>
+    <p>${gap <= 15 ? 'Nothing more to test today. The objections and your answers are saved on the position.' : 'You can keep it at ' + cru.conf + '% — it will keep flaring until it has the grounds.'}</p>
+    ${gap > 15 ? `<button class="go" id="settle">Settle at ${suggest}%</button><button class="ghost" id="keep">Keep ${cru.conf}%</button>` : ''}
+    <button class="ghost" id="again">Run again</button></div>`;
+  const st = document.getElementById('settle'); if (st) st.onclick = () => { cru.log.push(`<b>Settled</b> · ${cru.conf}% → ${suggest}%.`); cru.conf = suggest; cruEnd(); };
+  const kp = document.getElementById('keep'); if (kp) kp.onclick = () => { cru.log.push('<b>Kept</b> as it was.'); cruSide(); kp.remove(); st.remove(); };
+  document.getElementById('again').onclick = cruStart;
+}
+cruStart();
+document.getElementById('gridView').addEventListener('click', e => { if (e.target.closest('.act.fire')) document.querySelector('.switcher button[data-s="crucible"]').click(); });
 </script>
 </body>
 </html>
