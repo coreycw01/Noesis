@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Noesis · Positions rivers and the Thinking Room (concept)</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,600&family=Spectral:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,600&family=Spectral:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@500&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* Concept only, styled after the deployed app (dark ground, gold brand,
    stage colours from the token sheet). Nothing under src/ reads this. */
@@ -199,6 +199,43 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kneehole { border-bottom: 1.5px solid transparent; }
 .side-shelf { border-left: 1.5px solid #4f4842; display: flex; flex-direction: column; justify-content: flex-end; }
 .side-shelf .tools2 { border-bottom: 1.5px solid #4a443e; }
+
+/* ---------- Drawer sheet ---------- */
+.sheet-scrim { position: fixed; inset: 0; z-index: 60; background: #0b0a0acc; display: grid; place-items: center; padding: 24px; }
+.sheet { position: relative; width: min(760px, 100%); max-height: 92vh; overflow: auto; padding: 34px 44px 30px 86px; border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, transparent 0 31px, #c9d6e4 31px 32px) 0 118px / 100% calc(100% - 118px) no-repeat, #f7f1e3;
+  color: #2a2420; box-shadow: 0 30px 60px -20px #000, 0 2px 0 #e7dcc4; animation: sheet-up .55s var(--spring) both; font-family: Spectral, serif; }
+.sheet::before { content: ""; position: absolute; left: 64px; top: 0; bottom: 0; width: 1.5px; background: #e3a0a0; }
+.sheet::after { content: ""; position: absolute; left: 22px; top: 80px; width: 16px; height: 16px; border-radius: 50%; background: #1d1b19; box-shadow: 0 200px 0 #1d1b19, 0 400px 0 #1d1b19; }
+@keyframes sheet-up { from { transform: translateY(70px) rotate(-1.5deg); opacity: 0; } }
+.sheet.filing { animation: sheet-down .5s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes sheet-down { to { transform: translateY(80vh) scale(.6) rotate(2deg); opacity: 0; } }
+.sh-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2a2420; padding-bottom: 10px; margin-bottom: 18px; }
+.sh-kind { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #59677D; }
+.sh-title { font: 600 26px/1.2 "Playfair Display", serif; margin-top: 6px; }
+.sh-date { text-align: right; font: 600 20px/1.1 Caveat, cursive; color: #3b3530; } .sh-date span { font: 12px Spectral, serif; color: #7a7066; }
+.part { margin: 0 0 22px; position: relative; }
+.part h4 { margin: 0 0 10px; font: 600 16px/1.3 Spectral, serif; } .part h4 span { font-weight: 400; color: #7a7066; font-size: 13px; }
+.match { position: relative; display: grid; grid-template-columns: 150px 1fr; gap: 0 90px; }
+.match .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.match .lines path { fill: none; stroke: #4a4440; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pencil .45s ease-out forwards; }
+@keyframes pencil { to { stroke-dashoffset: 0; } }
+.col { list-style: none; margin: 0; padding: 0; } .col li { min-height: 32px; display: flex; align-items: center; cursor: pointer; padding: 0 6px; border-radius: 3px; position: relative; }
+.terms li { font-weight: 600; } .terms li::after { content: ""; position: absolute; right: -8px; width: 7px; height: 7px; border-radius: 50%; border: 1.4px solid #4a4440; }
+.defs li::before { content: ""; position: absolute; left: -14px; width: 7px; height: 7px; border-radius: 50%; border: 1.4px solid #4a4440; }
+.defs li { font-size: 14.5px; }
+.col li.sel { background: #e9dfc6; } .col li.done { color: #6d655d; }
+.blank-line { font-size: 16px; line-height: 32px; margin: 0; }
+.blank-line input { width: 120px; border: 0; border-bottom: 1.5px solid #2a2420; background: transparent; font: 600 22px/1 Caveat, cursive; color: #2f3e8a; text-align: center; outline: none; }
+.iq { font: italic 17px/1.5 Spectral, serif; margin: 0 0 6px; }
+.sheet textarea { width: 100%; min-height: 96px; border: 0; background: transparent; resize: vertical; font: 500 22px/32px Caveat, cursive; color: #2f3e8a; outline: none; padding: 0; }
+.sh-foot { display: flex; gap: 12px; align-items: center; border-top: 1px solid #d9ceb6; padding-top: 14px; }
+.hand, .file { background: #2a2420; color: #f7f1e3; border: 0; border-radius: 999px; padding: 9px 18px; }
+.sh-foot .hint { color: #7a7066; font-size: 13px; }
+.margin { position: absolute; left: 0; top: 0; width: 64px; height: 100%; pointer-events: none; }
+.mk { position: absolute; left: 14px; font: 600 30px/1 Caveat, cursive; color: #b23a48; opacity: 0; animation: mark .35s var(--spring) forwards; }
+.part h4 .note-r, .note-r { display: block; font-size: 21px !important; font-weight: 500 !important; color: #b23a48 !important; margin-top: 8px; font: 500 19px/1.25 Caveat, cursive; color: #b23a48; opacity: 0; animation: mark .35s ease forwards; }
+@keyframes mark { from { opacity: 0; transform: scale(1.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -273,7 +310,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <div><h1>Thinking Room</h1><p>Short games about what you believe, ask, and do.</p></div>
       <span class="tag mono" style="color:var(--enact)">Enact · Thinking practice</span>
     </div>
-    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. The instruments sit on the desktop, the unbuilt ones on the open shelf at the side, and one is set out for today, picked from your records. The window shows the theme's sky. Faded instruments aren't built yet.</p>
+    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. The instruments sit on the desktop, the unbuilt ones on the open shelf at the side, and one is set out for today, picked from your records. Open the Concepts drawer to pull out a sheet. The window shows the theme's sky. Faded instruments aren't built yet.</p>
 
     <div class="room" id="theRoom">
       <div class="window" id="win"></div>
@@ -283,7 +320,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
         <div class="tools" id="tools"></div>
         <div class="desktop"></div>
         <div class="desk-body">
-          <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Find the ideas</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
+          <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" id="conceptsDrawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Find the ideas</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
           <div class="kneehole"></div>
           <div class="side-shelf"><span class="mono ped-cap">Lower shelf · next, merged, parked</span><div class="tools2" id="tools2"></div></div>
         </div>
@@ -299,6 +336,48 @@ button { font: inherit; color: inherit; cursor: pointer; }
   </section>
 </div>
 
+
+<div class="sheet-scrim" id="scrim" hidden>
+  <article class="sheet" id="sheet">
+    <header class="sh-head">
+      <div><div class="sh-kind">Concepts · Sheet 4</div><div class="sh-title">Know your own terms</div></div>
+      <div class="sh-date">Dec 18, 2026<br><span>5 items · about 2 minutes</span></div>
+    </header>
+
+    <section class="part" data-part="A">
+      <h4>A. Match each term to <i>your</i> definition. <span>Tap a term, then its definition.</span></h4>
+      <div class="match" id="match">
+        <svg class="lines" id="lines"></svg>
+        <ol class="col terms">
+          <li data-k="courage">Courage</li><li data-k="friction">Friction</li><li data-k="agency">Agency</li>
+        </ol>
+        <ol class="col defs">
+          <li data-k="agency">Acting as the author of what you do, not only its occasion.</li>
+          <li data-k="courage">Acting rightly in the face of danger you feel, when you could have avoided it.</li>
+          <li data-k="friction">Resistance that changes how you act next time — not plain endurance.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="part" data-part="B">
+      <h4>B. Fill the blank, from memory.</h4>
+      <p class="blank-line">Courage is acting rightly in the face of <input id="blank" autocomplete="off" placeholder=""> you feel, when you could have avoided it.</p>
+    </section>
+
+    <section class="part" data-part="C">
+      <h4>C. The interview question. <span>Say it as you would to someone who asked.</span></h4>
+      <p class="iq">“Why does your definition of <b>Friction</b> leave out plain endurance?”</p>
+      <textarea id="whyAns" placeholder="Write it out…"></textarea>
+    </section>
+
+    <footer class="sh-foot">
+      <button class="hand" id="handIn">Hand it in</button>
+      <button class="file" id="fileIt" hidden>File it in the drawer</button>
+      <span class="hint">No score. The margin explains.</span>
+    </footer>
+    <div class="margin" id="margin"></div>
+  </article>
+</div>
 <script>
 /* ---------- screen switch ---------- */
 document.querySelector('.switcher').addEventListener('click', e => {
@@ -552,6 +631,48 @@ function cruEnd() {
 }
 cruStart();
 document.getElementById('gridView').addEventListener('click', e => { if (e.target.closest('.act.fire')) document.querySelector('.switcher button[data-s="crucible"]').click(); });
+
+/* ---------- Drawer → sheet ---------- */
+(() => {
+  const scrim = document.getElementById('scrim'), sheet = document.getElementById('sheet');
+  document.getElementById('conceptsDrawer').addEventListener('click', () => { scrim.hidden = false; sheet.classList.remove('filing'); });
+  scrim.addEventListener('click', e => { if (e.target === scrim) scrim.hidden = true; });
+  const match = document.getElementById('match'), lines = document.getElementById('lines');
+  const pairs = {}; let pick = null;
+  function draw() {
+    const mb = match.getBoundingClientRect(); lines.innerHTML = '';
+    for (const [term, def] of Object.entries(pairs)) {
+      const a = match.querySelector(`.terms li[data-k="${term}"]`).getBoundingClientRect();
+      const b = match.querySelector(`.defs li[data-k="${def}"]`).getBoundingClientRect();
+      const x1 = a.right - mb.left + 4, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left - 10, y2 = b.top + b.height / 2 - mb.top;
+      lines.innerHTML += `<path d="M${x1} ${y1} C ${x1 + 40} ${y1 + 3}, ${x2 - 40} ${y2 - 3}, ${x2} ${y2}"/>`;
+    }
+  }
+  match.addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    if (li.closest('.terms')) { match.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); pick = li.dataset.k; li.classList.add('sel'); return; }
+    if (!pick) return;
+    pairs[pick] = li.dataset.k; match.querySelector(`.terms li[data-k="${pick}"]`).classList.replace('sel', 'done'); pick = null; draw();
+  });
+  const margin = document.getElementById('margin');
+  function markAt(el, txt, note) {
+    const top = el.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop;
+    const m = document.createElement('span'); m.className = 'mk'; m.style.top = top + 'px'; m.textContent = txt; margin.appendChild(m);
+    if (note) { const n = document.createElement('span'); n.className = 'note-r'; n.textContent = note; el.appendChild(n); }
+  }
+  document.getElementById('handIn').addEventListener('click', () => {
+    margin.innerHTML = ''; sheet.querySelectorAll('.note-r').forEach(n => n.remove());
+    const right = Object.entries(pairs).filter(([t, d]) => t === d).length;
+    markAt(sheet.querySelector('[data-part=A] h4'), right === 3 ? '✓' : '○', right === 3 ? null : `${right} of 3. Friction and Agency are the pair people swap: friction changes what you do next; agency is owning that you did it.`);
+    const blank = document.getElementById('blank').value.trim().toLowerCase();
+    markAt(sheet.querySelector('[data-part=B] h4'), /danger|fear|risk/.test(blank) ? '✓' : '○', /danger|fear|risk/.test(blank) ? null : 'Your definition says “danger”. Without it, courage covers any hard choice.');
+    const why = document.getElementById('whyAns').value.trim();
+    markAt(sheet.querySelector('[data-part=C] h4'), why ? '✓' : '○', why ? 'Good. Your position “Response to friction is philosophy in motion” rests on exactly this. You used it in the Crucible, round 2.' : 'Try it out loud. This is the question someone will ask.');
+    document.getElementById('handIn').hidden = true; document.getElementById('fileIt').hidden = false;
+  });
+  document.getElementById('fileIt').addEventListener('click', () => { sheet.classList.add('filing'); setTimeout(() => { scrim.hidden = true; }, 520); });
+  addEventListener('resize', draw);
+})();
 </script>
 </body>
 </html>
