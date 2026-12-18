@@ -1,38 +1,60 @@
 <!-- Injected into each captured page by build.py. Concept only. -->
 <style id="theme-layer">
 /* ---------- Looks: only the app's own variables change ---------- */
-html[data-look="noesis-day"] {
+html[data-look="noesis-day"][data-look] {
   --background: 42 38% 93%; --foreground: 270 22% 14%; --card: 43 48% 96%; --card-foreground: 270 22% 14%;
   --popover: 43 48% 96%; --popover-foreground: 270 22% 14%; --primary: 270 22% 14%; --primary-foreground: 43 48% 96%;
   --secondary: 40 26% 89%; --secondary-foreground: 270 22% 14%; --muted: 40 26% 89%; --muted-foreground: 270 8% 38%;
   --border: 34 18% 80%; --input: 34 18% 80%; --surface: 43 48% 96%;
-  --accent: 262 45% 40%; --proto-amber: 262 45% 40%; --accent-foreground: 43 48% 97%; --ring: 262 45% 40%;
   --ink-line: 270 22% 14%; --vein: 34 22% 60%;
 }
-html[data-look="noesis-night"] {
+html[data-look="noesis-night"][data-look] {
   --background: 225 9% 12%; --foreground: 260 30% 94%; --card: 226 9% 15.5%; --card-foreground: 260 30% 94%;
   --popover: 226 9% 15.5%; --popover-foreground: 260 30% 94%; --primary: 260 30% 94%; --primary-foreground: 225 9% 12%;
   --secondary: 226 8% 19%; --secondary-foreground: 260 30% 94%; --muted: 226 8% 19%; --muted-foreground: 240 8% 66%;
   --border: 228 8% 24%; --input: 228 8% 24%; --surface: 226 9% 15.5%;
-  --accent: 263 90% 82%; --proto-amber: 263 90% 82%; --accent-foreground: 262 30% 14%; --ring: 263 90% 82%;
   --ink-line: 255 25% 80%; --vein: 228 8% 40%;
 }
-html[data-look="stoa-day"] {
+html[data-look="stoa-day"][data-look] {
   --background: 40 12% 93%; --foreground: 270 18% 14%; --card: 40 16% 96%; --card-foreground: 270 18% 14%;
   --popover: 40 16% 96%; --popover-foreground: 270 18% 14%; --primary: 270 18% 14%; --primary-foreground: 40 16% 96%;
   --secondary: 40 10% 89%; --secondary-foreground: 270 18% 14%; --muted: 40 10% 89%; --muted-foreground: 270 6% 38%;
   --border: 36 8% 80%; --input: 36 8% 80%; --surface: 40 16% 96%;
-  --accent: 262 45% 40%; --proto-amber: 262 45% 40%; --accent-foreground: 40 16% 97%; --ring: 262 45% 40%;
   --card-radius: 4px; --button-radius: 3px; --vein: 36 8% 68%;
 }
-html[data-look="stoa-night"] {
+html[data-look="stoa-night"][data-look] {
   --background: 230 6% 11%; --foreground: 40 15% 92%; --card: 230 6% 14.5%; --card-foreground: 40 15% 92%;
   --popover: 230 6% 14.5%; --popover-foreground: 40 15% 92%; --primary: 40 15% 92%; --primary-foreground: 230 6% 11%;
   --secondary: 230 6% 18%; --secondary-foreground: 40 15% 92%; --muted: 230 6% 18%; --muted-foreground: 230 5% 64%;
   --border: 230 5% 24%; --input: 230 5% 24%; --surface: 230 6% 14.5%;
-  --accent: 263 80% 82%; --proto-amber: 263 80% 82%; --accent-foreground: 262 30% 14%; --ring: 263 80% 82%;
   --card-radius: 4px; --button-radius: 3px; --vein: 230 5% 34%;
 }
+
+/* ---------- Accent: the colour the person chose. Same on every page. ---------- */
+html[data-look]:not(.dark)[data-accent="violet"] { --tl-accent: 262 45% 40%; }
+html[data-look].dark[data-accent="violet"] { --tl-accent: 263 90% 82%; }
+html[data-look]:not(.dark)[data-accent="blue"] { --tl-accent: 212 58% 38%; }
+html[data-look].dark[data-accent="blue"] { --tl-accent: 212 80% 76%; }
+html[data-look]:not(.dark)[data-accent="sage"] { --tl-accent: 155 35% 29%; }
+html[data-look].dark[data-accent="sage"] { --tl-accent: 150 38% 66%; }
+html[data-look]:not(.dark)[data-accent="amber"] { --tl-accent: 33 80% 34%; }
+html[data-look].dark[data-accent="amber"] { --tl-accent: 38 82% 62%; }
+html[data-look]:not(.dark)[data-accent="rose"] { --tl-accent: 345 52% 42%; }
+html[data-look].dark[data-accent="rose"] { --tl-accent: 345 75% 79%; }
+html[data-look]:not(.dark)[data-accent="mono"] { --tl-accent: 270 12% 18%; }
+html[data-look].dark[data-accent="mono"] { --tl-accent: 40 12% 88%; }
+html[data-look]:not([data-look="current"]), html[data-look]:not([data-look="current"]) main[data-stage-tone] {
+  --accent: var(--tl-accent); --proto-amber: var(--tl-accent); --ring: var(--tl-accent); --workspace-accent: var(--tl-accent); }
+html[data-look]:not([data-look="current"]):not(.dark) { --accent-foreground: 40 30% 97%; }
+html[data-look]:not([data-look="current"]).dark { --accent-foreground: 262 20% 12%; }
+/* ---------- Page colour: where you are in the loop. Never follows the accent. ---------- */
+main[data-stage-tone="encounter"] { --tl-page: var(--stage-encounter); } main[data-stage-tone="outline"] { --tl-page: var(--stage-outline); }
+main[data-stage-tone="examine"] { --tl-page: var(--stage-examine); } main[data-stage-tone="claim"] { --tl-page: var(--stage-claim); }
+main[data-stage-tone="act"] { --tl-page: var(--stage-act); } main[data-stage-tone="integrate"] { --tl-page: var(--stage-integrate); }
+main[data-stage-tone="more"] { --tl-page: var(--stage-more); } main[data-stage-tone="theme"] { --tl-page: var(--tl-accent); }
+html[data-look]:not([data-look="current"]) .noesis-route-label, html[data-look]:not([data-look="current"]) .noesis-route-label * { color: hsl(var(--tl-page)) !important; }
+html[data-look]:not([data-look="current"]) .noesis-page-title { text-decoration: underline 2px hsl(var(--tl-page)); text-underline-offset: 10px; text-decoration-skip-ink: none; }
+html[data-look]:not([data-look="current"]) .noesis-badge--rule { color: hsl(var(--tl-page)) !important; border-color: hsl(var(--tl-page)) !important; }
 
 /* ---------- The place behind the app ---------- */
 html[data-look] body { background: hsl(var(--background)) !important; }
@@ -40,8 +62,8 @@ html[data-look]:not([data-look="current"]) :is(.noesis-app, .noesis-app-main, .n
 #tl-place { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
 html[data-look]:not([data-look="current"]) #tl-place { display: block; }
 html[data-look]:not([data-look="current"]) .noesis-app { position: relative; z-index: 1; }
-#tl-marble { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .22; }
-html[data-look^="stoa"] #tl-marble { opacity: .14; }
+#tl-marble { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .12; }
+html[data-look^="stoa"] #tl-marble { opacity: .08; }
 #tl-stars { position: absolute; inset: 0 0 auto 0; width: 100%; height: 60vh; display: none;
   -webkit-mask-image: linear-gradient(#000 0 30%, transparent); mask-image: linear-gradient(#000 0 30%, transparent); }
 html[data-look="noesis-night"] #tl-stars { display: block; }
@@ -81,7 +103,7 @@ html[data-look^="noesis"] .noesis-today-desk__slip {
 html[data-look^="noesis"] .noesis-today-desk__slip:nth-child(odd) { transform: rotate(-.3deg); }
 html[data-look^="noesis"] .noesis-today-desk__slip:nth-child(even) { transform: rotate(.3deg); }
 /* Stoa: thin coloured line on top, square corners. */
-html[data-look^="stoa"] :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px !important; box-shadow: inset 0 2px 0 hsl(var(--accent)) !important; }
+html[data-look^="stoa"] :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px !important; box-shadow: inset 0 2px 0 hsl(var(--tl-page)) !important; }
 html[data-look^="stoa"] .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)) !important; }
 html[data-look^="stoa"] .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)) !important; }
 html[data-look^="stoa"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spectral, Georgia, serif !important; font-style: normal !important; font-weight: 500 !important; }
@@ -89,10 +111,12 @@ html[data-look^="stoa"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spect
 /* ---------- Switcher (not part of the design) ---------- */
 #tl-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; gap: 4px; padding: 5px; border-radius: 999px;
   background: #141218ee; border: 1px solid #34303c; font: 12px/1 system-ui, sans-serif; box-shadow: 0 8px 24px #0006; }
-#tl-bar button { border: 0; background: none; color: #d7d0e2; padding: 7px 11px; border-radius: 999px; cursor: pointer; }
+#tl-bar button { white-space: nowrap; border: 0; background: none; color: #d7d0e2; padding: 7px 11px; border-radius: 999px; cursor: pointer; }
 #tl-bar button[aria-pressed="true"] { background: #d9c1ff; color: #1d1628; }
 #tl-bar a { color: #8d879a; padding: 7px 8px; text-decoration: none; }
 #tl-bar a.on { color: #fff; }
+#tl-bar .sw { width: 18px; height: 18px; padding: 0; border: 2px solid #0000; } #tl-bar .sw[aria-pressed="true"] { border-color: #fff; background: var(--s); }
+#tl-bar i { width: 1px; background: #34303c; margin: 0 4px; }
 </style>
 <div id="tl-place" aria-hidden="true">
   <svg id="tl-marble" preserveAspectRatio="none"><filter id="tl-m" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0022 .007" numOctaves="5" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.25"/></filter><rect width="100%" height="100%" fill="hsl(var(--vein))" filter="url(#tl-m)"/></svg>
@@ -100,7 +124,7 @@ html[data-look^="stoa"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spect
   <div id="tl-wisps"></div>
 </div>
 <div id="tl-bar" role="toolbar" aria-label="Theme concept">
-  <button data-v="current">Current</button><button data-v="noesis-day" aria-pressed="true">Noesis Day</button><button data-v="noesis-night">Noesis Night</button><button data-v="stoa-day">Stoa Day</button><button data-v="stoa-night">Stoa Night</button>
+  <button data-v="current">Current</button><button data-v="noesis-day" aria-pressed="true">Noesis Day</button><button data-v="noesis-night">Noesis Night</button><button data-v="stoa-day">Study Day</button><button data-v="stoa-night">Study Night</button><i></i><button class="sw" data-a="violet" title="violet" style="background:#6a45b0;--s:#6a45b0"></button><button class="sw" data-a="blue" title="blue" style="background:#2f5e93;--s:#2f5e93"></button><button class="sw" data-a="sage" title="sage" style="background:#2f6b52;--s:#2f6b52"></button><button class="sw" data-a="amber" title="amber" style="background:#a8650f;--s:#a8650f"></button><button class="sw" data-a="rose" title="rose" style="background:#a3374f;--s:#a3374f"></button><button class="sw" data-a="mono" title="mono" style="background:#3a3540;--s:#3a3540"></button><i></i>
   <a href="desk.html" data-p="desk">Desk</a><a href="inquiries.html" data-p="inquiries">Inquiries</a><a href="positions.html" data-p="positions">Positions</a>
 </div>
 <script>
@@ -125,11 +149,14 @@ html[data-look^="stoa"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spect
   function set(v) {
     root.dataset.look = v;
     root.classList.toggle('dark', v === 'current' ? wasDark : v.endsWith('night'));
-    document.querySelectorAll('#tl-bar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    document.querySelectorAll('#tl-bar button[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
     const m = document.querySelector('.tl-mark'); if (m) m.src = v === 'noesis-night' ? MARK_NIGHT : MARK_DAY;
     sessionStorage.setItem('tl-look', v); if (v === 'noesis-night') stars();
   }
-  document.getElementById('tl-bar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(b.dataset.v); });
+  function accent(a) { root.dataset.accent = a; sessionStorage.setItem('tl-accent', a);
+    document.querySelectorAll('#tl-bar .sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === a)); }
+  accent(sessionStorage.getItem('tl-accent') || 'violet');
+  document.getElementById('tl-bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) accent(b.dataset.a); else set(b.dataset.v); });
   set(sessionStorage.getItem('tl-look') || 'noesis-day');
 })();
 </script>
