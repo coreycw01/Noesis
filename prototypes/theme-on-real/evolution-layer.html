@@ -1,0 +1,103 @@
+<!-- Echo and Time capsule moments. Injected by build.py into the two Evolution captures. Concept only. -->
+<style id="evolution-layer">
+html { --tl-echo: 212 58% 40%; }
+html.dark { --tl-echo: 210 75% 76%; }
+
+/* ---------- Echo: blue, not Enact green. A sound coming back, so it ripples. ---------- */
+section[aria-labelledby="echo-heading"] { position: relative; overflow: hidden; border-left-color: hsl(var(--tl-echo)) !important; }
+section[aria-labelledby="echo-heading"] .text-\[hsl\(var\(--stage-act\)\)\] { color: hsl(var(--tl-echo)) !important; }
+section[aria-labelledby="echo-heading"] > * { position: relative; z-index: 1; }
+.tl-ring { position: absolute; z-index: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+  border: 1.5px solid hsl(var(--tl-echo) / .55); pointer-events: none; animation: tl-ring 1.6s cubic-bezier(.2,.7,.2,1) forwards; }
+.tl-ring.second { border-color: hsl(var(--tl-echo) / .28); animation-delay: .5s; opacity: 0; }
+@keyframes tl-ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(46); opacity: 0; } }
+#echo-heading.tl-heard { animation: tl-hear 1.3s cubic-bezier(.2,.7,.2,1); }
+@keyframes tl-hear { 0% { opacity: 0; filter: blur(3px); } 45% { opacity: .5; filter: blur(1px); } 60% { opacity: .35; } 100% { opacity: 1; filter: none; } }
+
+/* ---------- Time capsule: folds in, closes, seals, goes under. ---------- */
+.tl-cap-stage { position: relative; height: 250px; overflow: hidden; border-radius: 16px; }
+.tl-ground { position: absolute; left: 8%; right: 8%; top: 150px; height: 100px; z-index: 2;
+  background: linear-gradient(hsl(var(--background)), hsl(var(--background))); border-top: 2px solid hsl(var(--foreground) / .35);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); }
+.tl-ground::before { content: ""; position: absolute; inset: 6px 0 0; background: repeating-linear-gradient(90deg, hsl(var(--foreground) / .12) 0 2px, transparent 2px 13px); height: 3px; }
+.tl-note { position: absolute; left: 50%; top: 40px; width: 230px; margin-left: -115px; padding: 12px 14px; z-index: 3;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 4px; font: italic 15px/1.35 Spectral, Georgia, serif;
+  box-shadow: 0 10px 20px -14px hsl(var(--foreground) / .5); transition: transform .5s cubic-bezier(.4,0,.2,1), opacity .4s .1s; }
+.tl-note b { display: block; font-style: normal; font-weight: 600; margin-bottom: 4px; }
+.tl-capsule { position: absolute; left: 50%; top: 66px; width: 168px; height: 70px; margin-left: -84px; z-index: 1; opacity: 0; transition: opacity .2s; }
+.tl-capsule .half { position: absolute; top: 0; width: 84px; height: 70px; border: 2px solid hsl(var(--tl-page)); background: hsl(var(--tl-page) / .2);
+  transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+.tl-capsule .l { left: 0; border-radius: 35px 0 0 35px; border-right-width: 1px; transform: translateX(-34px); }
+.tl-capsule .r { right: 0; border-radius: 0 35px 35px 0; border-left-width: 1px; transform: translateX(34px); background: hsl(var(--tl-page) / .32); }
+.tl-capsule .band { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 10px; margin-left: -5px; background: hsl(var(--tl-page)); transform: scaleY(0); transition: transform .3s .35s; }
+.tl-capsule .seal { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; background: hsl(var(--accent)); border: 2px solid hsl(var(--card));
+  border-radius: 50%; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.6,.5,1) .55s; }
+.tl-until { position: absolute; left: 0; right: 0; top: 196px; z-index: 4; text-align: center; font: 11px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); opacity: 0; transition: opacity .5s; }
+.tl-cap-stage[data-step="1"] .tl-note, .tl-cap-stage[data-step="2"] .tl-note, .tl-cap-stage[data-step="3"] .tl-note { transform: translateY(46px) scale(.3); opacity: 0; }
+.tl-cap-stage:not([data-step="0"]) .tl-capsule { opacity: 1; }
+.tl-cap-stage[data-step="2"] .half, .tl-cap-stage[data-step="3"] .half { transform: none; }
+.tl-cap-stage[data-step="2"] .band, .tl-cap-stage[data-step="3"] .band { transform: scaleY(1); }
+.tl-cap-stage[data-step="2"] .seal, .tl-cap-stage[data-step="3"] .seal { transform: scale(1); }
+.tl-cap-stage[data-step="3"] .tl-capsule { transition: transform 1.1s cubic-bezier(.55,0,.35,1); transform: translateY(118px); }
+.tl-cap-stage[data-step="3"] .tl-until { opacity: 1; }
+/* The sealed row that stays: no edit, no open, just the date. */
+.tl-sealed { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card));
+  animation: tl-rise .5s cubic-bezier(.2,.7,.2,1); }
+@keyframes tl-rise { from { opacity: 0; transform: translateY(6px); } }
+.tl-sealed svg { flex: none; }
+.tl-sealed b { display: block; font: 600 15px/1.3 Spectral, Georgia, serif; }
+.tl-sealed small { font: 11px/1.4 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+@media (prefers-reduced-motion: reduce) { .tl-ring { display: none; } .tl-cap-stage * { transition: none !important; } #echo-heading.tl-heard { animation: none; } }
+</style>
+<script>
+(() => {
+  /* Echo: choosing an event raises it with its own date, then the ripple. */
+  const panel = document.querySelector('section[aria-labelledby="echo-heading"]');
+  if (panel) {
+    const quote = document.getElementById('echo-heading'), label = panel.querySelector('p');
+    const ring = (x, y) => ['', ' second'].forEach(k => { const r = document.createElement('span'); r.className = 'tl-ring' + k;
+      r.style.left = x + 'px'; r.style.top = y + 'px'; panel.appendChild(r); setTimeout(() => r.remove(), 2400); });
+    const hear = () => { quote.classList.remove('tl-heard'); void quote.offsetWidth; quote.classList.add('tl-heard'); ring(0, quote.offsetTop + 14); };
+    document.querySelectorAll('section[aria-labelledby="echo-choose-heading"] li button, section[aria-labelledby="echo-choose-heading"] button').forEach(b => b.addEventListener('click', () => {
+      const lines = b.innerText.split('\n').map(s => s.trim()).filter(Boolean);
+      const date = (lines[0] || '').split('·')[0].trim();
+      if (lines[1]) quote.textContent = lines[1];
+      if (date && label) label.textContent = 'An Echo · ' + date.charAt(0) + date.slice(1).toLowerCase();
+      hear();
+    }));
+    panel.addEventListener('pointerdown', e => { if (e.target.closest('textarea,button')) return; const b = panel.getBoundingClientRect(); ring(e.clientX - b.left, e.clientY - b.top); });
+    setTimeout(hear, 500);
+  }
+
+  /* Capsule: Save folds the note in, closes and seals it, and buries it. */
+  const save = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save capsule');
+  const empty = [...document.querySelectorAll('p')].find(p => p.textContent.startsWith('No capsules yet'));
+  if (save && empty) {
+    const form = save.closest('section, form, div.rounded-2xl') || document;
+    const title = form.querySelector('input:not([type=date])'), body = form.querySelector('textarea'), date = form.querySelector('input[type=date]');
+    if (title && !title.value) title.value = 'To myself, next June';
+    if (body && !body.value) body.value = 'Do you still think discipline needs meaning? Be honest about what changed.';
+    if (date) { date.value = '2027-06-18'; }
+    save.disabled = false;
+    save.addEventListener('click', () => {
+      const t = title ? title.value : 'Capsule', d = date && date.value ? new Date(date.value + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'its date';
+      const stage = document.createElement('div'); stage.className = 'tl-cap-stage'; stage.dataset.step = '0';
+      stage.innerHTML = `<div class="tl-note"><b></b><span></span></div>
+        <div class="tl-capsule"><span class="half l"></span><span class="half r"></span><span class="band"></span><span class="seal"></span></div>
+        <div class="tl-ground"></div><div class="tl-until">Sealed · opens ${d}</div>`;
+      stage.querySelector('b').textContent = t; stage.querySelector('span').textContent = (body ? body.value : '').slice(0, 70);
+      empty.replaceWith(stage);
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const at = (ms, fn) => setTimeout(fn, still ? 0 : ms);
+      at(350, () => stage.dataset.step = '1'); at(800, () => stage.dataset.step = '2'); at(1700, () => stage.dataset.step = '3');
+      at(3600, () => {
+        const row = document.createElement('div'); row.className = 'tl-sealed';
+        row.innerHTML = `<svg width="44" height="22" viewBox="0 0 44 22" aria-hidden="true"><rect x="1" y="1" width="42" height="20" rx="10" fill="hsl(var(--tl-page) / .25)" stroke="hsl(var(--tl-page))" stroke-width="2"/><rect x="19" y="0" width="6" height="22" fill="hsl(var(--tl-page))"/><circle cx="22" cy="11" r="4.5" fill="hsl(var(--accent))" stroke="hsl(var(--card))" stroke-width="1.5"/></svg>
+          <div><b></b><small>Sealed · opens ${d} · can't be opened or edited before then</small></div>`;
+        row.querySelector('b').textContent = t; stage.replaceWith(row);
+        if (title) title.value = ''; if (body) body.value = '';
+      });
+    });
+  }
+})();
+</script>

@@ -20,8 +20,10 @@ layer = (here / 'theme-layer.html').read_text() \
     .replace('__MARK_DAY__', uri(day_mark)).replace('__MARK_NIGHT__', uri(night_mark)) \
     .replace('__WORD_DAY__', uri(heavier((assets / 'noesis-wordmark.svg').read_text()))) \
     .replace('__WORD_NIGHT__', uri(heavier((assets / 'noesis-wordmark-night.svg').read_text())))
-for name in ['desk', 'inquiries', 'positions']:
+evolution = (here / 'evolution-layer.html').read_text()
+for name in ['desk', 'inquiries', 'positions', 'echoes', 'capsules']:
     base = (here / f'{name}.base.html').read_text()
     i = base.rfind('</body>')
-    (here / f'{name}.html').write_text(base[:i] + layer + base[i:])
+    extra = evolution if name in ('echoes', 'capsules') else ''
+    (here / f'{name}.html').write_text(base[:i] + layer + extra + base[i:])
     print('built', name)
