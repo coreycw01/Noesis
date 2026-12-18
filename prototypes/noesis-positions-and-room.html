@@ -66,10 +66,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .candle { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .candle svg { width: 52px; height: 62px; overflow: visible; flex: none; }
 .candle .halo { fill: #ffbe5c; opacity: calc(var(--glow) * .45); filter: blur(7px); }
-.candle .outer { fill: #f2a640; opacity: var(--b); }
-.candle .core { fill: #fff3d0; opacity: var(--b); }
-.candle[data-flare="true"] .outer { fill: #ef7f2a; }
-.candle[data-flare="true"] .side { fill: #d4502a; opacity: calc(var(--b) * .9); }
+.candle .seg1 { fill: #b8541c; }
+.candle .seg2 { fill: #f09a34; }
+.candle .seg3 { fill: #ffe4a8; }
+.candle .hot { fill: #fffaf0; }
+.candle[data-flare="true"] .seg1 { fill: #c8441f; }
+.candle[data-flare="true"] .side { fill: #a83a1c; }
 .candle[data-flare="true"] .halo { fill: #ff7a3a; }
 .scale { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 16px; padding: 14px 22px; border: 1px solid var(--line); border-radius: 14px; }
 .scale .candle { flex-direction: column; gap: 4px; margin: 0; }
@@ -272,19 +274,29 @@ function tongue(cx, base, h, w) {
 }
 function candle(p) {
   const v = Math.min(p.conf, 99), c = v / 100, gap = Math.max(0, p.conf - p.ground) / 100;
-  const flare = gap > .15, base = 66, h = 10 + c * 50, w = 4 + c * 6;
-  const b = Math.pow(c, 1.6) * .95 + .05; // steep dim at the low end
-  let shape;
+  const flare = gap > .15, base = 66;
+  /* Segments: 1 below 25, 2 from 25, 3 from 55. Size and light rise
+     continuously, so no step ever looks weaker than the one before it. */
+  const segs = v < 25 ? 1 : v < 55 ? 2 : 3;
+  const h = 18 + c * 42, w = 5 + c * 6;
+  const b = .5 + c * .5;           // 5% is still clearly visible
+  const layers = [
+    ['seg1', 1, 1],                // outer: deep amber
+    ['seg2', .66, .62],            // middle: gold
+    ['seg3', .38, .34],            // inner: pale
+  ].slice(0, segs);
+  let shape = '';
   if (flare) {
-    shape = `<path class="side" d="${tongue(17, base, h * .55, w * 1.1)} ${tongue(43, base, h * .6, w * 1.1)} ${tongue(10, base, h * .3, w * .8)} ${tongue(50, base, h * .34, w * .8)}"/>
-      <path class="outer" d="${tongue(30, base, h * .85, w * 1.7)}"/><path class="core" d="${tongue(30, base, h * .35, w * .7)}"/>`;
+    shape = `<path class="side" d="${tongue(17, base, h * .55, w * 1.1)} ${tongue(43, base, h * .6, w * 1.1)} ${tongue(10, base, h * .3, w * .8)} ${tongue(50, base, h * .34, w * .8)}"/>`;
+    shape += layers.map(([k, sh, sw]) => `<path class="${k}" d="${tongue(30, base, h * .85 * sh, w * 1.7 * sw)}"/>`).join('');
   } else {
-    shape = `<path class="outer" d="${tongue(30, base, h, w)}"/><path class="core" d="${tongue(30, base, h * .5, w * .45)}"/>`;
+    shape = layers.map(([k, sh, sw]) => `<path class="${k}" d="${tongue(30, base, h * sh, w * sw)}"/>`).join('');
   }
-  return `<div class="candle" data-flare="${flare}" style="--glow:${(b * .8).toFixed(2)};--b:${b.toFixed(2)}">
+  if (v >= 95) shape += `<path class="hot" d="${tongue(30, base, h * .2, w * .18)}"/>`;
+  return `<div class="candle" data-flare="${flare}" data-segs="${segs}" style="--glow:${(c * .85).toFixed(2)};--b:${b.toFixed(2)}">
     <svg viewBox="0 0 60 70" aria-hidden="true">
       <ellipse class="halo" cx="30" cy="${base - h * .45}" rx="${(flare ? 14 : 6) + c * 20}" ry="${6 + c * 24}"/>
-      ${shape}
+      <g style="opacity:var(--b)">${shape}</g>
     </svg>
     <div><div class="cv">${v}%</div><div class="cl">Your confidence${flare ? `<br><span class="warn">Flaring · ${Math.round(gap * 100)} points past its grounds</span>` : ''}</div></div>
   </div>`;
