@@ -275,11 +275,11 @@ function tongue(cx, base, h, w) {
 function candle(p) {
   const v = Math.min(p.conf, 99), c = v / 100, gap = Math.max(0, p.conf - p.ground) / 100;
   const flare = gap > .15, base = 66;
-  /* Segments: 1 below 25, 2 from 25, 3 from 55. Size and light rise
+  /* Segments: 1 below 25, 2 from 25, 3 from 70. Size and light rise
      continuously, so no step ever looks weaker than the one before it. */
-  const segs = v < 25 ? 1 : v < 55 ? 2 : 3;
+  const segs = v < 25 ? 1 : v < 70 ? 2 : 3;
   const h = 18 + c * 42, w = 5 + c * 6;
-  const b = .5 + c * .5;           // 5% is still clearly visible
+  const b = .7 + c * .3;           // the low end stays clearly visible
   const layers = [
     ['seg1', 1, 1],                // outer: deep amber
     ['seg2', .66, .62],            // middle: gold
@@ -293,7 +293,7 @@ function candle(p) {
     shape = layers.map(([k, sh, sw]) => `<path class="${k}" d="${tongue(30, base, h * sh, w * sw)}"/>`).join('');
   }
   if (v >= 95) shape += `<path class="hot" d="${tongue(30, base, h * .2, w * .18)}"/>`;
-  return `<div class="candle" data-flare="${flare}" data-segs="${segs}" style="--glow:${(c * .85).toFixed(2)};--b:${b.toFixed(2)}">
+  return `<div class="candle" data-flare="${flare}" data-segs="${segs}" style="--glow:${(v < 70 ? c * .45 : c * .85).toFixed(2)};--b:${b.toFixed(2)}">
     <svg viewBox="0 0 60 70" aria-hidden="true">
       <ellipse class="halo" cx="30" cy="${base - h * .45}" rx="${(flare ? 14 : 6) + c * 20}" ry="${6 + c * 24}"/>
       <g style="opacity:var(--b)">${shape}</g>
