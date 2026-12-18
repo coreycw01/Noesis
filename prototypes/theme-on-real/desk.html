@@ -4071,14 +4071,14 @@ html[data-look="noesis-night"][data-look] {
   --border: 228 8% 24%; --input: 228 8% 24%; --surface: 226 9% 15.5%;
   --ink-line: 255 25% 80%; --vein: 228 8% 40%;
 }
-html[data-look="stoa-day"][data-look] {
+html[data-look="study-day"][data-look] {
   --background: 40 12% 93%; --foreground: 270 18% 14%; --card: 40 16% 96%; --card-foreground: 270 18% 14%;
   --popover: 40 16% 96%; --popover-foreground: 270 18% 14%; --primary: 270 18% 14%; --primary-foreground: 40 16% 96%;
   --secondary: 40 10% 89%; --secondary-foreground: 270 18% 14%; --muted: 40 10% 89%; --muted-foreground: 270 6% 38%;
   --border: 36 8% 80%; --input: 36 8% 80%; --surface: 40 16% 96%;
   --card-radius: 4px; --button-radius: 3px; --vein: 36 8% 68%;
 }
-html[data-look="stoa-night"][data-look] {
+html[data-look="study-night"][data-look] {
   --background: 230 6% 11%; --foreground: 40 15% 92%; --card: 230 6% 14.5%; --card-foreground: 40 15% 92%;
   --popover: 230 6% 14.5%; --popover-foreground: 40 15% 92%; --primary: 40 15% 92%; --primary-foreground: 230 6% 11%;
   --secondary: 230 6% 18%; --secondary-foreground: 40 15% 92%; --muted: 230 6% 18%; --muted-foreground: 230 5% 64%;
@@ -4119,7 +4119,7 @@ html[data-look]:not([data-look="current"]) :is(.noesis-app, .noesis-app-main, .n
 html[data-look]:not([data-look="current"]) #tl-place { display: block; }
 html[data-look]:not([data-look="current"]) .noesis-app { position: relative; z-index: 1; }
 #tl-marble { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .12; }
-html[data-look^="stoa"] #tl-marble { opacity: .08; }
+html[data-look^="study"] #tl-marble { opacity: .08; }
 #tl-stars { position: absolute; inset: 0 0 auto 0; width: 100%; height: 60vh; display: none;
   -webkit-mask-image: linear-gradient(#000 0 30%, transparent); mask-image: linear-gradient(#000 0 30%, transparent); }
 html[data-look="noesis-night"] #tl-stars { display: block; }
@@ -4132,11 +4132,11 @@ html[data-look="noesis-day"] #tl-wisps { display: block; }
 /* ---------- Logo ---------- */
 .tl-mark, .tl-word { display: none; }
 html[data-look^="noesis"] .tl-mark { display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin-right: 8px; }
-html[data-look^="stoa"] .noesis-proto-brand > :not(.tl-word) { display: none !important; }
-html[data-look^="stoa"] .noesis-proto-brand { font-size: 0 !important; }
-html[data-look^="stoa"] .tl-word.day { display: inline-block; height: 26px; }
-html[data-look="stoa-night"] .tl-word.day { display: none; }
-html[data-look="stoa-night"] .tl-word.night { display: inline-block; height: 26px; }
+html[data-look^="study"] .noesis-proto-brand > :not(.tl-word) { display: none !important; }
+html[data-look^="study"] .noesis-proto-brand { font-size: 0 !important; }
+html[data-look^="study"] .tl-word.day { display: inline-block; height: 26px; }
+html[data-look="study-night"] .tl-word.day { display: none; }
+html[data-look="study-night"] .tl-word.night { display: inline-block; height: 26px; }
 html[data-look^="noesis"] .noesis-proto-brand { color: hsl(var(--foreground)) !important; }
 
 /* ---------- Cards ---------- */
@@ -4158,11 +4158,11 @@ html[data-look^="noesis"] .noesis-today-desk__slip {
 }
 html[data-look^="noesis"] .noesis-today-desk__slip:nth-child(odd) { transform: rotate(-.3deg); }
 html[data-look^="noesis"] .noesis-today-desk__slip:nth-child(even) { transform: rotate(.3deg); }
-/* Stoa: thin coloured line on top, square corners. */
-html[data-look^="stoa"] :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px !important; box-shadow: inset 0 2px 0 hsl(var(--tl-page)) !important; }
-html[data-look^="stoa"] .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)) !important; }
-html[data-look^="stoa"] .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)) !important; }
-html[data-look^="stoa"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spectral, Georgia, serif !important; font-style: normal !important; font-weight: 500 !important; }
+/* Study: thin coloured line on top, square corners. */
+html[data-look^="study"] :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px !important; box-shadow: inset 0 2px 0 hsl(var(--tl-page)) !important; }
+html[data-look^="study"] .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)) !important; }
+html[data-look^="study"] .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)) !important; }
+html[data-look^="study"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spectral, Georgia, serif !important; font-style: normal !important; font-weight: 500 !important; }
 
 /* ---------- Switcher (not part of the design) ---------- */
 #tl-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; gap: 4px; padding: 5px; border-radius: 999px;
@@ -4180,7 +4180,7 @@ html[data-look^="stoa"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spect
   <div id="tl-wisps"></div>
 </div>
 <div id="tl-bar" role="toolbar" aria-label="Theme concept">
-  <button data-v="current">Current</button><button data-v="noesis-day" aria-pressed="true">Noesis Day</button><button data-v="noesis-night">Noesis Night</button><button data-v="stoa-day">Study Day</button><button data-v="stoa-night">Study Night</button><i></i><button class="sw" data-a="violet" title="violet" style="background:#6a45b0;--s:#6a45b0"></button><button class="sw" data-a="blue" title="blue" style="background:#2f5e93;--s:#2f5e93"></button><button class="sw" data-a="sage" title="sage" style="background:#2f6b52;--s:#2f6b52"></button><button class="sw" data-a="amber" title="amber" style="background:#a8650f;--s:#a8650f"></button><button class="sw" data-a="rose" title="rose" style="background:#a3374f;--s:#a3374f"></button><button class="sw" data-a="mono" title="mono" style="background:#3a3540;--s:#3a3540"></button><i></i>
+  <button data-v="current">Current</button><button data-v="noesis-day" aria-pressed="true">Noesis Day</button><button data-v="noesis-night">Noesis Night</button><button data-v="study-day">Study Day</button><button data-v="study-night">Study Night</button><i></i><button class="sw" data-a="violet" title="violet" style="background:#6a45b0;--s:#6a45b0"></button><button class="sw" data-a="blue" title="blue" style="background:#2f5e93;--s:#2f5e93"></button><button class="sw" data-a="sage" title="sage" style="background:#2f6b52;--s:#2f6b52"></button><button class="sw" data-a="amber" title="amber" style="background:#a8650f;--s:#a8650f"></button><button class="sw" data-a="rose" title="rose" style="background:#a3374f;--s:#a3374f"></button><button class="sw" data-a="mono" title="mono" style="background:#3a3540;--s:#3a3540"></button><i></i>
   <a href="desk.html" data-p="desk">Desk</a><a href="inquiries.html" data-p="inquiries">Inquiries</a><a href="positions.html" data-p="positions">Positions</a>
 </div>
 <script>
