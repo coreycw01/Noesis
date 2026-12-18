@@ -37,8 +37,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .note b { color: var(--ink); font-weight: 500; }
 
 /* ---------- Positions ---------- */
-.toolbar { display: flex; gap: 10px; align-items: center; margin: 22px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
-.search { flex: 1; max-width: 560px; border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; color: var(--muted); }
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 26px 0 14px; }
+.search { flex: 1; max-width: 560px; border-bottom: 1px solid #4a443e; padding: 8px 2px; color: var(--muted); }
 .views { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
 .views button { background: none; border: 0; border-radius: 999px; padding: 6px 13px; font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; transition: background .2s; }
 .views button[aria-pressed="true"] { background: var(--ink); color: #1a1816; }
@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .act.fire { border-color: #6d3a28; color: var(--claim); }
 .act.fire svg { width: 13px; height: 13px; }
 
-.rivers { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 20px 22px; }
+.rivers { padding: 12px 0; }
 .rivers svg { width: 100%; height: 420px; display: block; overflow: visible; }
 .rv { transition: opacity .3s var(--ease); cursor: pointer; }
 .rivers.focused .rv:not(.on) { opacity: .12; }
@@ -97,8 +97,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .why b { color: var(--claim); font-weight: 500; }
 
 /* ---------- Thinking Room ---------- */
-.room { position: relative; margin-top: 22px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
-  background: linear-gradient(#1c1a19 0 880px, #221f1c 880px 100%); min-height: 1080px; }
+.room { position: relative; margin-top: 10px;
+  background: none; min-height: 1080px; }
 .room::after { /* the floorline */ content: ""; position: absolute; left: 0; right: 0; top: 880px; height: 1px; background: #3d3833; }
 .window { position: absolute; left: 50%; top: 34px; width: 260px; height: 170px; margin-left: -130px; border: 1.5px solid #4a443e; border-radius: 130px 130px 6px 6px; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, #2a2538, #14121a 70%); }
 .window::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: #4a443e; }
@@ -145,7 +145,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slate { border: 1.5px solid #4a443e; border-radius: 6px; padding: 16px 18px; background: #1a1918; }
 .slate .q { font: italic 20px/1.35 Spectral, serif; margin: 8px 0 6px; }
 .slate small { color: var(--muted); }
-.card-detail { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--panel); min-height: 128px; }
+.card-detail { padding: 4px 0; min-height: 128px; }
 .card-detail .where { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .card-detail .where span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; color: var(--muted); }
 .card-detail h5 { margin: 0; font: 600 18px/1.2 "Playfair Display", serif; }
@@ -154,7 +154,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Crucible ---------- */
 .cru { display: grid; grid-template-columns: 340px 1fr; gap: 22px; margin-top: 22px; }
-.cru-side, .cru-main { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 22px; }
+.cru-side { padding: 4px 28px 0 0; border-right: 1px solid var(--line); } .cru-main { padding: 4px 0 0 6px; }
 .cru-title { font: 600 21px/1.25 "Playfair Display", serif; margin: 10px 0 14px; }
 .cru-side .candle svg { width: 84px; height: 100px; }
 .cru-side .cv { font-size: 34px; }
@@ -169,15 +169,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .obj { font: italic 24px/1.4 Spectral, serif; margin: 10px 0 8px; }
 .obj-why { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
 .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.move { text-align: left; border: 1px solid var(--line); background: #252220; border-radius: 12px; padding: 14px 16px; transition: transform .4s var(--spring), border-color .2s; }
-.move:hover { transform: translateY(-3px); border-color: var(--tone); }
+.move { text-align: left; border: 0; border-left: 2px solid var(--tone); background: none; border-radius: 0; padding: 6px 16px; transition: transform .4s var(--spring), border-color .2s; }
+.move:hover { transform: translateX(4px); background: #ffffff06; }
 .move b { display: block; font-weight: 500; color: var(--tone); margin-bottom: 4px; }
 .move span { font-size: 13px; color: var(--muted); }
-.sub { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
-.pick { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+.sub { margin-top: 22px; }
+.pick { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 14px; margin-bottom: 8px; }
 .pick:hover { border-color: var(--enact); }
 .pick small { display: block; color: var(--muted); }
-.cru-main textarea { width: 100%; min-height: 90px; background: #1a1918; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 15px/1.5 Spectral, serif; }
+.cru-main textarea { width: 100%; min-height: 90px; background: none; color: var(--ink); border: 0; border-bottom: 1px solid #4a443e; border-radius: 0; padding: 12px; font: 15px/1.5 Spectral, serif; }
 .go { margin-top: 10px; background: var(--claim); color: #22120c; border: 0; border-radius: 999px; padding: 8px 16px; }
 .ghost { margin-top: 10px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; margin-left: 6px; }
 .end h2 { font: 600 28px/1.2 "Playfair Display", serif; margin: 6px 0 10px; }
@@ -310,7 +310,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <div><h1>Thinking Room</h1><p>Short games about what you believe, ask, and do.</p></div>
       <span class="tag mono" style="color:var(--enact)">Enact · Thinking practice</span>
     </div>
-    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. The instruments sit on the desktop, the unbuilt ones on the open shelf at the side, and one is set out for today, picked from your records. Open the Concepts drawer to pull out a sheet. The window shows the theme's sky. Faded instruments aren't built yet.</p>
+    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. The instruments sit on the desktop, the unbuilt ones on the open shelf at the side, and one is set out for today, picked from your records. Open the Concepts drawer to pull out a sheet; Works is empty in this demo, so it opens a starter sheet. The window shows the theme's sky. Faded instruments aren't built yet.</p>
 
     <div class="room" id="theRoom">
       <div class="window" id="win"></div>
@@ -320,7 +320,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
         <div class="tools" id="tools"></div>
         <div class="desktop"></div>
         <div class="desk-body">
-          <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" id="conceptsDrawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Find the ideas</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
+          <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" id="conceptsDrawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" id="worksDrawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Empty · a starter sheet</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
           <div class="kneehole"></div>
           <div class="side-shelf"><span class="mono ped-cap">Lower shelf · next, merged, parked</span><div class="tools2" id="tools2"></div></div>
         </div>
@@ -376,6 +376,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <span class="hint">No score. The margin explains.</span>
     </footer>
     <div class="margin" id="margin"></div>
+  </article>
+</div>
+
+<div class="sheet-scrim" id="scrim2" hidden>
+  <article class="sheet" id="sheet2">
+    <header class="sh-head">
+      <div><div class="sh-kind">Works · Starter sheet</div><div class="sh-title">Nothing in this drawer yet</div></div>
+      <div class="sh-date">Dec 18, 2026<br><span>3 questions · each one can become a Work</span></div>
+    </header>
+    <section class="part"><h4>1. What have you made lately, even something small? <span>A note, a sketch, a voice memo, a message you were proud of.</span></h4><textarea placeholder="Write it out…"></textarea></section>
+    <section class="part"><h4>2. What idea keeps showing up in what you make?</h4><textarea placeholder="Write it out…"></textarea></section>
+    <section class="part"><h4>3. What would you make if it didn't have to be good?</h4><textarea placeholder="Write it out…"></textarea></section>
+    <footer class="sh-foot"><button class="hand" id="saveStarter">Save answers as drafts</button><span class="hint">Each answer becomes a draft Work. Edit or delete them anytime.</span></footer>
   </article>
 </div>
 <script>
@@ -672,6 +685,12 @@ document.getElementById('gridView').addEventListener('click', e => { if (e.targe
   });
   document.getElementById('fileIt').addEventListener('click', () => { sheet.classList.add('filing'); setTimeout(() => { scrim.hidden = true; }, 520); });
   addEventListener('resize', draw);
+})();
+
+(() => { const sc = document.getElementById('scrim2'), sh = document.getElementById('sheet2');
+  document.getElementById('worksDrawer').addEventListener('click', () => { sc.hidden = false; sh.classList.remove('filing'); });
+  sc.addEventListener('click', e => { if (e.target === sc) sc.hidden = true; });
+  document.getElementById('saveStarter').addEventListener('click', () => { sh.classList.add('filing'); setTimeout(() => sc.hidden = true, 520); });
 })();
 </script>
 </body>
