@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noesis · Positions rivers and the Thinking Room (concept)</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,600&family=Spectral:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Concept only, styled after the deployed app (dark ground, gold brand,
+   stage colours from the token sheet). Nothing under src/ reads this. */
+:root {
+  --bg: #171615; --panel: #1f1d1c; --panel-2: #252321; --line: #34302d; --ink: #ece6dc; --muted: #a39b90;
+  --gold: #e3a12f; --encounter: #EFCC3E; --define: #C2CAD6; --question: #9F9DE2; --claim: #DC7B5B; --enact: #41B97F; --express: #90B1D5; --review: #CDA2C9;
+  --spring: linear(0, .009, .035 2.1%, .141 4.4%, .281 6.7%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.077, 1.121 24.6%, 1.149, 1.157 30.2%, 1.15 32.6%, 1.071 41.7%, 1.025 48.1%, .999 55.6%, .989 63.2%, 1.001 88.8%, 1);
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Spectral, Georgia, serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.mono { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+.switcher { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; padding: 10px 20px; background: #0f0e0dee; border-bottom: 1px solid var(--line); align-items: center; }
+.switcher b { color: var(--muted); margin-right: 8px; }
+.switcher button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.switcher button[aria-pressed="true"] { background: var(--gold); color: #1a1408; border-color: var(--gold); }
+.app { max-width: 1340px; margin: 0 auto; padding: 18px 32px 120px; }
+.brand { font: italic 600 22px/1 "Playfair Display", serif; color: var(--gold); padding: 6px 0 22px; }
+.ph { display: flex; align-items: flex-start; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+.ph h1 { font: italic 600 44px/1 "Playfair Display", serif; margin: 0; }
+.ph .tag { margin-top: 12px; padding-left: 8px; border-left: 2px solid currentColor; }
+.ph p { color: var(--muted); margin: 10px 0 0; }
+.ph .right { margin-left: auto; display: flex; gap: 10px; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: none; font-size: 14px; }
+.pill.solid { background: var(--claim); border-color: var(--claim); color: #22120c; }
+.screen { display: none; } .screen.on { display: block; }
+.note { margin: 18px 0 0; padding: 12px 16px; border: 1px dashed #4a443e; border-radius: 10px; color: var(--muted); font-size: 14px; }
+.note b { color: var(--ink); font-weight: 500; }
+
+/* ---------- Positions ---------- */
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 22px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.search { flex: 1; max-width: 560px; border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; color: var(--muted); }
+.views { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.views button { background: none; border: 0; border-radius: 999px; padding: 6px 13px; font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; transition: background .2s; }
+.views button[aria-pressed="true"] { background: var(--ink); color: #1a1816; }
+.views .new { font: 500 8px/1 "JetBrains Mono", monospace; color: var(--claim); letter-spacing: .1em; }
+.views button[aria-pressed="true"] .new { color: #a0452a; }
+.chips { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--claim); color: var(--claim); }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pcard { background: linear-gradient(#2a2321, #221e1c); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; transition: transform .45s var(--spring), border-color .2s; }
+.pcard:hover { transform: translateY(-3px); border-color: #4b403a; }
+.pcard .k { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.pcard .k span.mono { border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 9px; }
+.pcard h3 { font: 600 19px/1.25 "Playfair Display", serif; margin: 10px 0 12px; }
+.meter { display: flex; justify-content: space-between; font-size: 14px; margin-top: 10px; }
+.track { height: 7px; border-radius: 4px; background: #3a3532; margin-top: 6px; overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 4px; }
+.track.conf { cursor: pointer; position: relative; }
+.track.conf:hover::after { content: "See as river →"; position: absolute; right: 0; top: -20px; font-size: 11px; color: var(--claim); }
+.pcard .acts { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.act { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 5px 11px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; transition: transform .3s var(--spring); }
+.act:active { transform: scale(.95); }
+.act.fire { border-color: #6d3a28; color: var(--claim); }
+.act.fire svg { width: 13px; height: 13px; }
+
+.rivers { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 20px 22px; }
+.rivers svg { width: 100%; height: 420px; display: block; overflow: visible; }
+.rv { transition: opacity .3s var(--ease); cursor: pointer; }
+.rivers.focused .rv:not(.on) { opacity: .12; }
+.rv-label { font: 13px Spectral, serif; fill: var(--muted); }
+.rv.on .rv-label { fill: var(--ink); }
+.moment { cursor: pointer; transition: r .3s var(--spring); }
+.rfoot { display: flex; align-items: center; gap: 16px; margin-top: 14px; color: var(--muted); font-size: 14px; }
+.rfoot input { accent-color: var(--claim); width: 340px; }
+.why { margin-left: auto; min-height: 22px; color: var(--ink); }
+.why b { color: var(--claim); font-weight: 500; }
+
+/* ---------- Thinking Room ---------- */
+.room { position: relative; margin-top: 22px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+  background: linear-gradient(#1c1a19 0 648px, #221f1c 648px 100%); min-height: 900px; }
+.room::after { /* the floorline */ content: ""; position: absolute; left: 0; right: 0; top: 648px; height: 1px; background: #3d3833; }
+.window { position: absolute; left: 50%; top: 34px; width: 260px; height: 170px; margin-left: -130px; border: 1.5px solid #4a443e; border-radius: 130px 130px 6px 6px; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, #2a2538, #14121a 70%); }
+.window::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: #4a443e; }
+.window::after { content: ""; position: absolute; left: 0; right: 0; top: 58%; height: 1.5px; background: #4a443e; }
+.window i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #e7dcff; animation: tw 6s ease-in-out infinite; }
+@keyframes tw { 50% { opacity: .25; } }
+.window-cap { position: absolute; left: 0; right: 0; top: 214px; text-align: center; color: var(--muted); font-size: 13px; font-style: italic; }
+
+/* Shelves: the collections, as labelled drawers on the back wall. */
+.shelves { position: absolute; top: 60px; width: 300px; }
+.shelves.left { left: 34px; } .shelves.right { right: 34px; }
+.shelves h4, .bench h4 { margin: 0 0 10px; color: var(--muted); }
+.drawer { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px; background: linear-gradient(#262321, #201e1c); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: transform .4s var(--spring), border-color .2s; position: relative; }
+.drawer::after { content: ""; position: absolute; right: 14px; top: 50%; width: 22px; height: 6px; margin-top: -3px; border: 1.2px solid #5a534c; border-radius: 3px; }
+.drawer:hover { transform: translateX(var(--pull, 6px)); border-color: var(--tone); }
+.shelves.right .drawer { --pull: -6px; }
+.drawer .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); flex: none; }
+.drawer .t { font-weight: 500; } .drawer .h { display: block; font-size: 12.5px; color: var(--muted); }
+
+/* The bench: instruments laid out, today's one in the middle. */
+.bench { position: absolute; left: 34px; right: 34px; top: 300px; }
+.bench-top { position: relative; height: 18px; border: 1.5px solid #5a534c; border-radius: 4px; background: #2b2724; }
+.bench-legs { display: flex; justify-content: space-between; padding: 0 60px; }
+.bench-legs i { flex: none; width: 14px; height: 210px; border: 1.5px solid #4a443e; border-top: 0; background: #1f1c1a; }
+.tools { position: relative; padding-top: 30px; display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+.under { flex: 1; margin: 0 24px; padding-top: 26px; text-align: center; color: var(--muted); }
+.tools2 { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; margin-top: 12px; padding-bottom: 10px; border-bottom: 1.5px solid #4a443e; }
+.tools2 .nm { font-size: 10.5px; }
+.tools2 .tool svg { width: 46px; height: 40px; }
+.tool { background: none; border: 0; padding: 0 2px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .45s var(--spring); position: relative; }
+.tool svg { width: 64px; height: 56px; overflow: visible; }
+.tool svg * { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tool svg .fill { fill: var(--tone); stroke: none; opacity: .9; }
+.tool .nm { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.tool:hover { transform: translateY(-10px); }
+.tool:hover .nm { color: var(--ink); }
+.tool.today svg { width: 92px; height: 80px; }
+.tool.today .nm { color: var(--gold); }
+.tool.today::before { content: "Set out for today"; position: absolute; top: -26px; white-space: nowrap; color: var(--gold); font: 500 9px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+.tool.later { opacity: .38; }
+.tool.later:hover { opacity: .8; }
+
+.floor { position: absolute; left: 34px; right: 34px; bottom: 26px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+.slate { border: 1.5px solid #4a443e; border-radius: 6px; padding: 16px 18px; background: #1a1918; }
+.slate .q { font: italic 20px/1.35 Spectral, serif; margin: 8px 0 6px; }
+.slate small { color: var(--muted); }
+.card-detail { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--panel); min-height: 128px; }
+.card-detail .where { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.card-detail .where span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; color: var(--muted); }
+.card-detail h5 { margin: 0; font: 600 18px/1.2 "Playfair Display", serif; }
+.card-detail p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="switcher"><b class="mono">Concept</b>
+  <button data-s="positions" aria-pressed="true">Positions · Rivers view</button>
+  <button data-s="room">Thinking Room</button>
+</div>
+
+<div class="app">
+  <div class="brand">Noesis.</div>
+
+  <!-- =================== POSITIONS =================== -->
+  <section class="screen on" id="positions">
+    <div class="ph">
+      <div><h1>Positions</h1><p>State what you currently believe, what supports it, and what could change it.</p></div>
+      <span class="tag mono" style="color:var(--claim)">Claim · Argument</span>
+      <div class="right"><button class="pill">⚠ 5 tensions</button><button class="pill solid">+ New Position</button></div>
+    </div>
+    <p class="note"><b>What changed:</b> the <i>All positions | Crucible</i> tabs are gone. Rivers joins the existing Grid / Table switch, so search and filters work on it too. Crucible becomes an action on each card (“Test in Crucible”) and an instrument in the Thinking Room.</p>
+
+    <div class="toolbar">
+      <div class="search">Search positions, principles…</div>
+      <div class="views" id="views">
+        <button data-v="grid" aria-pressed="true">▦ Grid</button>
+        <button data-v="table">☰ Table</button>
+        <button data-v="rivers">≈ Rivers <span class="new">new</span></button>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip" data-f="all" aria-pressed="true">All (6)</button>
+      <button class="chip" data-f="current">Current</button>
+      <button class="chip" data-f="gap">Confidence gap</button>
+    </div>
+
+    <div id="gridView" class="grid"></div>
+    <div id="riverView" class="rivers" hidden>
+      <svg id="riverSvg" viewBox="0 0 1200 420" preserveAspectRatio="none"></svg>
+      <div class="rfoot">
+        <span class="mono">Through</span><input type="range" id="scrub" min="0" max="100" value="100"><span id="when">Dec 2026</span>
+        <span class="why" id="why">Tap a river to follow it. Tap a marker to see what moved it.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== THINKING ROOM =================== -->
+  <section class="screen" id="room">
+    <div class="ph">
+      <div><h1>Thinking Room</h1><p>Short games about what you believe, ask, and do.</p></div>
+      <span class="tag mono" style="color:var(--enact)">Enact · Thinking practice</span>
+    </div>
+    <p class="note"><b>What changed:</b> the ring of circles becomes a room. The collections you already have (Sources, Concepts, Questions, Beliefs, Actions, Works, Mixed) are drawers on the wall. The instruments sit on the bench, and one is set out for today, picked from your records. The window shows the theme's sky. Faded instruments aren't built yet.</p>
+
+    <div class="room" id="theRoom">
+      <div class="window" id="win"></div>
+      <div class="window-cap">The sky outside follows Day and Night.</div>
+
+      <div class="shelves left"><h4 class="mono">Drawers · your records</h4>
+        <button class="drawer" style="--tone:var(--encounter)"><span class="dot"></span><span><span class="t">Sources</span><span class="h">Trace an idea back to where you found it</span></span></button>
+        <button class="drawer" style="--tone:var(--define)"><span class="dot"></span><span><span class="t">Concepts</span><span class="h">Recall meanings, tell neighbours apart</span></span></button>
+        <button class="drawer" style="--tone:var(--question)"><span class="dot"></span><span><span class="t">Questions</span><span class="h">Find hidden assumptions</span></span></button>
+        <button class="drawer" style="--tone:var(--claim)"><span class="dot"></span><span><span class="t">Beliefs</span><span class="h">Test a claim, find its strongest objection</span></span></button>
+      </div>
+      <div class="shelves right"><h4 class="mono" style="text-align:right">&nbsp;</h4>
+        <button class="drawer" style="--tone:var(--enact)"><span class="dot"></span><span><span class="t">Actions</span><span class="h">Make a choice and weigh its cost</span></span></button>
+        <button class="drawer" style="--tone:var(--express)"><span class="dot"></span><span><span class="t">Works</span><span class="h">Find the ideas your work develops</span></span></button>
+        <button class="drawer" style="--tone:var(--gold)"><span class="dot"></span><span><span class="t">Mixed</span><span class="h">Play across collections</span></span></button>
+      </div>
+
+      <div class="bench">
+        <div class="tools" id="tools"></div>
+        <div class="bench-top"></div>
+        <div class="bench-legs"><i></i><div class="under"><span class="mono">Lower shelf · next to build, merged, parked</span><div class="tools2" id="tools2"></div></div><i></i></div>
+      </div>
+
+      <div class="floor">
+        <div class="slate"><span class="mono" style="color:var(--muted)">On the slate</span>
+          <div class="q">“Identity is enacted before it is explained” is 32 points more confident than its evidence.</div>
+          <small>That's why the Crucible is set out today. The slate always says why.</small></div>
+        <div class="card-detail" id="detail"><span class="mono" style="color:var(--muted)">Hover an instrument</span>
+          <p>Each one shows what it trains, and where else in the app it appears.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- screen switch ---------- */
+document.querySelector('.switcher').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  document.querySelectorAll('.switcher button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+});
+
+/* ---------- positions data (titles from the demo workspace) ---------- */
+const P = [
+  { t: 'A worldview should be treated as editable, not sacred', k: 'Worldview', s: 'Held', conf: 88, ground: 75, gap: true,
+    series: [55,58,60,66,70,72,78,80,84,86,88,88], m: { 3: 'Read Popper on falsifiability', 8: 'Practice: revisit one belief a week' } },
+  { t: 'Comfort becomes dangerous when it prevents contact with reality', k: 'Mental model', s: 'Challenged', conf: 63, ground: 60,
+    series: [70,74,76,78,75,70,66,62,60,61,63,63], m: { 5: 'Objection: Paterson, rest is restorative' } },
+  { t: 'Moral action often requires provisional commitment before certainty', k: 'Principle', s: 'Revised', conf: 74, ground: 80,
+    series: [40,42,45,52,55,60,64,66,70,72,74,74], m: { 3: 'Inquiry resolved: acting without clarity' } },
+  { t: 'Identity is enacted before it is explained', k: 'Belief', s: 'Held', conf: 72, ground: 40, gap: true,
+    series: [50,52,56,60,64,66,69,70,71,72,72,72], m: { 6: 'No new grounds since June' } },
+  { t: 'Solitude is necessary for self-knowledge, but isolation distorts it', k: 'Belief', s: 'Held', conf: 58, ground: 62,
+    series: [30,34,38,44,46,50,52,55,56,57,58,58], m: { 4: 'Practice: solitude walk kept 9 days' } },
+  { t: 'Response to friction is philosophy in motion', k: 'Principle', s: 'Held', conf: 81, ground: 50, gap: true,
+    series: [62,64,66,70,72,74,76,78,80,81,81,81], m: { 9: 'Confidence rose without new evidence' } },
+];
+let filter = 'all', view = 'grid', focus = null;
+const shown = () => P.filter(p => filter === 'all' || (filter === 'gap' ? p.gap : !p.gap));
+
+const fire = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5c1 2.5 4 4 4 7.5a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1.5 1 2.5 2 2.5 0-2-1-4 0-6Z"/></svg>';
+function grid() {
+  document.getElementById('gridView').innerHTML = shown().map((p, i) => `
+    <article class="pcard">
+      <div class="k"><span class="mono">${p.k}</span>${p.s}</div>
+      <h3>${p.t}</h3>
+      <div class="meter"><span>Your confidence</span><b>${p.conf}%</b></div>
+      <div class="track conf" data-i="${P.indexOf(p)}"><i style="width:${p.conf}%;background:var(--claim)"></i></div>
+      <div class="meter"><span>Grounds in support</span><b>${p.ground}%</b></div>
+      <div class="track"><i style="width:${p.ground}%;background:var(--enact)"></i></div>
+      <div class="acts"><button class="act fire">${fire} Test in Crucible</button><button class="act">Two chairs</button></div>
+    </article>`).join('');
+}
+document.getElementById('gridView').addEventListener('click', e => {
+  const t = e.target.closest('.track.conf'); if (!t) return;
+  focus = +t.dataset.i; setView('rivers');
+});
+
+/* ---------- rivers ---------- */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const tones = ['#DC7B5B','#E9BA72','#9F9DE2','#90B1D5','#41B97F','#CDA2C9'];
+function rivers() {
+  const svg = document.getElementById('riverSvg'), up = +document.getElementById('scrub').value / 100 * 11;
+  const W = 1200, L = 40, R = 300, H = 400;
+  const x = i => L + i / 11 * (W - L - R), y = c => H - c / 100 * (H - 30);
+  let out = '';
+  for (let i = 0; i < 12; i++) out += `<line x1="${x(i)}" x2="${x(i)}" y1="${H}" y2="${H + 6}" stroke="#4a443e"/><text x="${x(i)}" y="${H + 20}" text-anchor="middle" font-size="11" fill="#7d756b" font-family="JetBrains Mono">${months[i]}</text>`;
+  out += `<line x1="${L}" x2="${W - R}" y1="${H}" y2="${H}" stroke="#4a443e"/>`;
+  shown().forEach(p => {
+    const id = P.indexOf(p), c = tones[id % tones.length];
+    const pts = []; for (let i = 0; i <= Math.floor(up); i++) pts.push([x(i), y(p.series[i]), p.series[i]]);
+    const fi = Math.floor(up); if (fi < 11) { const f = up - fi; pts.push([x(fi) + (x(fi + 1) - x(fi)) * f, y(p.series[fi] + (p.series[fi + 1] - p.series[fi]) * f), p.series[fi]]); }
+    // river body: band whose width is confidence
+    const top = pts.map(([a, b, cc]) => [a, b - cc / 14]), bot = pts.map(([a, b, cc]) => [a, b + cc / 14]).reverse();
+    const band = 'M' + top.concat(bot).map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + 'Z';
+    const line = 'M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+    const last = pts[pts.length - 1];
+    let g = `<g class="rv${focus === id ? ' on' : ''}" data-i="${id}"><path d="${band}" fill="${c}" opacity=".16"/><path d="${line}" stroke="${c}" stroke-width="2" fill="none"/>`;
+    g += `<text class="rv-label" x="${W - R + 14}" y="${last[1] + 4}">${p.t.length > 38 ? p.t.slice(0, 36) + '…' : p.t}</text>`;
+    for (const [mi, label] of Object.entries(p.m)) if (mi <= up) g += `<circle class="moment" data-l="${label}" data-p="${id}" cx="${x(mi)}" cy="${y(p.series[mi])}" r="5" fill="#1f1d1c" stroke="${c}" stroke-width="2"/>`;
+    out += g + '</g>';
+  });
+  svg.innerHTML = out;
+  document.getElementById('riverView').classList.toggle('focused', focus !== null);
+  document.getElementById('when').textContent = months[Math.round(up)] + ' 2026';
+}
+document.getElementById('riverSvg').addEventListener('click', e => {
+  const m = e.target.closest('.moment');
+  if (m) { const p = P[m.dataset.p]; focus = +m.dataset.p; document.getElementById('why').innerHTML = `<b>Moved by</b> ${m.dataset.l} · <u>open record</u>`; rivers(); return; }
+  const g = e.target.closest('.rv'); focus = g ? (focus === +g.dataset.i ? null : +g.dataset.i) : null;
+  document.getElementById('why').textContent = focus === null ? 'Tap a river to follow it. Tap a marker to see what moved it.' : P[focus].t;
+  rivers();
+});
+document.getElementById('scrub').addEventListener('input', rivers);
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  document.getElementById('gridView').hidden = v === 'rivers';
+  document.getElementById('riverView').hidden = v !== 'rivers';
+  v === 'rivers' ? rivers() : grid();
+  if (v === 'rivers' && focus !== null) document.getElementById('why').textContent = P[focus].t;
+}
+document.getElementById('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+document.getElementById('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f;
+  document.querySelectorAll('#chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  setView(view);
+});
+setView('grid');
+
+/* ---------- Thinking Room ---------- */
+const win = document.getElementById('win');
+for (let i = 0; i < 26; i++) { const s = document.createElement('i'); s.style.cssText = `left:${(i * 37) % 100}%;top:${(i * 53) % 55}%;animation-delay:-${i * .7}s`; win.appendChild(s); }
+
+// Line glyphs in the instruments' style.
+const G = {
+  crucible: '<path d="M14 14h36l-5 30H19z"/><path d="M20 22h24"/><path class="fill" d="M28 40c0-5 4-6 4-11 2 3 5 5 5 9a4.5 4.5 0 0 1-9 2z"/>',
+  caliper: '<path d="M6 12h52v8H6z"/><path d="M10 20v26l6 8V20"/><path d="M44 20v26l-6 8V20"/><path d="M14 12v-4M24 12v-3M34 12v-4M44 12v-3"/>',
+  rulebox: '<rect x="10" y="14" width="44" height="32" rx="3"/><circle class="fill" cx="46" cy="22" r="4"/><path d="M16 38h8M28 38h8"/>',
+  ordertrap: '<path d="M32 8v38M12 18h40"/><path d="M12 18l-7 14h14z M52 18l-7 14h14z"/><path d="M24 50h16"/><circle class="fill" cx="12" cy="30" r="3"/>',
+  sieve: '<path d="M8 18h48l-8 20H16z"/><path d="M18 26h28M22 32h20" stroke-dasharray="2 4"/><circle class="fill" cx="32" cy="46" r="3"/>',
+  fusebox: '<rect x="12" y="8" width="40" height="44" rx="3"/><rect x="20" y="16" width="8" height="14"/><rect x="36" y="16" width="8" height="14"/><path class="fill" d="M36 34h8v4h-8z"/>',
+  ladder: '<path d="M20 52V8M44 52V8M20 16h24M20 28h24M20 40h24"/><circle class="fill" cx="32" cy="28" r="2.5"/>',
+  loopgears: '<circle cx="22" cy="30" r="11"/><circle cx="44" cy="30" r="9"/><path d="M22 19l-3-3M22 41l3 3M44 21l3-3M44 39l-3 3"/><circle class="fill" cx="22" cy="30" r="3"/>',
+  twochairs: '<path d="M8 50V30h14v-14M8 38h14v12M56 50V30H42V16M56 38H42v12"/><circle class="fill" cx="32" cy="22" r="2.5"/>',
+  iceberg: '<path d="M4 26h56"/><path d="M24 26l6-14 6 8 4-6 6 12"/><path d="M18 26l-4 14 10 12h18l8-14-4-12" stroke-dasharray="3 3"/>',
+  valves: '<path d="M6 30h20M26 30l14-14h16M26 30h30M26 30l14 14h16"/><circle class="fill" cx="26" cy="30" r="4"/>',
+  bridge: '<path d="M4 40h56M8 40c8-16 40-16 48 0"/><path d="M16 40v-7M24 40v-11M32 40v-12M40 40v-11M48 40v-7"/>',
+  veil: '<path d="M14 10h36"/><path d="M16 10c0 16 4 30 0 42M24 10c0 16 3 30 0 42M32 10c0 18 2 30 0 42M40 10c0 16-3 30 0 42M48 10c0 16-4 30 0 42"/>',
+  dice: '<rect x="8" y="24" width="18" height="18" rx="3" transform="rotate(-12 17 33)"/><rect x="34" y="20" width="18" height="18" rx="3" transform="rotate(10 43 29)"/><circle class="fill" cx="17" cy="33" r="2"/><circle class="fill" cx="43" cy="29" r="2"/>',
+  twothirds: '<circle cx="32" cy="30" r="18"/><path d="M32 30l10-10"/><path d="M14 30h4M46 30h4M32 12v4"/><circle class="fill" cx="32" cy="30" r="3"/>',
+  ship: '<path d="M8 38h48l-6 10H14z"/><path d="M32 38V10l14 22H32"/><path d="M18 38v10M26 38v10M38 38v10M46 38v10"/>',
+  machine: '<rect x="14" y="10" width="36" height="40" rx="18"/><path d="M24 30h16"/><circle class="fill" cx="32" cy="30" r="3"/>',
+};
+// [id, name, tone, trains, where it appears, status]
+const T = [
+  ['caliper','The caliper','var(--define)','Finding the core of an idea','Concept page · before the Test Bench','wave 1'],
+  ['rulebox','The rule box','var(--question)','Testing to break your idea','Inquiry page · when one answer is ahead','wave 1'],
+  ['ordertrap','The order trap','var(--claim)','Seeing what detail moves your judgement','Room only · crowd game','wave 1'],
+  ['sieve','The sieve','var(--question)','Updating by the right amount','Inquiry · when one striking piece of evidence is added','wave 1'],
+  ['crucible','The Crucible','var(--claim)','Pressure-testing a position','Every position card · Test in Crucible','built'],
+  ['fusebox','The fuse box','var(--enact)','Spotting risk while you can act','Practices · right after you commit','wave 1'],
+  ['ladder','The ladder','var(--encounter)','Catching the jump from fact to story','Annotations · when a note reads someone’s intent','wave 1'],
+  ['twochairs','Two chairs','var(--claim)','Taking the other side seriously','Position card · beside Crucible','wave 2'],
+  ['loopgears','Loop gears','var(--enact)','Seeing cycles, not single causes','Practices · after a repeated miss','wave 2'],
+  ['iceberg','The iceberg','var(--enact)','Fixing causes, not incidents','Practices · merged with Loop gears as one “why does this keep happening” step','wave 2'],
+  ['bridge','The analogy bridge','var(--define)','Not being fooled by comparisons','Concepts and Positions · when grounds say “it’s like…”','wave 2'],
+  ['veil','The veil','var(--claim)','Fairness that doesn’t depend on where you stand','Positions tagged Principle','wave 2'],
+  ['twothirds','Two thirds of the average','var(--gold)','Modelling other people’s choices','Room only · crowd game','wave 2'],
+  ['valves','The valves','var(--enact)','Looking past the first effect','Merged into the Fuse box','merge'],
+  ['dice','Three dice','var(--gold)','Leaving your own vantage point','Room only, or cut · closest to a prompt','park'],
+  ['ship','The ship','var(--define)','Where you draw lines on gradual change','Room only · reflection','park'],
+  ['machine','The machine','var(--review)','Valuing reality vs. preferring comfort','Room only · pure thought experiment','park'],
+];
+const tools = document.getElementById('tools');
+const btn = i => { const [id, n, tone, , , st] = T[i];
+  return `<button class="tool${id === 'crucible' ? ' today' : ''}${st === 'park' || st === 'merge' ? ' later' : ''}" data-i="${i}" style="--tone:${tone}"><svg viewBox="0 0 64 56">${G[id]}</svg><span class="nm">${n}</span></button>`; };
+const onBench = [0, 1, 3, 4, 5, 6, 2]; // built + wave 1, Crucible (today) in the middle
+tools.innerHTML = onBench.map(btn).join('');
+document.getElementById('tools2').innerHTML = T.map((_, i) => i).filter(i => !onBench.includes(i)).map(btn).join('');
+const detail = document.getElementById('detail');
+document.getElementById('theRoom').addEventListener('pointerover', e => { const b = e.target.closest('.tool'); if (!b) return; const [, n, tone, tr, where, st] = T[b.dataset.i];
+  detail.innerHTML = `<span class="mono" style="color:${tone}">${st === 'built' ? 'In the app now' : st === 'park' ? 'Parked' : st === 'merge' ? 'Merged' : 'Build · ' + st}</span><h5 style="margin-top:8px">${n}</h5><p>Trains: ${tr}</p><div class="where"><span>${where}</span></div>`; });
+</script>
+</body>
+</html>
