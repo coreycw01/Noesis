@@ -55,6 +55,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 .obj .halo { fill: none; stroke: var(--c); stroke-width: 0; opacity: 0; transition: opacity .2s, stroke-width .2s; }
 .obj:hover .halo, .obj:focus-visible .halo { opacity: .9; stroke-width: 2.5; }
 .obj .hit { fill: transparent; }
+.drk { transition: transform .25s; } .obj[data-i="drawer"]:hover .drk:first-of-type, .obj[data-i="drawer"]:focus-visible .drk:first-of-type { transform: translateY(5px); }
 .obj.today .mark { display: block; }
 .mark { display: none; }
 .mark circle { fill: var(--c); }
@@ -123,6 +124,7 @@ html.room-day .flame { opacity: .55; }
 #room-tag b { display: block; font: italic 600 18px/1.2 var(--serif); }
 #room-tag span { display: block; font-size: 13px; color: var(--quiet); margin-top: 3px; }
 #room-tag i { display: block; font-style: normal; font-size: 12px; color: var(--c); margin-top: 5px; }
+#room-tag i:empty { display: none; }
 #room-tag i::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
 #room-tag.on { opacity: 1; }
 
@@ -161,6 +163,18 @@ html.room-day .flame { opacity: .55; }
 .sheet-about dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 6px 0 10px; }
 .sheet-about dt { font-weight: 600; }
 .sheet-about dd { margin: 0; color: var(--quiet); }
+.sheet-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 24px 14px; border-top: 1px solid var(--hair); background: var(--panel); border-radius: 0 0 12px 12px; }
+.sheet-keep label { font: italic 600 16px var(--serif); }
+.sheet-keep input { flex: 1 1 260px; min-width: 0; border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: 15px var(--sans); }
+.sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
+.sheet-keep .kept { font-size: 14px; color: var(--quiet); }
+#room.drawer-open .sheet-keep, #room.drawer-open .sheet-head .about { display: none; }
+.slips { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 760px; }
+.slips li { padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); border-left: 3px solid var(--sc, var(--accent)); margin: 10px 0; }
+.slips b { display: block; font: italic 600 17px var(--serif); color: var(--sc); }
+.slips p { margin: 4px 0 2px; font-size: 16px; }
+.slips small { color: var(--quiet); font-size: 13px; }
+.slips-empty { padding: 24px; color: var(--quiet); }
 .sheet-body { flex: 1; overflow: auto; overscroll-behavior: contain; }
 .sheet-body .station { padding: 18px 0 28px !important; border: 0 !important; min-height: 0 !important; background: none !important; }
 .sheet-body .station .wrap { max-width: none; padding: 0 24px; }
@@ -191,6 +205,7 @@ html.room-day .flame { opacity: .55; }
       <div class="tools"><button type="button" class="about">What is this?</button><button type="button" class="x" aria-label="Put it back">×</button></div></div>
     <div class="sheet-about"></div>
     <div class="sheet-body"></div>
+    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
   </section>
   <div id="room-shelf" hidden></div>
 </div>
@@ -214,6 +229,7 @@ const I = {
   sieve:   { n: 'The sieve', g: 'One test flags your laptop. Guess the odds, then pour the whole batch through.', t: '2 min', c: '--cla', m: '#8C96A3', a: '#E0563C' },
   thirds:  { n: 'Two thirds of the average', g: 'Pick a number, guess the crowd, and see how many steps ahead you think.', t: '2 min', c: '--enc', m: '#6B4A2E', a: '#C9A043' },
   order:   { n: 'The order trap', g: 'Judge two cases that differ in one detail. See if the one you met first changed how you judged the second.', t: '4 min', c: '--cla', m: '#D9B36A' },
+  drawer:  { n: 'Your drawers', g: 'Everything you kept from the instruments.', t: '', c: '--accent', m: '#A27B52' },
   chair:   { n: 'Two chairs', g: 'Say your side, then sit in their chair and answer as they would.', t: '5 min', c: '--exp', m: '#B6553A', a: '#3F6A9C' },
 };
 const PLACES = [
@@ -308,8 +324,10 @@ s += r(1640, 180, 300, 180, 'W', 4) + `<rect x="1652" y="192" width="276" height
 s += `<text class="chalk h" x="1668" y="222">Set out for you today</text>`;
 s += `<text class="chalk" x="1668" y="256">The caliper, for courage (48 words)</text><text class="chalk" x="1668" y="282">The fuse box, for yesterday's plan</text><text class="chalk" x="1668" y="308">The order trap, for a flaring position</text>`;
 // Desk.
-s += r(1600, 552, 640, 20, 'W', 3) + r(1616, 572, 20, 68, 'W') + r(2020, 572, 210, 68, 'W');
-for (let k = 0; k < 3; k++) s += ln(2020, 572 + k * 22 + 22, 2230, 572 + k * 22 + 22, 'l') + ci(2125, 583 + k * 22, 3, 'K');
+s += r(1600, 552, 640, 20, 'W', 3) + r(1616, 572, 20, 68, 'W');
+// The drawers: where everything you keep from an instrument goes.
+let drw = r(2020, 572, 210, 68, 'M'); for (let k = 0; k < 3; k++) drw += `<g class="drk">${r(2026, 575 + k * 21, 198, 18, 'M2', 2)}${r(2111, 581 + k * 21, 28, 5, 'S', 2)}</g>`;
+s += obj('drawer', [2016, 568, 218, 74], drw);
 // Lamp.
 s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L') + pth('M2178 432l64-10l12 42l-86 10z', 'P') + `<ellipse class="lamp-pool" cx="2060" cy="560" rx="380" ry="150" fill="url(#rm-lamp)"/>`;
 // The caliper, brass and steel, alone on the desk. Its jaw slides.
@@ -322,8 +340,12 @@ s += obj('distill', [1632, 482, 276, 76], calArt);
 const d12 = (cx, R, fill, ink, num, dl) => { const cy = 552 - R * .96, P = (a, rr) => `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`, rad = d => d * Math.PI / 180;
   const outer = Array.from({ length: 10 }, (_, k) => P(rad(-90 + k * 36), R)).join(' '), inner = Array.from({ length: 5 }, (_, k) => P(rad(-90 + k * 72), R * .56)).join(' ');
   const spokes = Array.from({ length: 5 }, (_, k) => { const a = rad(-90 + k * 72); return `<line x1="${(cx + Math.cos(a) * R * .56).toFixed(1)}" y1="${(cy + Math.sin(a) * R * .56).toFixed(1)}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}"/>`; }).join('');
-  return mv('roll', 9, cx, cy, `<polygon points="${outer}" fill="${fill}" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><g stroke="var(--il)" stroke-width="1" opacity=".55">${spokes}</g><polygon points="${inner}" fill="${fill}" stroke="var(--il)" stroke-width="1.2" stroke-linejoin="round"/><text x="${cx}" y="${(cy + R * .2).toFixed(1)}" text-anchor="middle" style="font:700 ${Math.round(R * .62)}px var(--sans);fill:${ink}">${num}</text>`, dl); };
-s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#261C2C', 7, -1) + d12(1976, 19, '#C0483A', '#FBF3E6', 12, -4) + d12(2014, 19, '#3E64A8', '#FBF3E6', 4, -7));
+  return mv('roll', 9, cx, cy, `<polygon points="${outer}" fill="${fill}" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><g stroke="var(--il)" stroke-width="1" opacity=".55">${spokes}</g><polygon points="${inner}" fill="${fill}" stroke="var(--il)" stroke-width="1.2" stroke-linejoin="round"/>${num(cx, cy, ink)}`, dl); };
+// What each die asks, drawn on its face: through whose eyes, under what limit, at what time.
+const eye = (x, y, k) => `<path d="M${x - 7.5} ${y}q7.5-7.5 15 0q-7.5 7.5-15 0z" fill="none" stroke="${k}" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.6" fill="${k}"/>`;
+const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="${x - 5.5}" y="${y - 1}" width="11" height="8" rx="1.5" fill="${k}"/>`;
+const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
+s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#261C2C', eye, -1) + d12(1976, 19, '#C0483A', '#FBF3E6', lock, -4) + d12(2014, 19, '#3E64A8', '#FBF3E6', clock, -7));
 // The iceberg: a glass paperweight. The berg rides in its water.
 const iceArt = shade(2086, 553, 52, 5) + r(2036, 544, 100, 9, 'M2', 3)
   + `<path d="M2046 512h80l2 33h-84z" fill="var(--m)" opacity=".55"/>`
@@ -450,8 +472,8 @@ const tag = document.getElementById('room-tag');
 document.querySelectorAll('.obj').forEach(o => { const id = o.dataset.i;
   if (TODAY[id]) o.classList.add('today');
   const show = () => { const b = o.querySelector('.hit').getBoundingClientRect(); tag.querySelector('b').textContent = I[id].n;
-    tag.style.setProperty('--c', `var(${I[id].c})`); tag.querySelector('i').textContent = `${STAGE[I[id].c]} stage`;
-    tag.querySelector('span').textContent = TODAY[id] || I[id].g; tag.style.left = (b.left + b.width / 2) + 'px'; tag.style.top = b.top + 'px'; tag.classList.add('on'); };
+    tag.style.setProperty('--c', `var(${I[id].c})`); tag.querySelector('i').textContent = STAGE[I[id].c] ? `${STAGE[I[id].c]} stage` : '';
+    tag.querySelector('span').textContent = id === 'drawer' ? keptLine() : TODAY[id] || I[id].g; tag.style.left = (b.left + b.width / 2) + 'px'; tag.style.top = b.top + 'px'; tag.classList.add('on'); };
   o.addEventListener('pointerenter', show); o.addEventListener('focus', show);
   o.addEventListener('pointerleave', () => tag.classList.remove('on')); o.addEventListener('blur', () => tag.classList.remove('on'));
   o.addEventListener('click', () => { if (!suppress) open(id, o); });
@@ -460,7 +482,26 @@ document.querySelectorAll('.obj').forEach(o => { const id = o.dataset.i;
 /* ---------- picking an instrument up ---------- */
 const sheet = document.getElementById('room-sheet'), body = sheet.querySelector('.sheet-body'), about = sheet.querySelector('.sheet-about'), shelf = document.getElementById('room-shelf');
 let lastFocus = null;
+const KEY = 'noesis-room-drawer';
+const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify([
+  { id: 'fuse', text: 'Book the call with the landlord by Friday, before the lease question gets bigger.', at: Date.now() - 864e5 * 2 },
+  { id: 'distill', text: 'Courage, in one word: anyway.', at: Date.now() - 864e5 * 5 } ]));
+const keptLine = () => { const n = kept().length; return n ? `${n} thing${n > 1 ? 's' : ''} kept. Open to read them.` : 'Nothing kept yet. Each instrument ends with a line to keep.'; };
+const ago = t => { const d = Math.round((Date.now() - t) / 864e5); return d < 1 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`; };
+const esc2 = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'drawer'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+  const list = kept().slice().reverse(); sheet.querySelector('h2').textContent = 'Your drawers';
+  sheet.querySelector('.goal').textContent = 'What you kept from the instruments. In the app, these also show on My Desk.';
+  sheet.querySelector('.where').textContent = keptLine().replace(' Open to read them.', '');
+  body.innerHTML = list.length ? `<ul class="slips">${list.map(k => `<li style="--sc:var(${I[k.id] ? I[k.id].c : '--accent'})"><b>${I[k.id] ? I[k.id].n : 'A note'}</b><p>${esc2(k.text)}</p><small>${ago(k.at)}</small></li>`).join('')}</ul>` : `<p class="slips-empty">Nothing here yet. Finish an instrument and keep one line from it.</p>`;
+  room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--accent)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
+const keepForm = sheet.querySelector('.sheet-keep');
+keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
+  localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function open(id, o) {
+  if (id === 'drawer') return openDrawer(o);
+  keepForm.querySelector('.kept').textContent = '';
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
   const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   const plate = st.querySelector('.plate'); const intro = plate.querySelector('h2 + p'); const dl = plate.querySelector('dl');
@@ -473,7 +514,7 @@ function open(id, o) {
   enhance(id, st);
   setTimeout(() => sheet.querySelector('.x').focus(), 400);
 }
-function close() { if (!zoomed) return; const st = document.getElementById(zoomed); shelf.appendChild(st); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
+function close() { if (!zoomed) return; if (zoomed === 'drawer') { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(document.getElementById(zoomed)); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
 sheet.querySelector('.x').onclick = close; document.getElementById('room-veil').onclick = close;
 sheet.querySelector('.about').onclick = e => { const on = about.classList.toggle('on'); e.target.setAttribute('aria-expanded', on); e.target.textContent = on ? 'Hide' : 'What is this?'; };
 document.querySelectorAll('section.station').forEach(st => shelf.appendChild(st));
