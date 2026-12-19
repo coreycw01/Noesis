@@ -70,7 +70,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-bob   { 0%,100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-1.4deg); } 70% { transform: translateY(1px) rotate(1.2deg); } }
 @keyframes rm-sway  { 0%,100% { transform: skewX(0); } 50% { transform: skewX(1.6deg); } }
 @keyframes rm-swayr { 0%,100% { transform: skewX(0); } 50% { transform: skewX(-1.6deg); } }
-@keyframes rm-roll  { 0%,72%,100% { transform: translate(0,0) rotate(0); } 80% { transform: translate(6px,-22px) rotate(120deg); } 88% { transform: translate(12px,0) rotate(270deg); } 93% { transform: translate(14px,-4px) rotate(330deg); } 97% { transform: translate(14px,0) rotate(360deg); } }
+@keyframes rm-roll  { 0%,70% { transform: translate(0,0) rotate(0); } 78% { transform: translate(5px,-20px) rotate(120deg); } 86% { transform: translate(9px,0) rotate(250deg); } 92% { transform: translate(5px,-5px) rotate(320deg); } 100% { transform: translate(0,0) rotate(360deg); } }
 @keyframes rm-lift  { 0%,60%,100% { transform: rotate(0) translateY(0); } 72% { transform: rotate(-2.4deg) translateY(-7px); } 82% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-.6deg) translateY(-2px); } 92% { transform: rotate(0) translateY(0); } }
 @keyframes rm-jaw   { 0%,15%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-104px); } }
 @keyframes rm-needle{ 0%,100% { transform: rotate(-38deg); } 40% { transform: rotate(26deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(32deg); } }
@@ -90,6 +90,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-sandT { 0% { transform: scaleY(1); } 86%,100% { transform: scaleY(.1); } }
 @keyframes rm-sandB { 0% { transform: scaleY(.1); } 86%,100% { transform: scaleY(1); } }
 @keyframes rm-slide { 0%,55%,100% { transform: translateX(0); } 68%,76% { transform: translateX(-36px); } 88% { transform: translateX(4px); } 93% { transform: translateX(0); } }
+@keyframes rm-topple { 0%,30% { transform: rotate(0); } 38%,82% { transform: rotate(72deg); } 92%,100% { transform: rotate(0); } }
 @keyframes rm-beam  { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes rm-panL  { 0%,100% { transform: translateY(5.6px); } 50% { transform: translateY(-5.6px); } }
 @keyframes rm-panR  { 0%,100% { transform: translateY(-5.6px); } 50% { transform: translateY(5.6px); } }
@@ -223,7 +224,7 @@ const I = {
   ice:     { n: 'The iceberg', g: 'Sink each thought to its layer, from what happened down to the belief under it.', t: '2 min', c: '--exp', m: '#4F86A8' },
   fuse:    { n: 'The fuse box', g: 'Your plan already failed. Pull the two fuses that blew and decide what you\'ll do this week.', t: '3 min', c: '--act', m: '#2F5C4A', a: '#E3A63B' },
   loop:    { n: 'Loop gears', g: 'Set each belt, turn the first wheel, and see if the problem feeds itself.', t: '3 min', c: '--act', m: '#3E8A5F' },
-  tree:    { n: 'The valves', g: 'Open each effect of a rule to see what it causes next.', t: '2 min', c: '--act', m: '#B46A3C', a: '#B93A32' },
+  tree:    { n: 'The dominoes', g: 'Tip over a rule you\'re about to set and watch what it knocks down next, and what that knocks down.', t: '2 min', c: '--act', m: '#EFE6D2', a: '#261C2C' },
   rule:    { n: 'The rule box', g: 'Crack a hidden rule. The trick is testing numbers you expect to fail.', t: '5 min', c: '--q', m: '#3D4A8C' },
   bridge:  { n: 'The analogy bridge', g: 'Build a bridge between two ideas, plank by plank, then walk across and see where it gives.', t: '3 min', c: '--def', m: '#8F6A48', a: '#5B8FB5' },
   sieve:   { n: 'The sieve', g: 'One test flags your laptop. Guess the odds, then pour the whole batch through.', t: '2 min', c: '--cla', m: '#8C96A3', a: '#E0563C' },
@@ -347,12 +348,12 @@ const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v
 const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
 s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#261C2C', eye, -1) + d12(1976, 19, '#C0483A', '#FBF3E6', lock, -4) + d12(2014, 19, '#3E64A8', '#FBF3E6', clock, -7));
 // The iceberg: a glass paperweight. The berg rides in its water.
-const iceArt = shade(2086, 553, 52, 5) + r(2036, 544, 100, 9, 'M2', 3)
-  + `<path d="M2046 512h80l2 33h-84z" fill="var(--m)" opacity=".55"/>`
-  + mv('berg', 5, 2086, 512, `<path d="M2066 512l20-30l12 12l10-4l8 22z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M2060 512h58l-8 22l-22 8l-22-10z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
-  + `<path d="M2044 512q8-4 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
-  + pth('M2040 546q0-88 46-88q46 0 46 88', 'o') + pth('M2054 500q4-24 22-30', 'o', 'opacity:.4');
-s += obj('ice', [2034, 452, 104, 104], iceArt);
+const iceArt = shade(2112, 553, 52, 5) + r(2062, 544, 100, 9, 'M2', 3)
+  + `<path d="M2072 512h80l2 33h-84z" fill="var(--m)" opacity=".55"/>`
+  + mv('berg', 5, 2112, 512, `<path d="M2092 512l20-30l12 12l10-4l8 22z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M2086 512h58l-8 22l-22 8l-22-10z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
+  + `<path d="M2070 512q8-4 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
+  + pth('M2066 546q0-88 46-88q46 0 46 88', 'o') + pth('M2080 500q4-24 22-30', 'o', 'opacity:.4');
+s += obj('ice', [2060, 452, 104, 104], iceArt);
 // The fuse box on the wall: green steel, amber fuses, one of them flickering.
 let fb = shadeR(1998, 180, 150, 190) + r(1990, 170, 150, 190, 'M', 6) + `<rect x="2002" y="182" width="126" height="166" rx="3" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/>`;
 for (let k = 0; k < 3; k++) { const f = r(2016 + k * 36, 206, 26, 60, 'A', 4) + ln(2029 + k * 36, 214, 2029 + k * 36, 258, 'l'); fb += k === 1 ? mv('flick', 4, 2065, 236, f) : f; }
@@ -369,13 +370,14 @@ LG.forEach(([x, y, d], k) => lg += mv(d > 0 ? 'spin' : 'spinr', 10, x, y, gear(x
 s += obj('loop', [2524, 194, 262, 214], lg);
 // Tools, for company.
 s += pth('M2880 220v120M2866 220h28', 'L') + pth('M2950 210l10 140l20 0l10-140z', 'W') + `<circle class="l" cx="3060" cy="260" r="30"/>` + pth('M3140 210v80l-14 40h28l-14-40', 'L') ;
-// The valves: their own pipe on the wall past the pegboard. Wheels turn; water drips.
-const pipe = d => `<path d="${d}" fill="none" stroke="var(--il)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--m)" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-const wheel = (x, y, dl) => mv('spin', 8, x, y, ci(x, y, 15, 'A') + ci(x, y, 9, 'o') + ln(x - 15, y, x + 15, y, 'o') + ln(x, y - 15, x, y + 15, 'o') + ci(x, y, 3, 'K'), dl);
-let vv = r(3266, 140, 48, 12, 'S', 3) + pipe('M3290 152V230M3290 230H3226V330M3290 230H3354V330M3290 230V330');
-[3226, 3290, 3354].forEach((x, k) => vv += r(x - 9, 330, 18, 14, 'S', 2) + wheel(x, 290, -k * 2.4) + mv('drip', 3.5, x, 350, `<path d="M${x} 348q-4 7 0 10q4-3 0-10z" fill="#5B8FB5"/>`, -k * 1.1));
-vv += ci(3290, 230, 11, 'S');
-s += obj('tree', [3200, 136, 182, 294], vv);
+// The dominoes: on a shelf past the pegboard. The first one tips and the chain splits: an effect, then its effects.
+const domino = (x, base, h, dl) => { const w = Math.round(h * .36), y = base - h;
+  return mv('topple', 7, x + w, base, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--m)" stroke="var(--il)" stroke-width="1.6"/><line x1="${x + 2}" y1="${y + h / 2}" x2="${x + w - 2}" y2="${y + h / 2}" stroke="var(--il)" stroke-width="1"/><circle cx="${x + w / 2}" cy="${y + h * .26}" r="1.6" fill="var(--a)"/><circle cx="${x + w / 2}" cy="${y + h * .74}" r="1.6" fill="var(--a)"/>`, dl); };
+let dm = shadeR(3186, 406, 204, 8, 3) + r(3180, 400, 210, 9, 'M2', 2) + pth('M3196 409l10 22M3374 409l-10 22', 'o');
+dm += domino(3188, 400, 48, 0);
+[3242, 3278, 3314, 3350].forEach((x, k) => dm += domino(x, 384, 34, .35 + k * .3));
+[3226, 3262, 3298, 3334, 3368].forEach((x, k) => dm += domino(x, 400, 40, .3 + k * .28));
+s += obj('tree', [3180, 340, 214, 94], dm);
 // The bench.
 s += r(2490, 552, 1020, 26, 'W', 3) + r(2510, 578, 24, 62, 'W') + r(3466, 578, 24, 62, 'W') + ln(2534, 610, 3466, 610, 'l');
 // Rule box: navy, ivory number tiles, two lamps taking turns, a lever.

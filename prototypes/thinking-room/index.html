@@ -1119,7 +1119,7 @@ function svPanel(){const st=S.sv;
 
 /* ================= 10. valves: second-order effects ================= */
 function wheel(open){return`<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><g class="vw" style="transform:rotate(${open?90:0}deg)"><circle class="P" cx="24" cy="24" r="19"/>${knurl(24,24,19,18)}<line class="L" x1="24" y1="7" x2="24" y2="41"/><line class="L" x1="7" y1="24" x2="41" y2="24"/><circle class="Q" cx="24" cy="24" r="5"/></g></svg>`}
-function drawTree(){const st=S.tr,b=$('b-tree');
+function drawTreeOld(){const st=S.tr,b=$('b-tree');
  b.innerHTML=`<div class="tank"><span class="src">The rule you're about to set</span><b>${esc(TREE.d)}</b></div><div class="pipes">${TREE.first.map((f,i)=>{const o=!!st.open[i];return`<div class="pipe${o?' on':''}"><button class="valve" data-i="${i}" aria-pressed="${o}" aria-label="Valve: ${esc(f[0])}. ${o?'Open':'Closed'}">${wheel(o)}</button><p class="first">${esc(f[0])}</p>${o?`<div class="then">${f[1].map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}</div>`}).join('')}</div>`;
  b.querySelectorAll('.valve').forEach(v=>v.onclick=()=>{const i=+v.dataset.i;st.open[i]=!st.open[i];drawTree();$('b-tree').querySelector(`.valve[data-i="${i}"]`).focus()});
  const n=Object.values(st.open).filter(Boolean).length;
@@ -1140,7 +1140,7 @@ function drawFuse(){const st=S.fu,b=$('b-fuse');
  $('fuPanel').querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{st.fix[x.dataset.f]=x.value})}
 
 /* ================= 12. analogy bridge ================= */
-function drawBridge(){const st=S.br,b=$('b-bridge'),W=benchW('b-bridge'),H=230;
+function drawBridgeOld(){const st=S.br,b=$('b-bridge'),W=benchW('b-bridge'),H=230;
  const n=ANALOGY.f.length,x0=W*.2,x1=W*.8,pw=(x1-x0)/n,y=120;
  let s=svgOpen(W,H,`A bridge of ${n} planks from "video recording" to "memory".`)+`<rect class="M" x="8" y="8" width="${W-16}" height="${H-16}" rx="14"/>
   <path class="P" d="M14 ${y}h${x0-14}v${H-y-14}h-${x0-14}z"/><path class="P" d="M${x1} ${y}h${W-14-x1}v${H-y-14}h-${W-14-x1}z"/>
@@ -1289,6 +1289,151 @@ const PROP=[
  ['Lab: experience machine','yes','keep','As the plug-in then unplug flip (#8), it catches a real status-quo pull.']];
 $('propT').tBodies[0].innerHTML=PROP.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="d ${r[1]}">${D[r[1]]}</span></td><td><span class="v ${r[2]}">${V[r[2]]}</span></td><td>${esc(r[3])}</td></tr>`).join('');
 
+
+const BV = (() => {
+const HOLD = 'hold', FLEX = 'flex', GIVE = 'give';
+const PAIRS = [
+ { a: 'Memory', b: 'A video recording', span: 4,
+   why: 'People reach for this comparison all the time, in courtrooms most of all, where a confident witness can sound like a playback. In 1974 Elizabeth Loftus and John Palmer showed people a film of a car crash, then asked how fast the cars were going when they "smashed" or "hit" each other. The "smashed" group gave higher speeds, and a week later more of them remembered broken glass that was never in the film.',
+   src: 'Loftus, E. and Palmer, J. (1974). Reconstruction of automobile destruction. Journal of Verbal Learning and Verbal Behavior, 13.',
+   planks: [
+    [HOLD, 'Both keep a trace of something that really happened.', 'A memory starts as a trace of a real event, as a recording does.'],
+    [HOLD, 'Both can fade or get damaged over time.', 'Memories fade; tapes and files degrade.'],
+    [HOLD, 'Both only hold what the camera was pointed at.', 'You remember what you paid attention to, as a camera keeps only its frame.'],
+    [HOLD, 'Both can be edited after the fact.', 'The deepest plank: a memory is rebuilt each time you recall it, and it can change, as the crash study showed.'],
+    [FLEX, 'Both are stored somewhere physical.', 'True, but it says nothing about how either one works.'],
+    [FLEX, 'Both can be shared with other people.', 'You can tell someone a memory, but they get your telling, not a playback.'],
+    [GIVE, 'Playing it back leaves it unchanged.', 'Recalling a memory rebuilds it, and the rebuilt version can differ from the first.'],
+    [GIVE, 'Both record events second by second, in full.', 'Memory keeps the gist and what mattered to you, not a full record.'] ] },
+ { a: "A country's budget", b: 'A household budget', span: 5,
+   why: 'Leaders use this comparison to explain cutting spending. In 2008 Angela Merkel said the banks should simply have asked a Swabian housewife, the German picture of thrift. In his 2010 State of the Union, Barack Obama said families were tightening their belts and the federal government should do the same. Many economists push back: what a household spends doesn\'t come back to it as income, but some of what a government spends does, through wages and taxes.',
+   src: 'Merkel, speech to the CDU party conference, Stuttgart, December 2008. Obama, State of the Union address, January 2010.',
+   planks: [
+    [HOLD, 'Both pay interest on what they borrow.', 'Borrowing costs both of them, year after year.'],
+    [HOLD, 'Both can borrow for things that pay off later, like a house or a railway.', 'Borrowing to build something lasting works the same way for both.'],
+    [HOLD, 'Lenders charge both more when they doubt they\'ll be repaid.', 'Countries that look risky pay higher rates, as households with poor credit do.'],
+    [HOLD, 'Both must choose what to give up when money is short.', 'Trade-offs are real for both.'],
+    [HOLD, 'Both get into trouble if debt grows much faster than income.', 'For a country, income means the whole economy and the taxes it brings in.'],
+    [FLEX, 'Both are a list of money in and money out.', 'True of any budget. It doesn\'t tell you how either one behaves.'],
+    [FLEX, 'Both are called budgets.', 'A shared word, not a shared mechanism.'],
+    [GIVE, 'Cutting spending always leaves more money over.', 'Some of a government\'s spending is other people\'s income. Cut it and the economy and tax take can shrink, so the saving can be smaller than planned.'],
+    [GIVE, 'Neither can make its own money.', 'A country with its own currency can create money. It isn\'t free, the risk is inflation, but no household can do it at all.'],
+    [GIVE, 'Both should aim to pay off every debt.', 'Most governments carry debt for good and roll it over. What matters is whether it stays affordable next to the size of the economy.'] ] },
+ { a: 'The brain', b: 'A computer', span: 4,
+   why: 'Each age compares the mind to its newest machine: water pumps, clocks, the telegraph, and now computers. John von Neumann\'s lectures, published in 1958 as The Computer and the Brain, set out where the two are alike and where they differ. In 2016 the psychologist Robert Epstein argued the comparison misleads us, because the brain doesn\'t store memories at addresses or copy them out.',
+   src: 'von Neumann, J. (1958). The Computer and the Brain. Yale University Press. Epstein, R. (2016). The empty brain. Aeon.',
+   planks: [
+    [HOLD, 'Both take information in, change it, and act on it.', 'Input, processing, output: a real shared structure.'],
+    [HOLD, 'Both give bad answers when fed bad information.', 'Garbage in, garbage out holds for people too.'],
+    [HOLD, 'Both can only handle so much at once.', 'Working memory holds only a few things at a time; computers have limits too.'],
+    [HOLD, 'Both run on physical parts that can fail.', 'Damage the parts and both lose abilities.'],
+    [FLEX, 'Both use electricity.', 'Neurons do signal electrically, but chemistry does as much of the work. A shared ingredient, not a shared design.'],
+    [FLEX, 'Both have something called memory.', 'A shared word. How the two remember is very different.'],
+    [GIVE, 'Both store each memory at an address you can look up.', 'The brain has no addresses. Recalling is rebuilding, spread across many cells.'],
+    [GIVE, 'Both follow one instruction at a time, in order.', 'Billions of neurons fire at once; the brain works massively in parallel.'],
+    [GIVE, 'You could copy one onto the other.', 'No one knows how to read a mind out of a brain. The comparison makes it sound like a file transfer.'] ] } ];
+const KIND = { hold: ['Holds', 'var(--act)'], flex: ['Flexes', 'var(--enc)'], give: ['Gives way', 'var(--cla)'] };
+const MAX = 7;
+const shuffle = (n, seed) => { const a = [...Array(n).keys()]; let x = seed; for (let i = n - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const st = { p: 0, laid: [], phase: 'build', step: -1, res: null };
+const order = () => shuffle(PAIRS[st.p].planks.length, 17 + st.p * 31);
+const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Update the plate so "What is this?" describes the new game.
+const plate = document.querySelector('#bridge .plate');
+if (plate) { const p = plate.querySelector('h2 + p'); if (p) p.textContent = 'A comparison carries you from what you know to what you don\'t. Build one plank by plank, guess how far it has to reach, then walk across and see where it gives. Dedre Gentner\'s research on analogy (1983) found that strong comparisons share how things work, not just how they look.';
+  const dl = plate.querySelector('dl'); if (dl) dl.innerHTML = '<dt>Trains</dt><dd>Telling a comparison that explains from one that only sounds right.</dd><dt>Reach for it when</dt><dd>An argument rests on "it\'s just like…".</dd>'; }
+
+function result() { const P = PAIRS[st.p], N = P.span; let weak = [], prev = false;
+  for (let i = 0; i < N; i++) { const k = st.laid[i]; if (k === undefined) return { fall: i, why: 'gap' };
+    const kind = P.planks[k][0]; if (kind === GIVE) return { fall: i, why: 'give' };
+    if (kind === FLEX) { if (prev) return { fall: i, why: 'flex2', weak: [...weak, i] }; weak.push(i); prev = true; } else prev = false; }
+  return { fall: -1, weak }; }
+
+function svg() { const b = document.getElementById('b-bridge'), P = PAIRS[st.p];
+  const W = (typeof benchW === 'function' ? benchW('b-bridge') : 0) || b.clientWidth || 800, H = 250;
+  const x0 = Math.max(80, W * .15), pw = Math.min(96, (W - x0 - 70) / MAX), deck = 118, river = 176, xB = x0 + P.span * pw, known = st.phase !== 'build';
+  const lab = (x, y, t, anchor = 'middle', op = 1) => `<text x="${x}" y="${y}" text-anchor="${anchor}" style="font:italic 600 15px var(--serif);fill:var(--ink);opacity:${op}">${E(t)}</text>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="A bridge from ${E(P.a)} to ${E(P.b)}, ${st.laid.length} planks laid.">`;
+  s += `<rect x="${x0 - 4}" y="${river}" width="${W - x0 - 6}" height="${H - river - 10}" rx="6" fill="color-mix(in srgb, var(--exp) 22%, transparent)"/>`;
+  s += `<path d="M${x0 + 10} ${river + 18}q14-6 28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0" fill="none" stroke="var(--exp)" stroke-opacity=".5" stroke-dasharray="6 8"/>`;
+  s += `<path d="M10 ${deck}H${x0}V${H - 10}H10Z" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>` + lab((10 + x0) / 2, deck + 34, P.a);
+  if (known) s += `<path d="M${xB} ${deck}H${W - 10}V${H - 10}H${xB}Z" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>` + lab(Math.min((xB + W - 10) / 2, W - 70), deck + 34, P.b);
+  else { s += `<path d="M${W - 70} ${deck}H${W - 10}V${H - 10}H${W - 70}Z" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 5" opacity=".6"/>` + lab(W - 14, deck - 16, P.b + ': how far?', 'end', .75);
+    for (let i = 0; i < MAX; i++) s += `<rect x="${x0 + i * pw + 3}" y="${deck}" width="${pw - 6}" height="12" rx="3" fill="none" stroke="var(--hair)" stroke-dasharray="4 4"/>`; }
+  st.laid.forEach((k, i) => { const kind = P.planks[k][0], x = x0 + i * pw + 3, beyond = known && i >= P.span, tested = known && i <= st.step && !beyond;
+    let tf = '', fill = 'color-mix(in srgb, #B08A5E 60%, var(--sheet))';
+    if (tested) { fill = `color-mix(in srgb, ${KIND[kind][1]} 55%, var(--sheet))`; if (kind === FLEX) tf = `translate(0 4) rotate(${i % 2 ? 3 : -3} ${x + pw / 2} ${deck})`;
+      if (st.res && st.res.fall === i) tf = `translate(0 70) rotate(28 ${x + pw / 2} ${deck})`; }
+    s += `<g transform="${tf}" opacity="${beyond ? .35 : 1}"><rect x="${x}" y="${deck}" width="${pw - 6}" height="12" rx="3" fill="${fill}" stroke="var(--line)" stroke-width="1.4"/><text x="${x + (pw - 6) / 2}" y="${deck + 28}" text-anchor="middle" style="font:12px var(--sans);fill:var(--quiet)">${i + 1}</text></g>`; });
+  // The walker.
+  let wx = x0 - 22, wy = deck; if (st.step >= 0) wx = x0 + st.step * pw + pw / 2;
+  if (st.phase === 'done' && st.res.fall < 0) wx = xB + 26;
+  if (st.phase === 'done' && st.res.fall >= 0) wy = river + 26;
+  s += `<g transform="translate(${wx} ${wy})"><circle cx="0" cy="-30" r="8" fill="var(--c)" stroke="var(--line)" stroke-width="1.4"/><path d="M-10 0q0-22 10-22q10 0 10 22z" fill="var(--c)" stroke="var(--line)" stroke-width="1.4"/></g>`;
+  b.innerHTML = s + `</svg>`; }
+
+function panel() { const P = PAIRS[st.p], el = document.getElementById('brPanel'), N = P.span; let h = '';
+  if (st.phase === 'build') {
+    h += `<p>Get from <b>${E(P.a)}</b> to <b>${E(P.b.toLowerCase())}</b>. Lay the planks you trust, as many as you think the gap needs. The far bank is in fog: you won't know how far it is until you walk.</p>`;
+    h += `<ul class="bv-tray">${order().map(k => { const at = st.laid.indexOf(k); return `<li><button type="button" data-k="${k}" aria-pressed="${at >= 0}" data-slot="${at + 1}">${E(P.planks[k][1])}</button></li>`; }).join('')}</ul>`;
+    h += `<p class="bv-ai">${st.laid.length ? `${st.laid.length} plank${st.laid.length > 1 ? 's' : ''} laid. Tap a laid plank to lift it.` : 'Tap a plank to lay it next.'}</p>`;
+    h += `<div class="ctrl"><button class="btn go" id="bvWalk"${st.laid.length ? '' : ' disabled'}>Walk across</button><button class="btn" id="bvClear"${st.laid.length ? '' : ' disabled'}>Clear the bridge</button><button class="btn" id="bvNext">Another pair</button></div>`;
+  } else if (st.phase === 'walking') h += `<p class="bv-verdict">Walking…</p>`;
+  else { const r = st.res, laidN = st.laid.length; let v = '', d = '';
+    if (r.why === 'gap') { v = `You ran out of bridge at plank ${r.fall + 1}.`; d = `${P.b} was ${N} planks away. You laid ${laidN}. These two ideas are further apart than they first look.`; }
+    else if (r.why === 'give') { v = `Plank ${r.fall + 1} gave way.`; d = `"${P.planks[st.laid[r.fall]][1]}" ${P.planks[st.laid[r.fall]][2]}`; }
+    else if (r.why === 'flex2') { v = `Two weak planks in a row, and the second gave way.`; d = `Planks ${r.fall} and ${r.fall + 1} only look alike on the surface. One flexing plank you can cross; two together won't hold you.`; }
+    else if (!r.weak.length) { v = 'A solid crossing.'; d = `Every plank you walked on carries something the two ideas really share.`; }
+    else if (r.weak.length === 1) { v = 'You made it. One plank flexed under you.'; d = `Plank ${r.weak[0] + 1} only looks alike on the surface.`; }
+    else { v = 'You made it, barely.'; d = `Planks ${r.weak.map(i => i + 1).join(' and ')} only look alike on the surface.`; }
+    if (r.fall < 0 && laidN > N) d += ` You laid ${laidN} for a ${N}-plank gap, so the last ${laidN - N} never got tested.`;
+    h += `<p class="bv-verdict">${E(v)}</p><p>${E(d)}</p>`;
+    h += `<ul class="bv-list">${st.laid.map((k, i) => { const [kind, t, why] = P.planks[k]; return `<li style="--k:${KIND[kind][1]}"><b>${i + 1}. ${KIND[kind][0]}.</b>${E(t)}<span>${E(why)}</span></li>`; }).join('')}</ul>`;
+    const missed = P.planks.map((p, k) => [p, k]).filter(([p, k]) => p[0] === HOLD && !st.laid.includes(k));
+    if (missed.length) h += `<p><b>Left in the pile that would have held:</b> ${missed.map(([p]) => E(p[1])).join(' ')}</p>`;
+    h += `<div class="bv-why"><h4>Why this pair</h4><p>${E(P.why)}</p><p class="src">${E(P.src)}</p></div>`;
+    h += `<p class="say">What comparison are you leaning on right now? Find the plank that gives way.</p>`;
+    h += `<p class="bv-ai">In the app, Noesis builds a fresh pair every time, often from a comparison in one of your own positions, and says where each fact comes from.</p>`;
+    h += `<div class="ctrl"><button class="btn" id="bvAgain">Rebuild this bridge</button><button class="btn go" id="bvNext">Another pair</button></div>`; }
+  el.innerHTML = h;
+  el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => { const k = +btn.dataset.k, at = st.laid.indexOf(k);
+    if (at >= 0) st.laid.splice(at, 1); else if (st.laid.length < MAX) st.laid.push(k); draw(); const q = el.querySelector(`[data-k="${k}"]`); q && q.focus(); });
+  const w = document.getElementById('bvWalk'); if (w) w.onclick = walk;
+  const c = document.getElementById('bvClear'); if (c) c.onclick = () => { st.laid = []; draw(); };
+  const a = document.getElementById('bvAgain'); if (a) a.onclick = () => { st.phase = 'build'; st.step = -1; st.res = null; draw(); };
+  const n = document.getElementById('bvNext'); if (n) n.onclick = () => { st.p = (st.p + 1) % PAIRS.length; st.laid = []; st.phase = 'build'; st.step = -1; st.res = null; draw(); }; }
+
+function walk() { st.res = result(); st.phase = 'walking'; st.step = -1; panel();
+  const end = st.res.fall >= 0 ? st.res.fall : PAIRS[st.p].span - 1, slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+  const stepOn = () => { st.step++; svg(); if (st.step < end) setTimeout(stepOn, slow); else setTimeout(() => { st.phase = 'done'; draw(); }, slow + 180); };
+  setTimeout(stepOn, slow ? 200 : 0); }
+
+function draw() { svg(); panel(); }
+return draw;
+})();
+function drawBridge() { BV(); }
+
+
+const DM = (() => {
+let fresh = -1;
+const dom = (down, isFresh) => `<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><line x1="6" y1="44.5" x2="46" y2="44.5" stroke="var(--line)" stroke-width="1.2" opacity=".5"/>
+  <g class="dmn${down ? (isFresh ? ' fresh down' : ' down') : ''}"><rect x="17" y="8" width="14" height="36" rx="2.5" fill="var(--sheet)" stroke="var(--line)" stroke-width="1.8"/>
+  <line x1="19" y1="26" x2="29" y2="26" stroke="var(--line)" stroke-width="1.2"/><circle cx="24" cy="17" r="2" fill="var(--ink)"/><circle cx="24" cy="35" r="2" fill="var(--ink)"/></g></svg>`;
+const plate = document.querySelector('#tree .plate');
+if (plate) { const h = plate.querySelector('h2'); if (h) h.textContent = 'The dominoes';
+  const p = plate.querySelector('h2 + p'); if (p) p.textContent = 'Every rule knocks something over, and that knocks something else. Tip each first effect and watch what falls after it.'; }
+const draw = function () { const st = S.tr, b = document.getElementById('b-tree');
+  b.innerHTML = `<div class="tank"><span class="src">The rule you're about to set</span><b>${esc(TREE.d)}</b></div><div class="pipes">${TREE.first.map((f, i) => { const o = !!st.open[i];
+    return `<div class="pipe${o ? ' on' : ''}"><button class="valve" data-i="${i}" aria-pressed="${o}" aria-label="Domino: ${esc(f[0])}. ${o ? 'Knocked over' : 'Standing'}">${dom(o, o && fresh === i)}</button><p class="first">${esc(f[0])}</p>${o ? `<div class="then">${f[1].map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+  fresh = -1;
+  b.querySelectorAll('.valve').forEach(v => v.onclick = () => { const i = +v.dataset.i; st.open[i] = !st.open[i]; fresh = st.open[i] ? i : -1; drawTree(); document.querySelector(`#b-tree .valve[data-i="${i}"]`).focus(); });
+  const n = Object.values(st.open).filter(Boolean).length;
+  document.getElementById('trPanel').innerHTML = `<p>Each domino is a first effect of the rule. Tip one over to see what it knocks down: the effect of the effect.</p>${n ? `<p class="say">${n === 3 ? 'All three have fallen.' : 'Keep tipping.'} ${n === 3 ? 'Which second effect would you not have predicted? That\'s the one to plan for.' : ''}</p>` : ''}${n === 3 ? `<p class="say">Write one rule you're about to set, then ask "and then what?" twice.</p><textarea class="note" rows="3" aria-label="Your rule and its effects" id="trNote">${esc(st.note)}</textarea><p class="src">Howard Marks calls this second-level thinking (The Most Important Thing, 2011). The ecologist Garrett Hardin put it as one question: "And then what?"</p>` : ''}`;
+  const t = document.getElementById('trNote'); if (t) t.oninput = e => { st.note = e.target.value; }; };
+return draw;
+})();
+function drawTree() { DM(); }
+
 /* ================= boot ================= */
 function fresh(){return{lib:store.get(),
  cal:{ci:0,mode:'eg',d:0,txt:['','','','','',''],marks:[{},{},{},{},{}],own:''},
@@ -1311,7 +1456,35 @@ function start(d){S=fresh();if(d&&typeof d==='object')for(const k in S)if(d[k]!=
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<!-- The Thinking Room, v2. Injected by build.py into a copy of the instruments page; every instrument
+<style id="bridge-style">
+.bv-tray { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.bv-tray button { position: relative; text-align: left; max-width: 340px; padding: 9px 12px 9px 14px; border-radius: 4px; cursor: pointer; font: 15px/1.35 var(--sans); color: var(--ink);
+  background: color-mix(in srgb, #B08A5E 22%, var(--sheet)); border: 1px solid color-mix(in srgb, #8F6A48 55%, var(--hair)); box-shadow: 0 2px 0 color-mix(in srgb, #8F6A48 40%, transparent); }
+.bv-tray button:hover { background: color-mix(in srgb, #B08A5E 34%, var(--sheet)); }
+.bv-tray button[aria-pressed="true"] { opacity: .45; box-shadow: none; }
+.bv-tray button[aria-pressed="true"]::after { content: attr(data-slot); position: absolute; right: -6px; top: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 12px; line-height: 20px; text-align: center; }
+.bv-tray button:disabled { cursor: default; }
+.bv-verdict { font: italic 600 22px/1.25 var(--serif); margin: 6px 0 4px; }
+.bv-list { list-style: none; padding: 0; margin: 8px 0 12px; }
+.bv-list li { padding: 8px 0 8px 14px; border-left: 3px solid var(--k); margin: 6px 0; }
+.bv-list b { color: var(--k); font-weight: 600; margin-right: 6px; }
+.bv-list span { display: block; color: var(--quiet); font-size: 14px; margin-top: 2px; }
+.bv-why { margin: 14px 0 6px; padding: 12px 14px; background: var(--panel); border-radius: 8px; }
+.bv-why h4 { margin: 0 0 4px; font: italic 600 17px var(--serif); }
+.bv-why p { margin: 4px 0; }
+.bv-why .src { font-size: 13px; color: var(--quiet); }
+.bv-ai { font-size: 14px; color: var(--quiet); }
+</style><style id="dominoes-style">
+#tree .valve { margin-left: -30px; }
+.dmn { transform-box: view-box; transform-origin: 31px 44px; transition: transform .35s cubic-bezier(.5,0,.75,0); }
+.dmn.down { transform: rotate(76deg); }
+.dmn.fresh { animation: dmn-fall .42s cubic-bezier(.5,0,.75,0); }
+@keyframes dmn-fall { from { transform: rotate(0); } to { transform: rotate(76deg); } }
+#tree .then p { animation: dmn-next .4s ease-out both; }
+#tree .then p:nth-child(2) { animation-delay: .18s; }
+@keyframes dmn-next { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dmn, .dmn.fresh, #tree .then p { animation: none; transition: none; } }
+</style><!-- The Thinking Room, v2. Injected by build.py into a copy of the instruments page; every instrument
      keeps its own working code and is moved into the room's sheet when you walk up to it. Concept only. -->
 <style id="room-style">
 html.room-on, html.room-on body { height: 100%; overflow: hidden; }
@@ -1383,7 +1556,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-bob   { 0%,100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-1.4deg); } 70% { transform: translateY(1px) rotate(1.2deg); } }
 @keyframes rm-sway  { 0%,100% { transform: skewX(0); } 50% { transform: skewX(1.6deg); } }
 @keyframes rm-swayr { 0%,100% { transform: skewX(0); } 50% { transform: skewX(-1.6deg); } }
-@keyframes rm-roll  { 0%,72%,100% { transform: translate(0,0) rotate(0); } 80% { transform: translate(6px,-22px) rotate(120deg); } 88% { transform: translate(12px,0) rotate(270deg); } 93% { transform: translate(14px,-4px) rotate(330deg); } 97% { transform: translate(14px,0) rotate(360deg); } }
+@keyframes rm-roll  { 0%,70% { transform: translate(0,0) rotate(0); } 78% { transform: translate(5px,-20px) rotate(120deg); } 86% { transform: translate(9px,0) rotate(250deg); } 92% { transform: translate(5px,-5px) rotate(320deg); } 100% { transform: translate(0,0) rotate(360deg); } }
 @keyframes rm-lift  { 0%,60%,100% { transform: rotate(0) translateY(0); } 72% { transform: rotate(-2.4deg) translateY(-7px); } 82% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-.6deg) translateY(-2px); } 92% { transform: rotate(0) translateY(0); } }
 @keyframes rm-jaw   { 0%,15%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-104px); } }
 @keyframes rm-needle{ 0%,100% { transform: rotate(-38deg); } 40% { transform: rotate(26deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(32deg); } }
@@ -1403,6 +1576,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-sandT { 0% { transform: scaleY(1); } 86%,100% { transform: scaleY(.1); } }
 @keyframes rm-sandB { 0% { transform: scaleY(.1); } 86%,100% { transform: scaleY(1); } }
 @keyframes rm-slide { 0%,55%,100% { transform: translateX(0); } 68%,76% { transform: translateX(-36px); } 88% { transform: translateX(4px); } 93% { transform: translateX(0); } }
+@keyframes rm-topple { 0%,30% { transform: rotate(0); } 38%,82% { transform: rotate(72deg); } 92%,100% { transform: rotate(0); } }
 @keyframes rm-beam  { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes rm-panL  { 0%,100% { transform: translateY(5.6px); } 50% { transform: translateY(-5.6px); } }
 @keyframes rm-panR  { 0%,100% { transform: translateY(-5.6px); } 50% { transform: translateY(5.6px); } }
@@ -1536,7 +1710,7 @@ const I = {
   ice:     { n: 'The iceberg', g: 'Sink each thought to its layer, from what happened down to the belief under it.', t: '2 min', c: '--exp', m: '#4F86A8' },
   fuse:    { n: 'The fuse box', g: 'Your plan already failed. Pull the two fuses that blew and decide what you\'ll do this week.', t: '3 min', c: '--act', m: '#2F5C4A', a: '#E3A63B' },
   loop:    { n: 'Loop gears', g: 'Set each belt, turn the first wheel, and see if the problem feeds itself.', t: '3 min', c: '--act', m: '#3E8A5F' },
-  tree:    { n: 'The valves', g: 'Open each effect of a rule to see what it causes next.', t: '2 min', c: '--act', m: '#B46A3C', a: '#B93A32' },
+  tree:    { n: 'The dominoes', g: 'Tip over a rule you\'re about to set and watch what it knocks down next, and what that knocks down.', t: '2 min', c: '--act', m: '#EFE6D2', a: '#261C2C' },
   rule:    { n: 'The rule box', g: 'Crack a hidden rule. The trick is testing numbers you expect to fail.', t: '5 min', c: '--q', m: '#3D4A8C' },
   bridge:  { n: 'The analogy bridge', g: 'Build a bridge between two ideas, plank by plank, then walk across and see where it gives.', t: '3 min', c: '--def', m: '#8F6A48', a: '#5B8FB5' },
   sieve:   { n: 'The sieve', g: 'One test flags your laptop. Guess the odds, then pour the whole batch through.', t: '2 min', c: '--cla', m: '#8C96A3', a: '#E0563C' },
@@ -1660,12 +1834,12 @@ const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v
 const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
 s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#261C2C', eye, -1) + d12(1976, 19, '#C0483A', '#FBF3E6', lock, -4) + d12(2014, 19, '#3E64A8', '#FBF3E6', clock, -7));
 // The iceberg: a glass paperweight. The berg rides in its water.
-const iceArt = shade(2086, 553, 52, 5) + r(2036, 544, 100, 9, 'M2', 3)
-  + `<path d="M2046 512h80l2 33h-84z" fill="var(--m)" opacity=".55"/>`
-  + mv('berg', 5, 2086, 512, `<path d="M2066 512l20-30l12 12l10-4l8 22z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M2060 512h58l-8 22l-22 8l-22-10z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
-  + `<path d="M2044 512q8-4 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
-  + pth('M2040 546q0-88 46-88q46 0 46 88', 'o') + pth('M2054 500q4-24 22-30', 'o', 'opacity:.4');
-s += obj('ice', [2034, 452, 104, 104], iceArt);
+const iceArt = shade(2112, 553, 52, 5) + r(2062, 544, 100, 9, 'M2', 3)
+  + `<path d="M2072 512h80l2 33h-84z" fill="var(--m)" opacity=".55"/>`
+  + mv('berg', 5, 2112, 512, `<path d="M2092 512l20-30l12 12l10-4l8 22z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M2086 512h58l-8 22l-22 8l-22-10z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
+  + `<path d="M2070 512q8-4 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
+  + pth('M2066 546q0-88 46-88q46 0 46 88', 'o') + pth('M2080 500q4-24 22-30', 'o', 'opacity:.4');
+s += obj('ice', [2060, 452, 104, 104], iceArt);
 // The fuse box on the wall: green steel, amber fuses, one of them flickering.
 let fb = shadeR(1998, 180, 150, 190) + r(1990, 170, 150, 190, 'M', 6) + `<rect x="2002" y="182" width="126" height="166" rx="3" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/>`;
 for (let k = 0; k < 3; k++) { const f = r(2016 + k * 36, 206, 26, 60, 'A', 4) + ln(2029 + k * 36, 214, 2029 + k * 36, 258, 'l'); fb += k === 1 ? mv('flick', 4, 2065, 236, f) : f; }
@@ -1682,13 +1856,14 @@ LG.forEach(([x, y, d], k) => lg += mv(d > 0 ? 'spin' : 'spinr', 10, x, y, gear(x
 s += obj('loop', [2524, 194, 262, 214], lg);
 // Tools, for company.
 s += pth('M2880 220v120M2866 220h28', 'L') + pth('M2950 210l10 140l20 0l10-140z', 'W') + `<circle class="l" cx="3060" cy="260" r="30"/>` + pth('M3140 210v80l-14 40h28l-14-40', 'L') ;
-// The valves: their own pipe on the wall past the pegboard. Wheels turn; water drips.
-const pipe = d => `<path d="${d}" fill="none" stroke="var(--il)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--m)" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-const wheel = (x, y, dl) => mv('spin', 8, x, y, ci(x, y, 15, 'A') + ci(x, y, 9, 'o') + ln(x - 15, y, x + 15, y, 'o') + ln(x, y - 15, x, y + 15, 'o') + ci(x, y, 3, 'K'), dl);
-let vv = r(3266, 140, 48, 12, 'S', 3) + pipe('M3290 152V230M3290 230H3226V330M3290 230H3354V330M3290 230V330');
-[3226, 3290, 3354].forEach((x, k) => vv += r(x - 9, 330, 18, 14, 'S', 2) + wheel(x, 290, -k * 2.4) + mv('drip', 3.5, x, 350, `<path d="M${x} 348q-4 7 0 10q4-3 0-10z" fill="#5B8FB5"/>`, -k * 1.1));
-vv += ci(3290, 230, 11, 'S');
-s += obj('tree', [3200, 136, 182, 294], vv);
+// The dominoes: on a shelf past the pegboard. The first one tips and the chain splits: an effect, then its effects.
+const domino = (x, base, h, dl) => { const w = Math.round(h * .36), y = base - h;
+  return mv('topple', 7, x + w, base, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--m)" stroke="var(--il)" stroke-width="1.6"/><line x1="${x + 2}" y1="${y + h / 2}" x2="${x + w - 2}" y2="${y + h / 2}" stroke="var(--il)" stroke-width="1"/><circle cx="${x + w / 2}" cy="${y + h * .26}" r="1.6" fill="var(--a)"/><circle cx="${x + w / 2}" cy="${y + h * .74}" r="1.6" fill="var(--a)"/>`, dl); };
+let dm = shadeR(3186, 406, 204, 8, 3) + r(3180, 400, 210, 9, 'M2', 2) + pth('M3196 409l10 22M3374 409l-10 22', 'o');
+dm += domino(3188, 400, 48, 0);
+[3242, 3278, 3314, 3350].forEach((x, k) => dm += domino(x, 384, 34, .35 + k * .3));
+[3226, 3262, 3298, 3334, 3368].forEach((x, k) => dm += domino(x, 400, 40, .3 + k * .28));
+s += obj('tree', [3180, 340, 214, 94], dm);
 // The bench.
 s += r(2490, 552, 1020, 26, 'W', 3) + r(2510, 578, 24, 62, 'W') + r(3466, 578, 24, 62, 'W') + ln(2534, 610, 3466, 610, 'l');
 // Rule box: navy, ivory number tiles, two lamps taking turns, a lever.
