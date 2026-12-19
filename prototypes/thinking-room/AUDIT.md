@@ -258,3 +258,107 @@ The prototype is at `prototypes/thinking-room/index.html`, built from your instr
   - Drag on the Ladder and Iceberg.
   - Sweep on the Ship.
 - **Still to do from this audit:** the per-instrument fixes above, starting with the Fuse box, Two chairs and Three dice, and the "carry it out → save" step for all of them.
+
+---
+
+## Round 2 (19 December)
+
+### What changed in the room
+
+- **Palette:** day is the app's warm paper, night is the app's graphite, not purple. Instruments carry dark ink, their own material colour and a soft shadow; the room behind them stays pale, so you can tell what's usable.
+- **Areas sorted by meaning:**
+  - **Window**, questions with nothing written down: the Veil (both curtains, drawing open and shut), the Ship, the Machine.
+  - **Desk**, your own records: the Ladder (a library ladder on a rail), the Caliper, the Three dice, the Iceberg, the Fuse box. **The drawers** hold every line you keep.
+  - **Workbench**, answers you can check: the Loop gears, the Dominoes, the Rule box, the Bridge, the Sieve.
+  - **Hearth**, other minds: the Order trap (an hourglass), the Two chairs (turned to each other), Two thirds. **The Crucible** sits in the fire.
+- **Motion:** every instrument does what it does, slowly. On hover it does it properly. Reduced motion turns it all off.
+- **Keeping:** every instrument ends with "What will you take from this?" and a button to put the line in the drawer. This closes the audit's biggest gap: nothing you took away was saved.
+- **The coloured outline on hover** is the instrument's stage colour (Encounter, Define, Question, Claim, Enact, Express, Review). The tag now says which.
+- **Rebuilt:**
+  - The **analogy bridge** is a building game.
+  - The **valves** are **dominoes**.
+
+### Is there a dev-workspace version to test?
+
+No. None of the 16 instruments exist in the app. The app's Thinking Room (`/exercises`) holds other things:
+- the Thought Games (22 kinds of card)
+- five quick exercises
+- the field games
+- the Crucible
+
+So the instruments were tested here, in the room, all opening and playing with no errors. The verdicts on whether each holds up are in the audit above.
+
+### Who would actually use each one
+
+People think differently, so the bar is "strong and has a purpose for someone", not "everyone likes it".
+
+| Instrument | Who reaches for it | Comes back to it? |
+|---|---|---|
+| Caliper | Definers, writers, anyone whose words sprawl | Yes, with each concept |
+| Rule box | Analytical, puzzle people | Yes, if Noesis varies the rule |
+| Sieve | Numbers people, worriers about test results | Yes, with fresh cases |
+| Two thirds | Game-minded, social thinkers | Only with live crowd data |
+| Order trap | Moral reasoners, people who judge cases at work | Yes, with new pairs |
+| Loop gears | Systems thinkers, people stuck in a cycle | Yes, run on their own loop |
+| Bridge | Explainers, teachers, anyone arguing by comparison | Yes, with Noesis-made pairs |
+| Dominoes | Planners, managers setting rules | Yes, on their own rules |
+| Fuse box | Planners and doers before a launch | Yes, every plan |
+| Ladder, Iceberg | Reflective and emotional processors, journalers | Yes, after hard moments |
+| Three dice | People who are stuck, creative thinkers | Yes, if it saves an option |
+| Two chairs | Anyone in a disagreement | Yes, per conflict |
+| Veil, Ship, Machine | Philosophical, curious people | Rarely, unless tied to their own positions |
+
+**Verdict:** keep all of them. The three Window pieces are one-time experiences unless Noesis connects them to the user's own records, for example linking the Ship to how a position changed in Evolution.
+
+### Noesis AI in the instruments
+
+The aim is that nobody has to invent their own material. Noesis deals it.
+
+| Instrument | What Noesis supplies |
+|---|---|
+| Caliper | A concept from your records that needs tightening, and its current definition |
+| Rule box | A new hidden rule each time, at your level |
+| Bridge | A fresh pair of ideas, often from a comparison in one of your positions, with planks that hold, flex and give way |
+| Dominoes | One of your own commitments as the rule, with its first and second effects drafted for you to correct |
+| Fuse box | Your actual plan, with the likely failure modes |
+| Ladder, Iceberg | Cards drawn from what you wrote about a hard moment |
+| Three dice | Faces that fit the inquiry you're stuck on |
+| Two chairs | The other side's strongest reply, in their voice |
+| Order trap, Sieve | New case pairs and scenarios |
+
+**What Noesis must not invent:** crowd numbers. "45% said yes" has to come from a real study or from live player data, never a model.
+
+**Rule for every real-world example Noesis uses:** it says
+- why it chose the example
+- the history in two or three sentences
+- why it matters
+- the source, by name
+
+The new bridge shows the pattern. Each pair carries "Why this pair" with dates and citations: Loftus and Palmer 1974, Merkel 2008, Obama 2010, von Neumann 1958, Epstein 2016.
+
+In the app, sources come from a checked library, or the claim is held back. A model's memory alone isn't a source.
+
+### Where today's Thinking Room games go
+
+- **Thought experiment cards** (Ship of Theseus, the experience machine, the veil of ignorance) duplicate the Window instruments. They merge into those.
+- **Record-based Thought Games become material for the instruments:**
+  - Steelman feeds Two chairs.
+  - Why chain feeds the Ladder.
+  - Bridge feeds the Analogy bridge.
+  - Define it, boundary sort and not-the-same-as feed the Caliper.
+  - Tension test feeds the Crucible.
+  - Action trade-off feeds the Dominoes.
+- **Quick right-answer rounds** go in **a card catalogue**, a library cabinet of small drawers at the end of the workbench. One drawer holds general knowledge, the other your own records:
+  - general knowledge: fallacy spotter, who argued it, valid or not, bias check
+  - your own records: match the term, fill the blanks, guess the collection, build the argument, spot the objection, source recall, whose words, odd one out
+- **The Crucible** is the fire.
+- **Assignments**, meaning what Noesis sets for you, go on **the slate**. Three a day, each saying why it's there.
+
+### Still open
+
+- **Box-shaped instruments:** the Machine, the Fuse box, the Rule box, the Sieve and Two thirds all read as boxes. Options are in the reply; whichever are picked, the inside art changes with them.
+- **The Order trap inside still uses a scale.** The scale does real work there: yes and no pans, and loading ten people to guess the crowd. Proposed rebuild around the hourglass:
+  - You judge case one while the sand runs.
+  - It turns, and you judge case two.
+  - It turns again and shows how people who saw the other order answered (Schwitzgebel and Cushman's data).
+- **Stage name mismatch:** the instruments file says "Integrate", the app says "Review". The room uses Review.
