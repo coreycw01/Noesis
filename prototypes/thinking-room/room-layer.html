@@ -8,10 +8,10 @@ html.room-on body > *:not(#room) { display: none !important; }
    The instruments' own variables are overridden too, so the open sheet matches the room. */
 html.room-day { color-scheme: light;
   --paper: #F3EDE1; --panel: #EAE2D3; --sheet: #FBF8F1; --ink: #261C2C; --quiet: #5E5266; --line: #2F2536; --hair: #D6CDBF; --accent: #5A3894;
-  --enc: #8E6C06; --def: #59677D; --q: #4841A4; --cla: #B2452A; --act: #206F49; --exp: #2F5E93; --int: #95508C; }
+  --enc: #8E6C06; --def: #6F757D; --q: #4841A4; --cla: #B2452A; --act: #206F49; --exp: #2F5E93; --int: #95508C; }
 html.room-night { color-scheme: dark;
   --paper: #1C1E22; --panel: #24262B; --sheet: #2A2C31; --ink: #EEEBF4; --quiet: #A7A9B3; --line: #D9D4CB; --hair: #3A3C43; --accent: #C9AEFC;
-  --enc: #EFCC3E; --def: #C2CAD6; --q: #9F9DE2; --cla: #DC7B5B; --act: #41B97F; --exp: #90B1D5; --int: #CDA2C9; }
+  --enc: #EFCC3E; --def: #C9CDD2; --q: #9F9DE2; --cla: #DC7B5B; --act: #41B97F; --exp: #90B1D5; --int: #CDA2C9; }
 
 #room { position: fixed; inset: 0; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink);
   /* scenery: low contrast */
@@ -221,12 +221,12 @@ const I = {
   ship:    { n: 'The ship', g: 'Replace planks until it stops being the same ship. Then the old planks come back.', t: '2 min', c: '--def', m: '#9A6B45', a: '#B2452A' },
   machine: { n: 'The machine', g: 'Would you plug into a perfect life? Then find out you already are.', t: '1 min', c: '--int', m: '#3F6E73', a: '#9FE3D2' },
   ladder:  { n: 'The ladder', g: 'Sort what you saw from the story you told yourself about it.', t: '2 min', c: '--q', m: '#B07A43' },
-  distill: { n: 'The caliper', g: 'Squeeze a definition from 40 words to one and see which words survive every cut.', t: '4 min', c: '--def', m: '#C29A45' },
+  distill: { n: 'The caliper', g: 'Squeeze a definition from 40 words to one and see which words survive every cut.', t: '4 min', c: '--def', m: '#C5CBD2', a: '#C9A043' },
   dice:    { n: 'Three dice', g: 'Throw a viewpoint, a limit and a time you\'d never pick, and look at your problem through them.', t: '3 min', c: '--enc', m: '#EFE6D2' },
   ice:     { n: 'The iceberg', g: 'Sink each thought to its layer, from what happened down to the belief under it.', t: '2 min', c: '--exp', m: '#4F86A8' },
   fuse:    { n: 'The fuse box', g: 'Your plan already failed. Pull the two fuses that blew and decide what you\'ll do this week.', t: '3 min', c: '--act', m: '#2F5C4A', a: '#E3A63B' },
   loop:    { n: 'Loop gears', g: 'Set each belt, turn the first wheel, and see if the problem feeds itself.', t: '3 min', c: '--act', m: '#3E8A5F' },
-  tree:    { n: 'The dominoes', g: 'Tip over a rule you\'re about to set and watch what it knocks down next, and what that knocks down.', t: '2 min', c: '--act', m: '#EFE6D2', a: '#261C2C' },
+  tree:    { n: 'The dominoes', g: 'Tip over a rule you\'re about to set and watch what it knocks down next, and what that knocks down.', t: '2 min', c: '--act', m: '#EFE6D2', a: '#2E8A5C' },
   rule:    { n: 'The rule box', g: 'Crack a hidden rule. The trick is testing numbers you expect to fail.', t: '5 min', c: '--q', m: '#3D4A8C' },
   bridge:  { n: 'The analogy bridge', g: 'Build a bridge between two ideas, plank by plank, then walk across and see where it gives.', t: '3 min', c: '--def', m: '#8F6A48', a: '#5B8FB5' },
   sieve:   { n: 'The sieve', g: 'One test flags your laptop. Guess the odds, then pour the whole batch through.', t: '2 min', c: '--cla', m: '#8C96A3', a: '#E0563C' },
@@ -237,9 +237,9 @@ const I = {
   chair:   { n: 'Two chairs', g: 'Say your side, then sit in their chair and answer as they would.', t: '5 min', c: '--exp', m: '#B6553A', a: '#3F6A9C' },
 };
 const PLACES = [
-  { n: 'Window', x: 600, say: 'The window. Big questions you can think about with nothing written down.' },
-  { n: 'Desk', x: 1800, say: 'The desk. Your own records: what you define, believe and plan.' },
-  { n: 'Workbench', x: 3000, say: 'The workbench. Puzzles with an answer you can check.' },
+  { n: 'Window', x: 600, say: 'The window. Big questions, and what sits under the surface.' },
+  { n: 'Desk', x: 1800, say: 'The desk. Your own thinking, up close.' },
+  { n: 'Workbench', x: 3000, say: 'The workbench. Things you test and take apart.' },
   { n: 'Hearth', x: 4200, say: 'The hearth. Other minds: fairness, the crowd and the other side.' } ];
 const STAGE = { '--enc': 'Encounter', '--def': 'Define', '--q': 'Question', '--cla': 'Claim', '--act': 'Enact', '--exp': 'Express', '--int': 'Review' };
 const TODAY = { distill: 'Your definition of courage has grown to 48 words.', fuse: 'You committed to a plan yesterday.', order: 'A position is flaring 22 points past its grounds.' };
@@ -288,7 +288,7 @@ s += `<rect x="0" y="640" width="${W}" height="${H - 640}" fill="var(--floor)"/>
 for (let i = -30; i <= 30; i++) s += ln(W / 2 + i * 70, 640, W / 2 + i * 160 + i * 120, H, 'l');
 [700, 780, 870].forEach(y => s += ln(0, y, W, y, 'l'));
 
-/* ===== Window: questions to look out on. The veil, the ship, the machine. ===== */
+/* ===== Window: big questions, and what sits under the surface. The veil, the ship, the iceberg. ===== */
 s += `<g><path d="M400 470V210a200 200 0 0 1 400 0v260z" fill="url(#rm-skyd)" class="sky-day"/><path d="M400 470V210a200 200 0 0 1 400 0v260z" fill="url(#rm-skyn)" class="sky-night"/>`;
 s += `<g class="stars">${Array.from({ length: 40 }, () => { const a = rnd() * Math.PI, rr = rnd() * 190; const x = 600 + Math.cos(a) * rr * (rnd() > .5 ? 1 : -1), y = 210 - Math.sin(a) * rr * .9 + rnd() * 240; return `<circle cx="${x.toFixed(0)}" cy="${Math.min(460, y).toFixed(0)}" r="${(rnd() * 1.3 + .4).toFixed(1)}" style="animation-delay:${(-rnd() * 5).toFixed(1)}s"/>`; }).join('')}</g>`;
 s += `<g class="sky-day">${[[470, 190, 90], [640, 280, 120]].map(([x, y, w]) => `<path d="M${x} ${y}q${w * .2}-22 ${w * .45}-6q${w * .2}-16 ${w * .4} 4q${w * .15} 2 ${w * .15} 10z" fill="#fff" opacity=".8"/>`).join('')}</g>`;
@@ -302,27 +302,30 @@ const curtain = (x0, dir) => { let d = `M${x0} 40`; for (let k = 0; k <= 6; k++)
 s += r(320, 34, 560, 10, 'W', 4);
 s += obj('veil', [326, 40, 92, 572], mv('draw', 12, 330, 40, curtain(330, 1)) + mv('draw', 12, 870, 40, curtain(870, -1)), `<rect class="halo" x="774" y="32" width="108" height="588" rx="12"/><rect class="hit" x="782" y="40" width="92" height="572"/>`);
 // The ship model on its table: hull bobbing, sails filling, flag flying.
-s += r(110, 430, 240, 14, 'W', 3) + ln(130, 444, 130, 640) + ln(330, 444, 330, 640) + ln(130, 600, 330, 600, 'l');
+s += r(96, 430, 226, 14, 'W', 3) + ln(116, 444, 116, 640) + ln(302, 444, 302, 640) + ln(116, 600, 302, 600, 'l');
 let hull = pth('M140 400q90 26 180 0l-14 26h-152z', 'M'); for (let k = 0; k < 8; k++) hull += ln(156 + k * 20, 405, 160 + k * 20, 424, 'l');
 const shipArt = shade(232, 432, 90, 6) + r(196, 424, 70, 8, 'M2', 2) + mv('bob', 5, 230, 424,
   hull + ln(230, 296, 230, 402) + mv('sail', 4, 232, 340, pth('M232 306l50 70h-50z', 'C')) + mv('sail', 4, 228, 346, pth('M228 316l-44 62h44z', 'C'), -.6) + mv('flag', 1.8, 230, 300, pth('M230 296l24 5l-24 7z', 'A')));
 s += obj('ship', [136, 288, 190, 142], shipArt);
-// The machine: a teal cabinet with a live screen and a needle that won't settle.
-const macArt = shadeR(946, 478, 160, 170, 8) + r(940, 470, 160, 170, 'M', 8) + r(960, 490, 120, 60, 'G', 4)
-  + mv('glow', 3, 1020, 520, `<path d="M966 522q10-16 20 0t20 0t20 0t20 0t20 0t20 0" fill="none" stroke="var(--a)" stroke-width="2" stroke-dasharray="10 10" style="animation:rm-wave 1.6s linear infinite"/>`)
-  + ci(990, 594, 16, 'C') + mv('needle', 4, 990, 594, ln(990, 594, 990, 580, 'L')) + ci(990, 594, 2.5, 'K') + ci(1050, 594, 6, 'A') + ci(1074, 594, 6, 'C')
-  + pth('M940 620C880 640 860 690 820 700', 'o') + r(812, 694, 16, 12, 'S', 3);
-s += obj('machine', [930, 462, 180, 246], macArt);
+// The iceberg: a glass dome on its own table, matching the ship's. The berg rides in its water.
+const iceAt = (cx, by, k) => { const f = n => +(n * k).toFixed(1), X = n => +(cx + n * k).toFixed(1), Y = n => +(by + n * k).toFixed(1);
+  return shade(cx, by + 1, f(52), 5) + r(X(-50), Y(-8), f(100), f(9), 'M2', 3)
+  + `<path d="M${X(-40)} ${Y(-40)}h${f(80)}l${f(2)} ${f(33)}h${f(-84)}z" fill="var(--m)" opacity=".55"/>`
+  + mv('berg', 5, cx, Y(-40), `<path d="M${X(-20)} ${Y(-40)}l${f(20)} ${f(-30)}l${f(12)} ${f(12)}l${f(10)} ${f(-4)}l${f(8)} ${f(22)}z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M${X(-26)} ${Y(-40)}h${f(58)}l${f(-8)} ${f(22)}l${f(-22)} ${f(8)}l${f(-22)} ${f(-10)}z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
+  + `<path d="M${X(-42)} ${Y(-40)}${Array.from({ length: 5 }, (_, i) => i ? `t${f(16)} 0` : `q${f(8)} ${f(-4)} ${f(16)} 0`).join('')}" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
+  + pth(`M${X(-46)} ${Y(-6)}q0 ${f(-88)} ${f(46)} ${f(-88)}q${f(46)} 0 ${f(46)} ${f(88)}`, 'o') + pth(`M${X(-32)} ${Y(-52)}q${f(4)} ${f(-24)} ${f(22)} ${f(-30)}`, 'o', 'opacity:.4'); };
+s += r(928, 430, 196, 14, 'W', 3) + ln(948, 444, 948, 640) + ln(1104, 444, 1104, 640) + ln(948, 600, 1104, 600, 'l');
+s += obj('ice', [956, 300, 140, 132], iceAt(1026, 430, 1.3));
 
-/* ===== Desk: your own records. Ladder, caliper, dice, iceberg, fuse box. ===== */
-s += r(1240, 110, 260, 530, 'W', 2);
-for (let y = 150; y < 640; y += 98) { s += ln(1240, y + 70, 1500, y + 70); let x = 1252; while (x < 1488) { const w = 12 + rnd() * 16, h = 46 + rnd() * 20; s += r(x, y + 70 - h, w, h, rnd() > .6 ? 'W' : 'P', 1); x += w + 2; } }
+/* ===== Desk: your own thinking, up close. Ladder, caliper, dice, the machine, the drawers. ===== */
+s += r(1176, 110, 388, 530, 'W', 2);
+for (let y = 150; y < 640; y += 98) { s += ln(1176, y + 70, 1564, y + 70); let x = 1188; while (x < 1550) { const w = 12 + rnd() * 16, h = 46 + rnd() * 20; s += r(x, y + 70 - h, w, h, rnd() > .6 ? 'W' : 'P', 1); x += w + 2; } }
 // Ladder: a library ladder hooked onto a rail across the shelf. It rolls a little way along the rail and back.
 const lr = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--il)" stroke-width="${w + 2.6}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--m)" stroke-width="${w}" stroke-linecap="round"/>`;
 let lad = ''; for (let k = 1; k < 11; k++) { const t = k / 11, y = 134 + (630 - 134) * t; lad += lr(1366 - 10 * t, y, 1424 + 10 * t, y, 3.4); }
 lad += lr(1366, 128, 1354, 628, 6) + lr(1424, 128, 1436, 628, 6) + pth('M1360 136q0-14 10-14M1430 136q0-14-10-14', 'o') + ci(1354, 634, 6, 'S') + ci(1436, 634, 6, 'S');
-const rail = `<line x1="1232" y1="122" x2="1508" y2="122" stroke="var(--il)" stroke-width="6.5" stroke-linecap="round"/><line x1="1232" y1="122" x2="1508" y2="122" stroke="var(--steel)" stroke-width="3.6" stroke-linecap="round"/>` + r(1244, 116, 8, 14, 'S', 2) + r(1488, 116, 8, 14, 'S', 2);
-s += obj('ladder', [1226, 110, 286, 534], shade(1395, 642, 64, 5) + rail + mv('slide', 10, 1395, 400, lad));
+const rail = `<line x1="1168" y1="122" x2="1572" y2="122" stroke="var(--il)" stroke-width="6.5" stroke-linecap="round"/><line x1="1168" y1="122" x2="1572" y2="122" stroke="var(--steel)" stroke-width="3.6" stroke-linecap="round"/>` + r(1182, 116, 8, 14, 'S', 2) + r(1550, 116, 8, 14, 'S', 2);
+s += obj('ladder', [1164, 110, 412, 534], shade(1395, 642, 64, 5) + rail + mv('slide', 10, 1395, 400, lad));
 // The slate: why things are set out today.
 s += r(1640, 180, 300, 180, 'W', 4) + `<rect x="1652" y="192" width="276" height="156" rx="2" fill="#2f3a36" stroke="var(--sl)" stroke-width="1.5"/>`;
 s += `<text class="chalk h" x="1668" y="222">Set out for you today</text>`;
@@ -336,8 +339,8 @@ s += obj('drawer', [2016, 568, 218, 74], drw);
 s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L') + pth('M2178 432l64-10l12 42l-86 10z', 'P') + `<ellipse class="lamp-pool" cx="2060" cy="560" rx="380" ry="150" fill="url(#rm-lamp)"/>`;
 // The caliper, brass and steel, alone on the desk. Its jaw slides.
 const calArt = shade(1770, 552, 130, 5) + r(1640, 506, 260, 16, 'S', 3) + Array.from({ length: 24 }, (_, k) => ln(1660 + k * 10, 506, 1660 + k * 10, k % 5 ? 511 : 515, 'l')).join('')
-  + pth('M1650 522v28l-10 2v-30z', 'M') + pth('M1650 506v-16l-8-4v20z', 'M')
-  + mv('jaw', 6, 1780, 520, pth('M1770 522v28l-8 2v-30z', 'M') + pth('M1770 500v-10l8-4v14z', 'M') + r(1756, 500, 46, 28, 'M', 4) + ci(1794, 540, 7, 'M') + ln(1766, 514, 1792, 514, 'l'));
+  + pth('M1650 522v28l-10 2v-30z', 'M') + pth('M1650 506v-16l-8-4v20z', 'M') + ci(1645, 514, 2.4, 'A')
+  + mv('jaw', 6, 1780, 520, pth('M1770 522v28l-8 2v-30z', 'M') + pth('M1770 500v-10l8-4v14z', 'M') + r(1756, 500, 46, 28, 'M', 4) + r(1762, 505, 34, 4, 'A', 1) + ci(1794, 540, 7, 'A') + ci(1779, 518, 2.4, 'A'));
 s += obj('distill', [1632, 482, 276, 76], calArt);
 // Three dice, ivory, red and blue: one rolls now and then; come close and they all roll.
 // Three twelve-sided dice, as in the instrument: ivory, red and blue, numbers on their faces. One rolls now and then; come close and they all roll.
@@ -349,21 +352,16 @@ const d12 = (cx, R, fill, ink, num, dl) => { const cy = 552 - R * .96, P = (a, r
 const eye = (x, y, k) => `<path d="M${x - 7.5} ${y}q7.5-7.5 15 0q-7.5 7.5-15 0z" fill="none" stroke="${k}" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.6" fill="${k}"/>`;
 const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="${x - 5.5}" y="${y - 1}" width="11" height="8" rx="1.5" fill="${k}"/>`;
 const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
-s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#261C2C', eye, -1) + d12(1976, 19, '#C0483A', '#FBF3E6', lock, -4) + d12(2014, 19, '#3E64A8', '#FBF3E6', clock, -7));
-// The iceberg: a glass paperweight. The berg rides in its water.
-const iceArt = shade(2112, 553, 52, 5) + r(2062, 544, 100, 9, 'M2', 3)
-  + `<path d="M2072 512h80l2 33h-84z" fill="var(--m)" opacity=".55"/>`
-  + mv('berg', 5, 2112, 512, `<path d="M2092 512l20-30l12 12l10-4l8 22z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M2086 512h58l-8 22l-22 8l-22-10z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
-  + `<path d="M2070 512q8-4 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
-  + pth('M2066 546q0-88 46-88q46 0 46 88', 'o') + pth('M2080 500q4-24 22-30', 'o', 'opacity:.4');
-s += obj('ice', [2060, 452, 104, 104], iceArt);
-// The fuse box on the wall: green steel, amber fuses, one of them flickering.
-let fb = shadeR(1998, 180, 150, 190) + r(1990, 170, 150, 190, 'M', 6) + `<rect x="2002" y="182" width="126" height="166" rx="3" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/>`;
-for (let k = 0; k < 3; k++) { const f = r(2016 + k * 36, 206, 26, 60, 'A', 4) + ln(2029 + k * 36, 214, 2029 + k * 36, 258, 'l'); fb += k === 1 ? mv('flick', 4, 2065, 236, f) : f; }
-fb += r(2016, 284, 98, 44, 'G', 3) + mv('glow', 2.4, 2105, 296, ci(2105, 296, 5, 'A'));
-s += obj('fuse', [1984, 164, 162, 202], fb);
+s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#9A7608', eye, -1) + d12(1976, 19, '#C0483A', '#F4CF58', lock, -4) + d12(2014, 19, '#3E64A8', '#F4CF58', clock, -7));
+// The machine, small enough for the desk: a teal set with a live screen and a needle that won't settle.
+const macAt = (x0, base, k) => { const X = v => +(x0 + v * k).toFixed(1), Y = v => +(base - 170 * k + v * k).toFixed(1), f = v => +(v * k).toFixed(1);
+  return shade(X(80), base + 1, f(88), 4) + r(X(0), Y(0), f(160), f(170), 'M', 8) + r(X(20), Y(20), f(120), f(60), 'G', 4)
+  + mv('glow', 3, X(80), Y(50), `<path d="M${X(26)} ${Y(52)}${Array.from({ length: 6 }, (_, i) => i ? `t${f(20)} 0` : `q${f(10)} ${f(-16)} ${f(20)} 0`).join('')}" fill="none" stroke="var(--a)" stroke-width="2" stroke-dasharray="8 8" style="animation:rm-wave 1.6s linear infinite"/>`)
+  + ci(X(50), Y(124), f(16), 'C') + mv('needle', 4, X(50), Y(124), ln(X(50), Y(124), X(50), Y(110), 'L')) + ci(X(50), Y(124), 2.2, 'K') + ci(X(110), Y(124), f(6), 'A') + ci(X(134), Y(124), f(6), 'C')
+  + r(X(14), Y(170), f(18), 4, 'S', 1) + r(X(128), Y(170), f(18), 4, 'S', 1); };
+s += obj('machine', [2060, 444, 108, 112], macAt(2064, 548, .6));
 
-/* ===== Workbench: puzzles with an answer you can check. ===== */
+/* ===== Workbench: things you test and take apart. Gears, fuse box, dominoes, rule box, bridge, sieve. ===== */
 s += r(2520, 170, 640, 290, 'P', 4);
 for (let x = 2540; x < 3150; x += 24) for (let y = 190; y < 450; y += 24) s += `<circle cx="${x}" cy="${y}" r="1.6" fill="var(--sl)" opacity=".6"/>`;
 // Loop gears on the pegboard: four wheels and a moving belt.
@@ -372,14 +370,21 @@ let lg = `<path d="M2640 230L2750 300L2640 370L2560 300Z" fill="none" stroke="va
 LG.forEach(([x, y, d], k) => lg += mv(d > 0 ? 'spin' : 'spinr', 10, x, y, gear(x, y, 26, 12)));
 s += obj('loop', [2524, 194, 262, 214], lg);
 // Tools, for company.
-s += pth('M2880 220v120M2866 220h28', 'L') + pth('M2950 210l10 140l20 0l10-140z', 'W') + `<circle class="l" cx="3060" cy="260" r="30"/>` + pth('M3140 210v80l-14 40h28l-14-40', 'L') ;
+s += pth('M2880 220v120M2866 220h28', 'L');
+// The fuse box, on the pegboard by the bench: green steel, amber fuses, one of them flickering.
+const fuseAt = (ox, oy) => { let fb = shadeR(ox + 8, oy + 10, 150, 190) + r(ox, oy, 150, 190, 'M', 6) + `<rect x="${ox + 12}" y="${oy + 12}" width="126" height="166" rx="3" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/>`;
+  for (let k = 0; k < 3; k++) { const f = r(ox + 26 + k * 36, oy + 36, 26, 60, 'A', 4) + ln(ox + 39 + k * 36, oy + 44, ox + 39 + k * 36, oy + 88, 'l'); fb += k === 1 ? mv('flick', 4, ox + 75, oy + 66, f) : f; }
+  return fb + r(ox + 26, oy + 114, 98, 44, 'G', 3) + mv('glow', 2.4, ox + 115, oy + 126, ci(ox + 115, oy + 126, 5, 'A')); };
+s += obj('fuse', [2946, 196, 162, 202], fuseAt(2952, 202));
 // The dominoes: on a shelf past the pegboard. The first one tips and the chain splits: an effect, then its effects.
-const domino = (x, base, h, dl) => { const w = Math.round(h * .36), y = base - h;
-  return mv('topple', 7, x + w, base, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--m)" stroke="var(--il)" stroke-width="1.6"/><line x1="${x + 2}" y1="${y + h / 2}" x2="${x + w - 2}" y2="${y + h / 2}" stroke="var(--il)" stroke-width="1"/><circle cx="${x + w / 2}" cy="${y + h * .26}" r="1.6" fill="var(--a)"/><circle cx="${x + w / 2}" cy="${y + h * .74}" r="1.6" fill="var(--a)"/>`, dl); };
+const PIPS = { 1: [[.5, .5]], 2: [[.28, .25], [.72, .75]], 3: [[.25, .2], [.5, .5], [.75, .8]] };
+const domino = (x, base, h, dl, top = 1, bot = 2) => { const w = Math.round(h * .36), y = base - h, half = h / 2;
+  const pips = (n, y0) => PIPS[n].map(([u, v]) => `<circle cx="${(x + u * w).toFixed(1)}" cy="${(y0 + v * half).toFixed(1)}" r="${(h / 26).toFixed(2)}" fill="var(--a)"/>`).join('');
+  return mv('topple', 7, x + w, base, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--m)" stroke="var(--il)" stroke-width="1.6"/><line x1="${x + 2}" y1="${y + half}" x2="${x + w - 2}" y2="${y + half}" stroke="var(--il)" stroke-width="1"/>${pips(top, y)}${pips(bot, y + half)}`, dl); };
 let dm = shadeR(3186, 406, 204, 8, 3) + r(3180, 400, 210, 9, 'M2', 2) + pth('M3196 409l10 22M3374 409l-10 22', 'o');
-dm += domino(3188, 400, 48, 0);
-[3242, 3278, 3314, 3350].forEach((x, k) => dm += domino(x, 384, 34, .35 + k * .3));
-[3226, 3262, 3298, 3334, 3368].forEach((x, k) => dm += domino(x, 400, 40, .3 + k * .28));
+dm += domino(3188, 400, 48, 0, 3, 3);
+[3242, 3278, 3314, 3350].forEach((x, k) => dm += domino(x, 384, 34, .35 + k * .3, [2, 1, 3, 2][k], [1, 3, 2, 3][k]));
+[3226, 3262, 3298, 3334, 3368].forEach((x, k) => dm += domino(x, 400, 40, .3 + k * .28, [1, 2, 3, 1, 2][k], [3, 1, 2, 2, 1][k]));
 s += obj('tree', [3180, 340, 214, 94], dm);
 // The bench.
 s += r(2490, 552, 1020, 26, 'W', 3) + r(2510, 578, 24, 62, 'W') + r(3466, 578, 24, 62, 'W') + ln(2534, 610, 3466, 610, 'l');
@@ -393,7 +398,7 @@ let br = shade(2946, 553, 120, 5) + `<rect x="2830" y="520" width="232" height="
   + `<path d="M2836 524q12-4 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="8 6" opacity=".7" style="animation:rm-wave 2.4s linear infinite"/>`
   + r(2826, 494, 44, 58, 'M2', 3) + r(3022, 494, 44, 58, 'M2', 3) + `<text x="2848" y="530" text-anchor="middle" style="font:italic 600 15px var(--serif)">A</text><text x="3044" y="530" text-anchor="middle" style="font:italic 600 15px var(--serif)">B</text>`;
 for (let k = 0; k < 6; k++) { const p = r(2872 + k * 25, 494, 22, 7, 'M', 2); br += k === 3 ? mv('dip', 8, 2958, 497, p) : p; }
-br += ln(2870, 470, 3022, 470, 'l') + mv('walk', 8, 2850, 480, ci(2850, 474, 5, 'A') + pth('M2843 494q0-14 7-14q7 0 7 14z', 'A'));
+br += ln(2870, 470, 3022, 470, 'l') + mv('walk', 8, 2850, 480, `<circle cx="2850" cy="474" r="5" fill="var(--def)" stroke="var(--il)" stroke-width="1.4"/><path d="M2843 494q0-14 7-14q7 0 7 14z" fill="var(--def)" stroke="var(--il)" stroke-width="1.4"/>`);
 s += obj('bridge', [2822, 462, 248, 94], br);
 // Sieve: a steel tray of laptops; the flagged ones blink.
 let sv = shade(3236, 553, 128, 5) + r(3110, 470, 250, 82, 'M2', 6) + pth('M3120 470l20-30h210l20 30', 'o');
