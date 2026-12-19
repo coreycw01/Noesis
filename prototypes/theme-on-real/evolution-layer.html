@@ -7,10 +7,48 @@ html.dark { --tl-echo: 210 75% 76%; }
 section[aria-labelledby="echo-heading"] { position: relative; overflow: hidden; border-left-color: hsl(var(--tl-echo)) !important; }
 section[aria-labelledby="echo-heading"] .text-\[hsl\(var\(--stage-act\)\)\] { color: hsl(var(--tl-echo)) !important; }
 section[aria-labelledby="echo-heading"] > * { position: relative; z-index: 1; }
-.tl-ring { position: absolute; z-index: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
-  border: 1.5px solid hsl(var(--tl-echo) / .55); pointer-events: none; animation: tl-ring 1.6s cubic-bezier(.2,.7,.2,1) forwards; }
-.tl-ring.second { border-color: hsl(var(--tl-echo) / .28); animation-delay: .5s; opacity: 0; }
-@keyframes tl-ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(46); opacity: 0; } }
+/* Pond rings: drawn at full size with a hairline, grown from a point, so the line stays thin.
+   Positioned by translate, not margin: the app's space-y utilities overwrite margins on children. */
+.tl-ring { display: block !important; position: absolute !important; z-index: 3 !important; margin: 0 !important; width: 260px; height: 260px; border-radius: 50%;
+  border: 1px solid hsl(var(--tl-echo) / .38); pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.02);
+  animation: tl-pond 1.9s cubic-bezier(.15,.55,.25,1) forwards; }
+.tl-ring.r2 { animation-delay: .22s; border-color: hsl(var(--tl-echo) / .24); }
+/* The echo: one ring comes back from the edge and closes on the point you touched. */
+.tl-ring.back { border-color: hsl(var(--tl-echo) / .3); animation: tl-return .8s cubic-bezier(.55,0,.75,.45) .75s forwards; }
+@keyframes tl-pond { 0% { transform: translate(-50%, -50%) scale(.02); opacity: 0; } 8% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@keyframes tl-return { 0% { transform: translate(-50%, -50%) scale(1); opacity: 0; } 25% { opacity: 1; } 92% { opacity: .8; } 100% { transform: translate(-50%, -50%) scale(.03); opacity: 0; } }
+section[aria-labelledby="echo-heading"] { cursor: crosshair; }
+section[aria-labelledby="echo-heading"] :is(textarea, button) { cursor: auto; }
+
+/* ---------- The echo field: recorded events as points in still water. ---------- */
+.tl-pond { position: relative; height: 480px; margin-top: 22px;
+  background: radial-gradient(closest-side, hsl(var(--tl-echo) / .07), hsl(var(--tl-echo) / .025) 70%, transparent); }
+.tl-age { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1px dashed hsl(var(--tl-echo) / .16); transform: translate(-50%, -50%); pointer-events: none; }
+.tl-age span { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); padding: 0 6px; background: hsl(var(--background));
+  font: 9px/14px "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground) / .8); }
+html[data-look]:not([data-look="current"]) .tl-age span { background: transparent; }
+.tl-you { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: hsl(var(--foreground) / .45); }
+.tl-you::after { content: "now"; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font: 9px "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.tl-echo { position: absolute; z-index: 2; width: 30px; height: 30px; margin: -15px; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.tl-echo::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%;
+  background: hsl(var(--k)); box-shadow: 0 0 0 3px hsl(var(--k) / .12); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+/* Each point breathes, very faintly, on its own clock. */
+.tl-echo::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; border: 1px solid hsl(var(--k) / .35);
+  opacity: 0; animation: tl-breathe 6s ease-out infinite; animation-delay: var(--d); }
+@keyframes tl-breathe { 0% { transform: scale(.2); opacity: 0; } 10% { opacity: .9; } 45%, 100% { transform: scale(1.4); opacity: 0; } }
+.tl-echo:hover::before, .tl-echo:focus-visible::before { transform: scale(1.6); }
+.tl-echo:focus-visible { outline: 1px solid hsl(var(--ring)); outline-offset: 2px; }
+.tl-echo.heard::before { background: hsl(var(--card)); box-shadow: inset 0 0 0 1.5px hsl(var(--k) / .7); }
+.tl-echo.heard::after { animation: none; }
+.tl-echo.on::before { transform: scale(1.7); }
+.tl-tip { position: absolute; z-index: 4; max-width: 220px; padding: 6px 9px; border-radius: 6px; pointer-events: none; transform: translate(-50%, calc(-100% - 14px));
+  background: hsl(var(--popover)); border: 1px solid hsl(var(--border)); box-shadow: 0 8px 18px -12px hsl(var(--foreground) / .5);
+  font: 10px/1.3 "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.tl-pond-bar { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.tl-pond-bar button { border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); border-radius: var(--button-radius, 999px); padding: 7px 14px; cursor: pointer; font: inherit; }
+.tl-pond-bar button.link { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; color: hsl(var(--muted-foreground)); }
+.tl-pond-bar .count { margin-left: auto; font: 10px "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+.tl-list-hidden { display: none !important; }
 #echo-heading.tl-heard { animation: tl-hear 1.3s cubic-bezier(.2,.7,.2,1); }
 @keyframes tl-hear { 0% { opacity: 0; filter: blur(3px); } 45% { opacity: .5; filter: blur(1px); } 60% { opacity: .35; } 100% { opacity: 1; filter: none; } }
 
@@ -47,26 +85,65 @@ section[aria-labelledby="echo-heading"] > * { position: relative; z-index: 1; }
 .tl-sealed svg { flex: none; }
 .tl-sealed b { display: block; font: 600 15px/1.3 Spectral, Georgia, serif; }
 .tl-sealed small { font: 11px/1.4 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
-@media (prefers-reduced-motion: reduce) { .tl-ring { display: none; } .tl-cap-stage * { transition: none !important; } #echo-heading.tl-heard { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tl-ring { display: none !important; } .tl-echo::after { animation: none; } .tl-cap-stage * { transition: none !important; } #echo-heading.tl-heard { animation: none; } }
 </style>
 <script>
 (() => {
-  /* Echo: choosing an event raises it with its own date, then the ripple. */
+  /* Echo: a field of recorded events. Distance from "now" is time; the angle is chance. */
   const panel = document.querySelector('section[aria-labelledby="echo-heading"]');
-  if (panel) {
+  const chooser = document.querySelector('section[aria-labelledby="echo-choose-heading"]');
+  if (panel && chooser) {
     const quote = document.getElementById('echo-heading'), label = panel.querySelector('p');
-    const ring = (x, y) => ['', ' second'].forEach(k => { const r = document.createElement('span'); r.className = 'tl-ring' + k;
-      r.style.left = x + 'px'; r.style.top = y + 'px'; panel.appendChild(r); setTimeout(() => r.remove(), 2400); });
-    const hear = () => { quote.classList.remove('tl-heard'); void quote.offsetWidth; quote.classList.add('tl-heard'); ring(0, quote.offsetTop + 14); };
-    document.querySelectorAll('section[aria-labelledby="echo-choose-heading"] li button, section[aria-labelledby="echo-choose-heading"] button').forEach(b => b.addEventListener('click', () => {
-      const lines = b.innerText.split('\n').map(s => s.trim()).filter(Boolean);
-      const date = (lines[0] || '').split('·')[0].trim();
-      if (lines[1]) quote.textContent = lines[1];
-      if (date && label) label.textContent = 'An Echo · ' + date.charAt(0) + date.slice(1).toLowerCase();
-      hear();
-    }));
-    panel.addEventListener('pointerdown', e => { if (e.target.closest('textarea,button')) return; const b = panel.getBoundingClientRect(); ring(e.clientX - b.left, e.clientY - b.top); });
-    setTimeout(hear, 500);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ring = (host, x, y) => { if (still) return; ['', ' r2', ' back'].forEach(k => { const r = document.createElement('span'); r.className = 'tl-ring' + k;
+      r.style.left = x + 'px'; r.style.top = y + 'px'; host.appendChild(r); setTimeout(() => r.remove(), 2200); }); };
+    const hear = () => { quote.classList.remove('tl-heard'); void quote.offsetWidth; quote.classList.add('tl-heard'); };
+    const KIND = { position: '--kind-position', inquiry: '--kind-inquiry', concept: '--kind-concept', source: '--kind-source', practice: '--kind-practice', work: '--kind-work', link: '--stage-more', unknown: '--muted-foreground' };
+    const buttons = [...chooser.querySelectorAll('button')].filter(b => /\d{4}/.test(b.innerText));
+    const events = buttons.map(b => { const l = b.innerText.split('\n').map(s => s.trim()).filter(Boolean); const [date, kind = ''] = (l[0] || '').split('·').map(s => s.trim());
+      return { date, kind: kind.toLowerCase(), text: l.slice(1).join(' '), at: new Date(date) }; });
+    const list = buttons[0] && buttons[0].closest('ul, ol') || buttons[0]?.parentElement;
+    const now = new Date(Math.max(...events.map(e => +e.at)) + 4 * 864e5), DAY = 864e5;
+    // Age to radius: this week inside the first ring, this month inside the second, older beyond.
+    const radius = days => days <= 7 ? 40 + days / 7 * 50 : days <= 30 ? 95 + (days - 7) / 23 * 70 : Math.min(205, 170 + (days - 30) / 120 * 35);
+    const pond = document.createElement('div'); pond.className = 'tl-pond'; pond.setAttribute('role', 'group'); pond.setAttribute('aria-label', 'Echo field: recorded events, older ones farther out');
+    pond.innerHTML = [[180, 'This week'], [330, 'This month'], [440, 'Older']].map(([d, t]) => `<div class="tl-age" style="width:${d}px;height:${d}px"><span>${t}</span></div>`).join('') + '<div class="tl-you"></div>';
+    let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const tip = document.createElement('div'); tip.className = 'tl-tip'; tip.hidden = true; pond.appendChild(tip);
+    const dots = events.map((ev, i) => {
+      const d = document.createElement('button'); d.className = 'tl-echo'; d.type = 'button';
+      const a = rnd() * Math.PI * 2, r = radius((now - ev.at) / DAY) + (rnd() - .5) * 14;
+      d.style.left = `calc(50% + ${Math.cos(a) * r * 1.05}px)`; d.style.top = `calc(50% + ${Math.sin(a) * r * .95}px)`;
+      d.style.setProperty('--k', `var(${KIND[ev.kind] || '--tl-echo'})`); d.style.setProperty('--d', `${-rnd() * 6}s`);
+      d.setAttribute('aria-label', `${ev.date}, ${ev.kind}`);
+      d.addEventListener('pointerenter', () => { tip.textContent = `${ev.date} · ${ev.kind}`; tip.style.left = d.style.left; tip.style.top = d.style.top; tip.hidden = false; });
+      d.addEventListener('pointerleave', () => tip.hidden = true);
+      d.addEventListener('click', () => play(i));
+      pond.appendChild(d); return d;
+    });
+    const count = () => bar.querySelector('.count').textContent = `${dots.filter(d => d.classList.contains('heard')).length} of ${dots.length} heard`;
+    function play(i) {
+      const ev = events[i], d = dots[i], pb = pond.getBoundingClientRect(), db = d.getBoundingClientRect();
+      dots.forEach(x => x.classList.remove('on')); d.classList.add('on', 'heard'); tip.hidden = true;
+      ring(pond, db.left - pb.left + 15, db.top - pb.top + 15); navigator.vibrate?.(6);
+      quote.textContent = ev.text; if (label) label.textContent = `An Echo · ${ev.date.charAt(0)}${ev.date.slice(1).toLowerCase()} · ${ev.kind}`;
+      hear(); count();
+      if (innerWidth < 1024) panel.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    }
+    const bar = document.createElement('div'); bar.className = 'tl-pond-bar';
+    bar.innerHTML = '<button type="button" class="stone">Drop a stone</button><button type="button" class="link">Show as a list</button><span class="count"></span>';
+    bar.querySelector('.stone').addEventListener('click', () => { const left = dots.map((d, i) => i).filter(i => !dots[i].classList.contains('heard'));
+      const pool = left.length ? left : dots.map((d, i) => i); play(pool[Math.floor(Math.random() * pool.length)]); });
+    bar.querySelector('.link').addEventListener('click', e => { const show = pond.classList.toggle('tl-list-hidden'); list.classList.toggle('tl-list-hidden', !show);
+      e.target.textContent = show ? 'Show as a field' : 'Show as a list'; });
+    buttons.forEach((b, i) => b.addEventListener('click', () => play(i)));
+    if (list) { list.classList.add('tl-list-hidden'); list.before(pond, bar); }
+    const intro = chooser.querySelector('p'); if (intro) intro.textContent = 'Each point is something you recorded. The farther out, the longer ago. Touch one and hear what it was.';
+    count();
+    panel.addEventListener('pointerdown', e => { if (e.target.closest('textarea,button')) return; const b = panel.getBoundingClientRect();
+      ring(panel, e.clientX - b.left, e.clientY - b.top); });
+    // Start empty: nothing is chosen for you.
+    quote.textContent = 'Touch a point in the field.'; if (label) label.textContent = 'An Echo';
   }
 
   /* Capsule: Save folds the note in, closes and seals it, and buries it. */
