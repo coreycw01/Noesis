@@ -736,7 +736,7 @@ export function ContextDeskRoutePage({
 
             <div className="grid gap-1.5">
               <p className="text-xs leading-5 text-muted-foreground">
-                {query.trim() ? 'Matching records' : proposed.length ? 'Or pick from recent' : 'Recently edited'}
+                {query.trim() ? 'Matching records' : proposed.length ? 'Or pick from recent' : 'Suggested starting points from recent edits'}
               </p>
               {askCandidates.map((record) => {
                 const active = selectedKeys.includes(record.key);
@@ -1053,7 +1053,7 @@ export function ContextDeskRoutePage({
                 <select value={savingTo} onChange={event => setSavingTo(event.target.value)} className="min-h-11 w-full rounded-md border border-border bg-background px-2">
                   <option value="work">New Work</option>
                   <option value="experiment">New experiment draft</option>
-                  {includedDeskRecords(analysisRecords, included).filter(isDeskFindingTarget).map(record => <option key={record.key} value={record.key}>{record.type === 'practice' ? 'Praxis' : record.type === 'position' ? 'Position' : 'Inquiry'}: {record.label}</option>)}
+                  {includedDeskRecords(analysisRecords, included).filter(isDeskFindingTarget).map(record => <option key={record.key} value={record.key}>{record.type === 'practice' ? 'Practice' : record.type === 'position' ? 'Position' : 'Inquiry'}: {record.label}</option>)}
                 </select>
               </label>
               {savingTo === 'experiment' && <div className="grid max-h-[25vh] gap-2 overflow-y-auto sm:grid-cols-2">

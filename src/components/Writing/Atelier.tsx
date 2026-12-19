@@ -1,6 +1,7 @@
 "use client";
 
 import { workspaceScrollBehavior } from '@/lib/appearance';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
 
 import './work-tool-window.css';
 
@@ -20,6 +21,8 @@ import {
   FileText,
   ImageIcon,
   Focus,
+  Maximize2,
+  Minimize2,
   Grid3X3,
   History,
   Link2,
@@ -61,6 +64,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { FormattingToolbar } from './FormattingToolbar';
+import { WorkPhotoTextDialog } from './WorkPhotoTextDialog';
 import { DocumentCanvas } from './DocumentCanvas';
 import { DocsPage } from './DocsPage';
 import { DrawingOverlayToolbar } from './DrawingOverlayToolbar';
@@ -69,7 +73,6 @@ import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { AiCreationHistory } from '@/components/ai/AiCreationHistory';
 import { contextDeskWorkTarget } from '@/lib/context-desk-work';
-import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { appendAiHistoryEntry } from '@/lib/contextual-ai';
@@ -77,6 +80,7 @@ import type { AiSettings } from '@/lib/types';
 import { PageSettingsControl, PageViewControls } from './PageViewControls';
 import { isStructuredWorkStyle, StructuredWorkSurface, workToolLabel, type StructuredWorkStyle } from './StructuredWorkSurface';
 import type { Annotation, Concept, DocumentPageSettings, DocumentPageSize, DocumentPaperColor, DocumentPaperPattern, DocumentSettings, DocumentViewMode, Draft, DraftStatus, DraftType, DrawingDocumentState, DrawingStroke, DrawingTool, ExternalDocProvider, Media, Question, UserPreferences, VaultEntry, WorkDocumentPage, WorkMark, WorkTemplateData, WorkToolSection, WritingStyle } from '@/lib/types';
+import { saveFile } from '@/lib/save-file';
 import { DRAFT_LABELS, WORK_CATEGORY_LABELS, WRITING_STYLE_DESCRIPTIONS, WRITING_STYLE_LABELS, normalizeConceptTags, today, workCategoryForDraft } from '@/lib/readex';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -299,6 +303,17 @@ function BufferedStructuredWorkSurface({
     return () => window.clearTimeout(timeout);
   }, [bufferSignature, flushBuffer, propSignature]);
 
+  // Hand pending edits up when the app is hidden or this surface closes,
+  // so the 350ms timer being cancelled never drops typing.
+  useEffect(() => {
+    const flushWhenHidden = () => { if (document.visibilityState === 'hidden') flushBuffer(); };
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+      flushBuffer();
+    };
+  }, [flushBuffer]);
+
   return <div className="contents" onBlurCapture={flushBuffer}><StructuredWorkSurface {...surfaceProps} data={buffer} onChange={(next) => { pendingBufferRef.current = next; setBuffer(next); }} /></div>;
 }
 
@@ -419,6 +434,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const [dirty, setDirty] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Draft | null>(null);
   const [pageToRemove, setPageToRemove] = useState<string | null>(null);
+  const [photoTextTarget, setPhotoTextTarget] = useState<{ workId: string; pageId: string; label: string } | null>(null);
 
   const [viewMode, setViewMode] = useState<PageViewMode>('vertical-continuous');
   const [pageSize, setPageSize] = useState<PageSize>('letter');
@@ -448,6 +464,9 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const autosaveErrorShownRef = useRef(false);
   const autosavePausedRef = useRef(false);
   const conflictingWorkIdRef = useRef<string | null>(null);
+  // The newest edit not yet confirmed saved, kept apart from latestDraftRef, which follows
+  // whichever Work is open and is cleared as soon as you leave one.
+  const unsavedDraftRef = useRef<Draft | null>(null);
 
   const { toast } = useToast();
   const activeFromStore = drafts.find((draft) => draft.id === activeId) || null;
@@ -578,10 +597,54 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     if (draftSaveSignature(next) === draftSaveSignature(base)) return;
     if (recoveryBaseRef.current?.id !== base.id) recoveryBaseRef.current = activeFromStore;
     latestDraftRef.current = next;
+    unsavedDraftRef.current = next;
     setDraftBuffer(next);
     setDirty(true);
     setSaveStatus('unsaved');
   }, [activeFromStore]);
+
+  // Save the open Work when you leave it (back button, another route, closing the app view).
+  // The autosave timer is cancelled on leave, so without this the last edits were lost.
+  const saveLeftDraftRef = useRef<(base: Draft | null) => void>(() => undefined);
+  saveLeftDraftRef.current = (capturedBase) => {
+    const pending = unsavedDraftRef.current;
+    if (!pending) return;
+    const base = capturedBase?.id === pending.id ? capturedBase : drafts.find((draft) => draft.id === pending.id) || null;
+    unsavedDraftRef.current = null;
+    if (!base || conflictingWorkIdRef.current === pending.id) return;
+    if (draftSaveSignature(pending) === draftSaveSignature(base)) return;
+    const storage = tabRecoveryStorage();
+    const category = pending.workCategory || workCategoryForDraft(pending.type);
+    const keepRecovery = Boolean(storage) && (category === 'writing' || category === 'notes');
+    // A local copy first, so the edits survive even if the save below fails.
+    if (keepRecovery && storage) writeWorkRecovery(storage, uid, makeWorkRecovery(base, pending));
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        await commitStudioDraft({ ...pending, dateUpdated: today() }, base);
+        if (keepRecovery && storage) removeWorkRecovery(storage, uid, pending.id);
+      })
+      .catch((error) => console.warn('Work not saved on leave; a local copy is kept', error));
+  };
+
+  useEffect(() => {
+    const workId = activeWorkId;
+    const saveWhenHidden = () => {
+      if (document.visibilityState !== 'hidden' || unsavedDraftRef.current?.id !== workId) return;
+      const base = recoveryBaseRef.current;
+      // Wait one task so the structured surface can hand up its buffered edits first.
+      window.setTimeout(() => saveLeftDraftRef.current(base), 0);
+    };
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', saveWhenHidden);
+      // Cleanups run before the effect below clears recoveryBaseRef, so the base is still right here.
+      const base = recoveryBaseRef.current;
+      window.setTimeout(() => {
+        if (unsavedDraftRef.current?.id === workId) saveLeftDraftRef.current(base);
+      }, 0);
+    };
+  }, [activeWorkId]);
 
   useEffect(() => {
     recoveryBaseRef.current = null;
@@ -660,8 +723,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     setRecoverableDraft(recovery);
   }, [recoveryEnabled, uid]);
 
-  const commitStudioDraft = useCallback(async (draft: Draft) => {
-    const base = recoveryBaseRef.current?.id === draft.id ? recoveryBaseRef.current : activeFromStore;
+  const commitStudioDraft = useCallback(async (draft: Draft, baseOverride?: Draft | null) => {
+    const base = baseOverride ?? (recoveryBaseRef.current?.id === draft.id ? recoveryBaseRef.current : activeFromStore);
     if (!base || base.id !== draft.id) throw new WorkspaceRecordChangedError();
     if (!isReviewWorkspace) requireWorkspaceConnection();
     const prepared = isReviewWorkspace ? draft : await persistInlineDraftAssets(uid, draft);
@@ -723,6 +786,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           const storage = tabRecoveryStorage();
           if (storage) removeWorkRecovery(storage, uid, requestedId);
           latestDraftRef.current = persistedDraft;
+          if (unsavedDraftRef.current?.id === requestedId) unsavedDraftRef.current = null;
           setDraftBuffer(persistedDraft);
         } else {
           const withSavedHistory = { ...latestDraftRef.current, versionHistory: persistedDraft.versionHistory };
@@ -780,7 +844,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     }
   }, [active?.status, updateActive]);
 
-  const exportManuscript = () => {
+  const exportManuscript = async () => {
     if (!active) return;
     const template = active.templateData;
     const structuredContent = template
@@ -795,15 +859,12 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     ].filter(Boolean).join('\n\n');
     const content = `# ${active.title}\n\nType: ${DRAFT_LABELS[active.type]}\nStatus: ${active.status}\nConcepts: ${(active.conceptTags || []).join(', ')}\n\n---\n\n${[proseContent, structuredContent].filter(Boolean).join('\n\n')}`;
     const blob = new Blob([content], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${active.title.replace(/\s+/g, '_')}_Noesis_Export.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast({ title: 'Manuscript Exported', description: 'Your synthesis is ready as a Markdown file.' });
+    try {
+      await saveFile(`${active.title.replace(/\s+/g, '_')}_Noesis_Export.md`, blob);
+      toast({ title: 'Manuscript Exported', description: 'Your synthesis is ready as a Markdown file.' });
+    } catch {
+      toast({ title: 'Export failed', description: 'The Markdown file could not be saved. Please try again.', variant: 'destructive' });
+    }
   };
 
   const creatingRef = useRef(false);
@@ -1009,6 +1070,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             const storage = tabRecoveryStorage();
             if (storage) removeWorkRecovery(storage, uid, persisted.id);
             latestDraftRef.current = persisted;
+            if (unsavedDraftRef.current?.id === persisted.id) unsavedDraftRef.current = null;
             setDirty(false);
             setSaveStatus('saved');
           } else {
@@ -1396,14 +1458,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               }}>Restore unsaved edits</Button>}
               <Button size="sm" variant="outline" onClick={() => {
                 const copy = dirty ? active : pendingRecovery.draft;
-                const url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }));
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'noesis-work-recovery.json';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                void saveFile('noesis-work-recovery.json', new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }))
+                  .catch(() => toast({ title: 'Copy not saved', description: 'Please try again.', variant: 'destructive' }));
               }}>Download copy</Button>
               <Button size="sm" variant="ghost" onClick={() => {
                 clearRecovery(active.id);
@@ -1412,6 +1468,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 if (dirty && activeFromStore) {
                   recoveryBaseRef.current = activeFromStore;
                   latestDraftRef.current = activeFromStore;
+                  unsavedDraftRef.current = null;
                   setDraftBuffer(activeFromStore);
                   setDirty(false);
                   setSaveStatus('saved');
@@ -1442,7 +1499,6 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 placeholder={`Untitled ${activeTypeLabel}`}
               />
               <div className="flex shrink-0 items-center justify-end gap-1 border-l border-border/30 pl-2 sm:gap-2">
-                <ContextDeskFiling recordKey={`work:${active.id}`} />
                 <ContextualAiPanel
                   key={active.id}
                   itemHistory={active.aiReviewHistory || []}
@@ -1524,7 +1580,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               </div>
             </div>
 
-            <div className={cn('flex min-w-0 flex-wrap items-center gap-2 border-t border-border/20 pt-2', writingFocus && 'xl:hidden')}>
+            <div className={cn('min-w-0 flex-wrap items-center gap-2 border-t border-border/20 pt-2', writingFocus ? 'hidden' : 'flex')}>
               {!writingFocus && <Select value={compactWorkStatus(active.status)} onValueChange={(value) => updateActive({ status: value as DraftStatus, activeMode: value === 'drafting' ? 'draft' : 'final' })}>
                 <SelectTrigger className="h-8 w-28 shrink-0 rounded-md border-border/40 bg-background px-2 noesis-eyebrow noesis-eyebrow--sm font-bold shadow-sm">
                   <SelectValue />
@@ -1535,7 +1591,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               </Select>}
               <Sheet open={mobileRailOpen} onOpenChange={setMobileRailOpen}>
                 <SheetTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0">
+                  <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0 xl:hidden">
                     <NotebookPen className="size-4" aria-hidden="true" /> <span>Studio Reel</span>
                   </Button>
                 </SheetTrigger>
@@ -1560,40 +1616,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   }} />
                 </SheetContent>
               </Sheet>
-            </div>
-
-            {active.bodyProvenance && <div className="flex">
-                <AiProvenanceBadge provenance={active.bodyProvenance} target={contextDeskWorkTarget(active.id)} title="Work document" />
-            </div>}
-            <div className={cn('flex flex-col gap-2', writingFocus && 'hidden')}>
-              {showExternalDocControls && active.externalDoc && (
-                <div className="noesis-recommendation flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="noesis-eyebrow noesis-eyebrow--sm text-accent font-bold">External Writing Source</div>
-                    <p className="font-body text-sm italic text-foreground/80">
-                      {providerLabels[active.externalDoc.provider]} - {active.externalDoc.title || active.title}
-                    </p>
-                    <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground mt-1">
-                      {active.externalDoc.lastSyncedAt ? `Last synced ${new Date(active.externalDoc.lastSyncedAt).toLocaleString()}` : 'Not synced yet'}
-                      {active.externalDoc.syncError ? ` - ${active.externalDoc.syncError}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => syncExternalDoc(active)} disabled={syncingId === active.id} className="rounded-full bg-card">
-                      <RefreshCw className={cn('mr-2 size-4', syncingId === active.id && 'animate-spin')} /> Sync Now
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={active.externalDoc.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" /> Open</a>
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={detachExternalDoc} className="text-destructive hover:text-destructive">
-                      <Unlink className="mr-2 size-4" /> Detach
-                    </Button>
-                  </div>
-                </div>
-              )}
-
               {showPaperControls && (
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <PageViewControls
                     viewMode={viewMode}
                     onViewModeChange={(next) => { setViewMode(next); updateDocumentSettings({ viewMode: next }); }}
@@ -1606,7 +1630,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                     }}
                     multiplePages={pageOptions.length > 1}
                   />
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+                  <div className="flex min-w-0 items-center gap-2">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm" className="min-h-10 min-w-0 flex-1 justify-start sm:w-auto sm:max-w-[280px]" aria-label={`Pages. Page ${currentPageIndex + 1} of ${pageOptions.length}: ${currentPageLabel}`}>
@@ -1640,6 +1664,10 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                         <DropdownMenuItem onSelect={addDocumentPage} className="cursor-pointer font-medium">
                           <FilePlus2 className="mr-2 size-4 text-accent" /> Add page
                         </DropdownMenuItem>
+                        {resolvedCurrentPageId !== 'main' && <DropdownMenuItem className="text-destructive focus:text-destructive"
+                          onSelect={() => setPageToRemove(resolvedCurrentPageId)}>
+                          <Trash2 className="mr-2 size-4" /> Delete {currentPageLabel}
+                        </DropdownMenuItem>}
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <PageSettingsControl
@@ -1653,6 +1681,38 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 </div>
               )}
             </div>
+
+            {active.bodyProvenance && <div className="flex">
+                <AiProvenanceBadge provenance={active.bodyProvenance} target={contextDeskWorkTarget(active.id)} title="Work document" />
+            </div>}
+            <div className={cn('flex flex-col gap-2', writingFocus && 'hidden')}>
+              {showExternalDocControls && active.externalDoc && (
+                <div className="noesis-recommendation flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="noesis-eyebrow noesis-eyebrow--sm text-accent font-bold">External Writing Source</div>
+                    <p className="font-body text-sm italic text-foreground/80">
+                      {providerLabels[active.externalDoc.provider]} - {active.externalDoc.title || active.title}
+                    </p>
+                    <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground mt-1">
+                      {active.externalDoc.lastSyncedAt ? `Last synced ${new Date(active.externalDoc.lastSyncedAt).toLocaleString()}` : 'Not synced yet'}
+                      {active.externalDoc.syncError ? ` - ${active.externalDoc.syncError}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => syncExternalDoc(active)} disabled={syncingId === active.id} className="rounded-full bg-card">
+                      <RefreshCw className={cn('mr-2 size-4', syncingId === active.id && 'animate-spin')} /> Sync Now
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={active.externalDoc.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" /> Open</a>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={detachExternalDoc} className="text-destructive hover:text-destructive">
+                      <Unlink className="mr-2 size-4" /> Detach
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+            </div>
           </div>
         </header>
 
@@ -1663,7 +1723,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
             {isDocumentSurface ? (
               <>
-                <div className="noesis-ribbon-row" data-collapsed={ribbonCollapsed || undefined}>
+                {!writingFocus && <div className="noesis-ribbon-row" data-collapsed={ribbonCollapsed || undefined}>
                 <div className="min-w-0 flex-1">
                 {!ribbonCollapsed && (editorRibbon === 'drawing' ? (
                   <DrawingOverlayToolbar
@@ -1690,7 +1750,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 ) : <FormattingToolbar saveStatus={saveStatus} notebookRuling={currentPageAppearance.paperPattern === 'notebook'} onOpenDrawing={() => {
                   setEditorRibbon('drawing');
                   updateActive({ activeRibbon: 'drawing' });
-                }} onInsertTool={addDocumentTool} onUploadImage={uploadInlineImage} />)}
+                }} onInsertTool={addDocumentTool} onUploadImage={uploadInlineImage}
+                  onPhotoToText={() => setPhotoTextTarget({ workId: active.id, pageId: resolvedCurrentPageId, label: currentPageLabel })} />)}
                 </div>
                 <button
                     type="button"
@@ -1706,8 +1767,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                   >
                     {ribbonCollapsed ? <><ChevronDown className="size-3.5" aria-hidden="true" /><span>Ribbon</span></> : <ChevronUp className="size-3.5" aria-hidden="true" />}
                   </button>
-                </div>
-                {pageTools.length > 0 && (
+                </div>}
+                {pageTools.length > 0 && !writingFocus && (
                   <div className="noesis-tool-strip hidden md:flex" role="toolbar" aria-label="Tools on this page">
                     <span className="noesis-tool-strip__label">On this page</span>
                     {pageTools.map((section) => (
@@ -1785,9 +1846,6 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                             placeholder={`Page ${index + 2}`}
                             className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm font-medium shadow-none focus-visible:ring-1"
                           />
-                          <Button type="button" variant="ghost" size="icon" onClick={() => setPageToRemove(page.id)} className="size-10 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Remove ${page.title || `page ${index + 2}`}`}>
-                            <Trash2 className="size-4" />
-                          </Button>
                         </div>
                         <DocsPage
                           pageNumber={index + 2}
@@ -1895,6 +1953,21 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             </div>
           </DialogContent>
         </Dialog>
+        {photoTextTarget?.workId === active.id && <WorkPhotoTextDialog pageLabel={photoTextTarget.label}
+          onClose={() => setPhotoTextTarget(null)}
+          onInsert={text => {
+            const current = latestDraftRef.current;
+            if (!current || current.id !== photoTextTarget.workId) return false;
+            const fragment = '<p>' + escapeTextAsHtml(text) + '</p>';
+            if (photoTextTarget.pageId === 'main') {
+              handleUpdateContent((current.body || current.draftContent || current.finalContent || '') + fragment);
+              return true;
+            }
+            const page = current.documentPages?.find(item => item.id === photoTextTarget.pageId);
+            if (!page) return false;
+            updateDocumentPage(page.id, { content: (page.content || '') + fragment });
+            return true;
+          }} />}
         <ConfirmActionDialog open={Boolean(pageToRemove)} onOpenChange={open => { if (!open) setPageToRemove(null); }}
           title="Remove this page?" description="The page's writing and ink will be removed. Its thinking tools will move to the main page."
           confirmLabel="Remove page" destructive onConfirm={() => { if (pageToRemove) removeDocumentPage(pageToRemove); setPageToRemove(null); }} />
@@ -1913,6 +1986,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             if (activeId === target.id) {
               autosavePausedRef.current = true;
               latestDraftRef.current = null;
+              unsavedDraftRef.current = null;
               setDraftBuffer(null);
               setDirty(false);
               setSaveStatus('saved');
@@ -2047,7 +2121,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className={COLLECTION_GRID}>
         {visibleDrafts.map((draft) => (
           (() => {
             const hasActiveInquiry = (draft.questionIds || []).some((questionId) => {
@@ -3285,11 +3359,16 @@ function WorkIntellectualRail({
 }) {
   const category = active.workCategory || workCategoryForDraft(active.type);
   const [railTab, setRailTab] = useState<'reel' | 'mark' | 'linked'>('reel');
+  /* The rail is 340px beside the page, which is enough to list what a work
+     draws on and not enough to read it. Full screen gives the reel the page's
+     own width without moving it anywhere else. */
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <aside className={cn(
       "hidden min-h-0 border-l border-border/40 bg-muted/10 xl:block",
-      collapsed ? "overflow-hidden p-2" : "overflow-y-auto p-4"
+      collapsed ? "overflow-hidden p-2" : "overflow-y-auto p-4",
+      expanded && "fixed inset-0 z-50 border-l-0 bg-background p-8"
     )}>
       {collapsed ? (
         <div className="flex h-full flex-col items-center gap-3">
@@ -3326,12 +3405,23 @@ function WorkIntellectualRail({
               <Button
                 variant="ghost"
                 size="icon"
+                onClick={() => setExpanded((value) => !value)}
+                className="h-8 w-8 rounded-md"
+                aria-pressed={expanded}
+                aria-label={expanded ? 'Leave full screen' : 'Open the reel full screen'}
+                title={expanded ? 'Leave full screen' : 'Full screen'}
+              >
+                {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </Button>
+              {!expanded && <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => onCollapsedChange(true)}
                 className="h-8 w-8 rounded-md"
                 aria-label="Collapse studio rail"
               >
                 <ChevronLeft className="size-4" />
-              </Button>
+              </Button>}
             </div>
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">Linked material stays here, so the creative surface remains primary.</p>

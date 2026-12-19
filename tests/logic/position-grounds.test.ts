@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { distinctPositionStatement, evidenceBalance, positionReviewCue, resolvePositionGrounds } from '../../src/lib/position-grounds';
+import { distinctPositionStatement, evidenceBalance, hasConfidenceGap, positionReviewCue, resolvePositionGrounds } from '../../src/lib/position-grounds';
 import type { PhilosophicalLink } from '../../src/lib/types';
 
 const link = (id: string, fields: Partial<PhilosophicalLink> = {}): PhilosophicalLink => ({
@@ -37,4 +37,12 @@ test('missing and one-sided evidence do not produce a calibration warning', () =
 test('the card keeps a useful statement without repeating its title', () => {
   assert.equal(distinctPositionStatement('Focus takes practice', 'focus  takes practice.'), '');
   assert.equal(distinctPositionStatement('Focus', 'Focus takes practice.'), 'Focus takes practice.');
+});
+
+test('a confidence gap requires both kinds of grounds and exceeds ten points', () => {
+  assert.equal(hasConfidenceGap(90, 8, 2), false);
+  assert.equal(hasConfidenceGap(91, 8, 2), true);
+  assert.equal(hasConfidenceGap(30, 8, 2), true);
+  assert.equal(hasConfidenceGap(95, 0, 2), false);
+  assert.equal(hasConfidenceGap(5, 2, 0), false);
 });

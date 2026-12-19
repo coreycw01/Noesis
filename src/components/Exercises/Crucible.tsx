@@ -1,18 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { collection } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase/provider';
 import { commitDemoChanges, readDemoSession, type DemoChange } from '@/lib/demo-session';
 import { requestDemoProduct, type SavedRecord } from '@/lib/demo-product-client';
-import { CRUCIBLE_INPUT_LIMIT, CRUCIBLE_PROMPTS, crucibleMatchesPosition, prepareCrucibleRevision, startCrucible, type CrucibleSession } from '@/lib/crucible';
+import { CRUCIBLE_INPUT_LIMIT, CRUCIBLE_PROMPTS, CRUCIBLE_STAGES, crucibleDestinations, crucibleMatchesPosition, crucibleProgress, prepareCrucibleRevision, startCrucible, type CrucibleSession } from '@/lib/crucible';
 import { makeThinkingEventPayload } from '@/lib/thinkingEvents/writeThinkingEvent';
-import { cruciblePath, viewToPath } from '@/lib/noesis-routes';
+import { viewToPath } from '@/lib/noesis-routes';
 import type { VaultEntry } from '@/lib/types';
 
 const outcomeMessage = {
@@ -21,26 +20,6 @@ const outcomeMessage = {
   unresolved: 'Reflection saved as unresolved.',
 };
 type StoredSession = CrucibleSession & Partial<SavedRecord>;
-
-export function CruciblePicker({ positions }: { positions: VaultEntry[] }) {
-  const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
-  const eligible = positions.filter((position) => position.statement?.trim());
-  const [positionId, setPositionId] = useState('');
-  if (!eligible.length) return <p className="text-sm text-muted-foreground">Add a claim to a Position to start Crucible.</p>;
-  return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="grid min-w-0 flex-1 basis-56 gap-1.5 text-sm font-medium">Position to test
-        <select className="min-h-11 w-full rounded-md border border-input bg-background px-2" value={positionId} onChange={(event) => setPositionId(event.target.value)}>
-          <option value="">Choose a Position</option>
-          {eligible.map(({ id, title }) => <option value={id} key={id}>{title}</option>)}
-        </select>
-      </label>
-      {eligible.some(({ id }) => id === positionId)
-        ? <Button asChild><Link href={cruciblePath(positionId, reviewMode)}>Open Crucible</Link></Button>
-        : <Button disabled>Open Crucible</Button>}
-    </div>
-  );
-}
 
 export function Crucible({ uid, offline, reviewMode, positionId, position }: { uid: string; offline: boolean; reviewMode: boolean; positionId: string; position?: VaultEntry }) {
   const [prior, setPrior] = useState<StoredSession | null>(() => offline
@@ -77,24 +56,34 @@ export function Crucible({ uid, offline, reviewMode, positionId, position }: { u
     void load();
     return () => controller.abort();
   }, [offline, positionId]);
-  return (
-    <div className="noesis-page noesis-gutter">
-      <PageHeader title="Crucible" keepMobileTitle description="Test the assumptions and support behind a claim." />
-      <div className="flex flex-wrap gap-2 pb-4">
-        <Button variant="outline" asChild><Link href={viewToPath('exercises', { reviewMode })}>Back to The Forge</Link></Button>
-        {position && <Button variant="outline" asChild><Link href={viewToPath('vault', { reviewMode, positionId })}>Back to Position</Link></Button>}
+  const back = <Link href={viewToPath('vault', { reviewMode, positionId: position ? positionId : null })}>{position ? 'Back to Claim' : 'Back to Positions'}</Link>;
+  if (error || loading || !(prior || position?.statement?.trim())) {
+    return (
+      <div className="noesis-page noesis-gutter">
+        <PageHeader title="Crucible" keepMobileTitle description="Test the assumptions and support behind a claim." />
+        <div className="flex flex-wrap gap-2 pb-4"><Button variant="outline" asChild>{back}</Button></div>
+        {error ? <p role="alert">{error}</p> : loading ? <p role="status">Opening Crucible…</p>
+          : <p role="status" className="text-muted-foreground">This Position or its claim is unavailable.</p>}
       </div>
-      {error ? <p role="alert">{error}</p> : loading ? <p role="status">Opening Crucible…</p> : prior || position?.statement?.trim()
-        ? <CrucibleSessionEditor uid={uid} offline={offline} position={position} prior={prior} />
-        : <p role="status" className="text-muted-foreground">This Position or its claim is unavailable.</p>}
-    </div>
-  );
+    );
+  }
+  return <CrucibleSessionEditor uid={uid} offline={offline} position={position} prior={prior} back={back} />;
 }
 
-function CrucibleSessionEditor({ uid, offline, position, prior }: { uid: string; offline: boolean; position?: VaultEntry; prior: StoredSession | null }) {
+function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: string; offline: boolean; position?: VaultEntry; prior: StoredSession | null; back: ReactNode }) {
   const db = useFirestore();
   const [session, setSession] = useState<StoredSession>(() => prior ?? startCrucible(crypto.randomUUID(), position!));
   const [preview, setPreview] = useState(false);
+  // Which heat is open. Starts at the first one still unwritten.
+  /* The rung you have just reached takes the heat for a moment and lets it
+     go. Held as the index rather than a boolean so that going back up the
+     ladder and forward again lights the right one, and cleared after the
+     glow so a re-render does not replay it. */
+  const [justLit, setJustLit] = useState<number | null>(null);
+  const [stage, setStage] = useState(() => {
+    const next = CRUCIBLE_STAGES.findIndex(item => !(prior?.[item.field] ?? '').trim());
+    return next === -1 ? CRUCIBLE_STAGES.length - 1 : next;
+  });
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
   const [saved, setSaved] = useState(prior);
   const [busy, setBusy] = useState(false);
@@ -163,48 +152,128 @@ function CrucibleSessionEditor({ uid, offline, position, prior }: { uid: string;
     }
   }
 
+  const stageIndex = Math.min(stage, CRUCIBLE_STAGES.length - 1);
+  const current = CRUCIBLE_STAGES[stageIndex];
+  const last = stageIndex === CRUCIBLE_STAGES.length - 1;
+  const progress = crucibleProgress(session);
+  const destinations = crucibleDestinations(session);
+  // The figure is the Position's own stated confidence. The Crucible never
+  // moves it: a session has no confidence of its own to save, and inventing
+  // one would be a number the person never wrote.
+  const confidence = typeof position?.confidence === 'number' ? Math.max(0, Math.min(100, Math.round(position.confidence))) : null;
+
   return (
-    <section className="max-w-2xl space-y-4 pb-10" aria-label="Crucible session">
-      <h2 className="text-lg font-semibold">{position?.title ?? 'Original Position unavailable'}</h2>
-      <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm font-medium">Original claim</p>
-        <blockquote className="mt-2 whitespace-pre-wrap break-words">{session.originalStatement}</blockquote>
-      </div>
-      {changed && !closed && <p role="status" className="text-sm">This Position changed or is unavailable. You can save your reflection. Applying a revision requires the original claim.</p>}
-      {session.outcome !== 'draft' && <p role="status">{outcomeMessage[session.outcome]}</p>}
-      {Object.entries(CRUCIBLE_PROMPTS).map(([name, label]) => {
-        const key = name as keyof typeof CRUCIBLE_PROMPTS;
-        return <label key={key} className="grid gap-1.5 text-sm font-medium">{label}
-          <Textarea rows={3} maxLength={CRUCIBLE_INPUT_LIMIT} readOnly={closed || busy} value={session[key]}
-            onChange={(event) => { setSession({ ...session, [key]: event.target.value }); setPreview(false); setStatus(undefined); }}
-            onBlur={() => { if (offline && !closed && session !== saved) void persist(session); }} />
-        </label>;
-      })}
-      {status && <p role={status.error ? 'alert' : 'status'}>{status.text}</p>}
-      {closed ? (position?.statement?.trim() && <Button variant="outline" disabled={busy} onClick={async () => {
-        const next = startCrucible(crypto.randomUUID(), position);
-        if (await persist(next)) { setPreview(false); setStatus(undefined); }
-      }}>Start another session</Button>) : <>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={async () => { if (await persist(session)) setStatus({ text: 'Progress saved.' }); }}>Save progress</Button>
-          <Button variant="outline" disabled={busy} onClick={async () => { if (await persist({ ...session, outcome: 'retained' })) setStatus(undefined); }}>Keep original claim</Button>
-          <Button variant="outline" disabled={busy} onClick={async () => { if (await persist({ ...session, outcome: 'unresolved' })) setStatus(undefined); }}>Finish unresolved</Button>
-          <Button disabled={busy || changed || !session.revision.trim() || session.revision.trim() === session.originalStatement.trim()} onClick={async () => {
-            if (offline || await persist(session)) setPreview(true);
-          }}>Preview revision</Button>
+    <section className="noesis-crucible" aria-label="Crucible session">
+      <nav className="noesis-crucible__ladder" aria-label="The five heats">
+        <div className="noesis-crucible__brand">
+          <span className="noesis-crucible__eyebrow">Positions</span>
+          <span className="noesis-crucible__name">The Crucible</span>
         </div>
-        {preview && !changed && <section aria-label="Review the proposed revision" className="space-y-3 rounded-lg border border-border bg-card p-4">
-          <h3 className="font-semibold">Review the proposed revision</h3>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div><dt className="text-sm font-medium">Original claim</dt><dd className="whitespace-pre-wrap break-words">{session.originalStatement}</dd></div>
-            <div><dt className="text-sm font-medium">Revised claim</dt><dd className="whitespace-pre-wrap break-words">{session.revision.trim()}</dd></div>
+        <ul>
+          {CRUCIBLE_STAGES.map((item, index) => {
+            const written = Boolean(session[item.field].trim());
+            const here = index === stageIndex;
+            return (
+              <li key={item.field}>
+                <button type="button" onClick={() => setStage(index)} aria-current={here ? 'step' : undefined}
+                  className="noesis-crucible__step" data-here={here || undefined} data-done={written || undefined}
+                  data-just={index === justLit || undefined}>
+                  <span className="noesis-crucible__dot" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="noesis-crucible__ordinal">{here ? 'In the heat' : written ? 'Written' : `0${index + 1}`}</span>
+                    <span className="noesis-crucible__label">{item.label}</span>
+                  </span>
+                  <span className="noesis-crucible__tick" aria-hidden="true">{`0${index + 1}`}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="noesis-crucible__motto">A belief that survives should come out smaller and better held, not louder.</p>
+        <div className="noesis-crucible__back"><Button variant="ghost" size="sm" asChild>{back}</Button></div>
+      </nav>
+
+      <div className="noesis-crucible__stage">
+        <span className="noesis-crucible__eyebrow">Under examination</span>
+        <h2 className="noesis-crucible__claim">{session.originalStatement}</h2>
+        <div className="noesis-crucible__rule">
+          <span aria-hidden="true" />
+          <span className="noesis-crucible__eyebrow">Step {['one', 'two', 'three', 'four', 'five'][stageIndex]} of five</span>
+        </div>
+        <h3 className="noesis-crucible__question">{current.title}</h3>
+        <p className="noesis-crucible__guidance">{current.guidance}</p>
+        <label className="noesis-crucible__eyebrow mt-5 block" htmlFor={`crucible-${current.field}`}>{CRUCIBLE_PROMPTS[current.field]}</label>
+        <textarea id={`crucible-${current.field}`} className="noesis-crucible__answer" placeholder={current.placeholder}
+          maxLength={CRUCIBLE_INPUT_LIMIT} readOnly={closed || busy} value={session[current.field]}
+          onChange={(event) => { setSession({ ...session, [current.field]: event.target.value }); setPreview(false); setStatus(undefined); }}
+          onBlur={() => { if (offline && !closed && session !== saved) void persist(session); }} />
+        {changed && !closed && <p role="status" className="noesis-crucible__note">This Position changed or is unavailable. You can save your reflection. Applying a revision requires the original claim.</p>}
+        {session.outcome !== 'draft' && <p role="status" className="noesis-crucible__note">{outcomeMessage[session.outcome]}</p>}
+        {status && <p role={status.error ? 'alert' : 'status'} className="noesis-crucible__note">{status.text}</p>}
+        <div className="noesis-crucible__foot">
+          <span className="noesis-crucible__saved">{session[current.field].trim() ? `${progress.done} of ${progress.total} heats written.` : 'Nothing written in this heat yet.'}</span>
+          {!last
+            ? <Button type="button" onClick={async () => {
+                if (offline && !closed && session !== saved) await persist(session);
+                setStage(stageIndex + 1);
+                setJustLit(stageIndex + 1);
+                window.setTimeout(() => setJustLit(null), 600);
+              }} disabled={busy}>Into the next heat</Button>
+            : !closed && <Button type="button" disabled={busy || changed || !session.revision.trim() || session.revision.trim() === session.originalStatement.trim()}
+                onClick={async () => { if (offline || await persist(session)) setPreview(true); }}>Choose where it goes</Button>}
+        </div>
+        {preview && !changed && <section aria-label="Review the proposed revision" className="noesis-crucible__preview">
+          <h3>Review the proposed revision</h3>
+          <dl>
+            <div><dt>Original claim</dt><dd>{session.originalStatement}</dd></div>
+            <div><dt>Revised claim</dt><dd>{session.revision.trim()}</dd></div>
           </dl>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={applyRevision}>{offline ? 'Apply to demo Position' : 'Apply to Position'}</Button>
             <Button variant="outline" onClick={() => setPreview(false)}>Keep editing</Button>
           </div>
         </section>}
-      </>}
+      </div>
+
+      <aside className="noesis-crucible__rail" aria-label="Where this claim stands">
+        <div className="noesis-crucible__heat">
+          <div className="noesis-crucible__gauge" role="img"
+            aria-label={confidence === null ? 'No confidence stated on this Position' : `Stated confidence ${confidence} per cent`}>
+            <span style={{ ['--fill' as string]: `${confidence ?? 0}%` }} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="noesis-crucible__eyebrow">Confidence</span>
+            <p className="noesis-crucible__figure">{confidence === null ? '—' : `${confidence}%`}</p>
+            <p className="noesis-crucible__heatnote">
+              {confidence === null
+                ? 'This Position states no confidence yet.'
+                : 'The figure is the one you set on the Position. The Crucible does not move it for you.'}
+            </p>
+          </div>
+        </div>
+        <div className="noesis-crucible__destinations">
+          <span className="noesis-crucible__eyebrow">Where this is headed</span>
+          {destinations.map((destination) => (
+            <div key={destination.kind} className="noesis-crucible__destination" data-kind={destination.kind.toLowerCase()} data-ready={destination.ready || undefined}>
+              <span className="noesis-crucible__eyebrow">{destination.kind}</span>
+              <span>{destination.text}</span>
+            </div>
+          ))}
+        </div>
+        <div className="noesis-crucible__close">
+          <p>Nothing leaves the Crucible unless you send it.</p>
+          {closed
+            ? position?.statement?.trim() && <Button variant="outline" size="sm" disabled={busy} onClick={async () => {
+                const next = startCrucible(crypto.randomUUID(), position);
+                if (await persist(next)) { setPreview(false); setStatus(undefined); setStage(0); }
+              }}>Start another session</Button>
+            : <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" disabled={busy} onClick={async () => { if (await persist(session)) setStatus({ text: 'Progress saved.' }); }}>Save progress</Button>
+                <Button variant="outline" size="sm" disabled={busy} onClick={async () => { if (await persist({ ...session, outcome: 'retained' })) setStatus(undefined); }}>Keep original</Button>
+                <Button variant="outline" size="sm" disabled={busy} onClick={async () => { if (await persist({ ...session, outcome: 'unresolved' })) setStatus(undefined); }}>Finish unresolved</Button>
+              </div>}
+        </div>
+      </aside>
     </section>
   );
 }

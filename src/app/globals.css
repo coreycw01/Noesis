@@ -152,13 +152,7 @@
   .high-contrast .noesis-app-main { background: hsl(var(--background)); }
 
   .noesis-app {
-    --mobile-header-height: 3rem;
     --mobile-nav-height: calc(3.125rem + max(.375rem, env(safe-area-inset-bottom)) + 1px);
-  }
-
-  .noesis-mobile-header {
-    height: calc(var(--mobile-header-height) + env(safe-area-inset-top));
-    padding-top: env(safe-area-inset-top);
   }
 
   .noesis-mobile-nav {
@@ -168,7 +162,7 @@
   @media (max-width: 767px) {
     .noesis-app-main {
       --page-top: .5rem;
-      padding-top: calc(var(--mobile-header-height) + env(safe-area-inset-top));
+      padding-top: calc(env(safe-area-inset-top) + .25rem);
       padding-bottom: var(--mobile-nav-height);
     }
 
@@ -993,3 +987,8 @@
     }
   }
 }
+
+/* A page reached by a tab of the page already open is the same page. Without
+   this, switching Praxis to Commitments replayed the whole-page entrance and
+   read as a new page loading. */
+.noesis-page--still { animation: none; }

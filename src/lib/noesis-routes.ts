@@ -30,6 +30,8 @@ export interface NoesisRouteState {
   focusedAnnotationSourceId?: string | null;
   focusedAnnotationId?: string | null;
   cruciblePositionId?: string;
+  /** The Crucible's own index: choose a position to test, or start a claim. */
+  crucibleIndex?: boolean;
   /* The Forge opened on one record: "test my understanding" from a Concept,
      "challenge my reasoning" from an Inquiry, "examine my application" from a
      Praxis. The record is the context the exercise is built from. */
@@ -104,6 +106,8 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
         focusedAnnotationId: maybeChildId || null,
       };
     case 'positions':
+      if (maybeId === 'crucible' && !maybeChildId) return { view: 'vault', crucibleIndex: true };
+      if (maybeId && maybeChildId === 'crucible') return { view: 'vault', focusedPositionId: maybeId, cruciblePositionId: maybeId };
       return { view: 'vault', focusedPositionId: maybeId || null };
     case 'works':
       return { view: 'writing', focusedWorkId: maybeId || null };
@@ -120,7 +124,7 @@ export function parseNoesisRoute(pathname: string): NoesisRouteState {
     case 'goals':
       return maybeId ? { view: 'goals', focusedGoalId: maybeId } : { view: 'goals' };
     case 'exercises': {
-      if (maybeId === 'crucible' && maybeChildId) return { view: 'exercises', cruciblePositionId: maybeChildId };
+      if (maybeId === 'crucible' && maybeChildId) return { view: 'vault', focusedPositionId: maybeChildId, cruciblePositionId: maybeChildId };
       const forgeRecordId = decodeRouteId(parts[isReviewRoute ? 4 : 3]);
       if (maybeId === 'forge' && maybeChildId && forgeRecordId
         && (maybeChildId === 'concept' || maybeChildId === 'inquiry' || maybeChildId === 'practice')) {
@@ -192,8 +196,12 @@ export function viewToPath(view: NoesisView, options?: {
   }
 }
 
+export function crucibleIndexPath(reviewMode = false) {
+  return `${viewToPath('vault', { reviewMode })}/crucible`;
+}
+
 export function cruciblePath(positionId: string, reviewMode = false) {
-  return `${viewToPath('exercises', { reviewMode })}/crucible/${encodeURIComponent(positionId)}`;
+  return `${viewToPath('vault', { reviewMode, positionId })}/crucible`;
 }
 
 export function forgePath(type: 'concept' | 'inquiry' | 'practice', id: string, reviewMode = false) {
@@ -263,6 +271,32 @@ export function viewOptionsForNoesisRouteTarget(target: NoesisRouteTarget) {
 
 export function labelForNoesisRouteTarget(type: NoesisRouteTargetType) {
   return NOESIS_ROUTE_TARGET_LABELS[type];
+}
+
+/** Demo and review routes live under /demo; a link made on one of those pages
+ *  has to stay inside it, or it drops the reader into the real workspace. */
+export function isReviewModePath(pathname?: string | null) {
+  return /^\/(demo|review)(\/|$)/.test(pathname || '');
+}
+
+/** Which page owns each kind of record. One map, so a link to a position goes
+ *  to the same place from every page that lists one. */
+export const NOESIS_VIEW_BY_RECORD_TYPE: Record<NoesisRouteTargetType, NoesisView> = {
+  concept: 'concepts', inquiry: 'questions', source: 'library',
+  annotation: 'annotations', position: 'vault', work: 'writing', practice: 'labs',
+};
+
+/** The href of one record. Use it wherever a record's name is shown beside
+ *  another record, so the name is a link to the record itself and not to the
+ *  collection it lives in. */
+export function recordHref(type: NoesisRouteTargetType, id: string, options?: {
+  reviewMode?: boolean;
+  annotationSourceId?: string;
+}) {
+  return pathForNoesisRouteTarget(
+    { type, id, view: NOESIS_VIEW_BY_RECORD_TYPE[type], annotationSourceId: options?.annotationSourceId },
+    { reviewMode: options?.reviewMode },
+  );
 }
 
 export function pathForNoesisRouteTarget(target: NoesisRouteTarget, options?: { reviewMode?: boolean }) {

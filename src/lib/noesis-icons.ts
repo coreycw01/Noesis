@@ -133,11 +133,35 @@ const ContextDesk = glyph('context', [
   ['path', { d: 'M8.2 7.5h2.5M8.2 10h2.5', strokeWidth: 1.2 }],
 ]);
 
+/* The three readings of Evolution, drawn on the same grid as the rest:
+   an echo is a struck point with its rings going out, the timeline is a rule
+   with the marks of what changed on it, and a capsule is a closed body with
+   its seam across the middle. */
+const EchoRings = glyph('echo', [
+  ['circle', { cx: 3.4, cy: 7, r: 1.5, ...FILL }],
+  ['path', { d: 'M6.3 4.1a4.1 4.1 0 0 1 0 5.8', strokeWidth: 1.2 }],
+  ['path', { d: 'M8.9 2.2a7.7 7.7 0 0 1 0 9.6', strokeWidth: 1.1, opacity: 0.75 }],
+  ['path', { d: 'M11.5 .9a11 11 0 0 1 0 12.2', strokeWidth: 1, opacity: 0.45 }],
+]);
+const TimelineRule = glyph('timeline', [
+  ['path', { d: 'M1 9.4h12', strokeWidth: 1.2 }],
+  ['path', { d: 'M3.4 9.4V6.7M7 9.4V3.4M10.6 9.4V5.3', strokeWidth: 1.1 }],
+  ['circle', { cx: 3.4, cy: 6.1, r: 1, ...FILL }],
+  ['circle', { cx: 7, cy: 2.8, r: 1, ...FILL }],
+  ['circle', { cx: 10.6, cy: 4.7, r: 1, ...FILL }],
+]);
+const TimeCapsule = glyph('capsule', [
+  ['rect', { x: 4.1, y: 1.2, width: 5.8, height: 11.6, rx: 2.9, strokeWidth: 1.25 }],
+  ['path', { d: 'M4.3 7h5.4', strokeWidth: 1.1 }],
+  ['path', { d: 'M7 3.4v1.8', strokeWidth: 1.1, opacity: 0.7 }],
+]);
+
 export type NoesisIconKey =
   | 'home'
   | 'atlas'
   | 'region'
   | 'connection'
+  | 'artifact'
   | 'concept'
   | 'inquiry'
   | 'library'
@@ -154,6 +178,9 @@ export type NoesisIconKey =
   | 'profile'
   | 'settings'
   | 'exercise'
+  | 'echo'
+  | 'timeline'
+  | 'capsule'
   | 'source-index';
 
 /**
@@ -165,7 +192,13 @@ export type NoesisIconKey =
  * because that one icon is theirs rather than ours.
  */
 export type NoesisGlyphPart = GlyphPart;
+const ARTIFACT_PARTS: GlyphPart[] = [
+  ['path', { d: 'M8.05 1.5a5.55 5.55 0 1 0 4.2 8.9 5.05 5.05 0 0 1-4.2-8.9Z', strokeWidth: 1.25 }],
+  ['path', { d: 'M11.2 2.1v3.1m-1.55-1.55h3.1', strokeWidth: 1.1 }],
+];
+
 export const NOESIS_GLYPH_PARTS = {
+  artifact: ARTIFACT_PARTS,
   position: POSITION_PARTS,
   inquiry: INQUIRY_PARTS,
   annotation: ANNOTATION_PARTS,
@@ -184,6 +217,7 @@ export const NOESIS_ICONS: Record<NoesisIconKey, LucideIcon> = {
   atlas: AtlasMap,
   region: MapPinned,
   connection: Network,
+  artifact: glyph('artifact', ARTIFACT_PARTS),
   concept: ThoughtBubble,
   inquiry: InquiryBalanceGlyph,
   library: LibraryShelf,
@@ -201,6 +235,9 @@ export const NOESIS_ICONS: Record<NoesisIconKey, LucideIcon> = {
   profile: UserCircle2,
   settings: SettingsDial,
   exercise: ExerciseBrain,
+  echo: EchoRings,
+  timeline: TimelineRule,
+  capsule: TimeCapsule,
 };
 
 export const PRAXIS_METHOD_ICONS = {
@@ -212,7 +249,7 @@ export const PRAXIS_METHOD_ICONS = {
 export const NOESIS_VIEW_ICON_KEYS = {
   home: 'home',
   atlas: 'atlas',
-  artifacts: 'connection',
+  artifacts: 'artifact',
   worlds: 'connection',
   concepts: 'concept',
   questions: 'inquiry',

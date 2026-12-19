@@ -4,7 +4,7 @@ import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { signOut } from 'firebase/auth';
-import { Brain, ChevronDown, ExternalLink, Globe, LogOut, Save, UserCircle2 } from 'lucide-react';
+import { Brain, ChevronDown, ExternalLink, Globe, ImagePlus, LogOut, Save, UserCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -12,9 +12,11 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { PublicProfileView, type ProfileDestination } from '@/components/Profile/PublicProfileView';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { ShapeMyPhilosophy } from '@/components/Profile/ShapeMyPhilosophy';
@@ -23,8 +25,10 @@ import { REVIEW_WORKSPACE_UID } from '@/lib/review-workspace-config';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { LabeledField as Field } from '@/components/shared/LabeledField';
 import { profileEditPatch, profileReviewTarget, type ProfileReviewApproval } from '@/lib/profile-edit';
-import { persistedConceptRecords } from '@/lib/workspace-counts';
+import { PROFILE_PHOTO_TYPES, profilePhotoThumbnail } from '@/lib/profile-photo';
+import { countPersistedRecords, persistedConceptRecords } from '@/lib/workspace-counts';
 import { buildPublicProfileSnapshot, isValidPublicProfileSlug, PUBLIC_PROFILE_SECTION_LIMIT, publicProfilePickerResults, publicProfileSaveMode, publicProfileSections, publicProfileSelectedIds } from '@/lib/public-profile';
+import { PUBLIC_PROFILE_ACCENTS, PUBLIC_PROFILE_HEADINGS, publicProfileAccent, publicProfileHeading } from '@/lib/public-profile-theme';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
 import { isInquiryActive } from '@/lib/inquiry-state';
 import { isLivePosition } from '@/lib/position-state';
@@ -34,6 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import { profileStatementFromSynthesis, resolvedAiHistory, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
 import { cn } from '@/lib/utils';
 import type { AiSettings, BeliefProfile, Concept, Draft, Media, Practice, ProfilePrivacySettings, PublicProfileSnapshot, Question, ThinkingEvent, ThinkingMetrics, ThinkingPattern, ThinkingPatternUserResponse, Unknown, UserProfile, VaultEntry } from '@/lib/types';
+import { UnsavedBar } from '@/components/shared/UnsavedBar';
 
 interface ProfilePageProps {
   user: User | null;
@@ -68,6 +73,10 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
   const auth = useAuth();
   const { toast } = useToast();
   const [profileDraft, setProfileDraft] = useState<UserProfile>(profile);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const avatarUrl = profileDraft.avatarUrl || profileDraft.photoURL;
   const savedReviews = resolvedAiHistory(profileDraft.aiReviewHistory, {
     id: 'legacy-philosophy-review', action: 'synthesize_profile_philosophy', title: 'Philosophy review',
     content: profileDraft.philosophySynthesisReview || '', date: profileDraft.philosophySynthesisReviewedAt || profileDraft.dateUpdated || '',
@@ -119,8 +128,8 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     const activePracticeCount = practices.filter((item) => item.status === 'active').length;
     const revisionCount = thinkingEvents.filter((event) => ['position_revised', 'confidence_changed', 'stress_test_answered'].includes(event.eventType)).length;
     const season = activePracticeCount > 0 ? 'Testing ideas in practice' : revisionCount > 1 ? 'Revising established positions' : openInquiries.length > activePositions.length ? 'Exploring open questions' : works.length > 0 ? 'Turning thought into expression' : concepts.length > 0 ? 'Building a philosophical vocabulary' : 'Beginning a philosophy workspace';
-    return { themes, season, leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${activePositions.length} active positions, ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
-  }, [activePositions, concepts.length, openInquiries.length, practices, rankedConcepts, thinkingEvents, works.length]);
+    return { themes, season, leadingPosition: activePositions[0], evidenceLine: `${concepts.length} concepts, ${countPersistedRecords(positions)} positions (${countPersistedRecords(activePositions)} active), ${openInquiries.length} open inquiries, and ${activePracticeCount} active practices` };
+  }, [activePositions, concepts.length, openInquiries.length, positions, practices, rankedConcepts, thinkingEvents, works.length]);
 
   const openEdges = useMemo(() => ({
     tensions: positions.filter((position) => (position.evidenceAgainst || []).length > 0 || position.status === 'questioning').slice(0, 5).map((position) => position.statement || position.title),
@@ -139,6 +148,26 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     + practices.filter((item) => item.observedOutcome?.trim() || item.logs?.length).length
     + works.filter((item) => (item.body || item.draftContent || '').trim()).length;
 
+  const setPhoto = (url: string) => {
+    setPhotoError('');
+    setProfileDraft((previous) => ({ ...previous, avatarUrl: url, photoURL: url }));
+  };
+
+  const choosePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setPreparingPhoto(true);
+    setPhotoError('');
+    try {
+      setPhoto(await profilePhotoThumbnail(file));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : 'Could not prepare this photo.');
+    } finally {
+      setPreparingPhoto(false);
+    }
+  };
+
   const saveProfile = async () => {
     const patch = profileEditPatch(profileBaselineRef.current, profileDraft);
     if (!Object.keys(patch).length) return;
@@ -156,6 +185,11 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     beliefHistory: publicBeliefEvents,
   });
   const validShareSlug = isValidPublicProfileSlug(publicSnapshot.shareSlug);
+  /* The doors under a visitor's name are the Atlas views and Artifacts that
+     have been shared, and those are kept with the shares rather than on the
+     profile. Until this page reads them, the preview shows the page with none,
+     which is what a profile with nothing shared actually looks like. */
+  const previewDestinations: ProfileDestination[] = [];
   const { canPublish, requiresConfirmation } = publicProfileSaveMode(Boolean(user), reviewMode, publicSnapshot.enabled, privacyDraft.requireConfirmationBeforePublic);
   const invalidShareSlug = showSlugError && publicSnapshot.enabled && !validShareSlug;
 
@@ -232,17 +266,29 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
     if (statement) setProfileDraft((current) => ({ ...current, philosophyStatement: statement }));
   };
 
+  /* The save was in the header alone, so editing the philosophy near the foot
+     of the page meant scrolling to the top to keep it. */
+  const profileDirty = Object.keys(profileEditPatch(profileBaselineRef.current, profileDraft)).length > 0;
+
   return (
     <div className="noesis-page noesis-profile-page" data-noesis-identity="intellectual-portrait">
+      {(activeTab === 'profile' || activeTab === 'philosophy') && (
+        <UnsavedBar
+          dirty={profileDirty}
+          saving={saving === 'profile'}
+          onSave={saveProfile}
+          onDiscard={() => setProfileDraft(profileBaselineRef.current)}
+        />
+      )}
       <div className="noesis-page-inner flex flex-col gap-5">
-        <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<><Button variant="outline" onClick={handleSignOut} className="text-destructive hover:text-destructive"><LogOut className="mr-2 size-4" />Sign Out</Button>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile'}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
+        <PageHeader title="Profile" description="Who you are, the philosophy taking shape, and exactly what you choose to share." actions={<>{(activeTab === 'profile' || activeTab === 'philosophy') && <Button onClick={saveProfile} disabled={saving === 'profile' || preparingPhoto}><Save className="mr-2 size-4" />{saving === 'profile' ? 'Saving' : 'Save'}</Button>}</>} />
 
         <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
-          <ThinkingPortrait avatarUrl={profileDraft.photoURL || profileDraft.avatarUrl} parts={[
+          <ThinkingPortrait avatarUrl={avatarUrl} parts={[
             { label: 'Sources', tone: 'source', count: sources.length },
             { label: 'Concepts', tone: 'concept', count: concepts.length },
             { label: 'Inquiries', tone: 'inquiry', count: inquiries.length },
-            { label: 'Positions', tone: 'position', count: activePositions.length },
+            { label: 'Positions', tone: 'position', count: countPersistedRecords(positions) },
             { label: 'Practices', tone: 'practice', count: practices.length },
             { label: 'Works', tone: 'work', count: works.length },
           ]} />
@@ -267,7 +313,18 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
           />
 
           <TabsContent value="profile" className="mt-0"><div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-            <SectionCard title="Your Identity" description="Only the details Noesis cannot infer responsibly."><div className="grid gap-4 sm:grid-cols-2"><Field label="Display name"><Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} /></Field><Field label="Avatar URL"><Input value={profileDraft.avatarUrl || profileDraft.photoURL || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, avatarUrl: event.target.value, photoURL: event.target.value }))} placeholder="https://..." /></Field></div><Field label="Public introduction"><Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." /></Field><p className="mt-3 text-xs leading-5 text-muted-foreground">Your email is private and never included in the public profile.</p></SectionCard>
+            <SectionCard title="Your Identity" description="Only the details Noesis cannot infer responsibly."><div className="grid gap-4 sm:grid-cols-2"><Field label="Display name"><Input value={profileDraft.displayName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, displayName: event.target.value }))} /></Field><div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input ref={photoInput} type="file" hidden accept={PROFILE_PHOTO_TYPES.join(',')} aria-label="Profile photo" onChange={choosePhoto} disabled={preparingPhoto || saving === 'profile'} />
+                <Button type="button" variant="outline" onClick={() => photoInput.current?.click()} disabled={preparingPhoto || saving === 'profile'}>
+                  <ImagePlus aria-hidden="true" />{preparingPhoto ? 'Preparing photo…' : avatarUrl ? 'Change photo' : 'Upload photo'}
+                </Button>
+                {avatarUrl && <Button type="button" variant="ghost" onClick={() => setPhoto('')} disabled={preparingPhoto || saving === 'profile'}>Remove photo</Button>}
+              </div>
+              {photoError
+                ? <p role="alert" className="max-w-xs text-xs text-destructive">{photoError}</p>
+                : <p role="status" className="text-xs text-muted-foreground">{avatarUrl !== (profile.avatarUrl || profile.photoURL) ? 'Save to apply your photo change.' : 'JPEG, PNG or WebP up to 10 MB. Cropped to a square.'}</p>}
+              </div></div><Field label="Public introduction"><Textarea value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, bio: event.target.value }))} className="min-h-[100px]" placeholder="Introduce yourself and the questions that matter to you." /></Field><p className="mt-3 text-xs leading-5 text-muted-foreground">Your email is private and never included in the public profile.</p>{user && <Button type="button" variant="ghost" className="mt-3" onClick={handleSignOut}><LogOut aria-hidden="true" />Sign out</Button>}</SectionCard>
             <SectionCard title="Current Snapshot" description="A compact summary derived from your saved work.">
               <div className="grid gap-3 sm:grid-cols-2">
                 <DerivedField label="Current season" value={derivedIdentity.season} />
@@ -285,32 +342,34 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
           </div></TabsContent>
 
           <TabsContent value="philosophy" className="mt-0">
-            {shaping ? (
-              <section className="mb-6 rounded-[var(--card-radius)] border border-border bg-card p-5">
+            {/* The process reads the whole workspace, so it needs the whole
+                window: inline it was a tall form buried under the page. */}
+            <Dialog open={shaping} onOpenChange={setShaping}>
+              <DialogContent className="noesis-philosophy-dialog max-w-5xl">
+                <DialogHeader className="sr-only"><DialogTitle>Shape My Philosophy</DialogTitle></DialogHeader>
                 <ShapeMyPhilosophy
                   positions={positions}
                   concepts={concepts}
                   inquiries={inquiries}
                   practices={practices}
                   links={[]}
+                  events={thinkingEvents}
                   initialStatement={profileDraft.philosophyStatement}
                   onSaveStatement={async (statement) => {
                     await onSaveProfile({ philosophyStatement: statement });
                     setProfileDraft((previous) => ({ ...previous, philosophyStatement: statement }));
                     toast({ title: 'Working statement saved', description: 'Saved exactly as you wrote it.' });
                   }}
-                  onClose={() => setShaping(false)}
                 />
-              </section>
-            ) : (
-              <section className="noesis-philosophy-launch mb-6" data-stage-tone="theme">
+              </DialogContent>
+            </Dialog>
+            <section className="noesis-philosophy-launch mb-6" data-stage-tone="theme">
                 <div className="min-w-0">
                   <div className="noesis-stage-badge border-l-2 pl-2 noesis-eyebrow font-bold">Shape My Philosophy</div>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">A guided process through your workspace: survey, choose, clarify, ladder, examine, then write it in your own words. Noesis asks; you answer. It never writes your philosophy for you.</p>
                 </div>
-                <Button type="button" onClick={() => setShaping(true)} className="rounded-full">Begin</Button>
-              </section>
-            )}
+              <Button type="button" onClick={() => setShaping(true)} className="rounded-full">Begin</Button>
+            </section>
             <SectionCard title="Your Philosophy" description="Name the worldview taking shape, then inspect the records that give it substance.">
             <div className="space-y-4 rounded-xl border border-border bg-background/50 p-4"><div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end"><Field label="Philosophy name"><Input value={profileDraft.philosophyName || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyName: event.target.value }))} placeholder="Name it now, or leave it unnamed" /></Field><div><div className="mb-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Naming status</div><div className="flex gap-2"><Button type="button" size="sm" variant={(profileDraft.philosophyNameStatus || 'working') === 'working' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'working' }))} className="rounded-full">Working name</Button><Button type="button" size="sm" variant={profileDraft.philosophyNameStatus === 'established' ? 'default' : 'outline'} onClick={() => setProfileDraft((previous) => ({ ...previous, philosophyNameStatus: 'established' }))} className="rounded-full">Established</Button></div></div></div><Field label="Working philosophy statement"><Textarea value={profileDraft.philosophyStatement || ''} onChange={(event) => setProfileDraft((previous) => ({ ...previous, philosophyStatement: event.target.value }))} className="min-h-[110px]" placeholder="Describe the central idea that connects your current thinking." /></Field></div>
             {profile.philosophyStatementProvenance && <div className="mt-2">
@@ -365,7 +424,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
           <MirrorDemo uid={user?.uid ?? REVIEW_WORKSPACE_UID} offline={!user} reviewMode={reviewMode} concepts={concepts} practices={practices} positions={positions} statement={profile.philosophyStatement} />
           <SectionCard title="Reflection" description="Evidence-backed observations and unfinished edges, kept separate from your identity.">
             <SegmentedNav value={reflectionView} onChange={(value) => setReflectionView(value as ReflectionView)} items={[["patterns", "Observed patterns"], ["open-edges", "Open edges"]]} label="Reflection sections" />
-            {reflectionView === 'patterns' && <div className="mt-5"><div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex flex-wrap items-center gap-2"><Brain className="size-4 text-accent" /><span className="font-medium">{patternEvidence.sufficient ? 'Enough variety for cautious reflection' : 'Limited evidence'}</span><Badge variant="outline">{patternEvidence.count} events</Badge><Badge variant="outline">{patternEvidence.objectFamilies} object types</Badge></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{patternEvidence.range}. These are observations to review, never fixed claims about who you are.</p></div><div className="mt-4 space-y-3">{thinkingPatterns.filter((pattern) => pattern.status !== 'dismissed').map((pattern) => <PatternDisclosure key={pattern.patternId} pattern={pattern} responseDraft={patternResponseDrafts[pattern.patternId] || ''} onDraftChange={(value) => setPatternResponseDrafts((previous) => ({ ...previous, [pattern.patternId]: value }))} onRespond={respondToPattern} />)}{!thinkingPatterns.some((pattern) => pattern.status !== 'dismissed') && <EmptyCopy text="No evidence-backed pattern has crossed the display threshold yet." />}</div></div>}
+            {reflectionView === 'patterns' && <div className="mt-5"><div className="rounded-xl border border-border bg-background/50 p-4"><div className="flex flex-wrap items-center gap-2"><Brain className="size-4 text-accent" /><span className="font-medium">{patternEvidence.sufficient ? 'Enough history to reflect on' : 'Not much history yet'}</span><Badge variant="outline">{patternEvidence.count} events</Badge><Badge variant="outline">{patternEvidence.objectFamilies} object types</Badge></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{patternEvidence.range}. This measures what your history holds, not what it says about you.</p></div><div className="mt-4 space-y-3">{thinkingPatterns.filter((pattern) => pattern.status !== 'dismissed').map((pattern) => <PatternDisclosure key={pattern.patternId} pattern={pattern} responseDraft={patternResponseDrafts[pattern.patternId] || ''} onDraftChange={(value) => setPatternResponseDrafts((previous) => ({ ...previous, [pattern.patternId]: value }))} onRespond={respondToPattern} />)}{!thinkingPatterns.some((pattern) => pattern.status !== 'dismissed') && <EmptyCopy text="Nothing here yet. Noesis does not read your history for patterns on its own; a pattern appears here only when something proposes one, and then it is yours to confirm, question, or dismiss." />}</div></div>}
             {reflectionView === 'open-edges' && <div className="mt-5 grid gap-4 lg:grid-cols-3"><StatusList title={`Open unknowns (${openUnknowns.length})`} items={openUnknowns.slice(0, 5)} onResolve={(item) => onUpdateUnknown({ ...item, status: 'resolved', resolvedAt: new Date().toISOString() })} onOpen={() => onNavigate('questions')} /><TextList title="Unresolved tensions" items={openEdges.tensions} empty="No recorded tension crosses the display threshold." /><TextList title="Positions needing support" items={openEdges.unsupported} empty="No unsupported active position was found." /></div>}
           </SectionCard></TabsContent>
 
@@ -378,6 +437,12 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
               <div className="mt-4"><SwitchRow label={canPublish ? 'Publish profile' : 'Preview a public profile'} checked={privacyDraft.publicProfileEnabled} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicProfileEnabled: checked }))} /></div>{canPublish && privacy.publicProfileEnabled && privacy.shareSlug && <a href={`/p/${privacy.shareSlug}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">Open published profile <ExternalLink className="size-3.5" /></a>}</div>
               <div className="grid gap-3 sm:grid-cols-2"><SwitchRow label="Introduction" checked={privacyDraft.publicBioEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicBioEnabled: checked }))} /><SwitchRow label="Philosophy name and statement" checked={privacyDraft.publicPhilosophyEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicPhilosophyEnabled: checked }))} /><SwitchRow label="Current season" checked={privacyDraft.publicSeasonEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicSeasonEnabled: checked }))} /><SwitchRow label="Recurring themes" checked={privacyDraft.publicThemesEnabled ?? true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicThemesEnabled: checked }))} /></div>
               <SwitchRow label="Profile photo" checked={privacyDraft.publicAvatarEnabled === true} onCheckedChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicAvatarEnabled: checked }))} />
+              <PublicLook
+                accent={privacyDraft.publicThemeAccent}
+                heading={privacyDraft.publicThemeHeading}
+                onAccentChange={(value) => setPrivacyDraft((previous) => ({ ...previous, publicThemeAccent: value }))}
+                onHeadingChange={(value) => setPrivacyDraft((previous) => ({ ...previous, publicThemeHeading: value }))}
+              />
               <div className="grid gap-3 md:grid-cols-2"><PublicationPicker title="Concepts" enabled={privacyDraft.publicConceptsEnabled} items={rankedConcepts.map((item) => ({ id: item.id, label: item.name }))} selectedIds={privacyDraft.publicConceptIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicConceptsEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicConceptIds: ids }))} /><PublicationPicker title="Positions" enabled={privacyDraft.publicPositionsEnabled} items={shareablePositions.map((item) => ({ id: item.id, label: item.statement || item.title }))} selectedIds={privacyDraft.publicPositionIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicPositionsEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicPositionIds: ids }))} /><PublicationPicker title="Works" enabled={privacyDraft.publicWorksEnabled} items={works.map((item) => ({ id: item.id, label: item.title }))} selectedIds={privacyDraft.publicWorkIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicWorksEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicWorkIds: ids }))} /><PublicationPicker title="Practices" enabled={privacyDraft.publicPracticesEnabled} items={practices.filter((item) => item.status === 'active').map((item) => ({ id: item.id, label: item.title }))} selectedIds={privacyDraft.publicPracticeIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicPracticesEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicPracticeIds: ids }))} /><PublicationPicker title="Sources" enabled={privacyDraft.publicSourcesEnabled} items={sources.map((item) => ({ id: item.id, label: item.title }))} selectedIds={privacyDraft.publicSourceIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicSourcesEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicSourceIds: ids }))} /><PublicationPicker title="Belief history" enabled={privacyDraft.publicBeliefBiographyEnabled} items={publicBeliefEvents.map((item) => ({ id: item.id, label: item.summary }))} selectedIds={privacyDraft.publicBeliefHistoryIds} onEnabledChange={(checked) => setPrivacyDraft((previous) => ({ ...previous, publicBeliefBiographyEnabled: checked }))} onSelectionChange={(ids) => setPrivacyDraft((previous) => ({ ...previous, publicBeliefHistoryIds: ids }))} /></div>
               {sharingChoicesChanged && <div className="space-y-2 border-y border-border py-3">
                 <p role="status" className="text-sm text-muted-foreground">Sharing choices changed in another tab. Reload them before publishing.</p>
@@ -391,7 +456,29 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{canPublish ? 'This preview uses your saved identity and philosophy.' : 'Preview choices stay in this workspace. No public page is created.'}</p>
               {reviewMode && <a href="/preview/public-profile/" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline">Open sample public profile <ExternalLink className="size-3.5" aria-hidden="true" /></a>}
-              {publicSnapshot.enabled ? <ProfileSnapshotContent snapshot={publicSnapshot} /> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
+              {publicSnapshot.enabled ? <>
+                {/* The page itself, drawn small: the accent, the heading face,
+                    the plate and the pins, as a visitor would meet them. It
+                    used to be a list of the fields, which told you what was
+                    shared and nothing about what it looked like. */}
+                <figure className="mt-4">
+                  <div className="relative max-h-[26rem] overflow-hidden rounded-xl border border-border bg-background">
+                    <div aria-hidden="true" className="pointer-events-none select-none" style={{ zoom: 0.46 }}>
+                      <PublicProfileView inset profile={publicSnapshot} destinations={previewDestinations} />
+                    </div>
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />
+                  </div>
+                  <figcaption className="mt-2 text-xs text-muted-foreground">
+                    What a visitor sees. {previewDestinations.length
+                      ? `${previewDestinations.length} ${previewDestinations.length === 1 ? 'door' : 'doors'} into your work, below your name.`
+                      : 'Share an Atlas or an Artifact and its pin appears under your name.'}
+                  </figcaption>
+                </figure>
+                <details className="mt-3">
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Everything in it</summary>
+                  <ProfileSnapshotContent snapshot={publicSnapshot} />
+                </details>
+              </> : <p className="mt-4 text-sm text-muted-foreground">{canPublish ? 'Visitors will not be able to open this profile after saving.' : 'Turn on the preview to see what visitors would see.'}</p>}
               <p className="mt-5 border-t border-border/60 pt-4 text-xs leading-5 text-muted-foreground">Private notes, annotations, unknowns, and pattern feedback are never published.</p>
             </div>
           </div></SectionCard></TabsContent>
@@ -511,6 +598,57 @@ function PublicationPicker({ title, enabled, items, selectedIds, onEnabledChange
   );
 }
 
+/**
+ * A public profile that looks like every other one says nothing about whose
+ * it is. The owner picks an accent and a heading face from the same sets the
+ * workspace uses, so the page carries their room's colour and type without
+ * anyone having to invent a palette.
+ */
+function PublicLook({ accent, heading, onAccentChange, onHeadingChange }: {
+  accent?: string;
+  heading?: string;
+  onAccentChange: (value: string) => void;
+  onHeadingChange: (value: string) => void;
+}) {
+  const chosenAccent = publicProfileAccent(accent);
+  const chosenHeading = publicProfileHeading(heading);
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h3 className="text-sm font-medium">How your profile looks</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Visitors see this colour and this heading face, not their own.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Profile colour">
+        {PUBLIC_PROFILE_ACCENTS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={chosenAccent === id}
+            aria-label={label}
+            onClick={() => onAccentChange(id)}
+            data-noesis-theme={id}
+            className={`size-9 !rounded-full bg-accent transition-transform ${chosenAccent === id ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card' : 'hover:scale-105'}`}
+          />
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Heading face">
+        {PUBLIC_PROFILE_HEADINGS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={chosenHeading === id}
+            onClick={() => onHeadingChange(id)}
+            data-noesis-heading={id}
+            className={`min-h-9 rounded-full border px-3 font-headline text-sm ${chosenHeading === id ? 'border-accent bg-accent-muted' : 'border-border'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SwitchRow({ label, checked, onCheckedChange }: { label: string; checked: boolean; onCheckedChange: (checked: boolean) => void }) { return <div className="flex min-h-12 items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3"><span className="text-sm">{label}</span><Switch aria-label={label} checked={checked} onCheckedChange={onCheckedChange} /></div>; }
 function PreviewLine({ label, value }: { label: string; value: string }) { return <div className="mt-4 rounded-xl border border-border/60 bg-background/50 p-3"><div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{label}</div><div className="mt-1 text-sm font-medium">{value}</div></div>; }
 function EmptyCopy({ text }: { text: string }) { return <div className="text-sm italic leading-5 text-muted-foreground">{text}</div>; }
@@ -539,10 +677,10 @@ function ThinkingPortrait({ avatarUrl, parts }: { avatarUrl?: string; parts: Arr
       </div>
       <ul aria-label="Workspace item counts" className="grid w-full min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
         {parts.map((part) => (
-          <li key={part.label} data-tone={part.tone} className="flex items-center gap-2 text-sm">
-            <span className="size-2.5 shrink-0 rounded-sm bg-tone" />
+          <li key={part.label} data-tone={part.tone} className="flex items-baseline gap-2 text-sm">
+            <span className="size-2.5 shrink-0 translate-y-[-1px] rounded-sm bg-tone" />
             <span className="text-muted-foreground">{part.label}</span>
-            <span className="ml-auto font-code text-xs">{part.count}</span>
+            <span className="font-code text-xs">{part.count}</span>
           </li>
         ))}
       </ul>

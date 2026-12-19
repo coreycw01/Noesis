@@ -9,7 +9,7 @@ test('workspace utility pages use the chosen accent without changing collection 
   }
   assert.equal(noesisPageTone('concepts', NOESIS_PAGE_BY_VIEW.concepts.section), 'outline');
   assert.equal(noesisPageTone('vault', NOESIS_PAGE_BY_VIEW.vault.section), 'claim');
-  // Works sits in Perspective with Atlas and Evolution. That section held the
+  // Works sits in Express with Atlas and Evolution. That section held the
   // Review violet ('integrate') when this test was written, which left a Work
   // record blue and the page it lives on violet. The section is blue now; the
   // violet stays with Review.
@@ -34,14 +34,16 @@ test('Product tool links stay within the signed-in or demo workspace', () => {
       assert.deepEqual(parseNoesisRoute(path), { view });
     }
     const position = cruciblePath('position with spaces', reviewMode);
-    assert.equal(position, `${prefix}/exercises/crucible/position%20with%20spaces`);
-    assert.deepEqual(parseNoesisRoute(position), { view: 'exercises', cruciblePositionId: 'position with spaces' });
+    assert.equal(position, `${prefix}/positions/position%20with%20spaces/crucible`);
+    const claimTool = { view: 'vault', focusedPositionId: 'position with spaces', cruciblePositionId: 'position with spaces' };
+    assert.deepEqual(parseNoesisRoute(position), claimTool);
+    assert.deepEqual(parseNoesisRoute(`${prefix}/exercises/crucible/position%20with%20spaces`), claimTool);
     const concept = forgePath('concept', 'concept with spaces', reviewMode);
     assert.equal(concept, `${prefix}/exercises/forge/concept/concept%20with%20spaces`);
     assert.deepEqual(parseNoesisRoute(concept), { view: 'exercises', forgeSource: { type: 'concept', id: 'concept with spaces' } });
   }
   assert.deepEqual(parseNoesisRoute('/exercises'), { view: 'exercises' });
-  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'The Forge');
+  assert.equal(NOESIS_PAGE_BY_VIEW.exercises.title, 'Thinking Room');
 });
 
 test('commitment detail links round-trip in signed-in and demo workspaces', () => {
@@ -70,16 +72,18 @@ test('Implement is the user-facing stage for lived action; the page is named Pra
 
 test('the ribbon shows plain thinking steps without changing section keys or routes', () => {
   assert.deepEqual([...NOESIS_NAV_SECTIONS], ['Today', 'Notice', 'Outline', 'Examine', 'Stand', 'Implement', 'Survey', 'More']);
-  assert.deepEqual(NOESIS_LOOP_STAGES.map(stage => NOESIS_LOOP_LABELS[stage]), ['Encounter', 'Define', 'Question', 'Claim', 'Action', 'Perspective']);
+  assert.deepEqual(NOESIS_LOOP_STAGES.map(stage => NOESIS_LOOP_LABELS[stage]), ['Encounter', 'Define', 'Question', 'Claim', 'Enact', 'Express']);
   assert.equal(NOESIS_PAGE_BY_VIEW.library.section, 'Notice');
   assert.equal(NOESIS_PAGE_BY_VIEW.concepts.section, 'Outline');
   assert.equal(NOESIS_PAGE_BY_VIEW.questions.section, 'Examine');
   assert.equal(NOESIS_PAGE_BY_VIEW.vault.section, 'Stand');
   assert.equal(NOESIS_PAGE_BY_VIEW.writing.section, NOESIS_PAGE_BY_VIEW.atlas.section);
-  assert.equal(NOESIS_PAGE_BY_VIEW.writing.section, NOESIS_PAGE_BY_VIEW.evolution.section);
   assert.equal(NOESIS_PAGE_BY_VIEW.labs.section, 'Implement');
-  assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'Survey');
   assert.equal(NOESIS_PAGE_BY_VIEW.atlas.section, 'Survey');
+  assert.equal(NOESIS_PAGE_BY_VIEW.artifacts.section, 'Survey');
+  // Express is where thinking is made into something. Evolution is the record
+  // of what changed, so it is not one of them.
+  assert.equal(NOESIS_PAGE_BY_VIEW.evolution.section, 'More');
   for (const page of NOESIS_PAGE_DEFINITIONS) assert.ok(NOESIS_NAV_SECTIONS.includes(page.section), page.view);
 });
 

@@ -13,9 +13,9 @@ export function InquiryRecordLinkPicker({ question, drafts, practices, saving, o
 }) {
   const records = ([
     { type: 'work', label: 'Work', items: drafts },
-    { type: 'practice', label: 'Praxis', items: practices },
+    { type: 'practice', label: 'Practices', items: practices },
   ] as const).flatMap(({ type, label, items }) => items
     .filter(item => !isCompleteManualInquiryLink(question, type, item))
     .map(item => ({ type, label, id: item.id, title: item.title || 'Untitled' })));
-  return <RecordLinkPicker records={records} disabled={saving} description="Choose a Work or Praxis record to connect to this inquiry." onLink={record => onLink(record.type, record.id)} />;
+  return <RecordLinkPicker records={records} disabled={saving} description="Choose a Work or Practice to connect to this inquiry." onLink={record => onLink(record.type, record.id)} />;
 }

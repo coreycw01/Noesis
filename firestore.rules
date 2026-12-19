@@ -5,6 +5,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Email/password accounts must confirm their address before publishing anything public.
+    // Google sign-ins arrive already verified.
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
     function isOwner(uid) {
       return signedIn() && request.auth.uid == uid;
     }
@@ -82,7 +88,8 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'id', 'ownerId', 'shareSlug', 'enabled', 'displayName', 'avatarUrl',
           'bio', 'philosophyName', 'philosophyNameStatus', 'philosophyStatement',
-          'currentSeason', 'themes', 'concepts', 'positions', 'works', 'practices',
+          'currentSeason', 'themes', 'themeAccent', 'themeHeading', 'concepts',
+          'positions', 'works', 'practices',
           'sources', 'beliefHistory', 'updatedAt'
         ])
         && data.id == slug
@@ -96,6 +103,8 @@ service cloud.firestore {
         && validStringField(data, 'philosophyStatement', 5000)
         && validStringField(data, 'currentSeason', 300)
         && validStringField(data, 'updatedAt', 100)
+        && validStringField(data, 'themeAccent', 40)
+        && validStringField(data, 'themeHeading', 40)
         && validListField(data, 'themes', 12)
         && validListField(data, 'concepts', 12)
         && validListField(data, 'positions', 12)
@@ -115,10 +124,10 @@ service cloud.firestore {
     match /publicProfiles/{slug} {
       allow get: if resource.data.enabled == true
         || (signedIn() && resource.data.ownerId == request.auth.uid);
-      allow create: if signedIn()
+      allow create: if verifiedEmail()
         && request.resource.data.ownerId == request.auth.uid
         && validPublicProfile(request.resource.data, slug);
-      allow update: if signedIn()
+      allow update: if verifiedEmail()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == request.auth.uid
         && validPublicProfile(request.resource.data, slug);

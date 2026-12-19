@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { constellationShape, inquiryFog, islandRadius, islandSeating, orderRegionConcepts } from '../../src/components/Atlas/AtlasTerritoryCanvas';
+import { islandReach, regionSettlement, inquiryFog, islandRadius, islandSeating, orderRegionConcepts } from '../../src/components/Atlas/AtlasTerritoryCanvas';
 
 test('fog follows the inquiry you actually recorded', () => {
   assert.equal(inquiryFog('open'), 1);
@@ -106,7 +106,7 @@ test('an island is never too small for the landmarks it carries', () => {
 
 test('two regions of the same size are not the same constellation', () => {
   const radii = [60, 60, 60, 60];
-  const shapes = ['meaning', 'identity', 'attention', 'virtue', 'power'].map((seed) => constellationShape(seed, radii));
+  const shapes = ['meaning', 'identity', 'attention', 'virtue', 'power'].map((seed) => regionSettlement(seed, radii));
   const signature = (shape: Array<{ dx: number; dy: number }>) => {
     const reach = shape.map((point) => Math.hypot(point.dx, point.dy));
     const mean = reach.reduce((sum, value) => sum + value, 0) / reach.length;
@@ -115,10 +115,10 @@ test('two regions of the same size are not the same constellation', () => {
   const seen = new Set(shapes.map(signature));
   assert.equal(seen.size, shapes.length, 'each region draws its own figure');
   // Same region, same figure, every time it is drawn.
-  assert.deepEqual(constellationShape('meaning', radii), shapes[0]);
+  assert.deepEqual(regionSettlement('meaning', radii), shapes[0]);
   // And the figure is seeded by the region's id, not its place in the list, so
   // adding a region leaves the others exactly as they were.
-  assert.deepEqual(constellationShape('identity', radii), shapes[1]);
+  assert.deepEqual(regionSettlement('identity', radii), shapes[1]);
 });
 
 test('a constellation keeps its concepts in the order the affinity walk chose', () => {
@@ -128,7 +128,7 @@ test('a constellation keeps its concepts in the order the affinity walk chose', 
   for (let count = 3; count <= 12; count += 1) {
     for (let seed = 0; seed < 40; seed += 1) {
       const radii = Array.from({ length: count }, (_, index) => 40 + ((index * 37 + seed * 13) % 80));
-      const shape = constellationShape(`region-${count}-${seed}`, radii);
+      const shape = regionSettlement(`region-${count}-${seed}`, radii);
       let swept = 0;
       for (let slot = 0; slot < count; slot += 1) {
         const here = Math.atan2(shape[slot].dy, shape[slot].dx);
@@ -143,16 +143,20 @@ test('a constellation keeps its concepts in the order the affinity walk chose', 
   }
 });
 
-test('islands in a constellation always have open water between them', () => {
+test('islands never lie across each other, and their waters still meet', () => {
   for (let count = 2; count <= 12; count += 1) {
     for (let seed = 0; seed < 40; seed += 1) {
       // Deliberately lopsided: one worked-over concept beside small ones.
       const radii = Array.from({ length: count }, (_, index) => (index === 0 ? 150 : 40 + ((index * 29 + seed) % 50)));
-      const shape = constellationShape(`lopsided-${count}-${seed}`, radii);
+      const shape = regionSettlement(`lopsided-${count}-${seed}`, radii);
       for (let a = 0; a < count; a += 1) {
         for (let b = a + 1; b < count; b += 1) {
           const apart = Math.hypot(shape[a].dx - shape[b].dx, shape[a].dy - shape[b].dy);
-          assert.ok(apart > radii[a] + radii[b], `coastlines touch at ${count}/${seed}`);
+          // Measured against the extent an island is actually drawn at in
+          // the direction of its neighbour, not its nominal radius.
+          const dx = shape[a].dx - shape[b].dx; const dy = shape[a].dy - shape[b].dy;
+          assert.ok(apart > islandReach(radii[a], dx, dy) + islandReach(radii[b], dx, dy),
+            `land overlaps at ${count}/${seed}`);
         }
       }
     }

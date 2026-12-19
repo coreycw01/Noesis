@@ -29,6 +29,7 @@ import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { useNoesisWorkspaceData } from '@/hooks/use-noesis-workspace-data';
 import { PageErrorState, PageLoadingState } from '@/components/shared/PageState';
 import { appearanceSettingsWrites, applyAppearanceSettings, persistAppearanceSettings, readPersistedAppearanceSettings } from '@/lib/appearance';
+import { saveFile } from '@/lib/save-file';
 import { MEDIA_TYPES, allAnnotations, allQuestions, conceptKey, ensureConceptTerms, normalizeConceptTags, today, uid as makeActionId, workCategoryForDraft } from '@/lib/readex';
 import {
   DEFAULT_ACCOUNT_SETTINGS,
@@ -117,6 +118,8 @@ import {
   type NoesisRouteTarget,
   type NoesisView,
 } from '@/lib/noesis-routes';
+import { annotationGameCards, annotationGameLinkId, prepareAnnotationGameMove, type AnnotationGameApproval } from '@/lib/annotation-game';
+import { appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
 import { commitWorkspaceMutation, WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
@@ -656,12 +659,15 @@ export function ReadexWorkspace({
         const legacyProfileSnapshot = await getDoc(refs.legacySettingsProfile);
         const legacyProfileData = legacyProfileSnapshot.exists() ? legacyProfileSnapshot.data() as UserProfile : null;
 
+        // Keep names and pictures the person edited in Noesis; only fill them when empty.
+        const userSnapshot = await getDoc(refs.user);
+        const currentUser = userSnapshot.exists() ? userSnapshot.data() as Record<string, unknown> : {};
         await setDoc(refs.user, {
           uid: effectiveUid,
           app: 'readex',
-          displayName: user?.displayName || legacyProfileData?.displayName || '',
-          email: user?.email || legacyProfileData?.email || '',
-          avatarUrl: user?.photoURL || legacyProfileData?.avatarUrl || legacyProfileData?.photoURL || '',
+          displayName: currentUser.displayName || user?.displayName || legacyProfileData?.displayName || '',
+          email: user?.email || currentUser.email || legacyProfileData?.email || '',
+          avatarUrl: currentUser.avatarUrl || user?.photoURL || legacyProfileData?.avatarUrl || legacyProfileData?.photoURL || '',
           updatedAt: today(),
         }, { merge: true });
         await setDefaultIfMissing(refs.settingsGoal, DEFAULT_GOAL_SETTINGS);
@@ -687,17 +693,39 @@ export function ReadexWorkspace({
           demoWorkspaceSeedStatus: isReviewIdentity,
         });
         await setDefaultIfMissing(doc(refs.thinkingMetrics, 'summary') as any, DEFAULT_THINKING_METRICS);
-        await setDoc(refs.profileMain, {
-          ...DEFAULT_USER_PROFILE,
-          ...(legacyProfileData || {}),
+        // Create the profile once. On later loads, only fill fields that are missing or empty,
+        // so a saved bio, philosophy, themes, share slug and activity history are never reset.
+        const profileSnapshot = await getDoc(refs.profileMain);
+        const identity = {
           displayName: user?.displayName || legacyProfileData?.displayName || '',
           email: user?.email || legacyProfileData?.email || '',
           photoURL: user?.photoURL || legacyProfileData?.photoURL || '',
           avatarUrl: user?.photoURL || legacyProfileData?.avatarUrl || legacyProfileData?.photoURL || '',
-          role: isReviewIdentity ? 'demo' : (legacyProfileData?.role || DEFAULT_USER_PROFILE.role),
-          createdAt: legacyProfileData?.createdAt || today(),
-          dateUpdated: today(),
-        }, { merge: true });
+        };
+        if (!profileSnapshot.exists()) {
+          await setDoc(refs.profileMain, {
+            ...DEFAULT_USER_PROFILE,
+            ...(legacyProfileData || {}),
+            ...identity,
+            role: isReviewIdentity ? 'demo' : (legacyProfileData?.role || DEFAULT_USER_PROFILE.role),
+            createdAt: legacyProfileData?.createdAt || today(),
+            dateUpdated: today(),
+          });
+        } else {
+          const current = profileSnapshot.data() as Record<string, unknown>;
+          const fill: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(DEFAULT_USER_PROFILE)) {
+            if (!(key in current)) fill[key] = (legacyProfileData as Record<string, unknown> | null)?.[key] ?? value;
+          }
+          for (const [key, value] of Object.entries(identity)) {
+            if (!current[key] && value) fill[key] = value;
+          }
+          if (isReviewIdentity && current.role !== 'demo') fill.role = 'demo';
+          if (!current.createdAt) fill.createdAt = legacyProfileData?.createdAt || today();
+          if (Object.keys(fill).length > 0) {
+            await setDoc(refs.profileMain, { ...fill, dateUpdated: today() }, { merge: true });
+          }
+        }
         await setDefaultIfMissing(refs.profilePrivacy, DEFAULT_PROFILE_PRIVACY);
         await setDefaultIfMissing(refs.profileMetacognitionSummary, DEFAULT_PROFILE_METACOGNITION_SUMMARY);
         await setDoc(refs.settingsSchema, readexSchemaDoc(effectiveUid), { merge: true });
@@ -918,12 +946,7 @@ export function ReadexWorkspace({
       },
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `noesis-review-export-${effectiveUid}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    await saveFile(`noesis-review-export-${effectiveUid}.json`, blob);
   };
 
   const exportWorkspaceData = async (format: 'json' | 'mindmap' = 'json') => {
@@ -936,14 +959,7 @@ export function ReadexWorkspace({
     const blob = format === 'mindmap'
       ? new Blob([workspaceMindMap(payload.collections, 'Noesis')], { type: 'application/x-freemind' })
       : new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = format === 'mindmap' ? `noesis-mind-map-${effectiveUid}.mm` : `noesis-workspace-${effectiveUid}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await saveFile(format === 'mindmap' ? `noesis-mind-map-${effectiveUid}.mm` : `noesis-workspace-${effectiveUid}.json`, blob);
   };
 
   const emitError = (path: string, operation: SecurityRuleContext['operation'], data?: any, error?: unknown) => {
@@ -1821,6 +1837,15 @@ export function ReadexWorkspace({
     if (!source) return Promise.reject(new Error('The annotation source is no longer available.'));
     const previous = (source.annotations || []).find((item) => item.id === annotation.id) || null;
     if (!previous) return Promise.reject(new Error('The annotation is no longer available.'));
+    return commitAnnotationEdit(source, previous, annotation);
+  };
+
+  const commitAnnotationEdit = (
+    source: Media, previous: Annotation, annotation: Annotation,
+    options: Pick<Parameters<typeof commitWorkspaceMutation>[0], 'createIfMissing' | 'requireUnchangedRecords'> = {},
+  ) => {
+    const sourceId = source.id;
+    const mediaRef = doc(refs.media, sourceId);
     const annotations = (source.annotations || []).map((item) => item.id === annotation.id ? annotation : item);
     const nextSource = { ...source, annotations: boundedNestedAnnotations(annotations), dateUpdated: today() };
     return commitAndReport({
@@ -1828,6 +1853,7 @@ export function ReadexWorkspace({
       ref: mediaRef as any,
       operation: 'update',
       data: nextSource,
+      ...options,
       requireUnchanged: { ref: mediaRef, field: 'dateUpdated', value: source.dateUpdated },
       thinkingEvents: acceptedAiEvents('annotation', annotation.id, previous?.aiReviewHistory, annotation.aiReviewHistory),
       thinkingEvent: {
@@ -3051,9 +3077,11 @@ export function ReadexWorkspace({
     }, { operation: 'update', data: { id, ...data } });
   };
 
-  const addPhilosophicalLink = (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string; rethrow?: boolean }) => {
-    if (!data.fromType || !data.fromId || !data.toType || !data.toId || !data.type) return;
-    const linkRef = doc(refs.links);
+  const preparePhilosophicalLink = (
+    linkRef: ReturnType<typeof doc>,
+    data: Pick<PhilosophicalLink, 'fromType' | 'fromId' | 'toType' | 'toId' | 'type'> & Partial<PhilosophicalLink>,
+    creationMethod = 'philosophical_link_create',
+  ) => {
     const atlasMeta = scoreAtlasLink({
       fromType: data.fromType,
       fromId: data.fromId,
@@ -3083,31 +3111,116 @@ export function ReadexWorkspace({
       dateCreated: today(),
       dateUpdated: today(),
     };
-    return commitAndReport({
-      db,
-      ref: linkRef as any,
-      operation: 'set',
-      data: payload,
-      thinkingEvent: {
-        collection: refs.thinkingEvents as any,
-        userId: effectiveUid,
-        eventType: payload.type === 'contradicts' ? 'contradiction_detected' : 'link_created',
-        entityType: 'link',
-        entityId: payload.id,
-        after: payload,
-        relatedEntityIds: {
-          conceptIds: [payload.fromType === 'concept' ? payload.fromId : '', payload.toType === 'concept' ? payload.toId : ''].filter(Boolean),
-          inquiryIds: [payload.fromType === 'inquiry' ? payload.fromId : '', payload.toType === 'inquiry' ? payload.toId : ''].filter(Boolean),
-          positionIds: [payload.fromType === 'position' ? payload.fromId : '', payload.toType === 'position' ? payload.toId : ''].filter(Boolean),
-          linkIds: [payload.id],
-        },
-        summary: `${payload.type.replace(/_/g, ' ')} link created between ${payload.fromLabel || payload.fromId} and ${payload.toLabel || payload.toId}`,
-        origin: payload.createdFrom === 'manual' ? 'user' : payload.createdFrom === 'suggestion' ? 'ai' : 'system',
-        importance: payload.type === 'contradicts' ? 'high' : 'medium',
-        metadata: { method: options?.creationMethod || 'philosophical_link_create', relationshipType: payload.type, sourceId: payload.fromId, targetId: payload.toId },
-        sourceActionId: makeActionId(),
+    const thinkingEvent: WriteThinkingEventInput = {
+      collection: refs.thinkingEvents as any,
+      userId: effectiveUid,
+      eventType: payload.type === 'contradicts' ? 'contradiction_detected' : 'link_created',
+      entityType: 'link',
+      entityId: payload.id,
+      after: payload,
+      relatedEntityIds: {
+        conceptIds: [payload.fromType === 'concept' ? payload.fromId : '', payload.toType === 'concept' ? payload.toId : ''].filter(Boolean),
+        inquiryIds: [payload.fromType === 'inquiry' ? payload.fromId : '', payload.toType === 'inquiry' ? payload.toId : ''].filter(Boolean),
+        positionIds: [payload.fromType === 'position' ? payload.fromId : '', payload.toType === 'position' ? payload.toId : ''].filter(Boolean),
+        linkIds: [payload.id],
       },
-    }, { operation: 'create', data: payload, rethrow: options?.rethrow });
+      summary: `${payload.type.replace(/_/g, ' ')} link created between ${payload.fromLabel || payload.fromId} and ${payload.toLabel || payload.toId}`,
+      origin: payload.createdFrom === 'manual' ? 'user' : payload.createdFrom === 'suggestion' ? 'ai' : 'system',
+      importance: payload.type === 'contradicts' ? 'high' : 'medium',
+      metadata: { method: creationMethod, relationshipType: payload.type, sourceId: payload.fromId, targetId: payload.toId },
+      sourceActionId: makeActionId(),
+    };
+    return { ref: linkRef, data: payload, thinkingEvent };
+  };
+
+  const addPhilosophicalLink = (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string; rethrow?: boolean }) => {
+    const { fromType, fromId, toType, toId, type } = data;
+    if (!fromType || !fromId || !toType || !toId || !type) return;
+    const mutation = preparePhilosophicalLink(doc(refs.links), { ...data, fromType, fromId, toType, toId, type }, options?.creationMethod);
+    return commitAndReport({ db, operation: 'set', ...mutation }, { operation: 'create', data: mutation.data, rethrow: options?.rethrow });
+  };
+
+  const saveAnnotationGameApproval = async (approval: AnnotationGameApproval) => {
+    const { sourceId, annotationId, passage, move } = approval;
+    const linkId = move.kind === 'tag' ? null : await annotationGameLinkId(approval);
+    const demo = isOfflineReviewPreview ? readDemoSession(effectiveUid) : null;
+    const current = demo ? { ...demo, media: mergeSourceAnnotationRecords(demo.media, demo.annotations as AnnotationRecord[]) } : { media, concepts, vault, links };
+    const card = annotationGameCards(current.media).find(item => item.id === annotationId && item.source.id === sourceId);
+    if (!card || card.text !== passage) throw new Error('This annotation changed. Open another annotation and try again.');
+    const { source, ...annotation } = card;
+    const isTag = move.kind === 'tag';
+    const target = (isTag ? current.concepts : current.vault).find(item => item.id === move.targetId);
+    if (!target) throw new Error('This record is no longer available.');
+    const change = prepareAnnotationGameMove(annotation, move, target, current.links);
+    if (!change) return;
+    const candidate = change.link && linkId
+      ? preparePhilosophicalLink(doc(refs.links, linkId), change.link, 'thought_games_annotation')
+      : null;
+    await commitAnnotationEdit(source, annotation, change.annotation, {
+      createIfMissing: candidate ? [candidate] : [],
+      requireUnchangedRecords: [{ ref: doc(isTag ? refs.concepts : refs.vault, target.id), field: 'dateUpdated', value: target.dateUpdated }],
+    });
+  };
+
+  const saveFieldGameApproval = async (approval: FieldGameApproval) => {
+    const demo = isOfflineReviewPreview ? readDemoSession(effectiveUid) : null;
+    const current = demo ? { ...demo, media: mergeSourceAnnotationRecords(demo.media, demo.annotations as AnnotationRecord[]) }
+      : { media, concepts, vault, practices, drafts };
+    const card = buildFieldGameCards(approval.game, { ...current, positions: current.vault }).find(item => item.key === approval.key);
+    if (!card || fieldGameBaseline(card) !== approval.baseline) throw new Error('This record changed. Reopen it in the game and review it again.');
+
+    const text = approval.text.trim();
+    const note = approval.note.trim();
+    if (text.length > 1000 || note.length > 1000) throw new Error('Keep each answer under 1,000 characters.');
+    const needsConcept = isTagGame(approval.game) || approval.boundary === 'distinction';
+    const target = needsConcept ? current.concepts.find(item => item.id === approval.targetId) : undefined;
+    if (needsConcept && (!target || target.name !== approval.targetLabel)) throw new Error('The selected concept changed. Choose it again.');
+    const requireUnchangedRecords = target ? [{ ref: doc(refs.concepts, target.id), field: 'dateUpdated', value: target.dateUpdated }] : [];
+
+    if (approval.game === 'savedReason' || approval.game === 'annotationTag') {
+      const source = current.media.find(item => item.id === card.sourceId);
+      const annotation = source?.annotations?.find(item => item.id === card.id);
+      if (!source || !annotation) throw new Error('This annotation is no longer available.');
+      const conceptTags = target ? appendExistingConceptTag(annotation.conceptTags, target) : null;
+      if (approval.game === 'savedReason' ? !text || text === annotation.savedReason?.trim() : !conceptTags) throw new Error('Choose a new change to save.');
+      const next = approval.game === 'savedReason' ? { ...annotation, savedReason: text } : {
+        ...annotation, conceptTags: conceptTags!,
+        philosophyStatus: !annotation.philosophyStatus || annotation.philosophyStatus === 'raw' ? 'connected' as const : annotation.philosophyStatus,
+      };
+      await commitAnnotationEdit(source, annotation, next, { requireUnchangedRecords });
+      return;
+    }
+
+    const save = async (ref: Parameters<typeof commitWorkspaceMutation>[0]['ref'], data: Record<string, unknown>) => {
+      await commitAndReport({
+        db, ref, operation: 'update', data: { ...data, dateUpdated: today() },
+        requireUnchanged: { ref, field: 'dateUpdated', value: card.revision },
+        requireUnchangedRecords,
+      }, { rethrow: true });
+    };
+    if (approval.game === 'boundary') {
+      const concept = current.concepts.find(item => item.id === card.id);
+      if (!concept || !note) throw new Error('Explain why you drew this boundary.');
+      const patch = prepareBoundaryGame(concept, approval, target);
+      if (!patch) throw new Error('That boundary is already recorded. Try a different case.');
+      await save(doc(refs.concepts, card.id), patch);
+      return;
+    }
+    if (approval.game === 'reconsider' || approval.game === 'alternative') {
+      if (!text || text === card.current?.trim()) throw new Error('Write a new answer to save.');
+      if (approval.game === 'reconsider') await save(doc(refs.vault, card.id), { falsification: text });
+      else {
+        const practice = current.practices.find(item => item.id === card.id);
+        const conclusion = practice?.conclusion;
+        await save(doc(refs.practices, card.id), { alternativeExplanation: text, ...(conclusion && { conclusion: { ...conclusion, alternativeExplanation: text } }) });
+      }
+      return;
+    }
+    const conceptTags = target && appendExistingConceptTag(card.tags, target);
+    if (!conceptTags) throw new Error('Choose a new concept tag to save.');
+    await save(doc(approval.game === 'workTag' ? refs.drafts : refs.practices, card.id), {
+      conceptTags, conceptIds: conceptIdsForLabels(conceptTags, current.concepts),
+    });
   };
 
   const addAtlasQuickLink = (data: Partial<PhilosophicalLink>) => addPhilosophicalLink(data, { creationMethod: 'atlas_quick_link', rethrow: true });
@@ -3598,6 +3711,8 @@ export function ReadexWorkspace({
         attachSourcePhoto={attachSourcePhoto}
         deleteMedia={deleteMedia}
         updateAnnotation={updateAnnotation}
+        saveAnnotationGameApproval={saveAnnotationGameApproval}
+        saveFieldGameApproval={saveFieldGameApproval}
         deleteAnnotation={deleteAnnotation}
         createIdea={createIdea}
         addPhilosophicalLink={addPhilosophicalLink}

@@ -5,6 +5,7 @@ import { CapsulesPanel, EchoesPanel } from '@/components/Evolution/EvolutionExtr
 import { EvolutionTimeline } from '@/components/Evolution/EvolutionTimeline';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import type { AiSettings, VaultEntry, Media, ThinkingEvent, ThinkingPattern, TimelineEvent, Unknown } from '@/lib/types';
 
 export interface EvolutionRoutePageProps {
@@ -31,7 +32,17 @@ const EVOLUTION_DESCRIPTION = 'Trace meaningful changes in positions, concepts, 
    All five tabs sit in the page header's own strip, so there is never a
    second row of tabs above the title. */
 const extraViews = [{ id: 'echoes', label: 'Echoes' }, { id: 'capsules', label: 'Time Capsules' }] as const;
-const timelineView = { id: 'timeline', label: 'Timeline' };
+/* Past, present, future, read left to right: what you chose to hear again,
+   what is happening, what is waiting for its date. The Timeline is the middle
+   one and the one the page opens on. */
+/* Each tab carries its own mark, drawn on the same grid as the rest of the
+   glyphs: rings going out from a struck point, a rule with what changed on it,
+   and a closed capsule with its seam. */
+const EVOLUTION_VIEWS = [
+  { id: 'echoes', label: 'Echoes', icon: NOESIS_ICONS.echo },
+  { id: 'timeline', label: 'Timeline', icon: NOESIS_ICONS.timeline },
+  { id: 'capsules', label: 'Time Capsules', icon: NOESIS_ICONS.capsule },
+];
 
 export function EvolutionRoutePage({
   aiSettings,
@@ -64,7 +75,7 @@ export function EvolutionRoutePage({
               variant="segmented"
               tone="integrate"
               className="noesis-praxis-methods"
-              items={[timelineView, ...extraViews]}
+              items={EVOLUTION_VIEWS}
             />
           )}
         />
@@ -88,6 +99,7 @@ export function EvolutionRoutePage({
       positions={positions}
       onOpenPosition={onOpenPosition}
       extraViews={extraViews}
+      views={EVOLUTION_VIEWS}
       onExtraView={(next) => setView(next === 'capsules' ? 'capsules' : 'echoes')}
     />
   );

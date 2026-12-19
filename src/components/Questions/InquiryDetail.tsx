@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, Swords, Trash2, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { isReviewModePath, recordHref } from '@/lib/noesis-routes';
+import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, GitBranch, Swords, Trash2, X } from 'lucide-react';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,9 +20,10 @@ import { EntityMeta } from '@/components/shared/IntellectualStructures';
 import { FooterSection, NextMove, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { ItemHistoryBackground, ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
-import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { DeskFindings } from '@/components/ai/DeskFindings';
-import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { InquiryScale, answerWeight, inquiryLead, letter } from '@/components/Questions/InquiryScale';
 import { InquirySounding } from '@/components/Questions/InquirySounding';
@@ -54,6 +57,7 @@ interface PullRecord { key: string; text: string; origin: string; source: PullSo
 
 const STOPS = [
   { id: 'inq-answers', label: 'Answers' },
+  { id: 'inq-tools', label: 'Thinking tools', expandable: false },
   { id: 'inq-weigh', label: 'Weigh' },
   { id: 'inq-frame', label: 'Frame' },
   { id: 'inq-conclude', label: 'Conclude' },
@@ -96,6 +100,9 @@ export interface InquiryDetailProps {
  * specific to suggest.
  */
 export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs, drafts, practices, availableDrafts, availablePractices, allMedia, allPositions, allConcepts, onBack, onUpdateQuestion: persistQuestion, onSaveAiReview, onDeleteQuestion, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, onAiFeedback, initialSection = 'investigation' }: InquiryDetailProps) {
+  /* A connection points at the record itself, and stays inside /demo when
+     the reader is there. */
+  const reviewMode = isReviewModePath(usePathname());
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const onUpdateQuestion = async (next: Question, baseline = { version: question.dateUpdated }) => {
@@ -353,7 +360,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     try {
       const created = await onAddPractice({ ...setup, title: `Test: ${question.text}`, description: `A test created from the inquiry: ${question.text}`, type: 'experiment', status: 'proposed', durationMode: 'repeated', durationDays: 7, questionIds: [question.id], conceptTags: concepts, sourceIds: sources.map((source) => source.id), positionIds: directlyLinkedBeliefs.map(belief => belief.id), notes: '' });
       if (!created.id) throw new Error('not saved');
-      onAiFeedback('Practice drafted', 'Open it in Praxis to finish its setup.');
+      onAiFeedback('Practice drafted', 'Open it in Practices to finish its setup.');
       onOpenPractice(created.id);
     } catch { onAiFeedback('Practice not saved', 'Your inquiry is unchanged. Please try again.', 'destructive'); }
     finally { saveLock.current = false; setSaving(false); }
@@ -371,7 +378,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     setSaving(true);
     try {
       await onLinkItem(question.id, type, id);
-      onAiFeedback(type === 'work' ? 'Work linked' : 'Praxis record linked', '');
+      onAiFeedback(type === 'work' ? 'Work linked' : 'Practice linked', '');
       return true;
     } catch {
       onAiFeedback('Link not saved', 'Neither record was updated. Please try again.', 'destructive');
@@ -401,17 +408,14 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
   const trailing = (
     <>
       <ContextualAiPanel key={question.id} itemHistory={itemAiHistory(question)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'inquiries')} actions={['clarify_inquiry_question', 'evaluate_inquiry_evidence', 'compare_inquiry_answers', 'socratic_inquiry_challenge']} buildEnvelope={buildAiEnvelope} promptLabel="Which part of this inquiry should we examine?" promptPlaceholder="For example: Test whether my working answer actually follows from the evidence." onAccept={(result, content) => onSaveAiReview(question.id, result, content)} />
-      {!question.id.startsWith('open:') && !question.id.startsWith('annotation:') && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><IconButton label="Inquiry actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setEditingQuestion(true)}><Pencil className="mr-2 size-4" /> Edit the question</DropdownMenuItem>
-            <DropdownMenuItem onSelect={editFrame}><Pencil className="mr-2 size-4" /> {frameFilled ? 'Edit framing notes' : 'Add framing notes'}</DropdownMenuItem>
-            {closed && <DropdownMenuItem onSelect={() => void onUpdateQuestion({ ...question, status: 'reopened', dateUpdated: today() })}>Reopen inquiry</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete inquiry</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      <RecordMenu label="Inquiry actions">
+        {!question.id.startsWith('open:') && !question.id.startsWith('annotation:') ? <>
+          <DropdownMenuItem onSelect={() => setEditingQuestion(true)}><Pencil className="mr-2 size-4" /> Edit the question</DropdownMenuItem>
+          <DropdownMenuItem onSelect={editFrame}><Pencil className="mr-2 size-4" /> {frameFilled ? 'Edit framing notes' : 'Add framing notes'}</DropdownMenuItem>
+          {closed && <DropdownMenuItem onSelect={() => void onUpdateQuestion({ ...question, status: 'reopened', dateUpdated: today() })}>Reopen inquiry</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete inquiry</DropdownMenuItem>
+        </> : null}
+      </RecordMenu>
     </>
   );
 
@@ -450,34 +454,9 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
     </>
   );
 
-  const tools = (
-      <ToolsBand note="For you, not for Noesis. These tools do not use AI.">
-        <ForgeLaunchLink type="inquiry" id={question.id} />
-        <Tool label="What would change my mind" icon={Scale} tone="inquiry">
-          <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
-          <Dictation label="Dictate what would change your mind">
-            <Textarea value={changeMind} onChange={(event) => setChangeMind(event.target.value)} placeholder="One observation, result, or argument that would move you" className="min-h-[72px]" aria-label="What would change your mind" maxLength={600} />
-          </Dictation>
-          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !changeMind.trim()} onClick={() => void saveChangeMind()}>Save to this inquiry</Button>
-        </Tool>
-        <Tool label="Steelman another answer" icon={Swords} tone="inquiry" disabled={answers.length < 2}>
-          <p className="noesis-fold__hint">Write the strongest case for an answer you do not hold. It is saved as support on that answer, so the scale feels it.</p>
-          <div className="noesis-fieldrow">
-            <label><span>Answer</span><select value={steelmanId} onChange={(event) => setSteelmanId(event.target.value)} aria-label="Answer to steelman">
-              <option value="">Choose an answer</option>
-              {answers.map((answer, index) => <option key={answer.id} value={answer.id}>{letter(index)} · {answer.statement.slice(0, 48)}</option>)}
-            </select></label>
-          </div>
-          <Dictation label="Dictate the strongest case">
-            <Textarea value={steelman} onChange={(event) => setSteelman(event.target.value)} placeholder="The best case for that answer, stated fairly" className="min-h-[72px]" aria-label="The strongest case for that answer" maxLength={600} />
-          </Dictation>
-          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !steelman.trim() || !steelmanId} onClick={() => void saveSteelman()}>Add as support</Button>
-        </Tool>
-      </ToolsBand>
-  );
-
   const makers = (
-      <MakeBand>
+      <Tool label="Make from this record" icon={GitBranch} className="noesis-make">
+        <div className="noesis-tools__row" data-pills>
         <Tool label="Design an experiment" icon={FlaskConical} tone="practice">
           <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); void draftPractice(experimentBasis); }}>
             {experimentBasis && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><strong className="text-foreground">Starting evidence:</strong> {experimentBasis}</p>}
@@ -512,7 +491,40 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
             </div>
           )}
         </Tool>
-      </MakeBand>
+        </div>
+      </Tool>
+  );
+
+  const tools = (
+      <ToolsBand note="For you, not for Noesis. These tools do not use AI." make={makers}
+        about={[
+          { label: 'Open in the Forge', text: 'Takes this inquiry to the Forge, where the exercises are built around a question.' },
+          { label: 'What would change my mind', text: 'Names the observation that would move you off the answer you lean to. Saved to the inquiry.' },
+          { label: 'Steelman another answer', text: 'The strongest case for an answer you do not hold, added as support so the scale feels it.' },
+          { label: 'Make from this record', text: 'Starts an experiment, a work or a position from this inquiry, linked back to it.' },
+        ]}>
+        <ForgeLaunchLink type="inquiry" id={question.id} />
+        <Tool label="What would change my mind" icon={Scale} tone="inquiry">
+          <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
+          <Dictation label="Dictate what would change your mind">
+            <Textarea value={changeMind} onChange={(event) => setChangeMind(event.target.value)} placeholder="One observation, result, or argument that would move you" className="min-h-[72px]" aria-label="What would change your mind" maxLength={600} />
+          </Dictation>
+          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !changeMind.trim()} onClick={() => void saveChangeMind()}>Save to this inquiry</Button>
+        </Tool>
+        <Tool label="Steelman another answer" icon={Swords} tone="inquiry" disabled={answers.length < 2}>
+          <p className="noesis-fold__hint">Write the strongest case for an answer you do not hold. It is saved as support on that answer, so the scale feels it.</p>
+          <div className="noesis-fieldrow">
+            <label><span>Answer</span><select value={steelmanId} onChange={(event) => setSteelmanId(event.target.value)} aria-label="Answer to steelman">
+              <option value="">Choose an answer</option>
+              {answers.map((answer, index) => <option key={answer.id} value={answer.id}>{letter(index)} · {answer.statement.slice(0, 48)}</option>)}
+            </select></label>
+          </div>
+          <Dictation label="Dictate the strongest case">
+            <Textarea value={steelman} onChange={(event) => setSteelman(event.target.value)} placeholder="The best case for that answer, stated fairly" className="min-h-[72px]" aria-label="The strongest case for that answer" maxLength={600} />
+          </Dictation>
+          <Button variant="primary" size="sm" tone="inquiry" disabled={saving || !steelman.trim() || !steelmanId} onClick={() => void saveSteelman()}>Add as support</Button>
+        </Tool>
+      </ToolsBand>
   );
 
   const frame = (
@@ -597,13 +609,14 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
               </Row>
             )) : <SectionEmpty title="No evidence yet." hint="Pull something from your workspace, or write what you have found." />}
 
+            <div className="noesis-evidence-add">
             <details className="noesis-fold" open={pullOpen} onToggle={(event) => setPullOpen((event.target as HTMLDetailsElement).open)}>
               <summary><Button asChild variant="secondary" size="sm"><span>⇣ Pull from your workspace · {pullRecords.length}</span></Button></summary>
               <div className="noesis-fold__body">
                 <p className="noesis-fold__hint">Records tagged with this question&apos;s concept come first, then linked concepts. Objections come in as challenges.</p>
                 <SearchField value={pullQuery} onChange={setPullQuery} placeholder="Search your records…" label="Search your records" />
                 <div className="noesis-fieldrow">
-                  <label><span>From</span><select value={pullSource} onChange={(event) => setPullSource(event.target.value as PullSource | 'all')}><option value="all">Everything</option><option value="annotation">Annotations</option><option value="practice">Praxis results</option><option value="position">Position evidence</option></select></label>
+                  <label><span>From</span><select value={pullSource} onChange={(event) => setPullSource(event.target.value as PullSource | 'all')}><option value="all">Everything</option><option value="annotation">Annotations</option><option value="practice">Practice results</option><option value="position">Position evidence</option></select></label>
                   <label><span>Concept</span><select value={pullScope} onChange={(event) => setPullScope(event.target.value as PullScope | 'all')}><option value="all">Same and linked</option><option value="same">Same concept</option><option value="near">Linked concepts</option></select></label>
                   <label><span>Comes in as</span><select value={pullDirection} onChange={(event) => setPullDirection(event.target.value as InquiryEvidence['direction'] | 'all')}><option value="all">Any</option><option value="supports">Supports</option><option value="challenges">Challenges</option><option value="contextualizes">Context</option></select></label>
                 </div>
@@ -642,6 +655,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
                 </div>
               </Dictation>
             </details>
+            </div>
       </RecordSection>
   );
 
@@ -660,7 +674,7 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
           <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{reviewCriterion}</p>
         </div>}
         {praxisResult && praxisDraft && <div className="mb-3 space-y-1 border-l border-border pl-3 text-sm">
-          <Eyebrow>Latest linked Praxis result</Eyebrow>
+          <Eyebrow>Latest linked practice result</Eyebrow>
           <button type="button" className="block min-h-8 text-left font-medium underline underline-offset-2" onClick={() => onOpenPractice(praxisResult.practice.id)}>{praxisResult.practice.title}</button>
           <p className="whitespace-pre-wrap break-words text-muted-foreground">{praxisResult.observation}</p>
           {praxisResult.implication && <p className="whitespace-pre-wrap break-words text-muted-foreground"><strong>What it changed:</strong> {praxisResult.implication}</p>}
@@ -744,30 +758,38 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       </ItemHistoryBackground>} />
   );
 
+  const scale = (
+    <section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="noesis-eyebrow font-bold">Evidence scale</h3>
+        <InstrumentHelp instrument="inquiryScale" />
+      </div>
+      <InquiryScale answers={answers} evidence={evidence} />
+    </section>
+  );
+
   return (
     <RecordPage tone="examine" identity="investigation">
       {header}
       <ItemWorkspace key={question.id} history={history}>
-      <NextMove text={guide} />
-      <InstrumentWorkbench label="Inquiry workbench" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
-        primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-conclude']}
+      <NextMove text={guide} actionLabel="Take me there" onClick={() => goToWorkbenchPanel(hereId, setMobileStop)} />
+      <InstrumentWorkbench label="Inquiry workbench" layoutId="inquiry" note="Develop the answers, weigh what you have, and keep the working answer in reach." stops={STOPS} value={mobileStop} onValueChange={setMobileStop}
+        primary={['inq-answers', 'inq-weigh', 'inq-frame']} secondary={['inq-tools', 'inq-conclude']}
         panels={{
-          'inq-weigh': <><section aria-label="Inquiry evidence balance" className="noesis-instrument-reading min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="noesis-eyebrow font-bold">Evidence scale</h3>
-              <InstrumentHelp instrument="inquiryScale" />
-            </div>
-            <InquiryScale answers={answers} evidence={evidence} />
-          </section>{weighing}</>,
-          'inq-answers': candidates,
+          'inq-weigh': <>{scale}{weighing}</>,
+          /* On a phone the workbench shows one stop at a time, so writing an
+             answer and seeing how it stands were two different screens. The
+             scale is echoed above the answers on a phone only; the desktop
+             board already shows both panels at once. */
+          'inq-answers': <><div className="noesis-stop-echo" aria-hidden="true">{scale}</div>{candidates}</>,
+          'inq-tools': tools,
           'inq-frame': frame,
           'inq-conclude': <div className="noesis-inquiry-side">
-            {tools}{conclusion}
+            {conclusion}
             <InquirySounding question={question} onOpen={id => {
               setMobileStop(id);
               window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
             }} />
-            {makers}
             <InquiryRecordLinkPicker key={question.id} question={question} drafts={availableDrafts} practices={availablePractices} saving={saving} onLink={link} />
           </div>,
         }} />
@@ -775,10 +797,10 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       <RecordFooter>
         <FooterSection title="Connections" count={sources.length + beliefs.length + drafts.length + practices.length} defaultOpen>
           <Connections groups={[
-            { type: 'Sources', tone: 'source', items: sources.map((source) => ({ id: source.id, label: source.title, meta: source.creator || undefined })) },
+            { type: 'Sources', tone: 'source', items: sources.map((source) => ({ id: source.id, label: source.title, meta: source.creator || undefined, href: recordHref('source', source.id, { reviewMode }) })) },
             { type: 'Positions', tone: 'position', items: beliefs.map((belief) => ({ id: belief.id, label: belief.title, meta: `${belief.confidence}% confidence`, onOpen: () => onOpenPosition(belief.id) })) },
             { type: 'Works', tone: 'work', items: drafts.map((work) => ({ id: work.id, label: work.title || 'Untitled', manuallyLinked: isManualInquiryLink(question, 'work', work.id), onOpen: () => onOpenWork(work.id) })) },
-            { type: 'Praxis', tone: 'practice', items: practices.map((practice) => ({ id: practice.id, label: practice.title, meta: practice.status.replace(/_/g, ' '), manuallyLinked: isManualInquiryLink(question, 'practice', practice.id), onOpen: () => onOpenPractice(practice.id) })) },
+            { type: 'Practices', tone: 'practice', items: practices.map((practice) => ({ id: practice.id, label: practice.title, meta: practice.status.replace(/_/g, ' '), manuallyLinked: isManualInquiryLink(question, 'practice', practice.id), onOpen: () => onOpenPractice(practice.id) })) },
           ]} />
         </FooterSection>
 

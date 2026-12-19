@@ -94,6 +94,8 @@ interface ConceptAtlasProps {
   questions: Question[];
   timeline: TimelineEvent[];
   atlasMaps: AtlasMap[];
+  /** The Share button for this Atlas, shown among the page's own actions. */
+  shareAction?: React.ReactNode;
   links: PhilosophicalLink[];
   thinkingEvents: ThinkingEvent[];
   unknowns: Unknown[];
@@ -293,6 +295,7 @@ export function ConceptAtlas({
   questions,
   timeline,
   atlasMaps,
+  shareAction,
   links,
   thinkingEvents,
   unknowns,
@@ -2395,7 +2398,7 @@ export function ConceptAtlas({
     nodeStyle === 'compact' && 'min-w-[112px] rounded-lg px-3 py-2',
     nodeStyle === 'pill' && 'min-w-[124px] rounded-full px-5 py-2.5',
     nodeStyle === 'card' && 'min-w-[152px] rounded-2xl px-4 py-4 shadow-lg',
-    (!nodeStyle || nodeStyle === 'default') && 'noesis-atlas-star-node',
+    (!nodeStyle || nodeStyle === 'default') && 'noesis-atlas-land-node',
     isSelected && (isFullScreen
       ? 'border-accent shadow-2xl ring-2 ring-accent'
       : 'border-accent shadow-lg ring-1 ring-accent/85')
@@ -2538,7 +2541,7 @@ export function ConceptAtlas({
           (display-size title, description hidden) and the page names itself
           the way every other page does. */}
       {!isFullScreen && (
-        <PageHeader title="Atlas" className="noesis-gutter shrink-0"
+        <PageHeader title="Atlas" className="noesis-gutter shrink-0" actions={shareAction}
           description="Every concept you have defined, placed as ground you can walk: regions far out, islands closer in, records as landmarks.">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <WorkspaceTabs value={atlasSection} onChange={setAtlasSection} label="Atlas views" items={[

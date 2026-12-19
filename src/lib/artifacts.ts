@@ -15,13 +15,58 @@ export interface ArtifactLink {
   explanation: string;
 }
 
+export const ARTIFACT_CRESCENT_MODES = ['balanced', 'freeform'] as const;
+export type ArtifactCrescentMode = (typeof ARTIFACT_CRESCENT_MODES)[number];
+
 export interface Artifact {
   id: string;
   title: string;
+  crescentMode?: ArtifactCrescentMode;
   nodes: ArtifactNode[];
   links: ArtifactLink[];
+  look?: ArtifactLook;
   dateCreated: string;
   dateUpdated: string;
+}
+
+/* The rules decide what an Artifact looks like from the records in it, which
+   is what keeps two people's Artifacts apart. The look is where the person
+   overrides the rules: nothing here is free-form, each setting is a choice
+   from a fixed set, so an Artifact can be made theirs without being made
+   illegible. Anything left out stays as the records had it. */
+export interface ArtifactLook {
+  /** The ink: a named tone, or the kind used most when it is left out. */
+  ink?: ArtifactInk;
+  /** The shape the stars are set on, instead of the one the name chose. */
+  base?: ArtifactBaseShape;
+  /** Rings beyond the one per kind of record: 0 to 6. */
+  rings?: number;
+  /** Whose mark sits at the centre, instead of the kind used most. */
+  core?: ArtifactRecordType;
+  /** The line through the stars, instead of what the records suggest. */
+  line?: 'geometric' | 'organic';
+}
+
+export type ArtifactRecordType = ArtifactRecord['type'];
+export const ARTIFACT_BASE_SHAPES = ['circle', 'shield', 'tablet', 'diamond', 'spiral'] as const;
+export type ArtifactBaseShape = typeof ARTIFACT_BASE_SHAPES[number];
+
+/* Six inks. They are named rather than typed in as colours, so an Artifact
+   cannot be made unreadable against its own plate, and so the same name means
+   the same ink everywhere it is drawn. */
+export const ARTIFACT_INKS = [
+  { id: 'gold', label: 'Gold', hex: '#c4a66e' },
+  { id: 'ember', label: 'Ember', hex: '#d2a24c' },
+  { id: 'ice', label: 'Ice', hex: '#9fc3d6' },
+  { id: 'moss', label: 'Moss', hex: '#9ab98a' },
+  { id: 'wine', label: 'Wine', hex: '#c58a98' },
+  { id: 'iron', label: 'Iron', hex: '#aab0bd' },
+] as const;
+export type ArtifactInk = typeof ARTIFACT_INKS[number]['id'];
+export const ARTIFACT_RING_LIMIT = 6;
+
+export function artifactInkHex(ink?: string) {
+  return ARTIFACT_INKS.find(({ id }) => id === ink)?.hex;
 }
 
 export interface ArtifactSource extends NoesisRouteTarget {
@@ -32,6 +77,17 @@ export const ARTIFACT_NODE_LIMIT = 24;
 export const ARTIFACT_LINK_LIMIT = 60;
 export const ARTIFACT_TITLE_LIMIT = 120;
 export const ARTIFACT_EXPLANATION_LIMIT = 2000;
+
+/* The constellation field is a fixed square in its own coordinates; a node's
+   position is a percentage of it. The view scales the whole field rather than
+   resizing it, so zooming cannot move a record relative to its neighbours. */
+export const ARTIFACT_FIELD = 760;
+export const ARTIFACT_ZOOM_MIN = 0.6;
+export const ARTIFACT_ZOOM_MAX = 4;
+export function clampArtifactZoom(value: number) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(ARTIFACT_ZOOM_MAX, Math.max(ARTIFACT_ZOOM_MIN, value));
+}
 
 export const artifactRecordKind: Record<NoesisRouteTargetType, string> = {
   concept: 'Concept', inquiry: 'Inquiry', position: 'Position', practice: 'Praxis',
@@ -88,7 +144,45 @@ export function prepareArtifactSave(artifact: Artifact, now: string): Artifact {
   if (new Set(links.map(artifactLinkKey)).size !== links.length || links.some(({ from, to, explanation }) =>
     from === to || !nodeKeys.has(from) || !nodeKeys.has(to) || !explanation || explanation.length > ARTIFACT_EXPLANATION_LIMIT,
   )) throw new Error('Each connection needs two different records and an explanation.');
-  return { ...artifact, title, links, dateCreated: artifact.dateCreated || now, dateUpdated: now };
+  const nodes = artifact.crescentMode === 'balanced' ? balanceCrescentNodes(artifact.id, artifact.nodes) : artifact.nodes;
+  const look = artifact.look && Object.values(artifact.look).some((value) => value !== undefined)
+    ? artifact.look
+    : undefined;
+  const { look: _dropped, ...rest } = artifact;
+  return {
+    ...rest, title, nodes, links,
+    ...(look ? { look } : {}),
+    dateCreated: artifact.dateCreated || now, dateUpdated: now,
+  };
+}
+
+/** Stable variations in the crescent's opening, tilt and curvature. */
+export function artifactCrescent(id: string) {
+  let seed = 2166136261;
+  for (const character of id) seed = Math.imul(seed ^ character.codePointAt(0)!, 16777619);
+  seed >>>= 0;
+  const radius = 33 + (seed & 255) / 64;
+  const trim = 0.21 + ((seed >>> 8) & 255) / 1600;
+  const tilt = (((seed >>> 16) & 255) / 255 - 0.5) * 0.58;
+  const direction = seed & 0x1000000 ? -1 : 1;
+  const rotate = (x: number, y: number) => ({
+    x: 50 + x * direction * Math.cos(tilt) - y * Math.sin(tilt),
+    y: 50 + x * direction * Math.sin(tilt) + y * Math.cos(tilt),
+  });
+  const point = (progress: number) => {
+    const angle = -Math.PI / 2 - trim - progress * (Math.PI - 2 * trim);
+    return rotate(radius * Math.cos(angle), radius * Math.sin(angle));
+  };
+  return { point, radius, sweep: direction === 1 ? 0 : 1, inner: rotate(-radius * (0.53 + (seed >>> 27) / 160), 0) };
+}
+
+export function balanceCrescentNodes(id: string, nodes: readonly ArtifactNode[]): ArtifactNode[] {
+  const { point } = artifactCrescent(id);
+  return nodes.map((node, index) => {
+    const progress = nodes.length === 1 ? 0.5 : 0.04 + index * 0.92 / (nodes.length - 1);
+    const { x, y } = point(progress);
+    return { ...node, position: clampArtifactPosition(x, y) };
+  });
 }
 
 /* Three arrangements, after the format chips in the design conversation.

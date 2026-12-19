@@ -526,14 +526,18 @@ export function ContextualAiPanel({
           className="noesis-ai-inline noesis-ai-dialog overflow-hidden p-0"
         >
           <div className="flex h-full min-h-0 flex-col bg-background">
-            <DialogHeader className="shrink-0 border-b border-border px-4 py-4 pr-12 text-left sm:px-6">
+            {/* The header reads as a struck plate rather than a form's top
+                row: the mark sits in a ringed medallion, the title carries the
+                record face, and the whole band is washed in the assistance
+                tone so the panel announces itself when it opens. */}
+            <DialogHeader className="noesis-ai-dialog__head shrink-0 px-4 py-4 pr-12 text-left sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
                 {result && reviewMode === 'focus' && (
                   <Button type="button" variant="ghost" size="icon" onClick={() => setReviewMode('overview')} aria-label="Return to review overview" className="size-10 shrink-0 lg:hidden">
                     <ArrowLeft className="size-5" />
                   </Button>
                 )}
-                <NoesisAiMark className="size-9 shrink-0" />
+                <span className="noesis-ai-dialog__medallion" aria-hidden="true"><NoesisAiMark className="size-7" /></span>
                 <div className="min-w-0 flex-1">
                   {/* What kind of intellectual work this collection is for.
                       The modes below follow from it, rather than from which

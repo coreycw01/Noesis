@@ -1,22 +1,25 @@
 "use client";
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Flag, Lightbulb, Puzzle, RotateCcw, Settings2, Shuffle, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Flag, Lightbulb, Pencil, Puzzle, RotateCcw, Settings2, Shuffle, Sprout, type LucideIcon } from 'lucide-react';
 import { deriveAtlasRegions } from '@/components/Atlas/atlas-diagnostics';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/components/Exercises/ExerciseGames';
-import { CruciblePicker } from '@/components/Exercises/Crucible';
+import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
+import { FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
+import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
+import type { AnnotationGameApproval } from '@/lib/annotation-game';
 import { Button, IconButton } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
-import type { NoesisView } from '@/lib/noesis-routes';
+import type { Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import {
   buildThoughtGames,
+  buildMixedRound,
   buildDefinitionRound,
   buildInquiryExercise,
   THOUGHT_GAME_KIND_LABELS,
@@ -30,20 +33,26 @@ import {
 import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
 import { readBrowserPreference, workspacePreferenceKey, writeBrowserPreference } from '@/lib/browser-preferences';
 
-const GAME_ICONS = { inquiry: CircleHelp, definition: Lightbulb, position: Flag, source: BookOpen, reasoning: Puzzle };
+const GAME_ICONS = { inquiry: CircleHelp, definition: Lightbulb, position: Flag, source: BookOpen, reasoning: Puzzle, action: Sprout };
 
-/* The six things the Forge does, named the way Corey's design conversation
-   names them. Each one opens work that already exists; Discovery has nothing
-   behind it yet and says so rather than pretending. */
-const FORGE_AREAS = [
-  { id: 'recall', title: 'Recall', hint: 'Strengthen knowledge.', opens: 'Define It' },
-  { id: 'reasoning', title: 'Reasoning', hint: 'Develop intellectual skills.', opens: 'Reasoning Lab' },
-  { id: 'crucible', title: 'Crucible', hint: 'Stress-test beliefs.', opens: 'Crucible' },
-  { id: 'discovery', title: 'Discovery', hint: 'Explore unfamiliar ideas.', opens: '' },
-  { id: 'dialectic', title: 'Dialectic', hint: 'Defend and challenge arguments.', opens: 'Test a Position' },
-  { id: 'application', title: 'Application', hint: 'Put understanding into practice.', opens: 'Praxis' },
-] as const;
-const ROUND_TYPES = Object.keys(THOUGHT_GAME_TYPES) as ThoughtGameType[];
+const FORGE_SUBJECTS = {
+  works: { title: 'Works', hint: 'Find the ideas your work develops.', icon: Pencil, tone: 'work', quick: [], rounds: [] },
+  mixed: { title: 'Mixed', hint: 'Play across collections.', icon: Shuffle, tone: 'exercise', quick: ['sort'], rounds: [] },
+  beliefs: { title: 'Beliefs', hint: 'Test a claim or find its strongest objection.', icon: Flag, tone: 'position', quick: ['chain', 'odd'], rounds: ['position'] },
+  actions: { title: 'Actions', hint: 'Make a choice and weigh what it costs.', icon: Sprout, tone: 'practice', quick: [], rounds: ['action'] },
+  questions: { title: 'Questions', hint: 'Find hidden assumptions and ask a more open question.', icon: CircleHelp, tone: 'inquiry', quick: [], rounds: ['inquiry', 'reasoning'] },
+  concepts: { title: 'Concepts', hint: 'Recall meanings and tell neighboring ideas apart.', icon: Lightbulb, tone: 'concept', quick: ['match', 'blanks'], rounds: ['definition'] },
+  sources: { title: 'Sources', hint: 'Trace an idea back to where you found it.', icon: BookOpen, tone: 'source', quick: [], rounds: ['source'] },
+} satisfies Record<string, { title: string; hint: string; icon: LucideIcon; tone: string; quick: QuickExerciseId[]; rounds: ThoughtGameType[] }>;
+
+type ForgeSubject = keyof typeof FORGE_SUBJECTS;
+const fieldGamesBySubject: Partial<Record<ForgeSubject, readonly FieldGame[]>> = {
+  sources: ['savedReason', 'annotationTag'],
+  beliefs: ['reconsider'],
+  actions: ['alternative', 'practiceTag'],
+  concepts: ['boundary'],
+  works: ['workTag'],
+};
 const selectClass = 'min-h-11 w-full min-w-0 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground';
 
 function readRotation(key: string | null) {
@@ -58,7 +67,7 @@ function ExerciseShuffle({ id, label, options, selected, onChange, onDeal, disab
   id: string;
   label: string;
   options: readonly { id: string; title: string }[];
-  selected: string[];
+  selected: readonly string[];
   onChange: (ids: string[]) => void;
   onDeal: () => void;
   disabled?: boolean;
@@ -98,22 +107,25 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, showCrucible, onNavigate }: {
+export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, drafts, saveAnnotationGameApproval, saveFieldGameApproval }: {
   concepts: Concept[];
   inquiries: Question[];
   positions: VaultEntry[];
   media: Media[];
   practices: Practice[];
   links: PhilosophicalLink[];
-  showCrucible?: boolean;
-  onNavigate: (target: { view: NoesisView; targetId?: string | null }) => void;
+  drafts: Draft[];
+  saveAnnotationGameApproval: (approval: AnnotationGameApproval) => Promise<void>;
+  saveFieldGameApproval: (approval: FieldGameApproval) => Promise<void>;
 }) {
   const dayKey = thoughtGameDayKey();
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
   const completionKey = workspacePreferenceKey(workspaceKey, `thought-games:${dayKey}`);
-  const games = useMemo(() => buildThoughtGames({ concepts, inquiries, positions, media, links, dayKey }), [concepts, dayKey, inquiries, links, media, positions]);
+  const games = useMemo(() => buildThoughtGames({ concepts, inquiries, positions, media, practices, links, dayKey }), [concepts, dayKey, inquiries, links, media, positions, practices]);
+  const [subjectId, setSubjectId] = useState<ForgeSubject | null>(null);
   const [quickId, setQuickId] = useState<QuickExerciseId | null>(null);
-  const [crucibleOpen, setCrucibleOpen] = useState(false);
+  const [annotationOpen, setAnnotationOpen] = useState(false);
+  const [fieldGame, setFieldGame] = useState<FieldGame | null>(null);
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
@@ -128,12 +140,18 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const [roundRotation, setRoundRotation] = useState<string[]>([]);
   const category = gameType && THOUGHT_GAME_TYPES[gameType];
   const quick = QUICK_EXERCISES.find(game => game.id === quickId);
-  const crucible = showCrucible && crucibleOpen;
-  const matchingQuickGames = QUICK_EXERCISES.filter(game => rotation.includes(game.id));
-  const rotationPool = matchingQuickGames.length ? matchingQuickGames : QUICK_EXERCISES;
-  const matchingRoundTypes = ROUND_TYPES.filter(type => roundRotation.includes(type));
-  const roundTypesInShuffle = matchingRoundTypes.length ? matchingRoundTypes : ROUND_TYPES;
+  const subject = subjectId && FORGE_SUBJECTS[subjectId];
+  const hasAnnotationGame = subjectId === 'sources';
+  const fieldGames = subjectId ? fieldGamesBySubject[subjectId] || [] : [];
+  const subjectQuickIds: readonly QuickExerciseId[] = subject ? subject.quick : [];
+  const quickGames = QUICK_EXERCISES.filter(game => subjectQuickIds.includes(game.id));
+  const roundTypes: readonly ThoughtGameType[] = subject ? subject.rounds : [];
+  const matchingQuickGames = quickGames.filter(game => rotation.includes(game.id));
+  const rotationPool = matchingQuickGames.length ? matchingQuickGames : quickGames;
+  const matchingRoundTypes = roundTypes.filter(type => roundRotation.includes(type));
+  const roundTypesInShuffle = matchingRoundTypes.length ? matchingRoundTypes : roundTypes;
   const open = round[roundIndex];
+  const openedCardId = open?.id;
   const backButton = useRef<HTMLButtonElement>(null);
   const roundFocus = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<string | null>(null);
@@ -158,22 +176,26 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   }, [rotationKey, roundRotationKey]);
 
   const changeRotation = (ids: string[]) => {
-    setRotation(ids);
-    if (rotationKey) writeBrowserPreference(rotationKey, JSON.stringify(ids));
+    const next = [...rotation.filter(id => !quickGames.some(game => game.id === id)), ...ids];
+    setRotation(next);
+    if (rotationKey) writeBrowserPreference(rotationKey, JSON.stringify(next));
   };
   const changeRoundRotation = (ids: string[]) => {
-    setRoundRotation(ids);
-    if (roundRotationKey) writeBrowserPreference(roundRotationKey, JSON.stringify(ids));
+    const next = [...roundRotation.filter(id => !roundTypes.some(type => type === id)), ...ids];
+    setRoundRotation(next);
+    if (roundRotationKey) writeBrowserPreference(roundRotationKey, JSON.stringify(next));
   };
 
   useEffect(() => {
-    if (open) roundFocus.current?.focus();
-    else if (quick || category || crucible) backButton.current?.focus();
-    else if (returnFocus.current) {
-      document.getElementById(returnFocus.current)?.focus();
+    if (openedCardId) roundFocus.current?.focus();
+    else if (quick || category || annotationOpen || fieldGame) backButton.current?.focus();
+    else {
+      const opener = returnFocus.current && document.getElementById(returnFocus.current);
+      if (opener) opener.focus();
+      else if (subject) backButton.current?.focus();
       returnFocus.current = null;
     }
-  }, [open?.id, quick, category, crucible]);
+  }, [openedCardId, quick, category, annotationOpen, fieldGame, subject]);
 
   const chooseQuick = (id: QuickExerciseId, opener = `quick-exercise-${id}`) => {
     returnFocus.current = opener;
@@ -181,7 +203,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   };
   const dealQuick = () => {
     const pick = rotationPool[Math.floor(Math.random() * rotationPool.length)];
-    chooseQuick(pick.id, 'exercise-shuffle');
+    if (pick) chooseQuick(pick.id, 'exercise-shuffle');
   };
   const chooseCategory = (type: ThoughtGameType) => {
     returnFocus.current = `exercise-round-${type}`;
@@ -196,16 +218,14 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
 
   const defaultCardsByKind = useMemo(() => {
     const byKind = new Map<ThoughtGameKind, ThoughtGame[]>();
-    const eligibleInquiries = new Set(inquiryChoices.map(item => item.id));
     for (const game of games) {
-      if (game.kind === 'question_assumption' && !eligibleInquiries.has(game.target.targetId ?? '')) continue;
       const cards = byKind.get(game.kind);
       if (cards) cards.push(game);
       else byKind.set(game.kind, [game]);
     }
     byKind.set('define_it', buildDefinitionRound(concepts, dayKey));
     return byKind;
-  }, [concepts, dayKey, games, inquiryChoices]);
+  }, [concepts, dayKey, games]);
   const roundPool = roundTypesInShuffle.map(type => ({ type, kinds: THOUGHT_GAME_TYPES[type].kinds.filter(value => defaultCardsByKind.get(value)?.length) })).filter(item => item.kinds.length);
   const dealRound = () => {
     const pick = roundPool[Math.floor(Math.random() * roundPool.length)];
@@ -218,7 +238,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
     setRoundIndex(0);
   };
 
-  const availableKinds = category ? category.kinds.filter(candidate => candidate === 'question_assumption' ? inquiryChoices.length > 0 : defaultCardsByKind.get(candidate)?.length) : [];
+  const availableKinds = category ? category.kinds.filter(candidate => defaultCardsByKind.get(candidate)?.length) : [];
   const selectedKind = kind && availableKinds.includes(kind) ? kind : availableKinds[0];
   const region = definitionRegions.find(item => item.id === regionId);
   const chosenInquiry = inquiryChoices.find(item => item.id === inquiryId);
@@ -230,21 +250,26 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
     return defaultCardsByKind.get(selectedKind) ?? [];
   }, [selectedKind, gameType, chosenInquiry, concepts, dayKey, region, defaultCardsByKind]);
   const start = () => { setRound(previewCards); setRoundIndex(0); };
+  const backToSubject = () => { setGameType(null); setQuickId(null); setAnnotationOpen(false); setFieldGame(null); };
+  const backToForge = () => {
+    returnFocus.current = `forge-subject-${subjectId}`;
+    setSubjectId(null);
+  };
   const leaveRound = () => { setRound([]); setRoundIndex(0); };
   const next = () => { if (roundIndex + 1 < round.length) setRoundIndex(roundIndex + 1); else leaveRound(); };
 
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
-      {(quick || category || crucible) && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={() => { if (open) leaveRound(); else { setGameType(null); setQuickId(null); setCrucibleOpen(false); } }}>
-        <ArrowLeft className="size-4" aria-hidden="true" />{open ? 'Round setup' : 'The Forge'}
+      {subject && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={open ? leaveRound : (quick || category || annotationOpen || fieldGame) ? backToSubject : backToForge}>
+        <ArrowLeft className="size-4" aria-hidden="true" />{open ? category ? 'Round setup' : 'Back to Mixed' : (quick || category || annotationOpen || fieldGame) ? subject.title : 'All subjects'}
       </Button>}
-      <PageHeader keepMobileTitle title={crucible ? 'Crucible' : quick?.title || category?.label || NOESIS_PAGE_BY_VIEW.exercises.title} description={crucible ? 'Test the assumptions and support behind a claim.' : quick?.hint || category?.hint || 'ThoughtGames for practicing how you think.'} />
-      {crucible ? <div className="max-w-2xl"><CruciblePicker positions={positions} /></div>
-      : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={dayKey} />
+      <PageHeader keepMobileTitle title={fieldGame ? FIELD_GAMES[fieldGame].title : annotationOpen ? ANNOTATION_GAME_TITLE : open && !category ? 'Mixed round' : quick?.title || category?.label || (subject && subject.title) || NOESIS_PAGE_BY_VIEW.exercises.title} description={fieldGame ? FIELD_GAMES[fieldGame].hint : annotationOpen ? 'Find one useful connection for an annotation you saved.' : open && !category ? 'One card from each available subject.' : quick?.hint || category?.hint || (subject && subject.hint) || 'Short games about what you believe, ask, and do.'} />
+      {fieldGame ? <div className="max-w-2xl"><FieldGameRound key={fieldGame} game={fieldGame} workspace={{ concepts, positions, media, drafts, practices }} onApprove={saveFieldGameApproval} /></div>
+      : annotationOpen ? <div className="max-w-2xl"><AnnotationGame media={media} concepts={concepts} positions={positions} links={links} onApprove={saveAnnotationGameApproval} /></div>
+      : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} media={media} drafts={drafts} seed={dayKey} />
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>
         <ExerciseCard key={open.id} game={open} completed={done.includes(open.id)} onComplete={() => markDone(open.id)}
-          onFollow={() => onNavigate({ view: open.target.view, targetId: open.target.targetId || null })}
           onNext={next} nextLabel={roundIndex + 1 < round.length ? 'Next card' : 'Finish round'} />
       </div> : category ? <div className="max-w-2xl">
         <Panel size="lg" title="Round setup" headingLevel="h2">
@@ -272,58 +297,66 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
               <p className="noesis-setup__count" aria-live="polite"><b>{previewCards.length}</b> {previewCards.length === 1 ? 'card' : 'cards'} ready</p>
               <Button className="min-h-11" onClick={start} disabled={!previewCards.length}>Start round <ArrowRight className="size-4" aria-hidden="true" /></Button>
             </div>
-          ) : <p className="text-sm text-muted-foreground">{gameType === 'inquiry' ? 'Add an open inquiry to play.' : gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'Add a position to play.' : 'Add a source and its main idea to unlock source recall.'}</p>}
+          ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
-      </div> : <div className="grid gap-3">
-        <section className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-card p-4" aria-labelledby="forge-areas-heading">
-          <h2 id="forge-areas-heading" className="noesis-eyebrow mb-3 text-muted-foreground">The Forge · shape, strengthen and challenge your mind</h2>
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {FORGE_AREAS.map(area => {
-              const reachable = area.id === 'crucible' ? Boolean(showCrucible) : Boolean(area.opens);
-              return <li key={area.id} className="min-w-0">
-                <button type="button" id={`forge-area-${area.id}`} disabled={!reachable}
-                  className="flex h-full min-h-[76px] w-full flex-col justify-center gap-1 rounded-[var(--radius-panel)] border border-border bg-background p-3 text-left hover:border-tone/65 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                  data-tone="exercise"
-                  onClick={() => {
-                    returnFocus.current = `forge-area-${area.id}`;
-                    if (area.id === 'crucible') { setCrucibleOpen(true); return; }
-                    if (area.id === 'application') { onNavigate({ view: 'labs' }); return; }
-                    if (area.id === 'recall') { chooseCategory('definition'); return; }
-                    if (area.id === 'reasoning') { chooseCategory('reasoning'); return; }
-                    if (area.id === 'dialectic') { chooseCategory('position'); }
-                  }}>
-                  <span className="font-semibold leading-snug">{area.title}</span>
-                  <span className="text-sm text-muted-foreground">{area.hint}</span>
-                  <span className="text-xs text-muted-foreground">{reachable ? `Opens ${area.opens}` : 'Not built yet'}</span>
-                </button>
-              </li>;
-            })}
-          </ul>
-          <p className="mt-3 text-xs text-muted-foreground">Exercise sources: your own records, and general philosophy.</p>
-        </section>
-        <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
-          items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />
+      </div> : !subject ? (
+        /* The subjects were a grid of cards, which made choosing one feel like
+           reading a list of settings. They are marks on a dial now: Mixed in
+           the middle, everything else around it, each one its own circle. The
+           Forge name and its card are gone — the Forge is the set of exercises
+           a record or collection opens, not this whole room. */
+        <ul className="noesis-dial" aria-label="Choose what you want to work on">
+          {(Object.keys(FORGE_SUBJECTS) as ForgeSubject[]).map(id => {
+            const { title, hint, icon: Icon, tone } = FORGE_SUBJECTS[id];
+            const around = (Object.keys(FORGE_SUBJECTS) as ForgeSubject[]).filter((key): key is ForgeSubject => key !== 'mixed');
+            const slot = around.indexOf(id);
+            const angle = (slot / around.length) * Math.PI * 2 - Math.PI / 2;
+            const style = id === 'mixed'
+              ? undefined
+              : { left: `${50 + Math.cos(angle) * 37}%`, top: `${50 + Math.sin(angle) * 37}%` };
+            return <li key={id} className={id === 'mixed' ? 'noesis-dial__hub' : 'noesis-dial__mark'} style={style}>
+              <button type="button" id={`forge-subject-${id}`} data-tone={tone} title={hint}
+                className="noesis-dial__button focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => { setSubjectId(id); setShelf(FORGE_SUBJECTS[id].quick.length || fieldGamesBySubject[id]?.length || id === 'sources' ? 'games' : 'rounds'); }}>
+                <span className="noesis-dial__ring"><Icon aria-hidden="true" /></span>
+                <span className="noesis-dial__name">{title}</span>
+              </button>
+            </li>;
+          })}
+        </ul>
+      ) : <div className="grid gap-3">
+        {roundTypes.length > 0 && (quickGames.length > 0 || hasAnnotationGame || fieldGames.length > 0) && <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
+          items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />}
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">
           <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-2">
             <h2 id="quick-exercises-heading" className="font-headline text-xl font-semibold">Quick games</h2>
-            <ExerciseShuffle id="exercise-shuffle" label="Games in shuffle" options={QUICK_EXERCISES} selected={rotationPool.map(game => game.id)} onChange={changeRotation} onDeal={dealQuick} />
+            {quickGames.length > 1 && <ExerciseShuffle id="exercise-shuffle" label="Games in shuffle" options={quickGames} selected={rotationPool.map(game => game.id)} onChange={changeRotation} onDeal={dealQuick} />}
           </div>
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 [&>li>button]:h-full">
-            {showCrucible && <li><ExerciseChoice id="quick-exercise-crucible" title="Crucible" hint="Stress-test a Position." icon={GAME_ICONS.position} onChoose={() => {
-              returnFocus.current = 'quick-exercise-crucible';
-              setCrucibleOpen(true);
+            {fieldGames.map(game => <li key={game}><ExerciseChoice id={'field-game-' + game} title={FIELD_GAMES[game].title} hint={FIELD_GAMES[game].hint} icon={subject.icon} onChoose={() => {
+              returnFocus.current = 'field-game-' + game;
+              setFieldGame(game);
+            }} /></li>)}
+            {hasAnnotationGame && <li><ExerciseChoice id="annotation-game" title={ANNOTATION_GAME_TITLE} hint="Link a saved annotation to a concept or claim." icon={BookOpen} onChoose={() => {
+              returnFocus.current = 'annotation-game';
+              setAnnotationOpen(true);
             }} /></li>}
-            {QUICK_EXERCISES.map(game => <li key={game.id}><ExerciseChoice id={`quick-exercise-${game.id}`} title={game.title} hint={game.hint} icon={game.icon} onChoose={() => chooseQuick(game.id)} /></li>)}
+            {subjectId === 'mixed' && <li><ExerciseChoice id="mixed-round" title="Play a mixed round" hint="Deal a card from each available subject." icon={Shuffle} onChoose={() => {
+              returnFocus.current = 'mixed-round';
+              setRound(buildMixedRound(games, dayKey));
+              setRoundIndex(0);
+            }} /></li>}
+            {quickGames.map(game => <li key={game.id}><ExerciseChoice id={`quick-exercise-${game.id}`} title={game.title} hint={game.hint} icon={game.icon} onChoose={() => chooseQuick(game.id)} /></li>)}
           </ul>
         </section> :
         <section className="min-w-0" aria-labelledby="round-exercises-heading">
           <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-2">
             <h2 id="round-exercises-heading" className="font-headline text-xl font-semibold">Guided rounds</h2>
-            <ExerciseShuffle id="round-shuffle" label="Rounds in shuffle" options={ROUND_TYPES.map(type => ({ id: type, title: THOUGHT_GAME_TYPES[type].label }))} selected={roundTypesInShuffle} onChange={changeRoundRotation} onDeal={dealRound} disabled={!roundPool.length} />
+            <ExerciseShuffle id="round-shuffle" label="Rounds in shuffle" options={roundTypes.map(type => ({ id: type, title: THOUGHT_GAME_TYPES[type].label }))} selected={roundTypesInShuffle} onChange={changeRoundRotation} onDeal={dealRound} disabled={!roundPool.length} />
           </div>
           {!roundPool.length && <p className="mb-3 text-sm text-muted-foreground">No cards are ready in the selected round types.</p>}
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 [&>li>button]:h-full">
-            {ROUND_TYPES.map(type => {
+            {roundTypes.map(type => {
               const definition = THOUGHT_GAME_TYPES[type];
               return <li key={type}><ExerciseChoice id={`exercise-round-${type}`} title={definition.label} hint={definition.hint} icon={GAME_ICONS[type]} onChoose={() => chooseCategory(type)} /></li>;
             })}
@@ -334,11 +367,10 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   );
 }
 
-function ExerciseCard({ game, completed, onComplete, onFollow, onNext, nextLabel }: {
+function ExerciseCard({ game, completed, onComplete, onNext, nextLabel }: {
   game: ThoughtGame;
   completed: boolean;
   onComplete: () => void;
-  onFollow: () => void;
   onNext: () => void;
   nextLabel: string;
 }) {
@@ -346,13 +378,12 @@ function ExerciseCard({ game, completed, onComplete, onFollow, onNext, nextLabel
   const [text, setText] = useState('');
   const [bet, setBet] = useState(70);
   const [revealed, setRevealed] = useState(false);
-  const family = thoughtGameFamily(game.kind);
+  const family = game.target.targetId ? thoughtGameFamily(game.kind) : 'general';
   const isBet = game.kind === 'confidence_calibration' && !game.options?.length;
   const isInquiryRewrite = game.kind === 'question_assumption';
   const canTurn = isBet || Boolean(choice || text.trim());
   const turn = () => { setRevealed(true); onComplete(); };
   const maskSource = ['define_it', 'whose_words'].includes(game.kind) && !revealed;
-  const followLabel = game.target.targetId ? 'Open the record' : `Open ${NOESIS_PAGE_BY_VIEW[game.target.view]?.title || 'page'}`;
 
   return (
     <article className="noesis-gcard noesis-gcard--big" data-family={family}>
@@ -400,10 +431,9 @@ function ExerciseCard({ game, completed, onComplete, onFollow, onNext, nextLabel
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={onNext}>{nextLabel}</Button>
-            <Button type="button" variant="outline" onClick={onFollow}>{followLabel}<ArrowRight className="ml-1 size-4" aria-hidden="true" /></Button>
             <Button type="button" variant="ghost" size="icon" aria-label="Play this card again" title="Play again" onClick={() => { setRevealed(false); setChoice(''); setText(''); }}><RotateCcw className="size-4" /></Button>
           </div>
-          {completed && <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Private practice: nothing was saved to your records.</p>}
+          {completed && <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Your answer stays in this round.</p>}
         </div>
       )}
     </article>

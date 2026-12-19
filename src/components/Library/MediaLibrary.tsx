@@ -34,8 +34,7 @@ import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
-import { ItemHistoryTrigger } from '@/components/shared/record/ItemWorkspace';
-import { History } from '@/components/shared/record/RecordParts';
+import { Connections, History } from '@/components/shared/record/RecordParts';
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { searchMatches } from '@/lib/search';
 import { ContextualAiDocument, ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
@@ -88,7 +87,7 @@ interface MediaLibraryProps {
 const statuses: MediaStatus[] = ['Want to Read', 'Consuming', 'Finished', 'Paused', 'Abandoned'];
 const connectionLabels = { concept: 'Concept', position: 'Position', inquiry: 'Inquiry', work: 'Work', practice: 'Practice' } as const;
 type LibraryViewFilter = 'all' | 'continue' | 'needs_intent' | 'needs_session' | 'needs_annotations' | 'awaiting_reflection' | 'inquiry_driven' | 'recently_added' | 'paused_or_abandoned' | 'influential';
-type SourceWorkbenchStep = 'overview' | 'capture' | 'annotations' | 'connections' | 'history';
+type SourceWorkbenchStep = 'overview' | 'capture' | 'annotations';
 type ReflectionPhase = 'before' | 'sessions' | 'after';
 
 const LIBRARY_VIEW_LABELS: Record<LibraryViewFilter, string> = {
@@ -191,6 +190,7 @@ export function MediaLibrary({
   const [readingRoomOpen, setReadingRoomOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sourceWorkbenchStep, setSourceWorkbenchStep] = useState<SourceWorkbenchStep>('overview');
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [markupSourceId, setMarkupSourceId] = useState<string | null>(null);
   // Another page (Annotations > New annotation) can ask a source to open on a given step.
   useEffect(() => {
@@ -636,6 +636,7 @@ export function MediaLibrary({
               <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Source actions" className="size-10"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => openEditor(selected)}><Edit className="mr-2 size-4" /> Edit source</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setHistoryOpen(true)}><Clock className="mr-2 size-4" /> History</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDeleteTarget({ type: 'source', item: selected })} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete source</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -675,8 +676,7 @@ export function MediaLibrary({
         <Tabs value={sourceWorkbenchStep} onValueChange={(value) => setSourceWorkbenchStep(value as SourceWorkbenchStep)} className="w-full">
           <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2">
             <TabsList aria-label="Source sections" className="flex h-auto w-fit max-w-full flex-wrap">
-              {([['overview', 'Overview'], ['capture', 'Reflection'], ['annotations', 'Markup'], ['connections', 'Connections']] as const).map(([id, label]) => <TabsTrigger key={id} value={id}>{id === 'annotations' && <MarkupIcon className="mr-1.5 size-4" aria-hidden="true" />}{label}</TabsTrigger>)}
-              <ItemHistoryTrigger />
+              {([['overview', 'Overview'], ['capture', 'Reflection'], ['annotations', 'Markup']] as const).map(([id, label]) => <TabsTrigger key={id} value={id}>{id === 'annotations' && <MarkupIcon className="mr-1.5 size-4" aria-hidden="true" />}{label}</TabsTrigger>)}
             </TabsList>
             {(sourceWorkbenchStep !== 'capture' || engagementPhase !== 'sessions') && (
               <Button type="button" size="sm" variant="secondary" onClick={openSessionFromShortcut}>
@@ -795,6 +795,23 @@ export function MediaLibrary({
                 {capture.after?.remainsUnanswered && <p className="mt-4 text-sm leading-6 text-muted-foreground">{capture.after.remainsUnanswered}</p>}
               </SourceOverviewPanel>
             </div>
+
+            {/* Where this source is used. It had a tab of its own, which put a
+                fourth switch above every source for something read in passing;
+                it is the same pills every other record carries now, at the foot
+                of the overview. */}
+            <Connections groups={([
+              { kind: 'position', type: 'Positions', tone: 'position', empty: 'No positions use this source.' },
+              { kind: 'inquiry', type: 'Inquiries', tone: 'inquiry', empty: 'No inquiries are linked to this source.' },
+              { kind: 'work', type: 'Works', tone: 'work', empty: 'No works use this source.' },
+              { kind: 'practice', type: 'Practices', tone: 'practice', empty: 'No practices test ideas from this source.' },
+            ] as const).map(group => ({
+              type: group.type,
+              tone: group.tone,
+              empty: group.empty,
+              items: connections.filter(item => item.kind === group.kind)
+                .map(item => ({ id: item.id, label: item.label, meta: item.reason, href: connectionHref(item) })),
+            }))} />
           </TabsContent>
 
           <TabsContent value="capture" className="space-y-8 sm:space-y-12">
@@ -1048,39 +1065,21 @@ export function MediaLibrary({
           </TabsContent>
           )}
 
-          <TabsContent value="history">
-            <History entries={[
-              ...timeline.filter(event => event.entityType === 'media' && event.entityId === selected.id && event.eventType !== 'created')
-                .map(event => ({ id: event.id, date: event.date, title: event.eventType.replace(/_/g, ' '), text: event.reason })),
-              ...(selected.capture?.sessions || []).filter(session => session.status === 'completed' || session.status === 'abandoned')
-                .map(session => ({ id: `session:${session.id}`, date: session.endedAt || session.date, title: session.status === 'completed' ? 'Session finished' : 'Session stopped', text: session.section })),
-              ...(selected.dateAdded ? [{ id: 'added', date: selected.dateAdded, title: 'Source added', text: undefined }] : []),
-            ].sort((a, b) => (b.date || '').localeCompare(a.date || ''))} empty="No source activity recorded yet." />
-          </TabsContent>
-          <TabsContent value="connections" className="space-y-8">
-            <h3 className="readex-kicker font-bold text-muted-foreground">WHERE THIS SOURCE IS USED</h3>
-            <div className="noesis-source-connection-grid grid gap-4 md:auto-rows-fr md:grid-cols-2">
-              {([
-                { kind: 'position', label: 'Positions', empty: 'No positions use this source.' },
-                { kind: 'inquiry', label: 'Inquiries', empty: 'No inquiries are linked to this source.' },
-                { kind: 'work', label: 'Works', empty: 'No works use this source.' },
-                { kind: 'practice', label: 'Practices', empty: 'No practices test ideas from this source.' },
-              ] as const).map(group => {
-                const items = connections.filter(item => item.kind === group.kind);
-                const Icon = NOESIS_ICONS[group.kind];
-                return <Card key={group.label} data-tone={group.kind} className="noesis-workbench-panel noesis-source-connection min-w-0">
-                  <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2 text-sm font-semibold text-tone">
-                    <h4 className="flex items-center gap-2"><Icon className="size-4" aria-hidden="true" />{group.label}</h4><span className="tabular-nums">{items.length}</span>
-                  </div>
-                  {items.length ? (
-                    <ul className="mt-2 max-h-64 divide-y divide-border/40 overflow-y-auto overscroll-contain text-sm leading-6 text-foreground/85">{items.map(item => <li key={item.id}><Link href={connectionHref(item)} className="block min-h-11 break-words py-3 hover:text-tone hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">{item.label}</Link></li>)}</ul>
-                  ) : <p className="mt-3 text-sm leading-6 text-muted-foreground">{group.empty}</p>}
-                </Card>;
-              })}
-            </div>
-          </TabsContent>
 
         </Tabs>
+
+        <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+          <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
+            <DialogHeader><DialogTitle>History</DialogTitle></DialogHeader>
+            <History entries={[
+                ...timeline.filter(event => event.entityType === 'media' && event.entityId === selected.id && event.eventType !== 'created')
+                  .map(event => ({ id: event.id, date: event.date, title: event.eventType.replace(/_/g, ' '), text: event.reason })),
+                ...(selected.capture?.sessions || []).filter(session => session.status === 'completed' || session.status === 'abandoned')
+                  .map(session => ({ id: `session:${session.id}`, date: session.endedAt || session.date, title: session.status === 'completed' ? 'Session finished' : 'Session stopped', text: session.section })),
+                ...(selected.dateAdded ? [{ id: 'added', date: selected.dateAdded, title: 'Source added', text: undefined }] : []),
+              ].sort((a, b) => (b.date || '').localeCompare(a.date || ''))} empty="No source activity recorded yet." />
+          </DialogContent>
+        </Dialog>
         
         <ConceptDetailDialog 
           name={conceptPopupName} 
@@ -1291,7 +1290,7 @@ export function MediaLibrary({
         </div>}
       </section>
 
-      <div className={covers === 'shown' ? 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'}>
+      <div className={covers === 'shown' ? 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'}>
         {sortCollection(filtered, sourceOrder, item => item.title, item => item.dateUpdated || item.dateAdded).map((item) => {
           const influence = sourceInfluenceCount(item, vault, drafts, practices, questions);
           return (

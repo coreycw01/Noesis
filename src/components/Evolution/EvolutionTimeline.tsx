@@ -1,8 +1,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
-import { BeliefRivers, beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
-import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
+import { beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
@@ -15,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Media, ThinkingEvent, ThinkingPattern, TimelineEvent, Unknown, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { WorkspaceTabs, type WorkspaceTabItem } from '@/components/shared/WorkspaceTabs';
 import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ContextualAiDocument, ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
@@ -43,6 +42,8 @@ interface EvolutionTimelineProps {
   /* Evolution's other readings — Echoes and Capsules — ride in the same
      strip rather than a second row of tabs above the page title. */
   extraViews?: readonly { id: string; label: string }[];
+  /** The whole tab strip in order, when the page supplies one. */
+  views?: WorkspaceTabItem[];
   onExtraView?: (id: string) => void;
 }
 type EvolutionFilter =
@@ -62,7 +63,7 @@ type EvolutionFilter =
   | 'practices'
   | 'sources';
 
-type EvolutionView = 'turning_points' | 'timeline' | 'belief_rivers' | 'periods' | 'before_after' | 'change_map';
+type EvolutionView = 'turning_points' | 'timeline' | 'periods' | 'before_after' | 'change_map';
 
 type DisplayEvent = {
   id: string;
@@ -72,6 +73,7 @@ type DisplayEvent = {
   title: string;
   detail: string;
   date: string;
+  showClockTime: boolean;
   filter: EvolutionFilter;
   chips: string[];
   isTurningPoint?: boolean;
@@ -109,11 +111,15 @@ const OBJECT_FILTERS: EvolutionFilter[] = ['positions', 'concepts', 'inquiries',
 const VIEW_OPTIONS: Array<{ value: EvolutionView; label: string; description: string }> = [
   { value: 'turning_points', label: 'Turning Points', description: 'Major revisions, discoveries, abandonments, and resolutions.' },
   { value: 'timeline', label: 'Timeline', description: 'Chronological meaningful events, paged for review.' },
-  { value: 'belief_rivers', label: 'Belief Rivers', description: 'Follow positions through origin, challenge, revision, and current state.' },
   { value: 'periods', label: 'Periods', description: 'Group events into emerging intellectual chapters.' },
   { value: 'before_after', label: 'Before / After', description: 'Use a date scrubber to compare recorded thought across time.' },
   { value: 'change_map', label: 'Change Map', description: 'See which areas gained, weakened, fractured, or stabilized.' },
 ];
+
+/* Two readings of the same history: the record of what changed, and the same
+   record read as a before and after. Belief River was a third and is gone —
+   it told you what the lines on the timeline already say. */
+const TIMELINE_READINGS = [{ id: 'timeline', label: 'Timeline' }, { id: 'compare', label: 'Compare' }];
 
 const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
   'position_created',
@@ -147,7 +153,8 @@ const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
 function eventStageTone(targetType: string) {
   const type = targetType.toLowerCase();
   if (type.includes('position') || type.includes('belief')) return 'claim';
-  if (type.includes('concept') || type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
+  if (type.includes('concept')) return 'outline';
+  if (type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
   if (type.includes('source') || type.includes('media') || type.includes('annotation')) return 'encounter';
   if (type.includes('practice') || type.includes('commitment') || type.includes('goal')) return 'act';
   if (type.includes('work') || type.includes('draft')) return 'more';
@@ -381,13 +388,12 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, onExtraView }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
-  const section = view === 'belief_rivers' ? 'belief_rivers' : view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
+  const section = view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
     ? ['timeline', 'turning_points', 'periods'].includes(option.value)
     : section === 'compare' && ['before_after', 'change_map'].includes(option.value));
-  const [explainedRiver, setExplainedRiver] = useState<string | null>(null);
   const [timelineLayout, setTimelineLayout] = useEntityViewPreference('evolution');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<EvolutionFilter>('all');
@@ -409,6 +415,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: event.summary || 'Recorded intellectual milestone',
       detail: event.userReason || event.aiReason || event.systemReason || '',
       date: normalizeEvolutionDate(event.createdAt ?? event.updatedAt) || '',
+      showClockTime: !('demoSeed' in event && event.demoSeed === true),
       filter: mapThinkingEventToFilter(event.eventType || event.actionType || '', String(event.entityType || event.targetType || '')),
       chips: [String(event.actionType || event.eventType || 'revised').replace(/_/g, ' '), event.sourceType || event.origin || 'system', String(event.targetType || event.entityType || 'evolution')],
       isTurningPoint: isEvolutionTurningPoint(String(event.eventType || event.actionType || ''), event.confidenceBefore, event.confidenceAfter),
@@ -429,6 +436,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: event.entityTitle || 'Recorded milestone',
       detail: event.reason || (event.synthesisProvenance ? '' : 'Legacy intellectual milestone.'),
       date: normalizeEvolutionDate(event.date) || '',
+      showClockTime: !('demoSeed' in event && event.demoSeed === true),
       filter: mapThinkingEventToFilter(event.eventType, event.entityType),
       chips: [event.eventType, isEvolutionSynthesis(event) ? 'ai-assisted' : event.entityType],
       synthesisProvenance: event.synthesisProvenance,
@@ -448,6 +456,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: item.title,
       detail: item.resolutionSummary || item.description || 'Unknown recorded in the system.',
       date: normalizeEvolutionDate(item.resolvedAt || item.dateUpdated || item.dateCreated) || '',
+      showClockTime: !('demoSeed' in item && item.demoSeed === true),
       filter: 'unknowns' as const,
       chips: [item.status, item.importance, item.createdFrom],
       sourceIds: item.sourceIds,
@@ -461,6 +470,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
       title: pattern.label,
       detail: pattern.description,
       date: normalizeEvolutionDate(pattern.dateUpdated || pattern.dateCreated) || '',
+      showClockTime: !('demoSeed' in pattern && pattern.demoSeed === true),
       filter: 'patterns' as const,
       chips: [String(pattern.patternType || 'pattern').replace(/_/g, ' '), 'acknowledged pattern', 'demoSeed' in pattern && pattern.demoSeed === true ? 'sample data' : pattern.createdFrom === 'ai' ? 'AI-labeled' : 'system-labeled'],
       trigger: pattern.evidence?.length ? `Recorded basis: ${pattern.evidence.join('; ')}` : 'This saved pattern has no recorded basis.',
@@ -497,39 +507,6 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
 
   const turningPoints = useMemo(() => {
     return view === 'turning_points' ? displayEvents.filter((event) => event.isTurningPoint).slice(0, 8) : [];
-  }, [displayEvents, view]);
-
-  const beliefRivers = useMemo(() => {
-    if (view !== 'belief_rivers') return [];
-    const grouped = new Map<string, DisplayEvent[]>();
-    displayEvents
-      .filter((event) => targetTypeMatches(event, ['position', 'vault']))
-      .forEach((event) => {
-        const key = event.targetId || event.title;
-        const group = grouped.get(key);
-        if (group) group.push(event);
-        else grouped.set(key, [event]);
-      });
-    return Array.from(grouped.entries())
-      .map(([id, items]) => {
-        const sorted = [...items].sort((a, b) => eventTime(a.date) - eventTime(b.date));
-        const latest = sorted[sorted.length - 1];
-        const challenges = sorted.filter((event) => `${event.chips.join(' ')} ${event.turningPoint || ''}`.toLowerCase().includes('challenge'));
-        const revisions = sorted.filter((event) => `${event.chips.join(' ')} ${event.turningPoint || ''}`.toLowerCase().includes('revis'));
-        const confidenceMoves = sorted.filter((event) => event.filter === 'confidence');
-        return {
-          id,
-          title: latest?.title || id,
-          origin: sorted[0],
-          latest,
-          events: sorted,
-          challenges,
-          revisions,
-          confidenceMoves,
-        };
-      })
-      .sort((a, b) => eventTime(b.latest.date) - eventTime(a.latest.date))
-      .slice(0, 6);
   }, [displayEvents, view]);
 
   const periods = useMemo(() => {
@@ -665,9 +642,9 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
             variant="segmented"
             tone="integrate"
             className="noesis-praxis-methods"
-            items={extraViews?.length
-              ? [{ id: 'timeline', label: 'Timeline' }, ...extraViews]
-              : [{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
+            items={views?.length
+              ? views
+              : TIMELINE_READINGS}
           />
         )}
       />
@@ -681,7 +658,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
             onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView); }}
             label="Timeline readings"
             tone="integrate"
-            items={[{ id: 'timeline', label: 'Timeline' }, { id: 'belief_rivers', label: 'Belief River' }, { id: 'compare', label: 'Compare' }]}
+            items={TIMELINE_READINGS}
           />
         </div>
       ) : null}
@@ -710,7 +687,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                     <Badge variant="secondary" className="rounded-full noesis-eyebrow noesis-eyebrow--sm">{event.targetType.replace(/_/g, ' ')}</Badge>
                   </div>
                   <h3 className="mt-3 font-headline text-xl font-bold italic leading-tight text-primary">{event.title}</h3>
-                  {meaning.significance && <p className="mt-2 line-clamp-3 text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
+                  {meaning.significance && <p className="mt-2 break-words text-sm italic leading-6 text-muted-foreground">{meaning.significance}</p>}
                   <div className="mt-4 border-t border-border/50 pt-3">
                     <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground/60">Trigger</div>
                     <p className="mt-1 line-clamp-2 text-sm italic text-muted-foreground">{meaning.trigger}</p>
@@ -721,58 +698,6 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
               <PageEmptyState icon={History} title="No turning points yet" description="Major revisions, abandonments, resolutions, and challenges will appear here once recorded." />
             )}
           </div>
-        </section>
-      )}
-
-      {view === 'belief_rivers' && (
-        <section className="mb-8 border-y border-border/60 py-6">
-          <div className="mx-auto max-w-4xl">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="noesis-eyebrow font-bold">Belief River</h2>
-              <InstrumentHelp instrument="river" />
-            </div>
-            <BeliefRivers positions={positions} thinkingEvents={thinkingEvents} onOpen={(id) => onOpenPosition?.(id)} onExplain={setExplainedRiver} />
-          </div>
-          {explainedRiver && (() => {
-            const position = positions.find((item) => item.id === explainedRiver);
-            const river = beliefRivers.find((item) => item.id === explainedRiver);
-            const events = river?.events || [];
-            return (
-              <div className="noesis-river-sheet" data-stage-tone="claim" role="region" aria-label={`What moved ${position?.title || 'this river'}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="noesis-eyebrow noesis-eyebrow--sm text-[hsl(var(--stage))]">What moved this river</div>
-                    <h3 className="mt-1 font-headline text-xl font-semibold italic">{position?.title || river?.title || 'Position'}</h3>
-                  </div>
-                  <div className="flex gap-2">
-                    {position && <Button type="button" size="sm" variant="outline" onClick={() => onOpenPosition?.(position.id)}>Open the position</Button>}
-                    <Button type="button" size="sm" variant="ghost" aria-label="Close" onClick={() => setExplainedRiver(null)}>×</Button>
-                  </div>
-                </div>
-                {river && (() => {
-                  const parts: Array<[string, string, number]> = [['Confidence changes', 'act', river.confidenceMoves.length], ['Challenges', 'claim', river.challenges.length], ['Revisions', 'integrate', river.revisions.length], ['Other events', 'more', Math.max(0, events.length - river.confidenceMoves.length - river.challenges.length - river.revisions.length)]];
-                  return (
-                    <div className="mt-3 grid gap-2">
-                      <div className="noesis-flowbar__bar" role="img" aria-label={parts.map(([label, , count]) => `${label} ${count}`).join(', ')}>
-                        {parts.filter((part) => part[2]).map(([label, tone, count]) => <span key={label} data-stage-tone={tone} style={{ flexGrow: count }} />)}
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">{parts.map(([label, tone, count]) => <span key={label} data-stage-tone={tone} className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm" style={{ background: 'hsl(var(--stage))' }} />{label} {count}</span>)}</div>
-                    </div>
-                  );
-                })()}
-                {events.length ? (
-                  <ol className="mt-3 grid max-h-[40vh] gap-2 overflow-y-auto">
-                    {[...events].reverse().map((event) => (
-                      <li key={event.id} className="border-l-2 border-[hsl(var(--stage)/.5)] py-1 pl-3">
-                        <div className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{evolutionDisplayDate(event.date).toLocaleDateString()} · {event.chips[0]}</div>
-                        <p className="mt-0.5 text-sm">{event.title}</p>
-                      </li>
-                    ))}
-                  </ol>
-                ) : <p className="mt-3 text-sm text-muted-foreground">No recorded events moved this river yet. Challenge, revise or test the position and they will appear here.</p>}
-              </div>
-            );
-          })()}
         </section>
       )}
 
@@ -1113,7 +1038,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       )}
                     </TableCell>
                     <TableCell className="hidden align-top text-sm leading-5 text-foreground/75 xl:table-cell">
-                      <p className="line-clamp-3">{meaning.significance || 'No significance note recorded.'}</p>
+                      <p className="break-words">{meaning.significance || 'No significance note recorded.'}</p>
                     </TableCell>
                   </TableRow>
                 );
@@ -1149,7 +1074,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                         <span className="block font-bold text-foreground/80">
                           {eventDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </span>
-                        {!isEvolutionDateOnly(event.date) && <span className="block">
+                        {event.showClockTime && !isEvolutionDateOnly(event.date) && <span className="block">
                           {eventDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                         </span>}
                       </time>
@@ -1173,7 +1098,7 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
                       {meaning.significance && (
                         <div className="border-t border-border/40 pt-3 sm:col-start-2 sm:col-end-3 sm:row-start-2 lg:col-auto lg:row-auto lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
                           <div className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Why it matters</div>
-                          <p className="mt-1 line-clamp-2 text-sm leading-5 text-foreground/75">{meaning.significance}</p>
+                          <p className="mt-1 break-words text-sm leading-5 text-foreground/75">{meaning.significance}</p>
                         </div>
                       )}
                       <ChevronDown className="absolute right-1 top-5 size-4 stroke-[2.4] text-muted-foreground transition-transform group-open:rotate-180 sm:static sm:col-start-3 sm:row-start-1 sm:mt-1 lg:col-auto lg:row-auto" aria-hidden="true" />

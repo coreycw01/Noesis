@@ -126,7 +126,7 @@ export function DeskThoughtStarter({ onSave, aiEnabled, open: controlledOpen, on
       if (!next) cancelAssistance();
       setOpen(next);
     }}>
-      {!controlled && <DialogTrigger asChild><Button type="button"><Plus className="size-4" aria-hidden="true" />Start with a thought</Button></DialogTrigger>}
+      {!controlled && <DialogTrigger asChild><Button type="button"><NoesisAiMark className="size-4" />Start with a thought</Button></DialogTrigger>}
       <DialogContent className="max-h-[calc(100dvh-2rem)] !block overflow-y-auto" onOpenAutoFocus={event => {
         event.preventDefault();
         focusStep();

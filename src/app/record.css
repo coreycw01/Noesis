@@ -23,8 +23,11 @@
 .noesis-workbench-region { min-width: 0; }
 /* The head is a row of its own: on a wide screen the board is two columns,
    and the marker must not take one of their cells. */
-.noesis-workbench-head { grid-column: 1 / -1; position: sticky; top: var(--noesis-path-h, 0px); z-index: 6; display: grid; gap: var(--space-2); padding-top: var(--space-2); background: hsl(var(--background)); }
-.noesis-workbench-marker { position: sticky; top: var(--noesis-path-h, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-5) 0 var(--space-3); padding: var(--space-2) 0; background: hsl(var(--background)); border-bottom: var(--hair); pointer-events: none; }
+/* The marker names the workbench where the workbench starts. It used to stick
+   to the top of the viewport and ride down the page, which kept a line of
+   chrome in front of the panel being read for no gain. */
+.noesis-workbench-head { grid-column: 1 / -1; display: grid; gap: var(--space-2); padding-top: var(--space-2); background: hsl(var(--background)); }
+.noesis-workbench-marker { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: var(--space-5) 0 var(--space-3); padding: var(--space-2) 0; background: hsl(var(--background)); border-bottom: var(--hair); pointer-events: none; }
 .noesis-workbench-head > .noesis-workbench-marker { position: static; margin: 0; padding: 0; border-bottom: 0; background: none; }
 .noesis-workbench-marker__label { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: hsl(var(--tone)); }
 .noesis-workbench-marker__note { margin: 0; min-width: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
@@ -124,7 +127,6 @@
 .noesis-ember-lg { width: 84px; height: 84px; flex: none; border-radius: 50%; }
 .noesis-confbox { display: flex; align-items: center; gap: var(--space-4); }
 .noesis-confbox__big { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-size: var(--text-display); line-height: 1; }
-.noesis-instrument-board__column { display: grid; min-width: 0; align-content: start; gap: var(--space-4); }
 .noesis-instrument-panel { min-width: 0; margin-top: 0; }
 .noesis-instrument-panel > .noesis-step { margin-top: 0; }
 .noesis-instrument-panel > .noesis-tools,
@@ -161,25 +163,39 @@
   .noesis-instrument-tabs { background: hsl(var(--background)); }
   .noesis-instrument-board[data-layout="rows"] .noesis-instrument-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .noesis-instrument-panel[data-state="inactive"] { display: none; }
+  /* A phone shows one panel at a time, so a width is nothing to it: a folded
+     panel opens rather than standing on its edge. */
+  .noesis-instrument-rail { display: none; }
+  .noesis-instrument-panel[data-width="narrow"] > .noesis-instrument-panel__body[hidden] { display: block; }
 }
+.noesis-workbench-arrange-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.noesis-instrument-arrange { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); }
+.noesis-instrument-board[data-editing] .noesis-instrument-panel { outline: 1px dashed hsl(var(--border)); outline-offset: var(--space-2); border-radius: var(--radius-panel); }
 @media (min-width: 1024px) {
-  .noesis-instrument-board { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: var(--space-4); }
-  .noesis-instrument-board[data-layout="rows"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .noesis-instrument-board[data-layout="rows"] > .noesis-instrument-panel:last-child:nth-child(even) { grid-column: 1 / -1; }
+  /* The board is a run of panels rather than two fixed columns, because the
+     order and the width of each one belong to the person now. A normal panel
+     takes a share of the row, a wide one takes the row, and a folded one
+     stands on its edge so its neighbour gets the room. */
+  /* Two columns that FILL. A wrapping flex row put each panel on a row with
+     its neighbour and then left the rest of that row blank under the shorter
+     of the two, so every board had a column of dead space beside a tall panel.
+     Columns flow panel after panel down one column and on to the next, which
+     leaves no gap; a panel given the whole width spans both. */
+  .noesis-instrument-board { display: block; columns: 2; column-gap: var(--space-4); }
+  .noesis-workbench-head { column-span: all; }
+  .noesis-instrument-panel { break-inside: avoid; margin-bottom: var(--space-4); }
+  .noesis-instrument-panel[data-width="wide"] { column-span: all; }
+  .noesis-instrument-panel[data-width="narrow"] { width: 3rem; }
   .noesis-instrument-tabs { display: none; }
-  /* The side column runs about half the height of the main one, so scrolling
-     a long record left several hundred pixels of nothing beside it. It rides
-     along instead: the instrument and the tools stay in view while the record
-     moves past them, which is what the column is for. It scrolls on its own
-     when it is taller than the screen, and never traps the page. */
-  .noesis-instrument-board > .noesis-instrument-board__column:last-child {
-    position: sticky;
-    top: calc(var(--page-top, 1rem) + env(safe-area-inset-top, 0px));
-    max-height: calc(100dvh - var(--page-top, 1rem) - var(--space-5));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+  .noesis-instrument-rail {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+    width: 3rem; min-height: 12rem; height: 100%; padding: var(--space-3) 0;
+    border: var(--hair); border-radius: var(--radius-panel); background: hsl(var(--card));
+    color: hsl(var(--muted-foreground)); cursor: pointer;
   }
+  .noesis-instrument-rail span { writing-mode: vertical-rl; text-orientation: mixed; font-size: var(--text-sm); }
+  .noesis-instrument-rail:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground) / .3); }
+  .noesis-instrument-rail:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 }
 .noesis-ba { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .noesis-ba > div { border: var(--hair); border-radius: var(--radius-md); padding: 10px 12px; }
@@ -305,6 +321,24 @@
 .noesis-page-header__title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
 .noesis-page-header__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
 .noesis-page-header__bar .noesis-recent-strip { margin: 0; }
+@media (min-width: 1024px) {
+  .noesis-page-header:has(> .noesis-page-header__bar > .noesis-page-header-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+    justify-items: start;
+    text-align: start;
+  }
+  .noesis-page-header:has(> .noesis-page-header__bar > .noesis-page-header-actions) > :is(.noesis-page-header__title-row, .noesis-page-description, .noesis-page-header__meta) {
+    grid-column: 1;
+    margin-block: 0;
+  }
+  .noesis-page-header:has(> .noesis-page-header__bar > .noesis-page-header-actions) > .noesis-page-header__bar { display: contents; }
+  .noesis-page-header__bar > .noesis-page-header__recent { grid-column: 1 / -1; }
+  .noesis-page-header__recent:not(:has(.noesis-recent-strip)) { display: none; }
+  .noesis-page-header__bar > .noesis-page-header-actions { grid-column: 2; grid-row: 1 / 3; max-width: 25rem; }
+  .noesis-page-header > :is(.noesis-page-header__tabs, div.mt-4) { grid-column: 1 / -1; }
+}
 .noesis-page-header__bar .noesis-page-header-actions { margin: 0; flex: none; }
 /* The header is a stack of rows: title line, description, then the bar that
    carries what you had open and the one action that starts something new. */
@@ -338,7 +372,29 @@
 .noesis-tools__head { display: grid; gap: 4px; margin-bottom: var(--space-3); }
 .noesis-tools__head .noesis-eyebrow { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: hsl(var(--tone)); }
 .noesis-tools__head p { margin: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
-.noesis-tools__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Open the thinking tools and each one takes its own row: a tool is a thing
+   you choose deliberately, not a chip in a wrapped line of chips. */
+/* Thinking tools are pills: a tool's name is short, and a row of full-width
+   bars read as a list of settings rather than as things you can pick up.
+   An open tool takes the whole row, so its body is never squeezed. */
+.noesis-tools__row { display: grid; gap: var(--space-2); justify-items: stretch; }
+.noesis-tools__row[data-pills] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }
+.noesis-tools__row[data-pills] > * { flex: 0 1 auto; min-width: 0; }
+.noesis-tools__row[data-pills] > .noesis-tool[open] { flex: 1 1 100%; }
+.noesis-tools__row > .noesis-tool > summary { display: block; }
+.noesis-tools__row > .noesis-tool > summary > * { width: 100%; justify-content: flex-start; }
+.noesis-tools__row[data-pills] > .noesis-tool { max-width: 100%; }
+/* Everything on this row reads as the same kind of thing: a pill you can pick
+   up. That holds for a launch or a create action as much as for a tool. */
+.noesis-tools__row[data-pills] > :is(button, a) { min-height: 2.25rem; border-radius: 9999px; }
+.noesis-tools__row[data-pills] > .noesis-tool > summary { display: inline-block; max-width: 100%; }
+.noesis-tools__row[data-pills] > .noesis-tool > summary > * { width: auto; min-height: 2.25rem; border-radius: 9999px; }
+.noesis-tools__about {
+  display: grid; gap: var(--space-2); margin-bottom: var(--space-3);
+  padding-left: var(--space-3); border-left: 2px solid hsl(var(--border));
+}
+.noesis-tools__about dt { font-size: var(--text-sm); font-weight: 600; }
+.noesis-tools__about dd { margin: 0; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
 .noesis-tool { flex: 0 1 auto; min-width: 0; }
 .noesis-tool > summary { list-style: none; cursor: pointer; }
 .noesis-tool > summary::-webkit-details-marker { display: none; }
@@ -347,13 +403,16 @@
 
 /* Connections and history: one shape, every record. */
 .noesis-connections { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.noesis-connections__group { flex: 0 1 auto; min-width: 0; border: var(--hair); border-radius: var(--radius-pill); background: hsl(var(--background)); }
-.noesis-connections__group[open] { flex-basis: 100%; border-radius: var(--radius-lg); }
-.noesis-connections__group > summary { display: flex; align-items: center; gap: 8px; min-height: var(--touch-min); padding: 0 var(--space-3); cursor: pointer; list-style: none; }
-.noesis-connections__group > summary::-webkit-details-marker { display: none; }
-.noesis-connections__group > summary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-connections__pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.noesis-connections__pill {
+  display: flex; align-items: center; gap: 8px; min-height: var(--touch-min);
+  padding: 0 var(--space-3); cursor: pointer;
+  border: var(--hair); border-radius: var(--radius-pill); background: hsl(var(--background));
+}
+.noesis-connections__pill:hover { border-color: hsl(var(--primary) / 0.5); }
+.noesis-connections__pill:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .noesis-connections__count { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); color: hsl(var(--muted-foreground)); }
-.noesis-connections__body { padding: 0 var(--space-3) var(--space-3); }
+.noesis-connections__body { display: grid; gap: var(--space-3); }
 .noesis-connections__body ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .noesis-connections__body li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 .noesis-connections__body li small { font-size: var(--text-xs); color: hsl(var(--muted-foreground)); }
@@ -405,7 +464,464 @@
   padding-left: var(--space-3); border-left: 2px solid hsl(var(--stage, var(--border))); }
 .noesis-detail-label--inline > div { gap: var(--space-2); }
 .noesis-detail-label--inline .noesis-margin-marker { border-left: 0; }
-@media (max-width: 560px) {
-  .noesis-record__whence { flex-wrap: wrap; gap: var(--space-2); }
+/* Mobile top row. The back button already names the collection you came
+   from, so repeating it in the kind chip beside it said "Positions" twice on
+   a phone (three times, with the app header that used to sit above). The
+   icon keeps the kind legible; the chip keeps only the status. */
+@media (max-width: 767px) {
+  .noesis-record__whence { gap: var(--space-2); }
   .noesis-detail-label--inline { padding-left: var(--space-2); }
+  .noesis-record .noesis-detail-label--inline .noesis-route-label__section,
+  .noesis-record .noesis-detail-label--inline .noesis-route-label__divider { display: none; }
+  .noesis-record .noesis-detail-label--inline:not(:has(.noesis-route-label > *:not(.noesis-route-label__section))) { display: none; }
+  /* The back link, the status and the record's own tools all wanted the same
+     row on a phone, which pushed the back link off the left edge. The tools
+     take a line of their own, right-aligned. */
+  .noesis-record__top { flex-wrap: wrap; row-gap: var(--space-2); }
+  .noesis-record__whence { flex: 1 1 100%; }
+  .noesis-record__top-actions { flex: 1 1 100%; justify-content: flex-end; }
+  .noesis-record__top-actions > :is(button, [role="combobox"]) { max-width: 11rem; }
 }
+
+/* The test bench: a definition on trial, one case at a time.
+   Deliberately not a panel grid — the stage is a single column so the eye
+   lands on the case, with the verdicts as a bar beneath it. */
+.noesis-test-bench { display: grid; gap: var(--space-4); min-width: 0; }
+.noesis-test-bench__head { display: grid; gap: var(--space-1); }
+.noesis-test-bench__definition {
+  font-family: var(--font-headline, inherit);
+  font-size: 1.0625rem; line-height: 1.5;
+  padding-left: var(--space-3);
+  border-left: 2px solid hsl(var(--primary) / 0.5);
+}
+.noesis-test-bench__progress { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__stage {
+  display: grid; gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  border-top: 1px solid hsl(var(--border));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.noesis-test-bench__case { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+.noesis-test-bench__text {
+  font-family: var(--font-headline, inherit);
+  font-size: 1.375rem; line-height: 1.35; font-weight: 600;
+  max-width: 34rem; overflow-wrap: anywhere;
+}
+.noesis-test-bench__ask { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__verdicts { display: grid; gap: var(--space-2); }
+@media (min-width: 48rem) {
+  .noesis-test-bench__verdicts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.noesis-test-bench__verdict {
+  display: grid; gap: 2px; min-height: 3.5rem;
+  padding: var(--space-3); border-radius: 10px; text-align: left;
+  border: 1px solid hsl(var(--border)); background: hsl(var(--background));
+  cursor: pointer;
+}
+.noesis-test-bench__verdict:hover:not(:disabled) { border-color: hsl(var(--primary) / 0.6); }
+.noesis-test-bench__verdict:disabled { opacity: 0.6; cursor: default; }
+.noesis-test-bench__verdict:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-test-bench__verdict[data-verdict="undecided"] { border-style: dashed; }
+.noesis-test-bench__verdict-label { font-size: 0.875rem; font-weight: 600; }
+.noesis-test-bench__verdict-hint { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__clause { display: grid; gap: var(--space-2); }
+.noesis-test-bench__walk { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.noesis-test-bench__empty { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.noesis-test-bench__add { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.noesis-test-bench__gaps { display: grid; gap: var(--space-2); }
+.noesis-test-bench__gaps ul { display: grid; gap: var(--space-1); }
+.noesis-test-bench__gaps button {
+  display: grid; gap: 2px; width: 100%; min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3); text-align: left; border-radius: 8px;
+  border-left: 2px dashed hsl(var(--border)); cursor: pointer;
+}
+.noesis-test-bench__gaps button:hover:not(:disabled) { background: hsl(var(--muted)); }
+.noesis-test-bench__gap-clause { font-size: 0.875rem; }
+.noesis-test-bench__gap-case { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+
+/* ---------- The Crucible: a furnace, not a form ----------
+   Three structures, and the layout is the meaning. A stage ladder down the
+   left so you can see what is still to come; a borderless centre with one
+   question in it and nothing else to answer instead; a right rail carrying
+   the heat gauge and where the claim could go. No panel recipe anywhere. */
+.noesis-crucible {
+  display: grid; gap: var(--space-5);
+  min-height: calc(100dvh - 12rem);
+  color: hsl(var(--foreground));
+}
+@media (min-width: 64rem) {
+  .noesis-crucible { grid-template-columns: 232px minmax(0, 1fr) 266px; gap: 0; }
+}
+.noesis-crucible__eyebrow {
+  font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 0.625rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__ladder {
+  display: flex; flex-direction: column;
+  padding: var(--space-5) 0 var(--space-4);
+  background: linear-gradient(to bottom, hsl(var(--stage-claim) / 0.1) 0%, transparent 85%);
+}
+@media (min-width: 64rem) {
+  .noesis-crucible__ladder { border-right: 1px solid hsl(var(--border)); }
+}
+.noesis-crucible__brand { padding: 0 var(--space-5) var(--space-4); }
+.noesis-crucible__name {
+  display: block; margin-top: 6px;
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: 1.6rem; font-style: italic; color: hsl(var(--stage-claim));
+}
+.noesis-crucible__ladder ul { display: flex; flex-direction: column; }
+.noesis-crucible__step {
+  display: flex; align-items: center; gap: 13px; width: 100%;
+  padding: 11px var(--space-5); min-height: 2.75rem;
+  text-align: left; cursor: pointer;
+  border: 0; border-left: 3px solid transparent; background: transparent;
+  color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__step[data-done] { color: hsl(var(--foreground) / 0.8); }
+.noesis-crucible__step[data-here] {
+  border-left-color: hsl(var(--stage-claim));
+  background: linear-gradient(to right, hsl(var(--stage-claim) / 0.14), transparent);
+  color: hsl(var(--stage-claim));
+}
+.noesis-crucible__step:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.noesis-crucible__dot {
+  flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%;
+  border: 1px solid hsl(var(--border)); background: transparent;
+}
+.noesis-crucible__step[data-done] .noesis-crucible__dot { background: hsl(var(--muted-foreground)); }
+.noesis-crucible__step[data-here] .noesis-crucible__dot { background: hsl(var(--stage-claim)); border-color: hsl(var(--stage-claim)); }
+.noesis-crucible__ordinal {
+  display: block; font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 0.5625rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7;
+}
+.noesis-crucible__label { display: block; margin-top: 2px; font-size: 1rem; }
+.noesis-crucible__motto {
+  margin-top: auto; padding: var(--space-4) var(--space-5) 0;
+  font-size: 0.75rem; line-height: 1.6; font-style: italic; color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__back { padding: var(--space-3) var(--space-4) 0; }
+
+.noesis-crucible__stage {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: var(--space-5) 0;
+}
+@media (min-width: 64rem) { .noesis-crucible__stage { padding: var(--space-5) var(--space-6); } }
+.noesis-crucible__claim {
+  margin-top: 10px; max-width: 20ch;
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.25rem); line-height: 1.22;
+  font-style: italic; font-weight: 400;
+}
+.noesis-crucible__rule { display: flex; align-items: center; gap: 14px; margin-top: var(--space-4); }
+.noesis-crucible__rule > span:first-child {
+  flex-grow: 1; height: 1px;
+  background: linear-gradient(to right, hsl(var(--stage-claim)), hsl(var(--border)));
+}
+.noesis-crucible__question {
+  margin-top: var(--space-4);
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: 1.5rem; font-style: italic; font-weight: 400; color: hsl(var(--stage-claim));
+}
+.noesis-crucible__guidance { margin-top: 10px; max-width: 56ch; font-size: 0.9375rem; line-height: 1.65; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__answer {
+  margin-top: 9px; flex-grow: 1; min-height: 9rem; resize: vertical; width: 100%;
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+  border: 0; border-left: 2px solid hsl(var(--border)); background: transparent;
+  color: hsl(var(--foreground));
+  font-family: var(--font-body, Georgia, serif); font-size: 1.0625rem; line-height: 1.65;
+}
+.noesis-crucible__answer:focus-visible { outline: none; border-left-color: hsl(var(--stage-claim)); }
+.noesis-crucible__note { margin-top: var(--space-3); font-size: 0.875rem; }
+.noesis-crucible__foot {
+  margin-top: var(--space-4); padding-top: var(--space-4);
+  border-top: 1px solid hsl(var(--border));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+}
+.noesis-crucible__saved { font-size: 0.8125rem; font-style: italic; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__preview { margin-top: var(--space-4); display: grid; gap: var(--space-3); border-left: 2px solid hsl(var(--stage-claim)); padding-left: var(--space-4); }
+.noesis-crucible__preview h3 { font-weight: 600; }
+.noesis-crucible__preview dl { display: grid; gap: var(--space-3); }
+@media (min-width: 40rem) { .noesis-crucible__preview dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.noesis-crucible__preview dt { font-size: 0.875rem; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__preview dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.noesis-crucible__rail {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: var(--space-5) 0;
+}
+@media (min-width: 64rem) {
+  .noesis-crucible__rail { padding: var(--space-5) var(--space-4); border-left: 1px solid hsl(var(--border)); }
+}
+.noesis-crucible__heat { display: flex; gap: var(--space-4); min-height: 11rem; }
+.noesis-crucible__gauge {
+  width: 16px; flex-shrink: 0; border-radius: 2px; overflow: hidden;
+  background: hsl(var(--muted)); display: flex; flex-direction: column; justify-content: flex-end;
+}
+.noesis-crucible__gauge > span {
+  display: block; width: 100%;
+  background: linear-gradient(to top, hsl(var(--stage-claim) / 0.45), hsl(var(--stage-claim)));
+  transition: height 0.5s ease;
+}
+.noesis-crucible__figure {
+  margin-top: 8px; font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 2.875rem; line-height: 1; color: hsl(var(--stage-claim));
+}
+.noesis-crucible__heatnote { margin-top: var(--space-3); font-size: 0.875rem; line-height: 1.6; font-style: italic; color: hsl(var(--muted-foreground)); }
+.noesis-crucible__destinations { display: grid; gap: 2px; }
+.noesis-crucible__destination {
+  display: grid; gap: 3px; margin-top: 8px;
+  padding: 9px 0 9px 11px; border-left: 2px solid hsl(var(--border));
+  font-size: 0.8125rem; line-height: 1.4; color: hsl(var(--muted-foreground));
+}
+.noesis-crucible__destination[data-ready] { color: hsl(var(--foreground)); }
+.noesis-crucible__destination[data-kind="position"][data-ready] { border-left-color: hsl(var(--kind-position, var(--stage-claim))); background: linear-gradient(to right, hsl(var(--stage-claim) / 0.1), transparent 75%); }
+.noesis-crucible__destination[data-kind="inquiry"][data-ready] { border-left-color: hsl(var(--kind-inquiry, var(--stage-examine))); background: linear-gradient(to right, hsl(var(--stage-more) / 0.1), transparent 75%); }
+.noesis-crucible__destination[data-kind="practice"][data-ready] { border-left-color: hsl(var(--kind-practice, var(--stage-act))); background: linear-gradient(to right, hsl(var(--stage-act) / 0.1), transparent 75%); }
+.noesis-crucible__close {
+  margin-top: auto; padding-top: var(--space-3); border-top: 1px solid hsl(var(--border));
+  display: grid; gap: var(--space-2);
+}
+.noesis-crucible__close p { font-size: 0.6875rem; line-height: 1.5; font-style: italic; color: hsl(var(--muted-foreground)); }
+
+/* ---------- Artifacts: the sky ----------
+   The Atlas is ground and Artifacts are what you strive for, so the starfield
+   the Atlas gave up lives here. The stars are a fixed, seeded field painted in
+   the background, never generated per card, so nothing jumps between renders. */
+.noesis-sky {
+  position: relative; isolation: isolate;
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg, 14px);
+  background:
+    radial-gradient(120% 100% at 50% 0%, #1b2436 0%, #121a28 48%, #0a0f18 100%);
+  overflow: hidden;
+}
+.noesis-sky::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #e8dfc8cc, transparent),
+    radial-gradient(1px 1px at 68% 9%, #d7e2f5aa, transparent),
+    radial-gradient(1.4px 1.4px at 34% 42%, #efe6cfbb, transparent),
+    radial-gradient(1px 1px at 88% 36%, #cfd9ee99, transparent),
+    radial-gradient(1px 1px at 22% 72%, #e8dfc8aa, transparent),
+    radial-gradient(1.2px 1.2px at 57% 84%, #d7e2f5aa, transparent),
+    radial-gradient(1px 1px at 79% 66%, #efe6cf99, transparent),
+    radial-gradient(1px 1px at 44% 24%, #cfd9ee88, transparent);
+  background-repeat: no-repeat;
+}
+.noesis-sky__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.noesis-sky__note { font-size: 0.875rem; color: #a8b4c8; }
+.noesis-sky__empty {
+  padding: var(--space-6); text-align: center;
+  border: 1px dashed #3a4356; border-radius: var(--radius-lg, 14px);
+  font-size: 0.875rem; color: #a8b4c8;
+}
+
+/* The Crucible on a phone: the ladder folds to a row of five ticks so the
+   question is on the first screen, and the gauge lies down as a bar. */
+.noesis-crucible__tick { display: none; }
+.noesis-crucible__gauge > span { height: var(--fill, 0%); }
+@media (max-width: 63.999rem) {
+  .noesis-crucible { gap: var(--space-4); }
+  .noesis-crucible__ladder { padding-bottom: 0; }
+  .noesis-crucible__brand { padding-bottom: var(--space-3); }
+  .noesis-crucible__ladder ul { flex-direction: row; gap: 4px; padding: 0 var(--space-4); }
+  .noesis-crucible__ladder li { flex: 1 1 0; min-width: 0; }
+  .noesis-crucible__step {
+    justify-content: center; padding: 10px 0; min-height: 2.75rem;
+    border-left: 0; border-bottom: 2px solid hsl(var(--border));
+    border-radius: 4px 4px 0 0;
+  }
+  .noesis-crucible__step[data-here] { border-bottom-color: hsl(var(--stage-claim)); }
+  .noesis-crucible__step[data-done] .noesis-crucible__tick { color: hsl(var(--foreground)); }
+  .noesis-crucible__dot, .noesis-crucible__ordinal, .noesis-crucible__label { display: none; }
+  .noesis-crucible__tick {
+    display: block; font-family: var(--font-code, ui-monospace, monospace);
+    font-size: 0.6875rem; letter-spacing: 0.12em;
+  }
+  /* The motto is a closing line, not a step: on a phone it would sit between
+     the ladder and the question, so it moves to the end of the page. */
+  .noesis-crucible__motto { display: none; }
+  .noesis-crucible__back { padding: var(--space-2) var(--space-4) 0; }
+  .noesis-crucible__stage { padding-inline: var(--space-4); }
+  .noesis-crucible__rail { padding-inline: var(--space-4); }
+  .noesis-crucible__heat { min-height: 0; flex-direction: column; gap: var(--space-2); }
+  .noesis-crucible__gauge {
+    width: 100%; height: 4px; border-radius: 999px;
+    flex-direction: row; justify-content: flex-start; order: 2;
+  }
+  .noesis-crucible__gauge > span {
+    height: 100%; width: var(--fill, 0%);
+    background: linear-gradient(to right, hsl(var(--stage-claim) / 0.45), hsl(var(--stage-claim)));
+    transition: width 0.5s ease;
+  }
+  .noesis-crucible__figure { font-size: 1.5rem; margin-top: 2px; }
+}
+
+/* The Atlas key: one button, opening both legends. */
+.noesis-territory__keybutton {
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--border)); border-radius: 10px;
+  background: hsl(var(--card)); color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem; cursor: pointer; text-align: left;
+}
+.noesis-territory__keybutton:hover { color: hsl(var(--foreground)); }
+.noesis-territory__keybutton:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+/* Pulling evidence in and writing it are two ways into the same list, so they
+   sit beside each other rather than stacked; whichever one you open takes the
+   full width to work in. */
+.noesis-evidence-add { display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.noesis-evidence-add > details[open] { grid-column: 1 / -1; }
+@media (max-width: 480px) { .noesis-evidence-add { grid-template-columns: minmax(0, 1fr); } }
+
+/* Making a new record from this one is the same act whatever page you are on,
+   so it wears one ink that belongs to no collection: silver, which sits beside
+   every stage tone without pretending to be one of them. */
+.noesis-make > summary > *,
+button.noesis-make,
+a.noesis-make { color: hsl(var(--make-ink)); border-color: hsl(var(--make-ink) / .5); }
+.noesis-make > summary > *:hover,
+button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(var(--make-ink) / .12); }
+
+/* The sky itself: artifacts hang in it rather than sitting in rows. Each one
+   is placed in its own cell of an invisible grid and jittered inside it, so
+   they never overlap and the field never reads as a table. */
+.noesis-sky__field { position: relative; width: 100%; height: clamp(22rem, 58vh, 40rem); }
+.noesis-sky__star {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; gap: var(--space-1);
+  padding: var(--space-2); border: 0; background: none; border-radius: var(--radius-lg, 14px);
+  transition: filter .18s ease, transform .18s ease;
+}
+.noesis-sky__star:hover:not(:disabled) { filter: brightness(1.25); transform: translate(-50%, -50%) scale(1.04); }
+.noesis-sky__star:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-sky__name {
+  font-family: "Playfair Display", Georgia, serif; font-style: italic;
+  font-size: var(--text-sm); text-align: center; max-width: 11rem; overflow-wrap: anywhere;
+}
+@media (max-width: 640px) { .noesis-sky__field { height: clamp(26rem, 70vh, 34rem); } }
+
+/* The Thinking Room's dial: Mixed at the centre, every other subject a mark
+   around it. A circle you press, not a card you read. */
+.noesis-dial {
+  position: relative; list-style: none; margin: 0 auto; padding: 0;
+  width: min(100%, 34rem); aspect-ratio: 1;
+}
+.noesis-dial__hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.noesis-dial__mark { position: absolute; transform: translate(-50%, -50%); }
+.noesis-dial__button {
+  display: grid; justify-items: center; gap: var(--space-2);
+  border: 0; background: none; padding: var(--space-1); cursor: pointer;
+}
+.noesis-dial__ring {
+  display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%;
+  border: 1px solid hsl(var(--tone) / .45); background: hsl(var(--tone) / .1); color: hsl(var(--tone));
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.noesis-dial__ring svg { width: 1.75rem; height: 1.75rem; }
+.noesis-dial__hub .noesis-dial__ring { width: 6.5rem; height: 6.5rem; border-width: 2px; background: hsl(var(--tone) / .16); }
+.noesis-dial__hub .noesis-dial__ring svg { width: 2.5rem; height: 2.5rem; }
+.noesis-dial__button:hover .noesis-dial__ring { background: hsl(var(--tone) / .22); border-color: hsl(var(--tone)); transform: scale(1.06); }
+.noesis-dial__name { font-size: var(--text-sm); font-weight: 600; color: hsl(var(--foreground)); }
+@media (max-width: 480px) {
+  .noesis-dial { width: min(100%, 20rem); }
+  .noesis-dial__ring { width: 3.5rem; height: 3.5rem; }
+  .noesis-dial__ring svg { width: 1.35rem; height: 1.35rem; }
+  .noesis-dial__hub .noesis-dial__ring { width: 5rem; height: 5rem; }
+  .noesis-dial__name { font-size: var(--text-xs); }
+}
+
+/* A stop echoed on another stop, for the phone only. The workbench shows one
+   panel at a time under 768px, which separated writing an answer from seeing
+   how it stands; the desktop board shows both at once, so the echo would be a
+   duplicate there. */
+.noesis-stop-echo { margin-bottom: var(--space-4); }
+@media (min-width: 768px) { .noesis-stop-echo { display: none; } }
+
+/* The judgment slips answer the pointer. They sat still under the hand, which
+   made a card you can open read like a card you can only read. */
+.noesis-today-desk__slip {
+  transition: transform var(--motion-quick, 160ms) var(--ease-noesis, ease),
+              border-color var(--motion-quick, 160ms) var(--ease-noesis, ease),
+              box-shadow var(--motion-quick, 160ms) var(--ease-noesis, ease);
+}
+.noesis-today-desk__slip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -18px hsl(0 0% 0% / .8);
+}
+.noesis-today-desk__slip:active { transform: translateY(0); }
+.noesis-today-desk__slip svg:last-of-type { transition: transform var(--motion-quick, 160ms) var(--ease-noesis, ease); }
+.noesis-today-desk__slip:hover svg:last-of-type { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .noesis-today-desk__slip,
+  .noesis-today-desk__slip svg:last-of-type { transition: none; }
+  .noesis-today-desk__slip:hover { transform: none; }
+  .noesis-today-desk__slip:hover svg:last-of-type { transform: none; }
+}
+
+/* The phone's navigation bar. Ask Noesis is raised out of the row, because a
+   workspace-wide reading is a different kind of act from going to a page, and
+   on a phone it had nowhere to be at all. */
+.noesis-mobile-nav__row { display: flex; align-items: flex-end; gap: 2px; }
+.noesis-mobile-nav__slot { flex: 1 1 0; min-width: 0; font-size: var(--text-label-sm); }
+.noesis-mobile-nav__ask {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 2px;
+  padding-bottom: 1px;
+  color: hsl(var(--revise));
+  background: none;
+  border: 0;
+}
+.noesis-mobile-nav__ask-disc {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-top: -1.1rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--revise) / .6);
+  background: radial-gradient(circle at 50% 35%, hsl(var(--revise) / .28), hsl(var(--card)) 72%);
+  box-shadow: 0 6px 18px -8px hsl(var(--revise) / .7), 0 0 0 4px hsl(var(--background));
+}
+.noesis-mobile-nav__ask[aria-current="page"] .noesis-mobile-nav__ask-disc {
+  border-color: hsl(var(--revise));
+  background: radial-gradient(circle at 50% 35%, hsl(var(--revise) / .45), hsl(var(--card)) 72%);
+}
+
+/* The unsaved bar. It clears the phone's navigation bar and the desktop dock,
+   so it never covers the thing it is asking about. */
+.noesis-unsaved {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  transform: translateX(-50%);
+  border-radius: var(--radius-pill);
+  border: 1px solid hsl(var(--accent) / .45);
+  background: hsl(var(--card) / .96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 16px 36px -20px hsl(0 0% 0% / .85);
+  /* Its entrance is in motion.css: `noesis-settle` ends on `transform: none`,
+     which wiped the translateX(-50%) that centres this bar. */
+}
+.noesis-unsaved__label {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: var(--text-label-sm);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+}
+@media (min-width: 768px) { .noesis-unsaved { bottom: calc(env(safe-area-inset-bottom) + 6.5rem); } }

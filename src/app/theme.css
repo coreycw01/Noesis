@@ -149,7 +149,7 @@
   --sidebar-border: 0 0% 70%;
 }
 
-:root[data-theme="violet"] {
+:root[data-theme="violet"], [data-noesis-theme="violet"] {
   --accent: 262 73% 46%;
   --accent-muted: 262 60% 95%;
   --accent-border: 262 38% 82%;
@@ -171,7 +171,7 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="sage"] {
+:root[data-theme="sage"], [data-noesis-theme="sage"] {
   --accent: 155 42% 34%;
   --accent-muted: 150 34% 93%;
   --accent-border: 153 24% 76%;
@@ -195,7 +195,7 @@
   --shadow-strength: 0.06;
 }
 
-:root[data-theme="blue"] {
+:root[data-theme="blue"], [data-noesis-theme="blue"] {
   --accent: 215 72% 45%;
   --accent-muted: 214 62% 94%;
   --accent-border: 214 36% 80%;
@@ -219,7 +219,7 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="amber"] {
+:root[data-theme="amber"], [data-noesis-theme="amber"] {
   --accent: 34 88% 30%;
   --accent-muted: 40 70% 92%;
   --accent-border: 38 42% 76%;
@@ -244,7 +244,7 @@
   --shadow-strength: 0.07;
 }
 
-:root[data-theme="rose"] {
+:root[data-theme="rose"], [data-noesis-theme="rose"] {
   --accent: 346 70% 46%;
   --accent-muted: 347 64% 94%;
   --accent-border: 346 35% 80%;
@@ -268,7 +268,7 @@
   --shadow-strength: 0.08;
 }
 
-:root[data-theme="mono"] {
+:root[data-theme="mono"], [data-noesis-theme="mono"] {
   --accent: 30 6% 22%;
   --accent-muted: 30 8% 92%;
   --accent-border: 30 7% 72%;
@@ -307,7 +307,7 @@
   --shadow-strength: 0.24;
 }
 
-:root.dark[data-theme="violet"] {
+:root.dark[data-theme="violet"], .dark [data-noesis-theme="violet"] {
   --accent: 262 70% 74%;
   --accent-foreground: 264 16% 8%;
   --ring: var(--accent);
@@ -324,7 +324,7 @@
   --accent-border: 262 31% 34%;
 }
 
-:root.dark[data-theme="sage"] {
+:root.dark[data-theme="sage"], .dark [data-noesis-theme="sage"] {
   --accent: 155 44% 65%;
   --accent-foreground: 153 15% 8%;
   --ring: var(--accent);
@@ -341,7 +341,7 @@
   --accent-border: 155 24% 32%;
 }
 
-:root.dark[data-theme="blue"] {
+:root.dark[data-theme="blue"], .dark [data-noesis-theme="blue"] {
   --accent: 215 78% 73%;
   --accent-foreground: 216 17% 8%;
   --ring: var(--accent);
@@ -358,7 +358,7 @@
   --accent-border: 215 28% 34%;
 }
 
-:root.dark[data-theme="amber"] {
+:root.dark[data-theme="amber"], .dark [data-noesis-theme="amber"] {
   --accent: 36 85% 43%;
   --accent-foreground: 32 24% 9%;
   --background: 34 15% 8%;
@@ -374,7 +374,7 @@
   --accent-border: 36 27% 32%;
 }
 
-:root.dark[data-theme="rose"] {
+:root.dark[data-theme="rose"], .dark [data-noesis-theme="rose"] {
   --accent: 346 67% 73%;
   --accent-foreground: 346 16% 8%;
   --ring: var(--accent);
@@ -391,7 +391,7 @@
   --accent-border: 346 28% 34%;
 }
 
-:root.dark[data-theme="mono"] {
+:root.dark[data-theme="mono"], .dark [data-noesis-theme="mono"] {
   --background: 30 4% 7%;
   --card: 30 4% 10%;
   --popover: 30 4% 10%;
@@ -476,11 +476,11 @@
   border-color: hsl(var(--border));
 }
 
-:root[data-header-font="editorial"] { --font-heading: "Playfair Display", Georgia, serif; --heading-weight: 650; --heading-style: italic; }
-:root[data-header-font="literary"] { --font-heading: "Spectral", Georgia, serif; --heading-weight: 600; --heading-style: normal; }
-:root[data-header-font="classic"] { --font-heading: Georgia, "Times New Roman", serif; --heading-weight: 600; --heading-style: normal; }
-:root[data-header-font="modern"] { --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --heading-weight: 700; --heading-style: normal; }
-:root[data-header-font="mono"] { --font-heading: "JetBrains Mono", ui-monospace, monospace; --heading-weight: 700; --heading-style: normal; --heading-tracking: .01em; }
+:root[data-header-font="editorial"], [data-noesis-heading="editorial"] { --font-heading: "Playfair Display", Georgia, serif; --heading-weight: 650; --heading-style: italic; }
+:root[data-header-font="literary"], [data-noesis-heading="literary"] { --font-heading: "Spectral", Georgia, serif; --heading-weight: 600; --heading-style: normal; }
+:root[data-header-font="classic"], [data-noesis-heading="classic"] { --font-heading: Georgia, "Times New Roman", serif; --heading-weight: 600; --heading-style: normal; }
+:root[data-header-font="modern"], [data-noesis-heading="modern"] { --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif; --heading-weight: 700; --heading-style: normal; }
+:root[data-header-font="mono"], [data-noesis-heading="mono"] { --font-heading: "JetBrains Mono", ui-monospace, monospace; --heading-weight: 700; --heading-style: normal; --heading-tracking: .01em; }
 
 :root[data-font-size="sm"] { font-size: var(--text-sm); }
 :root[data-font-size="md"] { font-size: var(--text-base); }
@@ -713,7 +713,10 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-ribbon-row { display: flex; align-items: flex-start; flex-shrink: 0; }
 .noesis-ribbon-row[data-collapsed] { justify-content: flex-end; border-bottom: 1px solid hsl(var(--border) / .5); padding: .3rem 0; }
 .noesis-ribbon-fold__toggle {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1); margin: .65rem .75rem 0 -.25rem;
+  /* It used to be pulled .25rem back into the ribbon, where the ribbon's own
+     rounded card covered it. It sits clear of the ribbon now, and above it. */
+  position: relative; z-index: 2;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1); margin: .65rem .75rem 0 .4rem;
   height: 1.6rem; padding: 0 .45rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border));
   background: hsl(var(--card)); color: hsl(var(--muted-foreground));
   font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase;
@@ -739,6 +742,13 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-philosophy-steps button[aria-current="step"] { border-color: hsl(var(--stage)); background: hsl(var(--stage) / .14); color: hsl(var(--foreground)); }
 .noesis-philosophy-steps button:disabled { opacity: .45; }
 .noesis-philosophy-rule { border-left: 2px solid hsl(var(--stage)); padding-left: .8rem; font-size: var(--text-sm); color: hsl(var(--muted-foreground)); }
+/* The process reads the whole workspace, so it opens as a window of its own
+   and keeps its steps and its finder in view while the records scroll. */
+.noesis-philosophy-dialog { max-height: min(92vh, 56rem); display: flex; flex-direction: column; }
+.noesis-philosophy-dialog .noesis-philosophy-process { min-height: 0; overflow: auto; }
+.noesis-philosophy-finder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.noesis-philosophy-finder > label { min-width: 14rem; }
+.noesis-philosophy-scroll { display: grid; gap: var(--space-3); max-height: 28rem; overflow: auto; padding-right: var(--space-1); }
 .noesis-philosophy-item { display: grid; gap: var(--space-2); padding: 1rem; border-radius: var(--card-radius); border: 1px solid hsl(var(--border)); background: hsl(var(--background) / .5); }
 .noesis-philosophy-word { padding: .2rem .55rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); font-size: var(--text-sm); background: transparent; }
 .noesis-philosophy-word[aria-pressed="true"] { border-color: hsl(var(--stage)); background: hsl(var(--stage) / .18); }
@@ -749,13 +759,8 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-event-kind { color: hsl(var(--stage)); }
 
 /* Concepts: relation zones with a draggable shelf of the user's concepts. */
-.noesis-concept-shelf { margin-bottom: 1rem; display: grid; gap: var(--space-2); padding: .75rem; border-radius: var(--card-radius); border: 1px dashed hsl(var(--border)); }
-.noesis-concept-shelf__list { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
-.noesis-concept-shelf__chip { flex-shrink: 0; cursor: grab; user-select: none; padding: .25rem .65rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--stage-examine) / .55); color: hsl(var(--foreground) / .9); font-size: var(--text-xs); background: hsl(var(--stage-examine) / .08); }
-.noesis-concept-shelf__chip:active { cursor: grabbing; }
 .noesis-concept-zone--relation { border-left: 3px solid hsl(var(--tone, var(--stage)) / .7); transition: background var(--motion-quick) var(--ease-noesis), border-color var(--motion-quick) var(--ease-noesis); }
 .noesis-concept-zone__title { color: hsl(var(--tone, var(--stage))); }
-.noesis-concept-zone[data-drop-active] { background: hsl(var(--tone, var(--stage)) / .1); border-color: hsl(var(--tone, var(--stage))); }
 
 /* "Last opened" quick links under index page headers. */
 .noesis-recent-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: .9rem; }
@@ -765,7 +770,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Works rail: Studio Reel / Mark tabs, and mark kinds. */
 .noesis-rail-tabs { display: flex; gap: .25rem; padding: .2rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); }
-.noesis-rail-tabs button { flex: 1; height: 1.9rem; border-radius: var(--radius-pill); font-size: var(--text-xs); color: hsl(var(--muted-foreground)); background: transparent; }
+.noesis-rail-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; height: 1.9rem; padding: 0 .7rem; white-space: nowrap; border-radius: var(--radius-pill); font-size: var(--text-xs); color: hsl(var(--muted-foreground)); background: transparent; }
 .noesis-rail-tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: hsl(var(--stage-more) / .16); color: hsl(var(--foreground)); }
 .noesis-mark-kind { height: 1.7rem; padding: 0 .7rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--stage) / .6); color: hsl(var(--stage)); background: transparent; font-size: var(--text-xs); }
 .noesis-mark-kind:hover:not(:disabled) { background: hsl(var(--stage) / .14); }
@@ -779,3 +784,37 @@ h1, h2, h3, h4, h5, h6 {
 .noesis-apply-route[aria-pressed="true"] { background: hsl(var(--stage) / .12); border-color: hsl(var(--stage) / .55); }
 .noesis-apply-route__icon { color: hsl(var(--stage)); }
 @media (prefers-reduced-motion: reduce) { .noesis-apply-route { transition: none; } }
+
+/* Motion, kept to two ideas.
+   One: a list settles rather than appears. The cards rise in turn, a few
+   milliseconds apart, so the eye is led down the first row instead of being
+   handed the whole grid at once. The stagger stops after twelve, because past
+   that the last card would arrive late enough to feel like a loading state. */
+@keyframes noesis-settle { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.noesis-settle > * { animation: noesis-settle var(--motion-calm) var(--ease-noesis) both; }
+.noesis-settle > *:nth-child(1) { animation-delay: 0ms; }
+.noesis-settle > *:nth-child(2) { animation-delay: 24ms; }
+.noesis-settle > *:nth-child(3) { animation-delay: 48ms; }
+.noesis-settle > *:nth-child(4) { animation-delay: 72ms; }
+.noesis-settle > *:nth-child(5) { animation-delay: 96ms; }
+.noesis-settle > *:nth-child(6) { animation-delay: 120ms; }
+.noesis-settle > *:nth-child(7) { animation-delay: 144ms; }
+.noesis-settle > *:nth-child(8) { animation-delay: 168ms; }
+.noesis-settle > *:nth-child(9) { animation-delay: 192ms; }
+.noesis-settle > *:nth-child(10) { animation-delay: 216ms; }
+.noesis-settle > *:nth-child(11) { animation-delay: 240ms; }
+.noesis-settle > *:nth-child(n+12) { animation-delay: 264ms; }
+
+/* Two: the sky moves and the land does not. Artifacts are what you reach for,
+   so their stars breathe; the Atlas is the ground you stand on, so nothing
+   there drifts. The periods are prime-ish and long, so no two stars pulse
+   together and none of it reads as a spinner. */
+/* Opacity only: the star keeps its own transform, so hover can still lift it
+   and the breathing cannot fight the position it is placed at. */
+@keyframes noesis-star-breathe {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
+}
+.noesis-sky__star { animation: noesis-star-breathe 7s var(--ease-noesis) infinite; }
+.noesis-sky__star:nth-child(3n) { animation-duration: 9s; animation-delay: -2s; }
+.noesis-sky__star:nth-child(3n+1) { animation-duration: 11s; animation-delay: -5s; }

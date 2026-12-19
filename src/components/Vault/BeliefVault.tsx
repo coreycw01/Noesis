@@ -2,16 +2,17 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ItemHistoryBackground, ItemHistoryPanel } from '@/components/shared/record/ItemHistoryPanel';
-import { Connections, MakeBand, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
-import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
-import { InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { Connections, Tool, ToolsBand } from '@/components/shared/record/RecordParts';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
@@ -20,14 +21,13 @@ import { CalibrationBar } from '@/components/Vault/CalibrationBar';
 import { PositionArch, PositionAssumptions } from '@/components/Vault/PositionArch';
 import { PositionScopeTool } from '@/components/Vault/PositionScopeTool';
 import { PositionHandoffs } from '@/components/Vault/PositionHandoffs';
-import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, Hammer, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { Button, IconButton } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from '@/components/ui/popover';
 import { Card } from '@/components/ui/card';
-import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -57,13 +57,13 @@ import { EditorialSection, EntityMeta, IntellectualRoleLabel, RevisionEvent } fr
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
-import { cruciblePath } from '@/lib/noesis-routes';
+import { crucibleIndexPath, cruciblePath } from '@/lib/noesis-routes';
 import { searchMatches } from '@/lib/search';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { itemAiHistory } from '@/lib/item-ai-history';
 import { PositionMiniScale, PullEvidenceDialog, zoneLabel } from '@/components/Vault/PositionCalibration';
-import { distinctPositionStatement, evidenceBalance, resolvePositionGrounds } from '@/lib/position-grounds';
+import { distinctPositionStatement, evidenceBalance, hasConfidenceGap, resolvePositionGrounds } from '@/lib/position-grounds';
 import { positionReviewInputs } from '@/lib/position-review-inputs';
 import { positionConfidenceTrace, positionHistoryDateMatches, type PositionHistoryRange } from '@/lib/position-revisions';
 import { formatPositionScopeCheck, scopeCheckIsCurrent } from '@/lib/position-scope-check';
@@ -201,7 +201,7 @@ const POSITION_VIEW_LABELS: Record<PositionViewFilter, string> = {
   under_review: 'Under Review',
   developing: 'Developing',
   retired: 'Retired',
-  needs_attention: 'Needs Attention',
+  needs_attention: 'Confidence gap',
   emerging: 'Emerging',
   needs_evidence: 'Needs Evidence',
   needs_opposition: 'Needs Opposition',
@@ -398,6 +398,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
 
 export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
   const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pullSide, setPullSide] = useState<'for' | 'against' | null>(null);
   const [comparePositionId, setComparePositionId] = useState('');
@@ -460,7 +461,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       (viewFilter === 'developing' && derivePositionLifecycleStage(e.status) === 'developing') ||
       (viewFilter === 'retired' && derivePositionLifecycleStage(e.status) === 'retired') ||
       (viewFilter === 'under_review' && derivePositionLifecycleStage(e.status) === 'under_review') ||
-      (viewFilter === 'needs_attention' && (diagnostic.flags.length > 0 || diagnostic.completeness < 70 || diagnostic.assessmentScore < 45)) ||
+      (viewFilter === 'needs_attention' && derivePositionLifecycleStage(e.status) !== 'retired' && hasConfidenceGap(confidencePercent(e.confidence), diagnostic.supportCount, diagnostic.challengeCount)) ||
       (viewFilter === 'emerging' && (['draft', 'tentative', 'developing'].includes(e.status) || e.confidence <= 40)) ||
       (viewFilter === 'needs_evidence' && !hasSupport) ||
       (viewFilter === 'needs_opposition' && diagnostic.challengeCount === 0) ||
@@ -495,6 +496,9 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     return typeOk && conceptOk && viewOk && queryOk;
   }), sortOrder, item => item.title, item => item.dateUpdated || item.dateCreated);
 
+  /* The grid settles again whenever the filters change what is in it. */
+  const settleGrid = useSettleAgain(settleSignature(filteredEntries.map((item) => item.id)));
+
   const positionStats = useMemo(() => {
     const tensionCount = safeEntries.filter((entry) => links.some((link) =>
       ((link.fromType === 'position' && link.fromId === entry.id) || (link.toType === 'position' && link.toId === entry.id)) &&
@@ -509,7 +513,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       underReview: safeEntries.filter((entry) => derivePositionLifecycleStage(entry.status) === 'under_review').length,
       needsAttention: safeEntries.filter((entry) => {
         const diagnostic = positionDiagnostics.get(entry.id);
-        return Boolean(diagnostic && (diagnostic.flags.length > 0 || diagnostic.completeness < 70 || diagnostic.assessmentScore < 45));
+        return Boolean(diagnostic && derivePositionLifecycleStage(entry.status) !== 'retired' && hasConfidenceGap(confidencePercent(entry.confidence), diagnostic.supportCount, diagnostic.challengeCount));
       }).length,
       unsupported: safeEntries.filter((entry) => positionDiagnostics.get(entry.id)?.supportCount === 0).length,
       needsPractice: safeEntries.filter((entry) => positionDiagnostics.get(entry.id)?.flags.includes('untested')).length,
@@ -1035,9 +1039,21 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
     const revisionDecisions = [['active', 'Retain'], ['revised', 'Revise'], ['replaced', 'Replace'], ['suspended', 'Suspend'], ['abandoned', 'Retire']] as const;
 
     const tools = (
-        <ToolsBand note="Test this claim on your own, or take it to the Forge.">
-          <ForgeLaunchLink type="position" id={selected.id} />
-          <Tool label="Stress test" icon={Gauge}>
+        <ToolsBand note="Check the scope and reasoning of this claim."
+          launch={showCrucible && (selected.statement?.trim()
+            ? <Button asChild variant="secondary" size="sm" className="min-h-9 rounded-full"><Link href={cruciblePath(selected.id, reviewMode)}><Hammer aria-hidden="true" /> Crucible</Link></Button>
+            : <Button type="button" variant="secondary" size="sm" className="min-h-9 rounded-full" disabled title="Save a claim to open Crucible."><Hammer aria-hidden="true" /> Crucible</Button>)}
+          make={<PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
+            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
+            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />}
+          about={[
+            { label: 'Crucible', text: 'Takes the claim to its own page and puts it through five heats, one question at a time.' },
+            { label: 'Test one angle', text: 'One stress question at a time. What you write is saved to Grounds or Calibrate.' },
+            { label: 'Scope check', text: 'Narrows the claim until it says only what you can hold: who, when, and under what conditions.' },
+            { label: 'Tensions', text: 'The positions this one pulls against, and a place to say how you resolve each.' },
+            { label: 'Make from this record', text: 'Starts an inquiry, a practice or a work from this position, linked back to it.' },
+          ]}>
+          <Tool label="Test one angle" icon={Gauge}>
             <label className="grid gap-1 text-sm font-medium">Test this claim from one angle
               <select aria-label="Stress test prompt" className="min-h-11 w-fit max-w-full rounded-md border border-border bg-background px-2" value={stressStageIndex} onChange={event => setStressStageIndex(Number(event.target.value))}>
                 {stressStages.map((stage, index) => <option key={stage.field} value={index}>{stage.title}</option>)}
@@ -1280,7 +1296,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               }
             }} />}
           trailing={<>
-            {showCrucible && selected.statement?.trim() && <Button asChild variant="outline" size="sm"><Link href={cruciblePath(selected.id, reviewMode)}>Open Crucible</Link></Button>}
             {aiSettings.aiAssistanceEnabled && (
               <Select value={comparePositionId} onValueChange={setComparePositionId}>
                 <SelectTrigger aria-label="Position to compare" className="h-9 w-44 rounded-[var(--button-radius)]"><SelectValue placeholder="Compare with…" /></SelectTrigger>
@@ -1288,30 +1303,22 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
               </Select>
             )}
             <ContextualAiPanel key={selected.id} itemHistory={itemAiHistory(selected)} iconOnly enabled={aiSettings.aiAssistanceEnabled} showContextBeforeSending={aiSettings.showContextBeforeSending} reasoningDepth={aiDepthFor(aiSettings, 'positions')} actions={['find_position_assumptions', 'generate_position_counterargument', 'examine_position_exceptions', 'identify_missing_position_evidence', 'examine_position_formation', 'compare_selected_positions']} buildEnvelope={buildPositionAiEnvelope} onAccept={acceptPositionAiResult} />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><IconButton label="Position actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => openEditor(selected)}><Pencil className="mr-2 size-4" /> Edit position</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDeleteTarget(selected)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete position</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <RecordMenu label="Position actions">
+              <DropdownMenuItem onSelect={() => openEditor(selected)}><Pencil className="mr-2 size-4" /> Edit position</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDeleteTarget(selected)} className="text-problem focus:text-problem"><Trash2 className="mr-2 size-4" /> Delete position</DropdownMenuItem>
+            </RecordMenu>
           </>}>
           <PromotedAnnotationOrigins origins={selected.annotationOrigins} />
         </RecordHeader>
 
         <ItemWorkspace key={selected.id} history={history}>
-        <NextMove text={guide} />
-        <InstrumentWorkbench key={selected.id} label="Position workbench" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
+        <NextMove text={guide} actionLabel="Take me there" onClick={() => goToWorkbenchPanel(hereId.replace(/^pos-/, ''), (tab) => setWorkbenchTab({ positionId: selected.id, tab }))} />
+        <InstrumentWorkbench key={selected.id} label="Position workbench" layoutId="position" note="The claim, what it rests on, and the confidence you state. Nothing here changes that figure for you." layout="rows"
           value={workbenchTab?.positionId === selected.id ? workbenchTab.tab : 'claim'}
           onValueChange={tab => setWorkbenchTab({ positionId: selected.id, tab })}
-          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools' }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
+          stops={[{ id: 'claim', label: 'Claim' }, { id: 'tools', label: 'Thinking tools', expandable: false }, { id: 'grounds', label: 'Grounds' }, { id: 'calibrate', label: 'Calibrate' }, { id: 'revise', label: 'Revise' }]}
           primary={['claim', 'grounds', 'revise']} secondary={['tools', 'calibrate']}
           panels={{ claim, tools, grounds: groundsPanel, calibrate: calibration, revise }} />
-        <MakeBand>
-          <PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
-            onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
-            onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />
-        </MakeBand>
         <RecordLinkPicker records={linkableRecords.filter(item => !referenceTargets.has(`${item.type}:${item.id}`))}
           description="Add a reference without counting it as support or a challenge."
           onLink={async (record) => {
@@ -1385,6 +1392,17 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         title="Positions"
         mobileActionsInToolbar
         description="State what you currently believe, what supports it, and what could change it."
+        /* The Crucible had no door of its own: it could only be reached from a
+           position already written, though a claim worth testing is often the
+           reason to write one. */
+        tabs={showCrucible ? (
+          <div className="noesis-rail-tabs" role="group" aria-label="Positions views">
+            <button type="button" aria-pressed>All positions</button>
+            <button type="button" aria-pressed={false} onClick={() => router.push(crucibleIndexPath(reviewMode))}>
+              <Hammer className="size-4" aria-hidden="true" /> Crucible
+            </button>
+          </div>
+        ) : undefined}
         meta={
           <span className="noesis-eyebrow text-muted-foreground/60">
             {positionStats.total} positions · {positionStats.underReview} need review · {positionStats.needsPractice} untested · {positionStats.tensions} tensions
@@ -1467,7 +1485,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           { label: 'Complete', value: positionStats.complete, filter: 'complete' as PositionViewFilter },
           { label: 'Developing', value: positionStats.developing, filter: 'developing' as PositionViewFilter },
           { label: 'Retired', value: positionStats.retired, filter: 'retired' as PositionViewFilter },
-          { label: 'Needs attention', value: positionStats.needsAttention, filter: 'needs_attention' as PositionViewFilter },
+          { label: 'Confidence gap', value: positionStats.needsAttention, filter: 'needs_attention' as PositionViewFilter },
         ].filter((item) => item.filter === 'complete' || item.value > 0).map((item) => (
           <button
             key={item.filter}
@@ -1486,7 +1504,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
       {viewMode === 'table' ? (
         <PositionsTable entries={filteredEntries} diagnostics={positionDiagnostics} links={links} practices={practices} onOpen={openEntry} />
       ) : (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className={COLLECTION_GRID} ref={settleGrid}>
         {filteredEntries.map((entry) => {
           const diagnostic = positionDiagnostics.get(entry.id) || diagnosePosition(entry, links, practices);
           const statement = distinctPositionStatement(entry.title, entry.statement || entry.description || '');
@@ -1508,9 +1526,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
                   <button type="button" className="text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => openEntry(entry.id)}>{entry.title}</button>
                 </h2>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <ConfidenceEmber confidence={confidencePercent(entry.confidence)} size={42} decorative />
-              </div>
             </div>
 
             {statement && <p className="mb-4 break-words text-xs italic leading-relaxed text-muted-foreground">{statement}</p>}
@@ -1519,7 +1534,6 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
             {(entry.tags || []).length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <Pill look="mono" tone="concept" onClick={() => setConceptPopupName((entry.tags || [])[0])}>{(entry.tags || [])[0]}</Pill>
-                {diagnostic.flags[0] && <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground" title={diagnostic.flags.join(', ')}>{diagnostic.flags[0]}{diagnostic.flags.length > 1 ? ` +${diagnostic.flags.length - 1}` : ''}</span>}
               </div>
             )}
           </Card>

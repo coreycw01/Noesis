@@ -1,7 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { History } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
+import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
+import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { ArtifactSigilFigure, PLATE_INK } from '@/components/Artifacts/ArtifactSigil';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -10,11 +15,17 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LAYOUTS, ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT,
-  artifactLinkKey, artifactRecordKey, artifactRecordKind, clampArtifactPosition, layoutArtifactNodes,
+  ARTIFACT_BASE_SHAPES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_FIELD, ARTIFACT_INKS, ARTIFACT_LAYOUTS,
+  ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT, ARTIFACT_ZOOM_MAX,
+  ARTIFACT_ZOOM_MIN, clampArtifactZoom,
+  artifactLinkKey, artifactRecordKey, artifactRecordKind, balanceCrescentNodes, clampArtifactPosition, layoutArtifactNodes,
   moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
-  type Artifact, type ArtifactLayout, type ArtifactSource,
+  type Artifact, type ArtifactCrescentMode, type ArtifactLayout, type ArtifactLook, type ArtifactSource,
 } from '@/lib/artifacts';
+import { artifactSigil } from '@/lib/artifact-sigil';
+import {
+  ARTIFACT_LINE_KEY, ARTIFACT_PIN_KEY, readArtifactLines, readArtifactPins, sortArtifactsByPin, toggleArtifactPin,
+} from '@/lib/artifact-pins';
 import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
@@ -156,11 +167,41 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
   uid: string; offline: boolean; reviewMode: boolean;
 } & Parameters<typeof artifactSources>[0]) {
   const records = new Map(artifactSources(collection).map((record) => [artifactRecordKey(record), record]));
-  const [draft, setDraft] = useState<EditableArtifact | null>(null);
+  const [opened, setOpened] = useState<{ artifact: EditableArtifact; editing: boolean } | null>(null);
+  const [pins, setPins] = useState<readonly string[]>([]);
+  /* The sky is what Artifacts opens on: the whole night at once, each artifact
+     its own figure. The shelf stays for reading them as a list, and for
+     pinning, which a figure hanging in a sky has no room for. */
+  const [view, setView] = useState<'sky' | 'shelf'>('sky');
+  const [line, setLine] = useState<Record<string, boolean>>({});
   const [page, setPage] = useState<ArtifactPage>(() => ({ records: offline ? readDemoSession(uid).artifacts : [], next: null }));
   const [loading, setLoading] = useState(!offline);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    try {
+      setPins(readArtifactPins(window.localStorage.getItem(ARTIFACT_PIN_KEY)));
+      setLine(readArtifactLines(window.localStorage.getItem(ARTIFACT_LINE_KEY)));
+    } catch { /* Optional per-device preferences. */ }
+  }, []);
+
+  function pin(id: string) {
+    setPins((current) => {
+      const next = toggleArtifactPin(current, id);
+      try { window.localStorage.setItem(ARTIFACT_PIN_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
+      return next;
+    });
+  }
+
+  function chooseLine(id: string, organic: boolean | undefined) {
+    setLine((current) => {
+      const next = { ...current };
+      if (organic === undefined) delete next[id]; else next[id] = organic;
+      try { window.localStorage.setItem(ARTIFACT_LINE_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (offline) return;
@@ -175,14 +216,14 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     return () => controller.abort();
   }, [offline]);
 
-  async function open(id: string) {
+  async function open(id: string, editing = false) {
     setBusy(true);
     setError('');
     try {
       const artifact = offline ? readDemoSession(uid).artifacts.find((item) => item.id === id)
         : await requestDemoProduct<EditableArtifact>(`artifacts/?id=${encodeURIComponent(id)}`);
       if (!artifact) throw new Error('This Artifact is unavailable.');
-      setDraft(artifact);
+      setOpened({ artifact, editing });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to open this Artifact.');
     } finally {
@@ -211,9 +252,15 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       const path = `users/${uid}/artifacts/${artifact.id}`;
       commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
     } else {
-      const { id, title, nodes, links, recordRevision } = artifact;
+      const { id, title, nodes, links, crescentMode, look, recordRevision } = artifact;
       updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
-        method: 'PUT', body: { id, title, nodes, links, expectedRevision: recordRevision ?? null },
+        method: 'PUT',
+        body: {
+          id, title, nodes, links,
+          ...(crescentMode ? { crescentMode } : {}),
+          ...(look ? { look } : {}),
+          expectedRevision: recordRevision ?? null,
+        },
       });
     }
     setPage((current) => ({ ...current, records: [updated, ...current.records.filter(({ id }) => id !== updated.id)] }));
@@ -222,44 +269,55 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" keepMobileTitle description="Compose a private constellation from your Collection records." />
-      {draft ? <ArtifactEditor key={draft.id} initial={draft} records={records} reviewMode={reviewMode} onBack={() => setDraft(null)} onSave={save} /> : (
-        <div className="space-y-5 pb-10">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button disabled={busy || loading} onClick={() => { setError(''); setDraft({ id: crypto.randomUUID(), title: '', nodes: [], links: [], dateCreated: '', dateUpdated: '' }); }}>New Artifact</Button>
-            <p className="text-sm text-muted-foreground">Each one is a private composition. Nothing here is shared until you publish it.</p>
+      <PageHeader title="Artifacts" keepMobileTitle description="Explore and create private sigils from your Collection records." />
+      {opened?.editing ? (
+        <ArtifactEditor key={opened.artifact.id} initial={opened.artifact} records={records} reviewMode={reviewMode}
+          onBack={() => setOpened(null)} onSave={save} />
+      ) : opened ? (
+        <ArtifactPlateView key={opened.artifact.id} artifact={opened.artifact} records={records} reviewMode={reviewMode}
+          pinned={pins.includes(opened.artifact.id)}
+          organic={line[opened.artifact.id]}
+          onOrganicChange={(organic) => chooseLine(opened.artifact.id, organic)}
+          onTogglePin={() => pin(opened.artifact.id)}
+          onBack={() => setOpened(null)}
+          onEdit={() => setOpened({ ...opened, editing: true })} />
+      ) : (
+        <div className="noesis-sky space-y-5">
+          <div className="noesis-sky__head">
+            <Button disabled={busy || loading} onClick={() => {
+              setError('');
+              setOpened({ artifact: { id: crypto.randomUUID(), title: '', crescentMode: 'balanced', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
+            }}>New Artifact</Button>
+            <WorkspaceTabs value={view} onChange={(next) => setView(next === 'shelf' ? 'shelf' : 'sky')}
+              label="How to see your Artifacts" variant="segmented"
+              items={[{ id: 'sky', label: 'Map' }, { id: 'shelf', label: 'Shelf' }]} />
+            <Button asChild variant="outline" size="sm"><Link href="/evolution"><History className="size-4" aria-hidden="true" /> Evolution</Link></Button>
+            <p className="noesis-sky__note">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
           </div>
           {error && <p role="alert">{error}</p>}
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
-            <ul aria-label="Saved Artifacts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {[...page.records].sort((a, b) => b.dateUpdated.localeCompare(a.dateUpdated)).map((artifact) => (
+            view === 'sky' ? (
+              <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} onOpen={(id) => void open(id)}
+                artifacts={sortArtifactsByPin(page.records, pins).map((artifact) => ({
+                  id: artifact.id,
+                  title: artifact.title,
+                  pinned: pins.includes(artifact.id),
+                  sigil: artifactSigil(artifact, { organic: line[artifact.id] }),
+                }))} />
+            ) : (
+            <ul aria-label="Saved Artifacts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {sortArtifactsByPin(page.records, pins).map((artifact) => (
                 <li key={artifact.id} className="min-w-0">
-                  <button type="button" disabled={busy} onClick={() => void open(artifact.id)}
-                    className="flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left transition hover:border-foreground/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-                    <span className="relative block h-24 overflow-hidden rounded-xl" style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}>
-                      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-                        {artifact.links?.map(({ id, from, to }) => {
-                          const a = artifact.nodes?.find((node) => artifactRecordKey(node.record) === from)?.position;
-                          const b = artifact.nodes?.find((node) => artifactRecordKey(node.record) === to)?.position;
-                          return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
-                        })}
-                        {artifact.nodes?.map((node) => (
-                          <circle key={artifactRecordKey(node.record)} cx={node.position.x} cy={node.position.y} r="1.6"
-                            fill={starlight} vectorEffect="non-scaling-stroke" />
-                        ))}
-                      </svg>
-                    </span>
-                    <span className="min-w-0 break-words font-medium">{artifact.title || 'Untitled Artifact'}</span>
-                    {artifact.nodes && artifact.links && <span className="text-xs text-muted-foreground">
-                      {artifact.nodes.length} {artifact.nodes.length === 1 ? 'record' : 'records'} · {artifact.links.length} {artifact.links.length === 1 ? 'connection' : 'connections'}
-                    </span>}
-                  </button>
+                  <ArtifactPin artifact={artifact} disabled={busy} pinned={pins.includes(artifact.id)}
+                    sigil={artifactSigil(artifact, { organic: line[artifact.id] })}
+                    onOpen={() => void open(artifact.id)} onTogglePin={() => pin(artifact.id)} />
                 </li>
               ))}
             </ul>
+            )
           ) : (
-            <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-              <p className="text-sm text-muted-foreground">No Artifacts yet. Start one, pull in the records that belong together, and say why they connect.</p>
+            <div className="noesis-sky__empty">
+              <p>No Artifacts yet. Start one, pull in the records that belong together, and say why they connect. The sigil is struck from what you put in it.</p>
             </div>
           )}
           {page.next && <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}
@@ -282,11 +340,78 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
   const [selected, setSelected] = useState('');
   const [linkTarget, setLinkTarget] = useState('');
   const [explanation, setExplanation] = useState('');
+  /* Zoom is a multiplier on the scale that fits the field to its viewport, so
+     1 always means "the whole thing, whatever size the panel is". The field
+     is scaled with a transform rather than resized, which is what makes it
+     move smoothly and lets a wheel or a trackpad pinch work on it. */
   const [zoom, setZoom] = useState(1);
+  const [fit, setFit] = useState(1);
+  const viewport = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<ArtifactLayout | ''>('');
   const [dragging, setDragging] = useState('');
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
   const canvas = useRef<HTMLDivElement>(null);
+  const scale = fit * zoom;
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const { width, height } = element.getBoundingClientRect();
+      if (width && height) setFit(Math.min(width, height) / ARTIFACT_FIELD);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  /* Zoom around the pointer: the point under the cursor stays under it. A
+     plain wheel still scrolls the panel; ctrl or ⌘ with the wheel zooms, and
+     a trackpad pinch arrives as exactly that. */
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const bounds = element.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
+      setZoom((current) => {
+        const next = clampArtifactZoom(current * Math.exp(-event.deltaY / 320));
+        const ratio = next / current;
+        element.scrollLeft = (element.scrollLeft + x) * ratio - x;
+        element.scrollTop = (element.scrollTop + y) * ratio - y;
+        return next;
+      });
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, []);
+  /* The buttons zoom about the middle of what is on screen, so the thing you
+     were looking at is still the thing you are looking at. */
+  const zoomBy = (factor: number) => setZoom((current) => {
+    const next = clampArtifactZoom(current * factor);
+    const element = viewport.current;
+    if (element) {
+      const ratio = next / current;
+      const x = element.clientWidth / 2;
+      const y = element.clientHeight / 2;
+      element.scrollLeft = (element.scrollLeft + x) * ratio - x;
+      element.scrollTop = (element.scrollTop + y) * ratio - y;
+    }
+    return next;
+  });
+  const look = draft.look ?? {};
+  const lookChosen = Object.values(look).some((value) => value !== undefined);
+  /* Only the kinds actually in this Artifact can be its centre mark: a crest
+     cannot stand for a kind of record it does not hold. */
+  const coreChoices = [...new Set(draft.nodes.map(({ record }) => record.type))];
+  const setLook = (change: Partial<ArtifactLook>) => {
+    const next = { ...look, ...change };
+    const kept = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as ArtifactLook;
+    edit({ ...draft, look: Object.keys(kept).length ? kept : undefined });
+  };
+  const sigil = artifactSigil(draft);
   const nodes = new Map(draft.nodes.map((node) => [artifactRecordKey(node.record), node]));
   const available = [...records].filter(([key]) => !nodes.has(key)).map(([, record]) => record);
   const selectedNode = nodes.get(selected);
@@ -295,7 +420,15 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
   const targetChoices = [...nodes.keys()].filter((key) => key !== selected && records.has(key)
     && !existingLinks.has(artifactLinkKey({ from: selected, to: key })));
   const labelFor = (key: string) => records.get(key)?.title || `Unavailable ${artifactRecordKind[nodes.get(key)!.record.type]}`;
-  const edit = (next: EditableArtifact) => { if (!saving) { setDraft(next); setStatus(undefined); } };
+  const edit = (next: EditableArtifact) => {
+    if (saving) return;
+    setDraft(next.crescentMode === 'balanced' ? { ...next, nodes: balanceCrescentNodes(next.id, next.nodes) } : next);
+    setStatus(undefined);
+  };
+  const chooseCrescent = (crescentMode: ArtifactCrescentMode) => {
+    const nextNodes = draft.crescentMode ? draft.nodes : balanceCrescentNodes(draft.id, draft.nodes);
+    edit({ ...draft, crescentMode, nodes: nextNodes });
+  };
   const selectNode = (key: string) => { setSelected(key); setLinkTarget(''); setExplanation(''); };
 
   return (
@@ -351,11 +484,11 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
                   <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode })} className="inline-block text-sm underline" onClick={(event) => {
                     if (draft !== saved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
                   }}>Open {selectedRecord.title}</Link>
-                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
+                  {draft.crescentMode !== 'balanced' && <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
                     {movement.map(({ label, dx, dy }) => (
                       <Button key={label} variant="outline" size="sm" onClick={() => edit({ ...draft, nodes: draft.nodes.map((node) => node === selectedNode ? moveArtifactNode(node, dx, dy) : node) })}>{label}</Button>
                     ))}
-                  </div>
+                  </div>}
                   <output className="sr-only">{selectedRecord.title} is {Math.round(selectedNode.position.x)}% from the left and {Math.round(selectedNode.position.y)}% from the top.</output>
                 </> : <p className="text-sm text-muted-foreground">This record is no longer available. Remove it from the draft to remove its connections.</p>}
                 <Button variant="ghost" size="sm" onClick={() => { edit(removeArtifactNode(draft, selected)); selectNode(''); }}>Remove selected record</Button>
@@ -403,11 +536,22 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
         <section className="min-w-0 space-y-2 lg:sticky lg:top-4" aria-labelledby="artifact-constellation-heading">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="artifact-constellation-heading" className="mr-auto text-sm font-semibold">Constellation</h2>
-            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(zoom - 0.25)}>Zoom out</Button>
-            <Button variant="outline" size="sm" disabled={zoom === 2} onClick={() => setZoom(zoom + 0.25)}>Zoom in</Button>
-            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => setZoom(1)}>Reset view</Button>
+            <Button variant="outline" size="sm" disabled={zoom <= ARTIFACT_ZOOM_MIN + 0.001} onClick={() => zoomBy(1 / 1.3)}>Zoom out</Button>
+            <span className="tabular-nums text-xs text-muted-foreground" aria-live="polite">{Math.round(zoom * 100)}%</span>
+            <Button variant="outline" size="sm" disabled={zoom >= ARTIFACT_ZOOM_MAX - 0.001} onClick={() => zoomBy(1.3)}>Zoom in</Button>
+            <Button variant="outline" size="sm" disabled={zoom === 1} onClick={() => {
+              setZoom(1);
+              viewport.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+            }}>Fit</Button>
           </div>
-          {nodes.size > 1 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Crescent layout">
+            <Button size="sm" variant={draft.crescentMode === 'balanced' ? 'secondary' : 'outline'}
+              disabled={saving} aria-pressed={draft.crescentMode === 'balanced'} onClick={() => chooseCrescent('balanced')}>Balanced crescent</Button>
+            <Button size="sm" variant={draft.crescentMode === 'freeform' ? 'secondary' : 'outline'}
+              disabled={saving} aria-pressed={draft.crescentMode === 'freeform'} onClick={() => chooseCrescent('freeform')}>Freeform crescent</Button>
+            {!draft.crescentMode && <span className="text-xs text-muted-foreground">Using the original sigil.</span>}
+          </div>
+          {!draft.crescentMode && nodes.size > 1 && (
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Arrange this Artifact">
               {ARTIFACT_LAYOUTS.map(({ id, label, hint }) => (
                 <Button key={id} size="sm" title={hint} aria-pressed={layout === id}
@@ -417,32 +561,129 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
               <span className="text-xs text-muted-foreground">Arranging moves records, never what they are.</span>
             </div>
           )}
-          <div className="h-[22rem] overflow-auto rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
+          {/* What the person chose about how this one is drawn. The rules still
+              draw everything they leave alone, so an Artifact is theirs without
+              ceasing to be read off its own records. */}
+          <details className="rounded-2xl border border-border bg-card" open={lookChosen}>
+            <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold">
+              Make it yours
+              <span className="ml-2 font-normal text-muted-foreground">{lookChosen ? 'Your settings are on' : 'Drawn from your records'}</span>
+            </summary>
+            <div className="space-y-3 border-t border-border p-3">
+              <div role="group" aria-labelledby="artifact-ink-label" className="space-y-1.5">
+                <p id="artifact-ink-label" className="text-xs font-medium text-muted-foreground">Ink</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button size="sm" variant={look.ink ? 'outline' : 'secondary'} aria-pressed={!look.ink}
+                    onClick={() => setLook({ ink: undefined })}>From the records</Button>
+                  {ARTIFACT_INKS.map(({ id, label, hex }) => (
+                    <button key={id} type="button" aria-label={label} title={label} aria-pressed={look.ink === id}
+                      onClick={() => setLook({ ink: id })}
+                      className={`size-7 rounded-full border transition-transform hover:scale-110 ${look.ink === id ? 'ring-2 ring-ring ring-offset-2 ring-offset-background' : ''}`}
+                      style={{ background: hex, borderColor: PLATE_INK.rule }} />
+                  ))}
+                </div>
+              </div>
+              <div role="group" aria-labelledby="artifact-base-label" className="space-y-1.5">
+                <p id="artifact-base-label" className="text-xs font-medium text-muted-foreground">Base shape</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant={look.base ? 'outline' : 'secondary'} aria-pressed={!look.base}
+                    onClick={() => setLook({ base: undefined })}>From the name</Button>
+                  {ARTIFACT_BASE_SHAPES.map((shape) => (
+                    <Button key={shape} size="sm" className="capitalize" aria-pressed={look.base === shape}
+                      variant={look.base === shape ? 'secondary' : 'outline'}
+                      onClick={() => setLook({ base: shape })}>{shape}</Button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="artifact-rings" className="text-xs font-medium text-muted-foreground">
+                  Rings you add: {look.rings ?? 0}
+                </label>
+                <input id="artifact-rings" type="range" min={0} max={ARTIFACT_RING_LIMIT} step={1}
+                  value={look.rings ?? 0} className="w-full accent-[hsl(var(--stage,var(--accent)))]"
+                  onChange={(event) => setLook({ rings: Number(event.target.value) || undefined })} />
+                <p className="text-xs text-muted-foreground">On top of the one ring per kind of record inside.</p>
+              </div>
+              <div role="group" aria-labelledby="artifact-core-label" className="space-y-1.5">
+                <p id="artifact-core-label" className="text-xs font-medium text-muted-foreground">Mark at the centre</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant={look.core ? 'outline' : 'secondary'} aria-pressed={!look.core}
+                    onClick={() => setLook({ core: undefined })}>The kind you used most</Button>
+                  {coreChoices.map((kind) => (
+                    <Button key={kind} size="sm" aria-pressed={look.core === kind}
+                      variant={look.core === kind ? 'secondary' : 'outline'}
+                      onClick={() => setLook({ core: kind })}>{artifactRecordKind[kind]}</Button>
+                  ))}
+                </div>
+              </div>
+              <div role="group" aria-labelledby="artifact-line-label" className="space-y-1.5">
+                <p id="artifact-line-label" className="text-xs font-medium text-muted-foreground">Line</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant={look.line ? 'outline' : 'secondary'} aria-pressed={!look.line}
+                    onClick={() => setLook({ line: undefined })}>What the records suggest</Button>
+                  <Button size="sm" variant={look.line === 'geometric' ? 'secondary' : 'outline'}
+                    aria-pressed={look.line === 'geometric'} onClick={() => setLook({ line: 'geometric' })}>Geometric</Button>
+                  <Button size="sm" variant={look.line === 'organic' ? 'secondary' : 'outline'}
+                    aria-pressed={look.line === 'organic'} onClick={() => setLook({ line: 'organic' })}>Organic</Button>
+                </div>
+              </div>
+              {lookChosen && (
+                <Button size="sm" variant="ghost" onClick={() => edit({ ...draft, look: undefined })}>
+                  Put everything back to the rules
+                </Button>
+              )}
+            </div>
+          </details>
+          {/* The object the workbench is making. It gains a star, a ring and a
+              turn of the line with every record, so the sigil is visibly
+              struck rather than generated at the end. */}
+          <div className="flex items-center gap-4 rounded-2xl p-3" style={{ background: PLATE_INK.card, border: `1px solid ${PLATE_INK.rule}` }}>
+            <svg viewBox={`0 0 ${sigil.box} ${sigil.box}`} aria-hidden="true" className="size-24 shrink-0">
+              <ArtifactSigilFigure sigil={sigil} />
+            </svg>
+            <div className="min-w-0 space-y-1">
+              <p className="noesis-eyebrow" style={{ color: PLATE_INK.eyebrow }}>The sigil so far</p>
+              <p className="text-xs" style={{ color: PLATE_INK.body }}>{sigil.reading}</p>
+            </div>
+          </div>
+          <div ref={viewport} className="h-[22rem] overflow-auto overscroll-contain rounded-2xl border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:h-[32rem]"
             style={{ background: 'radial-gradient(120% 90% at 30% 10%, #15162a 0%, #0c0d18 55%, #08080f 100%)' }}
-            role="region" aria-label="Scrollable constellation" tabIndex={0}>
-            <div ref={canvas} className="relative size-full" style={{ width: `max(${zoom * 100}%, ${36 * zoom}rem)`, height: `${zoom * 100}%` }}>
+            role="region" aria-label="Scrollable constellation. Hold ctrl or command and use the wheel to zoom." tabIndex={0}>
+            {/* The field is square; when it is narrower than the panel it sits
+                in the middle of it rather than against the left edge. */}
+            <div className="mx-auto" style={{ width: ARTIFACT_FIELD * scale, height: ARTIFACT_FIELD * scale }}>
+            <div ref={canvas} className="relative"
+              style={{
+                width: ARTIFACT_FIELD, height: ARTIFACT_FIELD,
+                transform: `scale(${scale})`, transformOrigin: '0 0',
+                transition: dragging ? 'none' : 'transform 140ms cubic-bezier(.4,0,.2,1)',
+              }}>
               <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
                 {sky.map(({ x, y, r, o }, index) => <circle key={index} cx={x} cy={y} r={r} fill="#dfe3f2" opacity={o} />)}
               </svg>
-              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              {draft.crescentMode ? (
+                <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${sigil.box} ${sigil.box}`}>
+                  <ArtifactSigilFigure sigil={sigil} selected={selected} />
+                </svg>
+              ) : <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                 {draft.links.map(({ id, from, to }) => {
                   if (!records.has(from) || !records.has(to)) return null;
                   const a = nodes.get(from)?.position;
                   const b = nodes.get(to)?.position;
                   return a && b && <line key={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={starlight} strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
                 })}
-              </svg>
-              {nodes.size === 0 && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[#9d9aa8]">Records you add appear here. Drag nothing: place them with the arrows beside a selected record.</p>}
+              </svg>}
+              {nodes.size === 0 && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[#9d9aa8]">Records you add appear here.</p>}
               {[...nodes].map(([key, { position, record }]) => records.has(key) && (
                 <button key={key} type="button" title={labelFor(key)} aria-pressed={key === selected} onClick={() => selectNode(key)}
                   onPointerDown={(event) => {
-                    if (event.button !== 0) return;
+                    if (event.button !== 0 || saving || draft.crescentMode === 'balanced') return;
                     event.currentTarget.setPointerCapture(event.pointerId);
                     setDragging(key);
                     selectNode(key);
                   }}
                   onPointerMove={(event) => {
-                    if (dragging !== key || !canvas.current) return;
+                    if (dragging !== key || !canvas.current || saving || draft.crescentMode === 'balanced') return;
                     const bounds = canvas.current.getBoundingClientRect();
                     if (!bounds.width || !bounds.height) return;
                     const next = clampArtifactPosition(
@@ -458,18 +699,19 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
                   }}
                   onPointerUp={() => setDragging('')}
                   onPointerCancel={() => setDragging('')}
-                  className={`absolute flex min-h-11 w-max -translate-x-1/2 -translate-y-1/2 touch-none select-none flex-col items-center gap-1 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${dragging === key ? 'cursor-grabbing' : 'cursor-grab'}`}
+                  className={`group absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${draft.crescentMode ? 'size-6' : 'size-9'} ${draft.crescentMode === 'balanced' ? 'cursor-pointer' : 'touch-none select-none cursor-grab'} ${dragging === key || key === selected ? 'z-10' : ''}`}
                   style={{ left: `${position.x}%`, top: `${position.y}%` }}>
-                  <span aria-hidden="true" className="size-2.5 rounded-full" style={{
+                  {!draft.crescentMode && <span aria-hidden="true" className="size-2.5 rounded-full" style={{
                     background: starlight,
                     boxShadow: `0 0 0 ${key === selected ? 5 : 3}px color-mix(in srgb, ${starlight} 26%, transparent)`,
-                  }} />
-                  <span className="max-w-[10rem] truncate rounded-md border px-2 py-0.5 text-xs text-[#ece9e2]" style={{
+                  }} />}
+                  <span className={`pointer-events-none absolute top-full w-max max-w-[10rem] truncate rounded-md border px-2 py-0.5 text-xs text-[#ece9e2] ${draft.crescentMode && key !== selected ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}`} style={{
                     borderColor: key === selected ? starlight : 'transparent',
                     background: 'rgba(8,8,15,0.74)',
                   }}>{labelFor(key)}</span>
                 </button>
               ))}
+            </div>
             </div>
           </div>
           <div className="min-h-[4.5rem] rounded-xl border border-border bg-card p-3" aria-live="polite">

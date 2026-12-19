@@ -2,6 +2,7 @@
 "use client";
 
 import { aiDepthFor } from '@/lib/ai-depth';
+import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Flag, Footprints, Lightbulb, MinusCircle, PlusCircle, ExternalLink, GitBranch, Highlighter, Layers3, MoreHorizontal, Pencil, Plus, Quote, Trash2 , X } from 'lucide-react';
@@ -725,7 +726,7 @@ export function AnnotationsIndex({
         items: linkedConcepts.map((label) => ({ id: label, label, open: undefined })),
       },
       {
-        label: 'Source',
+        label: 'Sources',
         items: [{ id: annotation.source.id, label: annotation.source.title, open: onNavigate ? () => onNavigate('library', annotation.source.id) : undefined }],
       },
     ].filter((group) => group.items.length > 0 && (includeConcepts || group.label !== 'Concepts'));
@@ -1022,6 +1023,9 @@ export function AnnotationsIndex({
     </details>
   );
 
+  /* The grid settles again whenever the filters change what is in it. */
+  const settleGrid = useSettleAgain(settleSignature(filtered.map((item) => item.id)));
+
   return (
     <div className={cn('noesis-annotations-index', isFullPageDetail ? 'flex min-h-0 min-w-0 flex-1' : 'noesis-page')} data-noesis-identity="marginalia">
       <div className={cn(isFullPageDetail && 'hidden')}>
@@ -1188,6 +1192,7 @@ export function AnnotationsIndex({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3 text-left">
             <Checkbox
+              className="noesis-annotation-select"
               checked={filtered.length > 0 && filtered.every((annotation) => selectedKeys.includes(annotationKey(annotation)))}
               onCheckedChange={toggleVisibleSelection}
               aria-label={filtered.length > 0 && filtered.every((annotation) => selectedKeys.includes(annotationKey(annotation))) ? 'Clear visible annotation selection' : 'Select all visible annotations'}
@@ -1244,7 +1249,7 @@ export function AnnotationsIndex({
                   }}
                 >
                   <TableCell className="pt-5">
-                    <Checkbox checked={selectedKeys.includes(annotationKey(annotation))} onCheckedChange={() => toggleSelected(annotation)} aria-label={`Select annotation from ${annotation.source.title}`} />
+                    <Checkbox className="noesis-annotation-select" checked={selectedKeys.includes(annotationKey(annotation))} onCheckedChange={() => toggleSelected(annotation)} aria-label={`Select annotation from ${annotation.source.title}`} />
                   </TableCell>
                   <TableCell className="max-w-xl py-3 [overflow-wrap:anywhere]">
                     <button type="button" onClick={() => openAnnotationDetail(annotation)} onKeyDown={(event) => activateEntityOnKey(event, () => openAnnotationDetail(annotation))} className="min-h-11 w-full rounded-sm text-left font-body text-sm leading-6 text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"><AnnotationExcerpt text={annotation.text} /></button>
@@ -1298,7 +1303,7 @@ export function AnnotationsIndex({
         </section>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className={COLLECTION_GRID} ref={settleGrid}>
         {viewMode !== 'table' && filtered.map((annotation) => {
           const selectedEffect = selectedEffectForAnnotation(annotation);
           const relatedInquiry = linkedInquiriesFor(annotation)[0];
@@ -1323,6 +1328,7 @@ export function AnnotationsIndex({
             <div className="flex items-start justify-between gap-3 border-b border-border/40 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <Checkbox
+                  className="noesis-annotation-select"
                   checked={selectedKeys.includes(annotationKey(annotation))}
                   onCheckedChange={() => toggleSelected(annotation)}
                   aria-label={`Select annotation from ${annotation.source.title}`}
@@ -1358,7 +1364,9 @@ export function AnnotationsIndex({
               </div>
             </div>
 
-            <button type="button" onClick={() => openAnnotationDetail(annotation)} className="block w-full px-4 py-4 text-left">
+            {/* The note itself sits on ruled lines, like the page it was taken
+                from. A mark made while reading is handwriting, not a field. */}
+            <button type="button" onClick={() => openAnnotationDetail(annotation)} className="noesis-annotation-ruled block w-full px-4 py-4 text-left">
               <AnnotationExcerpt text={annotation.text} className="line-clamp-4 break-words font-body text-sm leading-6 text-foreground" />
               {annotation.context?.trim() && <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{annotation.context}</p>}
             </button>

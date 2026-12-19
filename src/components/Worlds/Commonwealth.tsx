@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { COMMONWEALTH, COMMONWEALTH_PRESETS, runCommonwealth } from '@/lib/worlds';
+import { CommonwealthCurve } from '@/components/Worlds/CommonwealthCurve';
+import { CommonwealthFlow } from '@/components/Worlds/CommonwealthFlow';
+import { COMMONWEALTH, COMMONWEALTH_PRESETS, commonwealthCurve, commonwealthReturns, runCommonwealth } from '@/lib/worlds';
 
 const round = (value: number) => (Math.round(value * 10) / 10).toFixed(1);
 
@@ -13,8 +15,8 @@ export function Commonwealth() {
   const [others, setOthers] = useState(5);
   const [multiplier, setMultiplier] = useState(2);
   const run = runCommonwealth({ yours, others, multiplier });
-  const citizens = ['You', 'Citizen 2', 'Citizen 3', 'Citizen 4'];
-  const held = [run.you, run.eachOther, run.eachOther, run.eachOther];
+  const curve = commonwealthCurve({ others, multiplier });
+  const returns = commonwealthReturns(multiplier);
 
   return (
     <section className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="commonwealth-heading">
@@ -27,14 +29,7 @@ export function Commonwealth() {
         </p>
       </div>
 
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {citizens.map((name, index) => (
-          <li key={name} className={`rounded-xl border p-3 text-center ${index === 0 ? 'border-[hsl(var(--stage-act))]' : 'border-border'}`}>
-            <p className="font-headline text-2xl font-semibold" aria-live={index === 0 ? 'polite' : undefined}>{round(held[index])}</p>
-            <p className="text-xs text-muted-foreground">{name}</p>
-          </li>
-        ))}
-      </ul>
+      <CommonwealthFlow yours={yours} others={others} multiplier={multiplier} run={run} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5 text-sm font-medium">
@@ -54,18 +49,7 @@ export function Commonwealth() {
         </label>
       </div>
 
-      <dl className="grid gap-3 sm:grid-cols-3">
-        {[
-          { term: 'Shared fund', value: `${round(run.fund)} × ${multiplier.toFixed(1)} = ${round(run.fund * multiplier)}` },
-          { term: 'Your final resources', value: round(run.you) },
-          { term: 'Societal resources', value: round(run.society) },
-        ].map(({ term, value }) => (
-          <div key={term} className="rounded-xl border border-border p-3">
-            <dt className="text-xs uppercase tracking-wide text-muted-foreground">{term}</dt>
-            <dd className="font-headline text-xl font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <CommonwealthCurve curve={curve} yours={yours} />
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Run a known arrangement">
         {COMMONWEALTH_PRESETS.map((preset) => (
@@ -80,8 +64,8 @@ export function Commonwealth() {
         <h3 className="text-xs uppercase tracking-wide text-[hsl(var(--stage-act))]">Observation</h3>
         <p className="max-w-[62ch] text-sm leading-relaxed">
           {run.keepingPays
-            ? `Under these rules a contributed resource comes back to you worth ${(multiplier / COMMONWEALTH.citizens).toFixed(2)}, so holding everyone else fixed, keeping it leaves you better off and the commonwealth poorer.`
-            : `Under these rules a contributed resource comes back to you worth ${(multiplier / COMMONWEALTH.citizens).toFixed(2)}, so contributing is in your own interest as well as everyone else's.`}
+            ? `One resource contributed comes back to you worth ${returns.toYou.toFixed(2)} and to the four of you together worth ${returns.toAll.toFixed(2)}. Holding everyone else fixed, keeping it leaves you better off and the commonwealth poorer, which is why the two charts lean opposite ways.`
+            : `One resource contributed comes back to you worth ${returns.toYou.toFixed(2)} and to the four of you together worth ${returns.toAll.toFixed(2)}, so contributing is in your own interest as well as everyone else's, and both charts rise.`}
         </p>
         <p className="text-xs text-muted-foreground">
           Is selfishness a moral failure here, or a rational response to the incentives? Can an institution change the

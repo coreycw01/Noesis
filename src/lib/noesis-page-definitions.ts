@@ -20,8 +20,8 @@ export const NOESIS_LOOP_LABELS: Record<NoesisNavSection, string> = {
   Outline: 'Define',
   Examine: 'Question',
   Stand: 'Claim',
-  Implement: 'Action',
-  Survey: 'Perspective',
+  Implement: 'Enact',
+  Survey: 'Express',
   More: 'More',
 };
 
@@ -205,11 +205,24 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     loadingLayout: 'detail',
   },
   {
+    view: 'exercises',
+    route: '/exercises',
+    title: 'Thinking Room',
+    purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
+    section: 'Implement',
+    signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
+    loadingLayout: 'list',
+  },
+  {
     view: 'evolution',
     route: '/evolution',
     title: 'Evolution',
     purpose: 'Show meaningful changes in concepts, inquiries, positions, works, and practices over time.',
-    section: 'Survey',
+    /* Express is where you make something of your thinking: the Atlas, the
+       Artifacts and the Works. Evolution is not an expression, it is the
+       record of what changed, so it sits with the pages you go to about your
+       thinking rather than with the pages you make on. */
+    section: 'More',
     signatureExperience: 'A time-lapse of thought driven by thinking events.',
     loadingLayout: 'timeline',
   },
@@ -229,15 +242,6 @@ export const NOESIS_PAGE_DEFINITIONS: NoesisPageDefinition[] = [
     purpose: 'Connect what the user says matters to the practices through which it is lived.',
     section: 'Implement',
     signatureExperience: 'A Say/Do bridge between held positions and repeated practice.',
-    loadingLayout: 'list',
-  },
-  {
-    view: 'exercises',
-    route: '/exercises',
-    title: 'The Forge',
-    purpose: 'Short exercises that sharpen how the user thinks, from their own records and from general knowledge.',
-    section: 'Implement',
-    signatureExperience: 'Quick games and configurable rounds drawn from general knowledge and the workspace.',
     loadingLayout: 'list',
   },
   {
@@ -273,7 +277,7 @@ export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDa
   evolution: ['media', 'vault', 'timeline', 'thinkingEvents', 'unknowns', 'thinkingPatterns', 'aiSettings'],
   profile: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'thinkingEvents', 'beliefProfiles', 'unknowns', 'thinkingPatterns', 'thinkingMetrics', 'legacyProfile', 'workspace', 'profileDocs', 'aiSettings'],
   goals: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'goal'],
-  exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links'],
+  exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links', 'drafts'],
   settings: ['preferences', 'legacyProfile', 'workspace', 'allSettings'],
 };
 

@@ -43,10 +43,17 @@ export function distinctPositionStatement(title: string, statement: string) {
   return comparable(title) === comparable(statement) ? '' : statement.trim();
 }
 
+export const CONFIDENCE_GAP_POINTS = 10;
+
+export function hasConfidenceGap(confidence: number, support: number, challenges: number) {
+  const balance = evidenceBalance(support, challenges);
+  return support > 0 && challenges > 0 && balance !== null && Math.abs(confidence - balance) > CONFIDENCE_GAP_POINTS;
+}
+
 export function positionReviewCue(confidence: number, support: number, challenges: number) {
   if (!support && !challenges) return 'Add evidence';
   if (!support) return 'Look for supporting evidence';
   if (!challenges) return 'Consider a counterargument';
   const gap = confidence - evidenceBalance(support, challenges)!;
-  return Math.abs(gap) > 10 ? `Review confidence: ${Math.abs(gap)} points ${gap > 0 ? 'above' : 'below'} evidence balance` : '';
+  return hasConfidenceGap(confidence, support, challenges) ? `Review confidence: ${Math.abs(gap)} points ${gap > 0 ? 'above' : 'below'} evidence balance` : '';
 }

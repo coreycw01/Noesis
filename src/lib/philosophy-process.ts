@@ -1,4 +1,5 @@
-import type { Concept, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, PhilosophicalLink, Practice, Question, ThinkingEvent, VaultEntry } from '@/lib/types';
+import { thinkingHistoryDate } from './evolution-history';
 
 /**
  * Shape My Philosophy: a guided process in which Noesis asks and the person
@@ -44,6 +45,32 @@ export interface PhilosophySurveyItem {
   score: number;
   /** Counts and facts only, never judgements about importance. */
   facts: string[];
+  /** How many recorded moments of thinking touched this record. */
+  returns?: number;
+  /** When it was last touched, as a timestamp, or 0 if never recorded. */
+  lastTouched?: number;
+}
+
+export interface PhilosophyPresence { returns: number; lastTouched: number }
+
+/**
+ * How often a person has come back to each record, and when they last did.
+ * Noesis does not time anyone, so this counts recorded moments of thinking
+ * rather than minutes: it is attention as the workspace actually saw it.
+ */
+export function philosophyPresence(events: ThinkingEvent[]): Record<string, PhilosophyPresence> {
+  const presence: Record<string, PhilosophyPresence> = {};
+  for (const event of events) {
+    if (!event.entityType || !event.entityId) continue;
+    const key = `${event.entityType}:${event.entityId}`;
+    const instant = thinkingHistoryDate(event.createdAt);
+    const seen = presence[key] || { returns: 0, lastTouched: 0 };
+    presence[key] = {
+      returns: seen.returns + 1,
+      lastTouched: Number.isFinite(instant) ? Math.max(seen.lastTouched, instant) : seen.lastTouched,
+    };
+  }
+  return presence;
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -57,7 +84,7 @@ export function philosophySurvey({ positions, concepts, inquiries, practices, li
   inquiries: Question[];
   practices: Practice[];
   links: PhilosophicalLink[];
-}, limit = 8): PhilosophySurveyItem[] {
+}, limit = Number.POSITIVE_INFINITY, events: ThinkingEvent[] = []): PhilosophySurveyItem[] {
   const items: PhilosophySurveyItem[] = [];
   const linkCount = (type: string, id: string) => links.filter((link) => (link.fromType === type && link.fromId === id) || (link.toType === type && link.toId === id)).length;
 
@@ -110,7 +137,22 @@ export function philosophySurvey({ positions, concepts, inquiries, practices, li
       facts: [plural(days, 'day') + ' logged'],
     });
   }
-  return items.sort((a, b) => b.score - a.score).slice(0, limit);
+  // Presence is the signal a person cannot see anywhere else in Noesis: how
+  // often they came back. It is reported, and it nudges the order, but it
+  // never outranks what the record itself records.
+  const presence = philosophyPresence(events);
+  const measured = items.map((item) => {
+    const seen = presence[item.key];
+    if (!seen) return item;
+    return {
+      ...item,
+      returns: seen.returns,
+      lastTouched: seen.lastTouched,
+      score: item.score + Math.min(seen.returns, 12) * 0.75,
+      facts: [...item.facts, `you returned to it ${plural(seen.returns, 'time')}`],
+    };
+  });
+  return measured.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
 export function splitWords(text: string) {

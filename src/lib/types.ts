@@ -449,6 +449,12 @@ export interface Concept extends NoesisStageState {
   edgeCases?: string[];
   /** Why a case was moved into or out of "fits", keyed by the case text. */
   caseReasons?: Record<string, string>;
+  /**
+   * What the definition would need to say before it could decide a case, keyed
+   * by the case text. Written by the test bench when the person answers "my
+   * definition doesn't say", and cleared when a later verdict decides it.
+   */
+  definitionGaps?: Record<string, string>;
   boundaryCaseNumbers?: { text: string; number: number }[];
   boundaryNextNumber?: number;
   boundaryReview?: string;
@@ -1042,6 +1048,8 @@ export interface ProfilePrivacySettings {
   publicPhilosophyEnabled?: boolean;
   publicSeasonEnabled?: boolean;
   publicThemesEnabled?: boolean;
+  publicThemeAccent?: string;
+  publicThemeHeading?: string;
   publicConceptsEnabled: boolean;
   publicPositionsEnabled: boolean;
   publicWorksEnabled: boolean;
@@ -1075,6 +1083,8 @@ export interface PublicProfileSnapshot {
   philosophyStatement?: string;
   currentSeason: string;
   themes: string[];
+  themeAccent?: string;
+  themeHeading?: string;
   concepts: Array<{ id: string; name: string; description?: string }>;
   positions: Array<{ id: string; statement: string; confidence: number }>;
   works: Array<{ id: string; title: string; type: DraftType }>;

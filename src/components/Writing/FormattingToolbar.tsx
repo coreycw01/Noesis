@@ -57,6 +57,7 @@ interface FormattingToolbarProps {
   onOpenDrawing?: () => void;
   onInsertTool?: (tool: WorkToolKind) => void;
   onUploadImage?: (file: File) => Promise<string>;
+  onPhotoToText?: () => void;
 }
 
 type SpeechRecognitionCtor = new () => {
@@ -71,7 +72,7 @@ type SpeechRecognitionCtor = new () => {
 
 type UtilityDialog = 'image' | 'link' | 'find' | 'replace' | null;
 
-export function FormattingToolbar({ saveStatus, notebookRuling, onOpenDrawing, onInsertTool, onUploadImage }: FormattingToolbarProps) {
+export function FormattingToolbar({ saveStatus, notebookRuling, onOpenDrawing, onInsertTool, onUploadImage, onPhotoToText }: FormattingToolbarProps) {
   const { toast } = useToast();
   const [textColor, setTextColor] = useState('#31241d');
   const [highlightColor, setHighlightColor] = useState('#fef3c7');
@@ -415,6 +416,7 @@ export function FormattingToolbar({ saveStatus, notebookRuling, onOpenDrawing, o
               <DropdownMenuItem className="sm:hidden" onSelect={() => openUtilityDialog('link')}><Link className="mr-2 size-4" /> Add link</DropdownMenuItem>
               <DropdownMenuLabel>Media</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => openUtilityDialog('image')}><ImagePlus className="mr-2 size-4" /> Upload image</DropdownMenuItem>
+              {onPhotoToText && <DropdownMenuItem onSelect={onPhotoToText}><FileSearch className="mr-2 size-4" /> Photo to text</DropdownMenuItem>}
               {onInsertTool && (
                 <>
                   <DropdownMenuSeparator />

@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
-  AlertTriangle,
+  Compass,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -304,9 +304,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
     { id: 'vault', icon: iconForNoesisView('vault'), count: counts.vault },
     { id: 'writing', icon: iconForNoesisView('writing'), count: counts.drafts },
     { id: 'context-desk', icon: iconForNoesisView('context-desk') },
+    { id: 'labs', icon: iconForNoesisView('labs'), count: counts.practices },
     { id: 'exercises', icon: iconForNoesisView('exercises') },
     { id: 'worlds', icon: iconForNoesisView('worlds') },
-    { id: 'labs', icon: iconForNoesisView('labs'), count: counts.practices },
     { id: 'evolution', icon: iconForNoesisView('evolution'), count: counts.timeline },
     { id: 'atlas', icon: iconForNoesisView('atlas') },
     { id: 'artifacts', icon: iconForNoesisView('artifacts') },
@@ -512,7 +512,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
       { id: 'create-inquiry', label: 'Create Inquiry', section: 'Create', description: 'Open Inquiries to start a structured investigation.', view: 'questions', kind: 'create' as const, intellectualStage: 'Question', hierarchyLevel: 'Interpretive', objectType: 'Inquiry', activityClass: 'meaningful' as const, thinkingEventHint: 'Creating or resolving an inquiry should create a thinking event because uncertainty changed state.', aliases: ['create question', 'ask question', 'create an inquiry about', 'investigate', 'unknown question'] },
       { id: 'create-position', label: 'Create Position', section: 'Create', description: 'Open Positions to state or draft a belief for testing.', view: 'vault', kind: 'create' as const, intellectualStage: 'Judge', hierarchyLevel: 'Judgment', objectType: 'Position', activityClass: 'meaningful' as const, thinkingEventHint: 'Creating, revising, challenging, supporting, or changing confidence on a position should create a thinking event.', aliases: ['create belief', 'state claim', 'open my position', 'draft position', 'judge idea'] },
       { id: 'create-work', label: 'Create Work', section: 'Create', description: 'Open Works to start writing, notes, drawing, or recording.', view: 'writing', kind: 'create' as const, intellectualStage: 'Express', hierarchyLevel: 'Expression', objectType: 'Work', activityClass: 'meaningful' as const, thinkingEventHint: 'Creating a work can be ordinary drafting; completing or substantially revising it should create a thinking event.', aliases: ['write essay', 'continue essay', 'unfinished essay', 'start note', 'record idea', 'draw idea'] },
-      { id: 'start-practice', label: 'Start Practice', section: 'Create', description: 'Open Labs to turn an idea into a lived test.', view: 'labs', kind: 'create' as const, intellectualStage: 'Test', hierarchyLevel: 'Expression', objectType: 'Practice', activityClass: 'meaningful' as const, thinkingEventHint: 'Creating, concluding, or logging a practice result that changes a belief should create a thinking event.', aliases: ['open labs', 'start experiment', 'test belief', 'behavioral commitment', 'lived test', 'practice result'] },
+      { id: 'start-practice', label: 'Start Practice', section: 'Create', description: 'Open Practices to turn an idea into a lived test.', view: 'labs', kind: 'create' as const, intellectualStage: 'Test', hierarchyLevel: 'Expression', objectType: 'Practice', activityClass: 'meaningful' as const, thinkingEventHint: 'Creating, concluding, or logging a practice result that changes a belief should create a thinking event.', aliases: ['open practices', 'open labs', 'start experiment', 'test belief', 'behavioral commitment', 'lived test', 'practice result'] },
     ];
     const core: CommandPaletteItem[] = navItems.map((item) => ({
       id: item.id,
@@ -606,35 +606,20 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
   const previewThoughtPath = thoughtPathFor(previewItem);
   const previewActivityClass = normalizeActivityClass(previewItem);
   const previewThinkingEventHint = normalizeThinkingEventHint(previewItem);
-  const activePageView = activeView === 'goals' ? 'labs' : activeView;
+  const activePageView = activeView;
   const activePage = NOESIS_PAGE_BY_VIEW[activePageView as keyof typeof NOESIS_PAGE_BY_VIEW] || NOESIS_PAGE_BY_VIEW.home;
-  const mobilePrimaryViews = new Set(['home', 'library', 'questions', 'vault']);
   /* The sheet is the phone's full map: every page, including the five on the
      tab bar, so nothing is reachable only from a tab. */
   const mobileMoreItems = [
     ...navItems,
     { id: 'profile', icon: iconForNoesisView('profile') },
   ];
-  /* The tab bar owns its own highlight, so More only lights up for a page
-     that has no tab of its own. */
-  const activeMobileMoreItem = mobileMoreItems.find((item) => !mobilePrimaryViews.has(item.id)
-    && (item.id === activeView || (item.id === 'labs' && activeView === 'goals')));
-  const activeMobileMorePage = activeMobileMoreItem
-    ? NOESIS_PAGE_BY_VIEW[activeMobileMoreItem.id as keyof typeof NOESIS_PAGE_BY_VIEW]
-    : null;
-  /**
-   * The phone's four destinations, in the order the work actually runs:
-   * open the Desk to see what is waiting, then develop an inquiry, a
-   * position, or a practice. The Library is not one of them — a source is
-   * where thinking starts, not somewhere you go between sessions — so it is
-   * reached from the Desk instead, which keeps a slot for Praxis.
-   */
-  const mobilePrimaryNav = [
-    { id: 'home', label: NOESIS_PAGE_BY_VIEW.home.title, icon: iconForNoesisView('home'), view: 'home' },
-    { id: 'questions', label: 'Inquiries', icon: iconForNoesisView('questions'), view: 'questions' },
-    { id: 'vault', label: 'Positions', icon: iconForNoesisView('vault'), view: 'vault' },
-    { id: 'labs', label: 'Practices', icon: iconForNoesisView('labs'), view: 'labs' },
-  ];
+  const mobilePrimaryNav = (['home', 'library', 'concepts', 'questions', 'vault'] as const).map(view => ({
+    id: view, label: NOESIS_PAGE_BY_VIEW[view].title, icon: iconForNoesisView(view), view,
+  }));
+  const activeMobileMoreItem = mobileMoreItems.find((item) => !mobilePrimaryNav.some(tab => tab.view === activeView)
+    && activeView !== 'context-desk' && (item.id === activeView || (item.id === 'labs' && activeView === 'goals')));
+  const activeMobileMorePage = activeMobileMoreItem ? activePage : null;
   const attentionTotal = movement?.uniqueTotal || 0;
   const attentionItems = [
     {
@@ -794,20 +779,10 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               "group flex w-full items-center rounded-full border border-accent/30 bg-accent/10 text-sidebar-foreground transition-colors hover:border-accent/45 hover:bg-accent/15",
               collapsed && !isMobile ? "justify-center p-2.5" : "gap-2 px-3 py-2"
             )}
-            title={`${attentionTotal} item${attentionTotal === 1 ? '' : 's'} need attention`}
+            title="Ways to continue"
           >
-            <span className="relative" aria-hidden="true">
-              <AlertTriangle className="size-4 text-sidebar-primary" />
-              <span className="absolute -right-2 -top-2 grid min-w-4 place-items-center rounded-full bg-accent px-1 noesis-figure noesis-figure--sm font-bold text-accent-foreground">
-                {attentionTotal > 9 ? '9+' : attentionTotal}
-              </span>
-            </span>
-            {(!collapsed || isMobile) ? (
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block truncate noesis-eyebrow noesis-eyebrow--sm font-bold text-sidebar-primary">Attention</span>
-                <span className="block truncate text-xs text-sidebar-foreground/55">{attentionTotal} item{attentionTotal === 1 ? '' : 's'} to review</span>
-              </span>
-            ) : <span className="sr-only">Attention {attentionTotal} item{attentionTotal === 1 ? '' : 's'} to review</span>}
+            <Compass className="size-4 text-sidebar-primary" aria-hidden="true" />
+            <span className={collapsed && !isMobile ? 'sr-only' : 'text-sm'}>Ways to continue</span>
           </button>
         </div>
       )}
@@ -878,32 +853,6 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
 
         {isMobile && (
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <header className="noesis-mobile-header fixed inset-x-0 top-0 z-30 flex items-center gap-2 border-b border-border/70 bg-background px-3 md:hidden">
-              {mobileDrawer && (
-                <SheetTrigger asChild><Button
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                  aria-label="Open navigation"
-                >
-                  <Menu className="size-4" />
-                </Button></SheetTrigger>
-              )}
-              <span className="min-w-0 flex-1 truncate font-headline text-lg font-semibold italic leading-tight text-foreground">
-                  {activePage.title}
-                </span>
-              <WorkspaceSyncIndicator state={isOnline ? syncState : 'error'} compact offline={!isOnline} />
-              <Button
-                variant="outline"
-                size="icon"
-                data-noesis-find
-                onClick={(event) => openCommand('find', event.currentTarget)}
-                className="size-9 rounded-full border-border/60 bg-card shadow-sm"
-                aria-label="Find in Noesis"
-              >
-                <Search className="size-4" />
-              </Button>
-            </header>
               {mobileDrawer && (
                 <SheetContent side="left" aria-describedby={undefined} className="noesis-sidebar w-[280px] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
                   <SheetTitle className="sr-only">Navigation</SheetTitle>
@@ -989,7 +938,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none fixed left-1/2 top-[calc(var(--mobile-header-height)+.25rem+env(safe-area-inset-top))] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-lg transition-opacity"
+              className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+.75rem)] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-lg transition-opacity"
               style={{ opacity: Math.min(1, Math.max(0.35, pullDistance / 64)) }}
             >
               <LoaderCircle className={cn('size-4 text-accent', isRefreshing && 'animate-spin')} aria-hidden="true" />
@@ -1013,7 +962,6 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
             <LoopDock
               items={navItems}
               activeView={activeView}
-              attention={attentionTotal}
               onNavigate={handleNavChange}
               onFind={(opener) => openCommand('find', opener)}
               onOpenProfile={onOpenProfile || (() => handleNavChange('profile'))}
@@ -1024,10 +972,14 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
           <nav className={cn('noesis-mobile-nav fixed inset-x-0 bottom-0 z-30 px-2 py-1.5 md:hidden',
             activeView === 'home' ? 'noesis-mobile-nav--desk' : 'border-t bg-background'
           )} aria-label="Primary mobile navigation">
-            <div className="grid grid-cols-5 gap-1">
-              {mobilePrimaryNav.map((item) => {
+            {/* Six slots, with Ask Noesis raised in the middle. It used to have
+                no place on a phone at all — it lived on the desktop dock and in
+                each record's own header — so the one thing that reads a whole
+                workspace was the one thing a phone could not reach. */}
+            <div className="noesis-mobile-nav__row">
+              {mobilePrimaryNav.map((item, index) => {
                 const isActive = activeView === item.view;
-                return (
+                const slot = (
                   <button
                     key={item.id}
                     type="button"
@@ -1035,13 +987,29 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                     aria-label={`Open ${item.label}`}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-11 flex-col items-center justify-center rounded-2xl px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'noesis-mobile-nav__slot flex min-h-11 flex-col items-center justify-center rounded-2xl px-0.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       isActive ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                     )}
                   >
-                    <item.icon className="size-[18px]" aria-hidden="true" />
-                    <span className="mt-0.5 max-w-full whitespace-nowrap noesis-eyebrow noesis-eyebrow--sm">{item.label}</span>
+                    <item.icon className="size-[19px]" aria-hidden="true" />
+                    <span className="mt-0.5 max-w-full truncate text-[10px] normal-case">{item.label}</span>
                   </button>
+                );
+                if (index !== 1) return slot;
+                return (
+                  <React.Fragment key={item.id}>
+                    {slot}
+                    <button
+                      type="button"
+                      onClick={() => handleNavChange('context-desk')}
+                      aria-label="Open Noesis AI"
+                      aria-current={activeView === 'context-desk' ? 'page' : undefined}
+                      className="noesis-mobile-nav__ask"
+                    >
+                      <span className="noesis-mobile-nav__ask-disc"><NoesisAiMark className="size-6" /></span>
+                      <span className="noesis-eyebrow noesis-eyebrow--sm">Ask</span>
+                    </button>
+                  </React.Fragment>
                 );
               })}
               <SheetTrigger asChild>
@@ -1049,11 +1017,11 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                   type="button"
                   aria-label={activeMobileMorePage ? `More pages, current page: ${activeMobileMorePage.title}` : 'More pages'}
                   className={cn(
-                    'flex min-h-11 flex-col items-center justify-center rounded-[var(--button-radius)] px-1 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'noesis-mobile-nav__slot flex min-h-11 flex-col items-center justify-center rounded-2xl px-0.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     activeMobileMorePage ? 'bg-accent/12 text-accent' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                   )}
                 >
-                  <Menu className="size-[18px]" aria-hidden="true" />
+                  <Menu className="size-[19px]" aria-hidden="true" />
                   <span className="mt-0.5 noesis-eyebrow noesis-eyebrow--sm">More</span>
                 </button>
               </SheetTrigger>
@@ -1064,9 +1032,9 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
         <Dialog open={attentionOpen} onOpenChange={setAttentionOpen}>
           <DialogContent onCloseAutoFocus={(event) => restoreOverlayFocus(attentionOpener, event)} className="max-w-lg rounded-3xl border-border bg-card shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="font-headline text-2xl font-semibold italic">Needs Attention</DialogTitle>
+              <DialogTitle className="font-headline text-2xl font-semibold italic">Ways to continue</DialogTitle>
               <DialogDescription>
-                {attentionTotal} distinct items need a next move. An item can appear in more than one category below.
+                Choose a record to revisit. Some records appear in more than one group.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
@@ -1095,7 +1063,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               )) : (
                 <div className="rounded-2xl border border-dashed border-border p-6 text-center">
                   <div className="noesis-eyebrow font-bold text-muted-foreground">Clear</div>
-                  <p className="mt-2 text-sm text-muted-foreground">Nothing currently needs attention.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">No suggestions right now.</p>
                 </div>
               )}
             </div>

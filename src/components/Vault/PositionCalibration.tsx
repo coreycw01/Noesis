@@ -180,15 +180,18 @@ export function PositionMiniScale({ confidence, supportCount, challengeCount, sh
   const cue = showCue ? positionReviewCue(confidence, supportCount, challengeCount) : '';
   return (
     <div className="grid gap-1.5" data-stage-tone="claim">
-      <div className="noesis-mini-scale" aria-hidden="true">
-        {earned !== null && <span className="noesis-mini-scale__gap" style={{ left: `${Math.min(confidence, earned)}%`, width: `${Math.abs(confidence - earned)}%` }} />}
-        {earned !== null && <span className="noesis-mini-scale__earned" style={{ left: `${earned}%` }} />}
-        <span className="noesis-mini-scale__stated" style={{ left: `${confidence}%` }} />
+      <div className="grid gap-2">
+        <div className="flex justify-between gap-2 text-sm"><span>Your confidence</span><strong>{confidence}%</strong></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${confidence}%` }} />
+        </div>
+        <div className="flex justify-between gap-2 text-sm">
+          <span>Grounds in support</span><strong>{earned === null ? 'No grounds yet' : `${earned}%`}</strong>
+        </div>
+        {earned !== null && <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-[hsl(var(--stage-act))]" style={{ width: `${earned}%` }} />
+        </div>}
       </div>
-      <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-        <span>Your confidence <strong className="text-foreground">{confidence}%</strong></span>
-        {earned === null ? <span>No grounds yet</span> : <span title="Share of recorded grounds classified as support, by count">Grounds in support <strong className="text-foreground">{earned}%</strong></span>}
-      </p>
       {earned !== null && <p className="text-xs text-muted-foreground">{supportCount} in support · {challengeCount} {challengeCount === 1 ? 'challenge' : 'challenges'}</p>}
       {cue && <p className="text-xs font-medium text-muted-foreground">{cue}</p>}
     </div>

@@ -53,3 +53,26 @@ export const COMMONWEALTH_PRESETS = [
   { id: 'none-cooperate', label: 'Nobody cooperates', yours: 0, others: 0 },
   { id: 'you-alone', label: 'You alone cooperate', yours: 10, others: 0 },
 ] as const;
+
+export interface CommonwealthPoint {
+  yours: number;
+  you: number;
+  society: number;
+}
+
+/* The same model run across every contribution you could make, holding the
+   others and the multiplier where they are. This is what makes the dilemma
+   visible: your own line and the commonwealth's line lean opposite ways until
+   the multiplier reaches the number of citizens. */
+export function commonwealthCurve({ others, multiplier }: { others: number; multiplier: number }): CommonwealthPoint[] {
+  return Array.from({ length: COMMONWEALTH.endowment + 1 }, (_, yours) => {
+    const { you, society } = runCommonwealth({ yours, others, multiplier });
+    return { yours, you, society };
+  });
+}
+
+/* What one resource is worth when it is contributed, to you and to everyone
+   together. Below one, the two readings disagree, which is the whole world. */
+export function commonwealthReturns(multiplier: number) {
+  return { toYou: multiplier / COMMONWEALTH.citizens, toAll: multiplier };
+}

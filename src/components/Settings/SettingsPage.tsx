@@ -3,8 +3,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { terminate } from 'firebase/firestore';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
-import { useAuth } from '@/firebase';
+import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
+import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
 import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
@@ -231,6 +233,7 @@ export function SettingsPage({
   profileSummary,
 }: SettingsPageProps) {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [drafts, setDrafts] = useState<SettingsState>(() => {
     const cached = draftCache.current;
@@ -443,13 +446,30 @@ export function SettingsPage({
   const deleteAccount = async () => {
     if (!user || reviewMode || deletingAccount) return;
     setDeletingAccount(true);
+    let listenersStopped = false;
     try {
+      // First ask the server whether the delete can run (recent sign-in), without deleting anything.
+      const check = await authenticatedFetch('/api/account/delete?check=1', { method: 'POST' });
+      const checked = await check.json().catch(() => ({}));
+      if (!check.ok) throw new Error(checked.error || 'Account deletion failed.');
+      // Stop every live listener and queued write, so nothing in this tab
+      // recreates workspace records while the server is deleting them.
+      await terminate(firestore);
+      listenersStopped = true;
       const response = await authenticatedFetch('/api/account/delete', { method: 'POST' });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Account deletion failed.');
       setDeleteAccountOpen(false);
       await signOut(auth).catch(() => undefined);
       toast({ title: 'Account deleted', description: 'Your Noesis workspace and sign-in account were deleted.' });
+      // The stopped database can't be reused, so start fresh at the sign-in page.
+      window.setTimeout(() => window.location.assign('/'), 1500);
+    } catch (error) {
+      if (listenersStopped) {
+        // Nothing was deleted or the delete was rolled back; reload to reconnect the workspace.
+        window.setTimeout(() => window.location.reload(), 2500);
+      }
+      throw error;
     } finally {
       setDeletingAccount(false);
     }
@@ -1434,15 +1454,22 @@ function sectionLabel(section: SettingsSectionKey) {
   }
 }
 
-const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string }> = [
-  { key: 'encounter', stage: 'Notice', pages: 'Library, Sources, Annotations, My Desk' },
-  { key: 'outline', stage: 'Outline', pages: 'Concepts' },
-  { key: 'examine', stage: 'Examine', pages: 'Inquiries' },
-  { key: 'claim', stage: 'Stand', pages: 'Positions' },
-  { key: 'act', stage: 'Implement', pages: 'Practices, The Forge, Commitments' },
-  { key: 'integrate', stage: 'Perspective', pages: 'Works, Atlas, Evolution' },
-  { key: 'more', stage: 'More', pages: 'Profile, Settings, Context Desk' },
-];
+/* Which pages wear each colour, read from the page definitions rather than
+   typed out again: the hand-written list had gone stale, naming Evolution
+   under a stage it no longer belongs to and leaving Artifacts out. */
+const STAGE_COLOR_ROWS: Array<{ key: StageColorKey; stage: string; pages: string }> = (
+  ['encounter', 'outline', 'examine', 'claim', 'act', 'integrate', 'more'] as StageColorKey[]
+).map((key) => {
+  const pages = NOESIS_PAGE_DEFINITIONS
+    .filter((page) => noesisPageTone(page.view, page.section) === key)
+    .map((page) => page.title);
+  const sections = NOESIS_NAV_SECTIONS.filter((section) => NOESIS_NAV_SECTION_TONE[section] === key);
+  return {
+    key,
+    stage: sections.map((section) => NOESIS_LOOP_LABELS[section]).join(' and ') || 'Review',
+    pages: pages.join(', ') || 'Review marks, wherever a result is waiting to be read',
+  };
+});
 
 /* Colours a person picks for their own pages. These are data, not design
    tokens: they are stored on the workspace and must stay the same colour

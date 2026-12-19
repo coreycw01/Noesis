@@ -63,6 +63,7 @@ const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
 const Crucible = dynamic(() => import('@/components/Exercises/Crucible').then((module) => module.Crucible), { ssr: false });
+const CrucibleIndex = dynamic(() => import('@/components/Exercises/CrucibleIndex').then((module) => module.CrucibleIndex), { ssr: false });
 const ForgeContext = dynamic(() => import('@/components/Exercises/ForgeContext').then((module) => module.ForgeContext), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
 const ProfileRoutePage = dynamic(() => import('./ProfileRoutePage').then((module) => module.ProfileRoutePage));
@@ -153,6 +154,8 @@ export interface NoesisRouteContentProps {
   attachSourcePhoto: (sourceId: string, photo: import('@/lib/types').StoredAsset) => Promise<void>;
   deleteMedia: (id: string) => void;
   updateAnnotation: (sourceId: string, annotation: Annotation, approval?: import('@/lib/annotation-ai-review').AnnotationReviewApproval) => void | Promise<Annotation | void>;
+  saveAnnotationGameApproval: (approval: import('@/lib/annotation-game').AnnotationGameApproval) => Promise<void>;
+  saveFieldGameApproval: (approval: import('@/lib/field-games').FieldGameApproval) => Promise<void>;
   deleteAnnotation: (sourceId: string, annotationId: string) => Promise<void>;
   createIdea: (data: {
     title: string;
@@ -279,6 +282,8 @@ export function NoesisRouteContent({
   attachSourcePhoto,
   deleteMedia,
   updateAnnotation,
+  saveAnnotationGameApproval,
+  saveFieldGameApproval,
   deleteAnnotation,
   createIdea,
   addPhilosophicalLink,
@@ -324,7 +329,7 @@ export function NoesisRouteContent({
 }: NoesisRouteContentProps) {
   const canonicalInquiries = allQuestions(media, questions);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
-  const { routeState: { cruciblePositionId, forgeSource } } = useNoesisRoute();
+  const { routeState: { cruciblePositionId, crucibleIndex, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
     if (focusedConceptId) return { type: 'concept' as const, id: focusedConceptId, label: concepts.find((item) => item.id === focusedConceptId)?.name };
@@ -483,9 +488,6 @@ export function NoesisRouteContent({
     case 'source-index':
       return <SourceIndexRoutePage media={media} vault={vault} drafts={drafts} practices={practices} questions={questions} onNavigate={navigateToView} />;
     case 'exercises':
-      if (cruciblePositionId) {
-        return <Crucible key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
-      }
       if (forgeSource) {
         const held = forgeSource.type === 'concept' ? concepts.find(({ id }) => id === forgeSource.id)?.name
           : forgeSource.type === 'inquiry' ? questions.find(({ id }) => id === forgeSource.id)?.text
@@ -495,10 +497,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} showCrucible onNavigate={(target) => {
-        const id = target.targetId || null;
-        navigateToView(target.view, { conceptId: target.view === 'concepts' ? id : null, questionId: target.view === 'questions' ? id : null, positionId: target.view === 'vault' ? id : null, sourceId: target.view === 'library' ? id : null, practiceId: target.view === 'labs' ? id : null });
-      }} />;
+      return <ExercisesTable concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
     case 'goals':
       return <GoalsRoutePage goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media} positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal} onSaveCheckIn={saveGoalCheckIn} focusedGoalId={focusedGoalId} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={(method) => {
         try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }
@@ -531,6 +530,14 @@ export function NoesisRouteContent({
         />
       );
     case 'vault':
+      if (crucibleIndex) {
+        return <CrucibleIndex entries={vault} reviewMode={isReviewWorkspace} onStartClaim={async (statement) => await addVaultEntry({
+          title: statement.slice(0, 80), statement, description: '', status: 'draft', confidence: 50,
+        })} />;
+      }
+      if (cruciblePositionId) {
+        return <Crucible key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
+      }
       return (
         <PositionsRoutePage
           aiSettings={aiSettings}
@@ -594,7 +601,7 @@ export function NoesisRouteContent({
       return <PracticesRoutePage renderCommitments={onOpenPraxis => <GoalsRoutePage
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
         positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
-        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis}
+        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis} withinPraxis
       />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={focusedPracticeId} onNavigate={navigateToView} />;
     case 'settings':
       return (

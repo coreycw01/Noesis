@@ -7,10 +7,10 @@ import { Eyebrow } from '@/components/ui/eyebrow';
 import { Panel } from '@/components/ui/panel';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { cn } from '@/lib/utils';
-import type { Concept, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import {
-  buildBlanks, buildChain, buildMatch, buildOdd, buildSort, seededShuffle,
-  SORT_BINS, type SortCard, type StatementKind,
+  buildBlanks, buildChain, buildCollectionGuess, buildMatch, buildOdd, seededShuffle,
+  GUESS_COLLECTIONS, type GuessCollection,
 } from '@/lib/exercise-games';
 
 /** One verdict line, in the voice every game uses. */
@@ -147,49 +147,70 @@ function BlanksGame({ concepts, seed }: { concepts: Concept[]; seed: string }) {
   );
 }
 
-/** Sort statements from your workspace back into the kind of thing they are. */
-function SortGame({ concepts, inquiries, positions, practices, seed }: { concepts: Concept[]; inquiries: Question[]; positions: VaultEntry[]; practices: Practice[]; seed: string }) {
-  const cards = useMemo(() => buildSort(concepts, inquiries, positions, practices, seed), [concepts, inquiries, positions, practices, seed]);
-  const [placed, setPlaced] = useState<Record<string, StatementKind>>({});
-  const [picked, setPicked] = useState<string | null>(null);
+function GuessCollectionGame({ concepts, inquiries, positions, practices, media, drafts, seed }: {
+  concepts: Concept[]; inquiries: Question[]; positions: VaultEntry[]; practices: Practice[]; media: Media[]; drafts: Draft[]; seed: string;
+}) {
+  const [dayRound, setDayRound] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<GuessCollection | null>(null);
   const [checked, setChecked] = useState(false);
-  const dragged = useRef<string | null>(null);
-  if (cards.length < 4) return <SectionEmpty title="Not enough records yet." hint="A position, an inquiry, a concept and a practice are enough to start." />;
-  const unplaced = cards.filter((card) => !placed[card.id]);
-  const right = cards.filter((card) => placed[card.id] === card.kind).length;
-  const drop = (kind: StatementKind, id: string | null) => {
-    if (!id) return;
-    setPlaced((current) => ({ ...current, [id]: kind }));
-    setPicked(null); setChecked(false);
-  };
-  const cardFace = (card: SortCard) => (
-    <button key={card.id} type="button" aria-pressed={picked === card.id} draggable
-      onDragStart={() => { dragged.current = card.id; }}
-      className={cn('noesis-game__card noesis-game__card--sort', picked === card.id && 'is-picked', checked && placed[card.id] && (placed[card.id] === card.kind ? 'is-right' : 'is-wrong'))}
-      onClick={() => { if (placed[card.id]) { setPlaced((c) => { const next = { ...c }; delete next[card.id]; return next; }); setChecked(false); return; } setPicked(picked === card.id ? null : card.id); }}>
-      “{card.text}”
-    </button>
+  const [score, setScore] = useState(0);
+  const cards = useMemo(() => buildCollectionGuess({ concepts, inquiries, positions, practices, media, drafts }, seed + ':' + dayRound),
+    [concepts, inquiries, positions, practices, media, drafts, seed, dayRound]);
+  const card = cards[index];
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const prompt = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return;
+    if (checked && card) nextButton.current?.focus();
+    else prompt.current?.focus();
+  }, [index, checked, card]);
+
+  function next() {
+    moveFocus.current = true;
+    setChoice(null);
+    setChecked(false);
+    setIndex(index + 1);
+  }
+
+  if (!card) return (
+    <div className="grid gap-3">
+      <h2 className="font-semibold" tabIndex={-1} ref={prompt}>Round complete</h2>
+      <p>You matched {score} of {cards.length} to their collections.</p>
+      <Button type="button" className="w-fit" onClick={() => { setDayRound(dayRound + 1); setIndex(0); setScore(0); }}>Play again</Button>
+    </div>
   );
+
   return (
-    <div className="noesis-game">
-      <div className="noesis-game__deck">{unplaced.map(cardFace)}{!unplaced.length && <span className="text-sm text-muted-foreground">All sorted. Check your answer.</span>}</div>
-      <div className="noesis-game__bins">
-        {SORT_BINS.map((bin) => (
-          <div key={bin.kind} data-tone={bin.tone} className="noesis-game__bin"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => { event.preventDefault(); drop(bin.kind, dragged.current); dragged.current = null; }}
-            onClick={() => drop(bin.kind, picked)}>
-            <Eyebrow size="sm" tone={bin.tone}>{bin.label}</Eyebrow>
-            <span className="text-xs text-muted-foreground">{bin.hint}</span>
-            {cards.filter((card) => placed[card.id] === bin.kind).map(cardFace)}
-          </div>
+    <div className="grid gap-4">
+      <h2 className="font-semibold" tabIndex={-1} ref={prompt}>Where does this belong? · {index + 1} of {cards.length}</h2>
+      <blockquote className="whitespace-pre-wrap break-words border-l-2 border-border pl-3">{card.text}</blockquote>
+      <div role="group" aria-label="Collections" className="flex flex-wrap gap-2">
+        {(Object.keys(GUESS_COLLECTIONS) as GuessCollection[]).map(collection => (
+          <Button key={collection} type="button" aria-pressed={choice === collection} disabled={checked}
+            variant={choice === collection ? 'default' : 'outline'} onClick={() => setChoice(collection)}>{collection}</Button>
         ))}
       </div>
-      <div className="noesis-game__bar">
-        <Button variant="primary" size="sm" disabled={unplaced.length > 0} onClick={() => setChecked(true)}>Check</Button>
-        <Button variant="ghost" size="sm" onClick={() => { setPlaced({}); setPicked(null); setChecked(false); }}>Start over</Button>
+      {checked && (
+        <p role="status">
+          <strong>{choice === card.collection ? 'Right.' : 'It belongs in ' + card.collection + '.'}</strong>{' '}
+          {choice === card.collection && <>{card.collection}. </>}{GUESS_COLLECTIONS[card.collection]}
+          {card.example && <span className="block text-sm text-muted-foreground">Example card</span>}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {checked ? <Button ref={nextButton} type="button" onClick={next}>{index + 1 === cards.length ? 'See score' : 'Next card'}</Button> :
+          <>
+            <Button type="button" disabled={!choice} onClick={() => {
+              moveFocus.current = true;
+              setChecked(true);
+              if (choice === card.collection) setScore(score + 1);
+            }}>Check answer</Button>
+            <Button type="button" variant="ghost" onClick={next}>Skip</Button>
+          </>}
       </div>
-      <Verdict state={!checked ? 'none' : right === cards.length ? 'right' : 'wrong'} right={`All ${cards.length} sorted.`} wrong={`${right} of ${cards.length}. Each card came from the part of the workspace that names its kind.`} />
     </div>
   );
 }
@@ -270,26 +291,28 @@ function OddGame({ positions, seed }: { positions: VaultEntry[]; seed: string })
 export const QUICK_EXERCISES = [
   { id: 'match', title: 'Match the term', hint: 'Pair each concept with its definition.', icon: Link2 },
   { id: 'blanks', title: 'Fill the blanks', hint: 'Recall the missing words in a definition.', icon: TextCursorInput },
-  { id: 'sort', title: 'Sort the statements', hint: 'Sort your records by what kind of statement they make.', icon: ListFilter },
+  { id: 'sort', title: 'Guess the Collection', hint: 'Decide where a saved record or example belongs.', icon: ListFilter },
   { id: 'chain', title: 'Build the argument', hint: 'Order the grounds that lead to a claim.', icon: ListOrdered },
   { id: 'odd', title: 'Spot the objection', hint: 'Find the challenge hidden among a claim’s grounds.', icon: ShieldAlert },
 ] as const;
 
 export type QuickExerciseId = (typeof QUICK_EXERCISES)[number]['id'];
 
-export function ExerciseGame({ game, concepts, inquiries, positions, practices, seed }: {
+export function ExerciseGame({ game, concepts, inquiries, positions, practices, media, drafts, seed }: {
   game: QuickExerciseId;
   concepts: Concept[];
   inquiries: Question[];
   positions: VaultEntry[];
   practices: Practice[];
+  media: Media[];
+  drafts: Draft[];
   seed: string;
 }) {
   return (
     <Panel size="lg">
       {game === 'match' && <MatchGame concepts={concepts} seed={seed} />}
       {game === 'blanks' && <BlanksGame concepts={concepts} seed={seed} />}
-      {game === 'sort' && <SortGame concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} seed={seed} />}
+      {game === 'sort' && <GuessCollectionGame concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} media={media} drafts={drafts} seed={seed} />}
       {game === 'chain' && <ChainGame positions={positions} seed={seed} />}
       {game === 'odd' && <OddGame positions={positions} seed={seed} />}
     </Panel>
