@@ -13,7 +13,7 @@ html.room-night { color-scheme: dark;
   --paper: #1C1E22; --panel: #24262B; --sheet: #2A2C31; --ink: #EEEBF4; --quiet: #A7A9B3; --line: #D9D4CB; --hair: #3A3C43; --accent: #C9AEFC;
   --enc: #EFCC3E; --def: #C9CDD2; --q: #9F9DE2; --cla: #DC7B5B; --act: #41B97F; --exp: #90B1D5; --int: #CDA2C9; }
 
-#room { position: fixed; inset: 0; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink);
+#room { position: fixed; inset: 0; overflow: clip; background: var(--paper); font-family: var(--sans); color: var(--ink);
   /* scenery: low contrast */
   --wall: #F1EADC; --wall2: #EAE1D1; --floor: #DCC9AA; --sl: #B3A493; --sf: #F5EFE4; --sw: #DDCCB0; --glass: #D3E2EA;
   /* instruments: full ink, their own materials */
@@ -84,6 +84,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-blinkA{ 0%,45%,100% { opacity: 1; } 50%,95% { opacity: .18; } }
 @keyframes rm-blinkB{ 0%,45%,100% { opacity: .18; } 50%,95% { opacity: 1; } }
 @keyframes rm-lever { 0%,40%,100% { transform: rotate(0); } 50%,60% { transform: rotate(-22deg); } }
+@keyframes rm-fall  { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 70% { transform: translateY(16px); opacity: 1; } 78%,100% { transform: translateY(18px); opacity: 0; } }
 @keyframes rm-tw    { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes rm-drip  { 0%,55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 95% { transform: translateY(70px); opacity: 1; } 100% { transform: translateY(74px); opacity: 0; } }
 @keyframes rm-flip  { 0%,80% { transform: translateY(0) rotate(0); } 85% { transform: translateY(-36px) rotate(0); } 93% { transform: translateY(-36px) rotate(180deg); } 98%,100% { transform: translateY(0) rotate(180deg); } }
@@ -255,9 +256,9 @@ const mv = (k, d, ox, oy, inner, dl = 0) => `<g class="mv" style="--k:rm-${k};--
 const shade = (cx, cy, rx, ry) => `<ellipse class="shade" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
 const shadeR = (x, y, w, h, rx = 6) => `<rect class="shade wall" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const obj = (id, box, art, extra = '') => { const [x, y, w, h] = box, it = I[id];
+const obj = (id, box, art, extra = '') => { const [x, y, w, h, hd] = box, it = I[id];
   return `<g class="obj" data-i="${id}" tabindex="0" role="button" aria-label="${it.n}" style="--c:var(${it.c});--m:${it.m}${it.a ? `;--a:${it.a}` : ''}">
-    <rect class="halo" x="${x - 8}" y="${y - 8}" width="${w + 16}" height="${h + 16}" rx="12"/><g class="art">${art}</g><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}"/>${extra}
+    ${hd ? `<path class="halo" d="${hd}" stroke-linejoin="round"/>` : `<rect class="halo" x="${x - 8}" y="${y - 8}" width="${w + 16}" height="${h + 16}" rx="12"/>`}<g class="art">${art}</g><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}"/>${extra}
     <g class="mark"><circle class="pulse" cx="${x + w - 4}" cy="${y + 4}" r="5"/><circle cx="${x + w - 4}" cy="${y + 4}" r="5"/></g></g>`; };
 const gear = (x, y, rr, teeth, cls = 'M') => { let d = ''; for (let k = 0; k < teeth; k++) { const a0 = k / teeth * Math.PI * 2, a1 = (k + .5) / teeth * Math.PI * 2, q = (a, R) => `${(x + Math.cos(a) * R).toFixed(1)} ${(y + Math.sin(a) * R).toFixed(1)}`;
   d += `${k ? 'L' : 'M'}${q(a0, rr)}L${q(a0, rr + 7)}L${q(a1, rr + 7)}L${q(a1, rr)}`; } return pth(d + 'Z', cls) + ci(x, y, rr * .38, 'P') + ci(x, y, 3, 'K'); };
@@ -299,8 +300,9 @@ s += r(390, 520, 420, 120, 'W') + r(398, 506, 404, 22, 'P', 10) + ln(470, 520, 4
 // The veil: both curtains, plum, stirring.
 const curtain = (x0, dir) => { let d = `M${x0} 40`; for (let k = 0; k <= 6; k++) d += `L${x0 + dir * (k * 14)} ${40 + (k % 2 ? 6 : 0)}`; d += `C${x0 + dir * 96} 220 ${x0 + dir * 60} 380 ${x0 + dir * 70} 600L${x0} 610Z`;
   let f = ''; for (let k = 1; k < 5; k++) f += pth(`M${x0 + dir * k * 16} 48C${x0 + dir * (k * 16 + 10)} 240 ${x0 + dir * k * 12} 420 ${x0 + dir * k * 14} 600`, 'l'); return pth(d, 'M') + f; };
-s += r(320, 34, 560, 10, 'W', 4);
-s += obj('veil', [326, 40, 92, 572], mv('draw', 12, 330, 40, curtain(330, 1)) + mv('draw', 12, 870, 40, curtain(870, -1)), `<rect class="halo" x="774" y="32" width="108" height="588" rx="12"/><rect class="hit" x="782" y="40" width="92" height="572"/>`);
+const rod = `<rect x="318" y="33" width="564" height="10" rx="5" fill="#B58A3E" stroke="var(--il)" stroke-width="1.8"/><circle cx="314" cy="38" r="9" fill="#B58A3E" stroke="var(--il)" stroke-width="1.8"/><circle cx="886" cy="38" r="9" fill="#B58A3E" stroke="var(--il)" stroke-width="1.8"/>`
+  + [344, 372, 400, 800, 828, 856].map(x => `<circle cx="${x}" cy="44" r="5" fill="none" stroke="var(--il)" stroke-width="1.6"/>`).join('');
+s += obj('veil', [326, 40, 92, 572, 'M296 20H904V58H884V624H764V58H436V624H316V58H296Z'], rod + mv('draw', 12, 330, 40, curtain(330, 1)) + mv('draw', 12, 870, 40, curtain(870, -1)), `<rect class="hit" x="782" y="40" width="92" height="572"/><rect class="hit" x="306" y="26" width="588" height="26"/>`);
 // The ship model on its table: hull bobbing, sails filling, flag flying.
 s += r(96, 430, 226, 14, 'W', 3) + ln(116, 444, 116, 640) + ln(302, 444, 302, 640) + ln(116, 600, 302, 600, 'l');
 let hull = pth('M140 400q90 26 180 0l-14 26h-152z', 'M'); for (let k = 0; k < 8; k++) hull += ln(156 + k * 20, 405, 160 + k * 20, 424, 'l');
@@ -314,8 +316,8 @@ const iceAt = (cx, by, k) => { const f = n => +(n * k).toFixed(1), X = n => +(cx
   + mv('berg', 5, cx, Y(-40), `<path d="M${X(-20)} ${Y(-40)}l${f(20)} ${f(-30)}l${f(12)} ${f(12)}l${f(10)} ${f(-4)}l${f(8)} ${f(22)}z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M${X(-26)} ${Y(-40)}h${f(58)}l${f(-8)} ${f(22)}l${f(-22)} ${f(8)}l${f(-22)} ${f(-10)}z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
   + `<path d="M${X(-42)} ${Y(-40)}${Array.from({ length: 5 }, (_, i) => i ? `t${f(16)} 0` : `q${f(8)} ${f(-4)} ${f(16)} 0`).join('')}" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
   + pth(`M${X(-46)} ${Y(-6)}q0 ${f(-88)} ${f(46)} ${f(-88)}q${f(46)} 0 ${f(46)} ${f(88)}`, 'o') + pth(`M${X(-32)} ${Y(-52)}q${f(4)} ${f(-24)} ${f(22)} ${f(-30)}`, 'o', 'opacity:.4'); };
-s += r(928, 430, 196, 14, 'W', 3) + ln(948, 444, 948, 640) + ln(1104, 444, 1104, 640) + ln(948, 600, 1104, 600, 'l');
-s += obj('ice', [956, 300, 140, 132], iceAt(1026, 430, 1.3));
+s += r(880, 430, 186, 14, 'W', 3) + ln(898, 444, 898, 640) + ln(1048, 444, 1048, 640) + ln(898, 600, 1048, 600, 'l');
+s += obj('ice', [910, 306, 136, 126], iceAt(973, 430, 1.22));
 
 /* ===== Desk: your own thinking, up close. Ladder, caliper, dice, the machine, the drawers. ===== */
 s += r(1176, 110, 388, 530, 'W', 2);
@@ -337,11 +339,25 @@ let drw = r(2020, 572, 210, 68, 'M'); for (let k = 0; k < 3; k++) drw += `<g cla
 s += obj('drawer', [2016, 568, 218, 74], drw);
 // Lamp.
 s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L') + pth('M2178 432l64-10l12 42l-86 10z', 'P') + `<ellipse class="lamp-pool" cx="2060" cy="560" rx="380" ry="150" fill="url(#rm-lamp)"/>`;
-// The caliper, brass and steel, alone on the desk. Its jaw slides.
-const calArt = shade(1770, 552, 130, 5) + r(1640, 506, 260, 16, 'S', 3) + Array.from({ length: 24 }, (_, k) => ln(1660 + k * 10, 506, 1660 + k * 10, k % 5 ? 511 : 515, 'l')).join('')
-  + pth('M1650 522v28l-10 2v-30z', 'M') + pth('M1650 506v-16l-8-4v20z', 'M') + ci(1645, 514, 2.4, 'A')
-  + mv('jaw', 6, 1780, 520, pth('M1770 522v28l-8 2v-30z', 'M') + pth('M1770 500v-10l8-4v14z', 'M') + r(1756, 500, 46, 28, 'M', 4) + r(1762, 505, 34, 4, 'A', 1) + ci(1794, 540, 7, 'A') + ci(1779, 518, 2.4, 'A'));
-s += obj('distill', [1632, 482, 276, 76], calArt);
+// The caliper, as in the instrument: silver beam with a word scale (1 to 40), a long pointed fixed jaw,
+// a sliding jaw with a readout window and a knurled gold wheel. The jaw slides in, then back out.
+const CX = [[1, 1712], [3, 1730], [5, 1748], [10, 1784], [20, 1822], [40, 1880]];
+let calArt = shade(1770, 552, 132, 5)
+  + r(1640, 496, 260, 16, 'S', 3) + ln(1646, 500, 1894, 500, 'o')
+  + Array.from({ length: 39 }, (_, k) => ln(1700 + k * 5, 512, 1700 + k * 5, k % 5 ? 508.5 : 505.5, 'l')).join('')
+  + CX.map(([n, x]) => `<text x="${x}" y="504" text-anchor="middle" style="font:600 6.5px var(--sans);fill:var(--il)">${n}</text>`).join('')
+  // label plate with lines, like the instrument's
+  + r(1654, 499, 22, 11, 'C', 2) + ln(1658, 503, 1672, 503, 'l') + ln(1658, 506.5, 1668, 506.5, 'l')
+  // fixed jaw: long and pointed below, a small nib above
+  + pth('M1642 512h14v30l-7 12l-7-12z', 'S') + ln(1649, 516, 1649, 546, 'l') + pth('M1642 496v-10l7-4h3v14z', 'S') + ci(1649, 527, 2, 'A');
+calArt += mv('jaw', 6, 1820, 504,
+  pth('M1806 518h14v26l-7 12l-7-12z', 'S') + ln(1813, 522, 1813, 548, 'l') + pth('M1808 492v-10l3-4h6l3 4v10z', 'S')
+  + r(1798, 490, 46, 28, 'S', 4) + `<rect x="1806" y="494" width="30" height="13" rx="2" fill="var(--card)" stroke="var(--a)" stroke-width="1.8"/>`
+  + `<text x="1821" y="503.6" text-anchor="middle" style="font:600 8px var(--serif);fill:var(--il)">32</text>` + ln(1802, 511, 1840, 511, 'l')
+  + ci(1803, 494, 1.6, 'A') + ci(1839, 494, 1.6, 'A') + ci(1803, 514, 1.6, 'A') + ci(1839, 514, 1.6, 'A')
+  + mv('spin', 6, 1852, 526, ci(1852, 526, 8, 'A') + Array.from({ length: 12 }, (_, k) => { const an = k * Math.PI / 6; return ln(1852 + Math.cos(an) * 5, 526 + Math.sin(an) * 5, 1852 + Math.cos(an) * 8, 526 + Math.sin(an) * 8, 'l'); }).join('') + ci(1852, 526, 2.2, 'K'))
+  + ln(1844, 516, 1849, 521, 'L'));
+s += obj('distill', [1632, 474, 276, 84], calArt);
 // Three dice, ivory, red and blue: one rolls now and then; come close and they all roll.
 // Three twelve-sided dice, as in the instrument: ivory, red and blue, numbers on their faces. One rolls now and then; come close and they all roll.
 const d12 = (cx, R, fill, ink, num, dl) => { const cy = 552 - R * .96, P = (a, rr) => `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`, rad = d => d * Math.PI / 180;
@@ -364,13 +380,21 @@ s += obj('machine', [2060, 444, 108, 112], macAt(2064, 548, .6));
 /* ===== Workbench: things you test and take apart. Gears, fuse box, dominoes, rule box, bridge, sieve. ===== */
 s += r(2520, 170, 640, 290, 'P', 4);
 for (let x = 2540; x < 3150; x += 24) for (let y = 190; y < 450; y += 24) s += `<circle cx="${x}" cy="${y}" r="1.6" fill="var(--sl)" opacity=".6"/>`;
-// Loop gears on the pegboard: four wheels and a moving belt.
-const LG = [[2640, 230, 1], [2750, 300, -1], [2640, 370, 1], [2560, 300, -1]];
-let lg = `<path d="M2640 230L2750 300L2640 370L2560 300Z" fill="none" stroke="var(--il)" stroke-width="6" stroke-linejoin="round"/><path d="M2640 230L2750 300L2640 370L2560 300Z" fill="none" stroke="var(--m)" stroke-width="3" stroke-dasharray="12 12" style="animation:rm-belt 1.6s linear infinite"/>`;
-LG.forEach(([x, y, d], k) => lg += mv(d > 0 ? 'spin' : 'spinr', 10, x, y, gear(x, y, 26, 12)));
+// Loop gears on the pegboard, drawn as in the instrument: four belt wheels in a diamond, the first one green.
+// An open belt turns the next wheel the same way; a crossed belt turns it back. (Stress, sleep, focus, mistakes.)
+const LP = [[2650, 236], [2748, 306], [2650, 376], [2552, 306]], LS = [-1, 1, -1, 1], LR = 24;
+const pulley = (x, y, first) => `<circle cx="${x}" cy="${y}" r="${LR}" fill="${first ? 'var(--m)' : 'var(--card)'}" stroke="var(--il)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${LR - 5}" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/><circle cx="${x}" cy="${y}" r="${(LR * .62).toFixed(1)}" fill="${first ? 'color-mix(in srgb,var(--m) 70%,#fff)' : 'var(--card)'}" stroke="var(--il)" stroke-width="1.4"/>`
+  + [0, 1, 2].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; return `<line x1="${x}" y1="${y}" x2="${(x + Math.cos(a) * LR * .62).toFixed(1)}" y2="${(y + Math.sin(a) * LR * .62).toFixed(1)}" stroke="var(--il)" stroke-width="1.8" stroke-linecap="round"/>`; }).join('') + `<circle cx="${x}" cy="${y}" r="3.2" fill="var(--il)"/>`;
+let lg = '', dirs = [1]; for (let i = 1; i < 4; i++) dirs[i] = dirs[i - 1] * LS[i - 1];
+LP.forEach((A, i) => { const B = LP[(i + 1) % 4], dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy), nx = -dy / d * (LR - 2), ny = dx / d * (LR - 2);
+  const segs = LS[i] > 0 ? [[A[0] + nx, A[1] + ny, B[0] + nx, B[1] + ny], [A[0] - nx, A[1] - ny, B[0] - nx, B[1] - ny]] : [[A[0] + nx, A[1] + ny, B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny, B[0] + nx, B[1] + ny]];
+  segs.forEach(([x1, y1, x2, y2]) => lg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--il)" stroke-width="5" stroke-linecap="round"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--m)" stroke-width="2.6" stroke-dasharray="7 5" stroke-linecap="round" style="animation:rm-belt 2.2s linear infinite"/>`); });
+LP.forEach(([x, y], k) => lg += mv(dirs[k] > 0 ? 'spin' : 'spinr', 8, x, y, pulley(x, y, k === 0)));
 s += obj('loop', [2524, 194, 262, 214], lg);
 // Tools, for company.
-s += pth('M2880 220v120M2866 220h28', 'L');
+s += [2830, 2896].map(x => ci(x, 212, 3, 'K')).join('')
+  + r(2826, 218, 8, 104, 'W', 3) + r(2808, 210, 44, 16, 'P', 3) + pth('M2852 213q10 3 12 10', 'L')
+  + r(2891, 218, 10, 44, 'W', 4) + ln(2893, 226, 2893, 254, 'l') + ln(2899, 226, 2899, 254, 'l') + r(2894, 262, 4, 52, 'P', 1) + pth('M2894 314l2 8l2-8', 'L');
 // The fuse box, on the pegboard by the bench: green steel, amber fuses, one of them flickering.
 const fuseAt = (ox, oy) => { let fb = shadeR(ox + 8, oy + 10, 150, 190) + r(ox, oy, 150, 190, 'M', 6) + `<rect x="${ox + 12}" y="${oy + 12}" width="126" height="166" rx="3" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/>`;
   for (let k = 0; k < 3; k++) { const f = r(ox + 26 + k * 36, oy + 36, 26, 60, 'A', 4) + ln(ox + 39 + k * 36, oy + 44, ox + 39 + k * 36, oy + 88, 'l'); fb += k === 1 ? mv('flick', 4, ox + 75, oy + 66, f) : f; }
@@ -390,8 +414,8 @@ s += obj('tree', [3180, 340, 214, 94], dm);
 s += r(2490, 552, 1020, 26, 'W', 3) + r(2510, 578, 24, 62, 'W') + r(3466, 578, 24, 62, 'W') + ln(2534, 610, 3466, 610, 'l');
 // Rule box: navy, ivory number tiles, two lamps taking turns, a lever.
 let rb = shade(2670, 553, 116, 5) + r(2560, 452, 220, 100, 'M', 6); [0, 1, 2].forEach(k => rb += r(2576 + k * 40, 470, 32, 44, 'C', 4) + `<text x="${2592 + k * 40}" y="500" text-anchor="middle" style="font:600 19px var(--serif)">${[2, 4, 6][k]}</text>`);
-rb += mv('blinkA', 3, 2712, 482, `<circle cx="2712" cy="482" r="11" fill="#4FBF7A" stroke="var(--il)" stroke-width="1.6"/>`) + mv('blinkB', 3, 2746, 482, `<circle cx="2746" cy="482" r="11" fill="#E0563C" stroke="var(--il)" stroke-width="1.6"/>`);
-rb += mv('lever', 3, 2730, 540, ln(2730, 540, 2760, 508, 'L') + ci(2762, 505, 7, 'K')) + Array.from({ length: 6 }, (_, k) => ci(2584 + k * 14, 534, 4, 'C')).join('');
+rb += r(2698, 464, 28, 52, 'M2', 4) + mv('blinkA', 3, 2712, 478, `<circle cx="2712" cy="478" r="9" fill="#4FBF7A" stroke="var(--il)" stroke-width="1.6"/>`) + mv('blinkB', 3, 2712, 502, `<circle cx="2712" cy="502" r="9" fill="#E0563C" stroke="var(--il)" stroke-width="1.6"/>`);
+rb += mv('lever', 3, 2756, 536, `<line x1="2756" y1="536" x2="2756" y2="476" stroke="var(--il)" stroke-width="6" stroke-linecap="round"/><line x1="2756" y1="536" x2="2756" y2="476" stroke="var(--card)" stroke-width="3" stroke-linecap="round"/>` + ci(2756, 472, 7, 'K')) + r(2742, 528, 28, 16, 'M2', 3) + ci(2756, 536, 3, 'K') + Array.from({ length: 6 }, (_, k) => ci(2584 + k * 14, 534, 4, 'C')).join('');
 s += obj('rule', [2552, 444, 236, 112], rb);
 // Analogy bridge: two banks, a river, planks, and someone testing it.
 let br = shade(2946, 553, 120, 5) + `<rect x="2830" y="520" width="232" height="32" rx="4" fill="var(--a)" opacity=".55" stroke="var(--il)" stroke-width="1.4"/>`
@@ -400,13 +424,29 @@ let br = shade(2946, 553, 120, 5) + `<rect x="2830" y="520" width="232" height="
 for (let k = 0; k < 6; k++) { const p = r(2872 + k * 25, 494, 22, 7, 'M', 2); br += k === 3 ? mv('dip', 8, 2958, 497, p) : p; }
 br += ln(2870, 470, 3022, 470, 'l') + mv('walk', 8, 2850, 480, `<circle cx="2850" cy="474" r="5" fill="var(--def)" stroke="var(--il)" stroke-width="1.4"/><path d="M2843 494q0-14 7-14q7 0 7 14z" fill="var(--def)" stroke="var(--il)" stroke-width="1.4"/>`);
 s += obj('bridge', [2822, 462, 248, 94], br);
-// Sieve: a steel tray of laptops; the flagged ones blink.
-let sv = shade(3236, 553, 128, 5) + r(3110, 470, 250, 82, 'M2', 6) + pth('M3120 470l20-30h210l20 30', 'o');
-for (let y = 484; y < 544; y += 12) for (let x = 3124; x < 3350; x += 12) { const lit = rnd() < .035;
-  sv += lit ? mv('tw', 1.6, x, y, `<circle cx="${x}" cy="${y}" r="3.6" fill="var(--a)" stroke="var(--il)" stroke-width=".8"/>`, -rnd() * 1.6) : `<circle cx="${x}" cy="${y}" r="3.4" fill="var(--card)" stroke="var(--il)" stroke-width=".7" opacity=".8"/>`; }
-s += obj('sieve', [3104, 436, 262, 120], sv);
+// Sieve: a kitchen sieve full of laptops, resting on the bin it sorts into. Most pass over; the ones it flags
+// drop through into the bin, and most of those are good ones (cream). Only a few are the faulty red.
+let sv = shade(3232, 553, 96, 5);
+// The mound of laptops in the sieve, behind its front rim.
+for (let k = 0; k < 26; k++) { const u = k / 25, x = 3176 + u * 112, y = 466 - Math.sin(u * Math.PI) * 14 + (k % 3) * 3; sv += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${k === 9 || k === 19 ? 'var(--a)' : 'var(--card)'}" stroke="var(--il)" stroke-width=".9"/>`; }
+for (let k = 0; k < 14; k++) { const x = 3188 + k * 7.4, y = 456 - Math.sin(k / 13 * Math.PI) * 10; sv += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--card)" stroke="var(--il)" stroke-width=".9"/>`; }
+// The bowl: steel mesh, a rolled rim, a long handle and a hook ear on the far side.
+sv += `<clipPath id="sv-bowl"><path d="M3162 470Q3166 516 3232 518Q3298 516 3302 470Z"/></clipPath>`
+  + `<path d="M3162 470Q3166 516 3232 518Q3298 516 3302 470Z" fill="color-mix(in srgb,var(--m) 35%,var(--card))" stroke="var(--il)" stroke-width="1.8"/>`
+  + `<g clip-path="url(#sv-bowl)" stroke="var(--il)" stroke-width=".7" opacity=".55">${Array.from({ length: 22 }, (_, k) => `<line x1="${3160 + k * 7}" y1="468" x2="${3160 + k * 7}" y2="520"/>`).join('')}${Array.from({ length: 8 }, (_, k) => `<line x1="3160" y1="${472 + k * 6}" x2="3304" y2="${472 + k * 6}"/>`).join('')}</g>`
+  + `<ellipse cx="3232" cy="470" rx="72" ry="9" fill="none" stroke="var(--il)" stroke-width="5"/><ellipse cx="3232" cy="470" rx="72" ry="9" fill="none" stroke="var(--m)" stroke-width="2.6"/>`
+  + `<path d="M3302 468L3352 452" stroke="var(--il)" stroke-width="8" stroke-linecap="round"/><path d="M3302 468L3352 452" stroke="var(--m)" stroke-width="4.6" stroke-linecap="round"/><circle cx="3356" cy="451" r="5" fill="none" stroke="var(--il)" stroke-width="1.8"/>`
+  + `<path d="M3160 470q-12 0-12 8" fill="none" stroke="var(--il)" stroke-width="2.4" stroke-linecap="round"/>`;
+// The bin under it: what the test flagged. Faulty red ones sit among a lot more good ones.
+sv += `<path d="M3180 512h104l-8 40h-88z" fill="var(--card)" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/>`;
+[[3196, 544], [3208, 544], [3220, 544, 1], [3232, 544], [3244, 544], [3256, 544], [3268, 544], [3202, 534], [3214, 534], [3226, 534], [3238, 534, 1], [3250, 534], [3262, 534]].forEach(([x, y, red]) => sv += `<circle cx="${x}" cy="${y}" r="4.2" fill="${red ? 'var(--a)' : 'var(--card)'}" stroke="var(--il)" stroke-width=".9"/>`);
+sv += `<path d="M3180 512h104" stroke="var(--il)" stroke-width="2.6" stroke-linecap="round"/>`;
+// Laptops dropping through the mesh into the bin, one after another.
+[[3212, 0, 0], [3232, 1.3, 1], [3250, 2.6, 0], [3224, 3.9, 0]].forEach(([x, dl, red]) => sv += mv('fall', 5.2, x, 520, `<circle cx="${x}" cy="516" r="3.8" fill="${red ? 'var(--a)' : 'var(--card)'}" stroke="var(--il)" stroke-width=".9"/>`, -dl));
+s += obj('sieve', [3140, 438, 226, 116], sv);
 // Vise at the end of the bench.
-s += r(3400, 506, 80, 46, 'P', 4) + ln(3480, 528, 3506, 528) + ci(3510, 528, 6, 'K');
+s += r(3402, 540, 72, 12, 'W', 2) + r(3410, 510, 56, 30, 'P', 4) + r(3406, 496, 30, 16, 'W', 2) + r(3440, 496, 30, 16, 'W', 2) + ln(3412, 504, 3432, 504, 'l') + ln(3444, 504, 3466, 504, 'l')
+  + ln(3466, 524, 3500, 524) + ln(3500, 508, 3500, 540) + ci(3500, 506, 3.5, 'P') + ci(3500, 542, 3.5, 'P');
 
 /* ===== Hearth: other minds. ===== */
 s += r(3980, 300, 440, 340, 'P', 2) + r(3950, 286, 500, 22, 'W', 3) + pth('M4060 640V420a140 110 0 0 1 280 0v220', 'L') + `<path d="M4062 640V420a138 108 0 0 1 276 0v220z" fill="#2a2024"/>`;
@@ -430,17 +470,27 @@ const hgArt = shadeR(4160, 280, 84, 10, 4) + mv('flip', 12, 4200, 231,
   + `<line x1="4166" y1="187" x2="4166" y2="275" stroke="#6B4A2E" stroke-width="5"/><line x1="4234" y1="187" x2="4234" y2="275" stroke="#6B4A2E" stroke-width="5"/>`);
 s += obj('order', [4150, 168, 100, 120], hgArt);
 // Two chairs, turned toward each other in front of the fire, a small table between them. They take turns talking.
-const chair = (x, dir, fill) => { const st = `fill:${fill};stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`, lite = `fill:color-mix(in srgb,${fill} 55%,var(--card));stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`;
-  return pth(`M${x} 812V646q0-30 ${dir * 28}-30q${dir * 22} 0 ${dir * 22} 30V744`, '', st)
-  + pth(`M${x + dir * 9} 742V652q0-20 ${dir * 19}-20q${dir * 12} 0 ${dir * 12} 20V742`, '', 'fill:none;stroke:var(--il);stroke-width:1;opacity:.45')
-  + [660, 688, 716].map(y => `<circle cx="${x + dir * 24}" cy="${y}" r="2.2" fill="var(--il)" opacity=".7"/>`).join('')
-  + pth(`M${x + dir * 30} 742q${dir * 6}-26 ${dir * 34}-20q${dir * 6} 10 ${dir * 2} 22z`, '', lite)
-  + pth(`M${x + dir * 18} 744h${dir * 118}q${dir * 14} 0 ${dir * 14} 14v22h${-dir * 132}z`, '', lite) + ln(x + dir * 24, 758, x + dir * 146, 758, 'l')
-  + pth(`M${x + dir * 12} 708h${dir * 120}q${dir * 16} 0 ${dir * 16} 14v62h${-dir * 16}v-58h${-dir * 120}z`, '', st)
-  + `<circle cx="${x + dir * 140}" cy="${718}" r="7" style="${st}"/><circle cx="${x + dir * 140}" cy="718" r="2.5" fill="var(--il)" opacity=".6"/>`
-  + pth(`M${x + dir * 4} 812h${dir * 150}v6h${-dir * 150}z`, '', 'fill:#6B4A2E;stroke:var(--il);stroke-width:1.6')
-  + [x + dir * 14, x + dir * 144].map(fx => pth(`M${fx - 4} 818h8l-2 8h-4z`, '', 'fill:#6B4A2E;stroke:var(--il);stroke-width:1.4') + `<circle cx="${fx}" cy="829" r="2.5" fill="#6B4A2E" stroke="var(--il)" stroke-width="1.2"/>`).join(''); };
-const talk = (x, k) => mv(k, 7, x, 600, [0, 1, 2].map(i => `<circle cx="${x - 12 + i * 12}" cy="600" r="3.6" fill="var(--il)"/>`).join(''));
+// A wingback armchair in profile: tall back, a wing, a rolled arm with a scroll, a cushion, a throw pillow,
+// a pleated skirt with brass nailheads, and turned wooden legs. x is the back edge; dir is the way it faces.
+const chair = (x, dir, fill) => { const X = v => +(x + dir * v).toFixed(1), ink = 'stroke:var(--il);stroke-linejoin:round;stroke-linecap:round',
+    main = `fill:${fill};${ink};stroke-width:1.8`, dark = `fill:color-mix(in srgb,${fill} 72%,#1b1416);${ink};stroke-width:1.8`, lite = `fill:color-mix(in srgb,${fill} 62%,var(--card));${ink};stroke-width:1.6`,
+    seam = 'fill:none;stroke:var(--il);stroke-width:1;opacity:.4', wood = `fill:#6B4A2E;${ink};stroke-width:1.5`;
+  return pth(`M${X(8)} 796C${X(-2)} 730 ${X(-4)} 660 ${X(10)} 622Q${X(24)} 598 ${X(46)} 610C${X(52)} 652 ${X(50)} 720 ${X(46)} 774Z`, '', dark)
+  + pth(`M${X(14)} 630C${X(4)} 668 ${X(4)} 730 ${X(12)} 780`, '', seam)
+  + pth(`M${X(38)} 624Q${X(88)} 626 ${X(84)} 676Q${X(80)} 704 ${X(66)} 716H${X(44)}Z`, '', main)
+  + pth(`M${X(46)} 634Q${X(78)} 640 ${X(74)} 676Q${X(72)} 696 ${X(62)} 708`, '', seam)
+  + pth(`M${X(48)} 716Q${X(50)} 686 ${X(78)} 690Q${X(96)} 694 ${X(94)} 716Z`, '', `fill:color-mix(in srgb,var(--card) 80%,${fill});${ink};stroke-width:1.6`)
+  + pth(`M${X(64)} 694l${dir * 4} 10`, '', seam)
+  + pth(`M${X(132)} 758H${X(158)}Q${X(168)} 758 ${X(168)} 770Q${X(168)} 784 ${X(158)} 784H${X(132)}Z`, '', lite)
+  + pth(`M${X(40)} 712H${X(134)}Q${X(154)} 712 ${X(154)} 730Q${X(154)} 746 ${X(142)} 748V792H${X(40)}Z`, '', main)
+  + pth(`M${X(46)} 718H${X(128)}`, '', 'fill:none;stroke:#fff;stroke-width:2;opacity:.25')
+  + pth(`M${X(40)} 748H${X(140)}`, '', seam)
+  + `<circle cx="${X(139)}" cy="730" r="12" style="${lite}"/><path d="M${X(139)} 726a4 4 0 1 1 ${dir * -4} 4a7 7 0 0 1 ${dir * 7}-8" style="fill:none;stroke:var(--il);stroke-width:1.2"/>`
+  + pth(`M${X(2)} 788H${X(168)}V812Q${X(168)} 817 ${X(163)} 817H${X(7)}Q${X(2)} 817 ${X(2)} 812Z`, '', dark)
+  + [30, 58, 86, 114, 142].map(v => pth(`M${X(v)} 800V816`, '', seam)).join('')
+  + Array.from({ length: 20 }, (_, k) => `<circle cx="${X(8 + k * 8)}" cy="793" r="1.6" fill="#C9A043" stroke="var(--il)" stroke-width=".5"/>`).join('')
+  + [X(16), X(154)].map(lx => `<path d="M${lx - 6} 817h12l-2 5q3 3 0 6l-1.5 6h-5l-1.5-6q-3-3 0-6z" style="${wood}"/>`).join(''); };
+const talk = (x, k) => mv(k, 7, x, 584, [0, 1, 2].map(i => `<circle cx="${x - 12 + i * 12}" cy="584" r="3.6" fill="var(--il)"/>`).join(''));
 const chArt = shade(4060, 830, 110, 7) + shade(4340, 830, 110, 7) + chair(3990, 1, 'var(--m)') + chair(4410, -1, 'var(--a)')
   + shade(4200, 830, 40, 4) + `<ellipse cx="4200" cy="752" rx="40" ry="9" fill="var(--sw)" stroke="var(--il)" stroke-width="1.6"/>` + ln(4200, 761, 4200, 826, 'L') + pth('M4180 828h40', 'L')
   + r(4184, 736, 12, 14, 'C', 2) + r(4206, 738, 12, 12, 'C', 2) + talk(4060, 'talkA') + talk(4340, 'talkB');
@@ -454,7 +504,8 @@ let ticks = ''; for (let k = 0; k < 9; k++) { const a = Math.PI * (.8 + k * .175
 s += obj('thirds', [sx(3624), 424, 206, 120], ttArt + ticks); }
 // Plants and a log basket, so the room has ends.
 const plant = x => r(x - 30, 580, 60, 60, 'W', 4) + Array.from({ length: 7 }, (_, k) => pth(`M${x} 580q${(k - 3) * 22} -${60 + k % 3 * 30} ${(k - 3) * 34} -${100 + k % 2 * 40}`, 'L')).join('');
-s += plant(60) + pth('M3800 640l-10-56h120l-10 56z', 'W') + [3810, 3840, 3872].map(x => `<ellipse class="P" cx="${x + 10}" cy="582" rx="18" ry="9"/>`).join('');
+s += plant(60) + [[3812, 572, -14], [3848, 566, 6], [3880, 574, 18]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})"><rect class="W" x="${x - 34}" y="${y - 9}" width="60" height="18" rx="3"/><ellipse class="P" cx="${x + 26}" cy="${y}" rx="6" ry="9"/><ellipse class="l" cx="${x + 26}" cy="${y}" rx="2.5" ry="4.5"/></g>`).join('')
+  + pth('M3790 584h120l-10 56h-100z', 'W') + [3800, 3822, 3844, 3866, 3888].map(x => ln(x + 4, 588, x + 2, 636, 'l')).join('') + ln(3794, 604, 3906, 604, 'l') + ln(3797, 620, 3903, 620, 'l');
 s += `</svg>`;
 
 /* ---------- camera ---------- */
@@ -463,7 +514,7 @@ cam.innerHTML = s;
 document.documentElement.classList.add('room-on', 'room-day');
 let place = 1, x = PLACES[1].x, zoomed = null;
 const say = document.querySelector('#room-title p');
-const scale = () => Math.min(innerHeight / H, innerWidth / 1000);
+const scale = () => Math.min(innerHeight / H, innerWidth / 1100);
 function view(cx, cy, z = 1, instant) { const k = scale() * z; const vw = innerWidth;
   let tx = vw / 2 - cx * k; if (z === 1) tx = Math.min(0, Math.max(vw - W * k, tx));
   const ty = z === 1 ? (innerHeight - H * k) / 2 : innerHeight * .4 - cy * k;
@@ -495,7 +546,9 @@ document.querySelectorAll('.obj').forEach(o => { const id = o.dataset.i;
   const show = () => { const b = o.querySelector('.hit').getBoundingClientRect(); tag.querySelector('b').textContent = I[id].n;
     tag.style.setProperty('--c', `var(${I[id].c})`); tag.querySelector('i').textContent = STAGE[I[id].c] ? `${STAGE[I[id].c]} stage` : '';
     tag.querySelector('span').textContent = id === 'drawer' ? keptLine() : TODAY[id] || I[id].g; tag.style.left = (b.left + b.width / 2) + 'px'; tag.style.top = b.top + 'px'; tag.classList.add('on'); };
-  o.addEventListener('pointerenter', show); o.addEventListener('focus', show);
+  o.addEventListener('pointerenter', show);
+  // Tabbing to an object walks you to it, then names it.
+  o.addEventListener('focus', () => { if (zoomed) return; const bb = o.querySelector('.hit').getBBox(), i = nearest(bb.x + bb.width / 2); if (i !== place) { go(i); setTimeout(show, 760); } else show(); });
   o.addEventListener('pointerleave', () => tag.classList.remove('on')); o.addEventListener('blur', () => tag.classList.remove('on'));
   o.addEventListener('click', () => { if (!suppress) open(id, o); });
   o.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(id, o); } }); });

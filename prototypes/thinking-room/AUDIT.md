@@ -362,3 +362,17 @@ In the app, sources come from a checked library, or the claim is held back. A mo
   - It turns, and you judge case two.
   - It turns again and shows how people who saw the other order answered (Schwitzgebel and Cushman's data).
 - **Stage name mismatch:** the instruments file says "Integrate", the app says "Review". The room uses Review.
+
+### Round 3 (19 December)
+- The order trap's inside is now an hourglass, not a scale. Each case is a measure of sand. When you turn the glass, the first case runs through again and settles under the second. It keeps the same pairs, crowd figures, counter-cases and sources, and adds "Play it the other way round". (`ordertrap-layer.html`)
+- Rule box inside: a new layout so the lever never covers the lamps, with numbered steps (set numbers, say what you expect, pull, read the lamp) and the current step lit. (`rulebox-layer.html`)
+- Room fixes:
+  - Iceberg moved in from the edge; the room scale leaves more margin on narrow screens.
+  - The veil's outline now takes in the rod.
+  - Loop gears drawn as the instrument's belt wheels.
+  - The sieve is now a real sieve over the bin it sorts into.
+  - Detailed caliper.
+  - Wingback chairs.
+  - The rule box lever no longer crosses its lamps.
+  - Tools, vise and log basket finished.
+- Open: whether the experience machine stays (see the recommendation in chat).
