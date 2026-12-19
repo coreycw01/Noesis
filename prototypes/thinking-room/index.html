@@ -1572,9 +1572,11 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-lever { 0%,40%,100% { transform: rotate(0); } 50%,60% { transform: rotate(-22deg); } }
 @keyframes rm-tw    { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes rm-drip  { 0%,55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 95% { transform: translateY(70px); opacity: 1; } 100% { transform: translateY(74px); opacity: 0; } }
-@keyframes rm-flip  { 0%,86% { transform: rotate(0); } 95%,100% { transform: rotate(180deg); } }
-@keyframes rm-sandT { 0% { transform: scaleY(1); } 86%,100% { transform: scaleY(.1); } }
-@keyframes rm-sandB { 0% { transform: scaleY(.1); } 86%,100% { transform: scaleY(1); } }
+@keyframes rm-flip  { 0%,80% { transform: translateY(0) rotate(0); } 85% { transform: translateY(-36px) rotate(0); } 93% { transform: translateY(-36px) rotate(180deg); } 98%,100% { transform: translateY(0) rotate(180deg); } }
+@keyframes rm-sandT { 0% { transform: translateY(0); } 80%,100% { transform: translateY(34px); } }
+@keyframes rm-sandB { 0% { transform: translateY(34px); } 80%,100% { transform: translateY(0); } }
+@keyframes rm-draw  { 0%,25%,100% { transform: scaleX(1); } 42%,72% { transform: scaleX(.58); } }
+@keyframes rm-melt  { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
 @keyframes rm-slide { 0%,55%,100% { transform: translateX(0); } 68%,76% { transform: translateX(-36px); } 88% { transform: translateX(4px); } 93% { transform: translateX(0); } }
 @keyframes rm-topple { 0%,30% { transform: rotate(0); } 38%,82% { transform: rotate(72deg); } 92%,100% { transform: rotate(0); } }
 @keyframes rm-beam  { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
@@ -1716,6 +1718,7 @@ const I = {
   sieve:   { n: 'The sieve', g: 'One test flags your laptop. Guess the odds, then pour the whole batch through.', t: '2 min', c: '--cla', m: '#8C96A3', a: '#E0563C' },
   thirds:  { n: 'Two thirds of the average', g: 'Pick a number, guess the crowd, and see how many steps ahead you think.', t: '2 min', c: '--enc', m: '#6B4A2E', a: '#C9A043' },
   order:   { n: 'The order trap', g: 'Judge two cases that differ in one detail. See if the one you met first changed how you judged the second.', t: '4 min', c: '--cla', m: '#D9B36A' },
+  crucible:{ n: 'The crucible', g: 'Put one of your positions in the fire. Noesis turns up the heat with the strongest objections, and you see what survives.', t: '5 min', c: '--cla', m: '#3B3534', a: '#F4A445' },
   drawer:  { n: 'Your drawers', g: 'Everything you kept from the instruments.', t: '', c: '--accent', m: '#A27B52' },
   chair:   { n: 'Two chairs', g: 'Say your side, then sit in their chair and answer as they would.', t: '5 min', c: '--exp', m: '#B6553A', a: '#3F6A9C' },
 };
@@ -1783,7 +1786,7 @@ s += r(390, 520, 420, 120, 'W') + r(398, 506, 404, 22, 'P', 10) + ln(470, 520, 4
 const curtain = (x0, dir) => { let d = `M${x0} 40`; for (let k = 0; k <= 6; k++) d += `L${x0 + dir * (k * 14)} ${40 + (k % 2 ? 6 : 0)}`; d += `C${x0 + dir * 96} 220 ${x0 + dir * 60} 380 ${x0 + dir * 70} 600L${x0} 610Z`;
   let f = ''; for (let k = 1; k < 5; k++) f += pth(`M${x0 + dir * k * 16} 48C${x0 + dir * (k * 16 + 10)} 240 ${x0 + dir * k * 12} 420 ${x0 + dir * k * 14} 600`, 'l'); return pth(d, 'M') + f; };
 s += r(320, 34, 560, 10, 'W', 4);
-s += obj('veil', [326, 40, 92, 572], mv('sway', 7, 330, 40, curtain(330, 1)) + mv('swayr', 7, 870, 40, curtain(870, -1), -1.5), `<rect class="halo" x="774" y="32" width="108" height="588" rx="12"/><rect class="hit" x="782" y="40" width="92" height="572"/>`);
+s += obj('veil', [326, 40, 92, 572], mv('draw', 12, 330, 40, curtain(330, 1)) + mv('draw', 12, 870, 40, curtain(870, -1)), `<rect class="halo" x="774" y="32" width="108" height="588" rx="12"/><rect class="hit" x="782" y="40" width="92" height="572"/>`);
 // The ship model on its table: hull bobbing, sails filling, flag flying.
 s += r(110, 430, 240, 14, 'W', 3) + ln(130, 444, 130, 640) + ln(330, 444, 330, 640) + ln(130, 600, 330, 600, 'l');
 let hull = pth('M140 400q90 26 180 0l-14 26h-152z', 'M'); for (let k = 0; k < 8; k++) hull += ln(156 + k * 20, 405, 160 + k * 20, 424, 'l');
@@ -1891,22 +1894,33 @@ s += r(3980, 300, 440, 340, 'P', 2) + r(3950, 286, 500, 22, 'W', 3) + pth('M4060
 s += `<ellipse class="fire-pool" cx="4200" cy="660" rx="620" ry="240" fill="url(#rm-fire)"/>`;
 s += `<path class="flame" d="M4160 630q-10-60 30-100q-4 50 30 70q10-30 0-50q40 30 30 80z"/><path class="flame b" d="M4130 632q0-40 24-60q0 34 16 40z"/><path class="flame c" d="M4192 630q-2-30 16-46q6 26 14 46z"/>`;
 s += pth('M4120 636h160', 'W') + pth('M4130 636l20-14h100l20 14', 'L');
+// The crucible sits in the fire: put a position in it and see what survives the heat.
+const cruArt = `<path d="M4172 594h56l-8 40h-40z" fill="var(--m)" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><path d="M4166 594h68" stroke="var(--il)" stroke-width="5" stroke-linecap="round"/><path d="M4166 594h68" stroke="var(--m)" stroke-width="2.6" stroke-linecap="round"/>`
+  + mv('melt', 2.2, 4200, 597, `<ellipse cx="4200" cy="597" rx="26" ry="4" fill="var(--a)"/>`) + `<path d="M4180 606l4 22M4220 606l-4 22" stroke="var(--il)" stroke-width="1" opacity=".35"/>`;
+s += obj('crucible', [4118, 520, 164, 118], cruArt);
 // Rug.
 s += `<ellipse cx="4200" cy="790" rx="400" ry="62" fill="none" stroke="var(--sl)" stroke-width="1.4"/><ellipse cx="4200" cy="790" rx="372" ry="50" fill="none" stroke="var(--sl)" stroke-width=".8" opacity=".6"/>`;
 // The order trap: an hourglass on the mantel. The sand runs, then it turns over: what came first is now second.
 const glass = 'M4174 186Q4174 222 4197 231Q4174 240 4174 276H4226Q4226 240 4203 231Q4226 222 4226 186Z';
 const hgArt = shadeR(4160, 280, 84, 10, 4) + mv('flip', 12, 4200, 231,
-  pth(glass, 'G') + mv('sandT', 12, 4200, 229, `<path d="M4179 198Q4181 220 4199 229H4201Q4219 220 4221 198Z" fill="var(--m)"/>`)
+  `<clipPath id="hg-top"><path d="M4174 186Q4174 222 4197 231H4203Q4226 222 4226 186Z"/></clipPath><clipPath id="hg-bot"><path d="M4197 231Q4174 240 4174 276H4226Q4226 240 4203 231Z"/></clipPath>`
+  + pth(glass, 'G') + `<g clip-path="url(#hg-top)">${mv('sandT', 12, 4200, 229, `<rect x="4170" y="197" width="60" height="40" fill="var(--m)"/>`)}</g>`
   + `<line x1="4200" y1="231" x2="4200" y2="274" stroke="var(--m)" stroke-width="2" stroke-dasharray="3 4" style="animation:rm-wave .8s linear infinite"/>`
-  + mv('sandB', 12, 4200, 275, `<path d="M4177 275Q4200 246 4223 275Z" fill="var(--m)"/>`) + pth(glass, 'o')
+  + `<g clip-path="url(#hg-bot)">${mv('sandB', 12, 4200, 275, `<rect x="4170" y="243" width="60" height="40" fill="var(--m)"/>`)}</g>` + pth(glass, 'o')
   + `<rect x="4160" y="176" width="80" height="11" rx="3" fill="#6B4A2E" stroke="var(--il)" stroke-width="1.8"/><rect x="4160" y="275" width="80" height="11" rx="3" fill="#6B4A2E" stroke="var(--il)" stroke-width="1.8"/>`
   + `<line x1="4166" y1="187" x2="4166" y2="275" stroke="#6B4A2E" stroke-width="5"/><line x1="4234" y1="187" x2="4234" y2="275" stroke="#6B4A2E" stroke-width="5"/>`);
 s += obj('order', [4150, 168, 100, 120], hgArt);
 // Two chairs, turned toward each other in front of the fire, a small table between them. They take turns talking.
-const chair = (x, dir, fill) => pth(`M${x} 828V648q0-28 ${dir * 26}-28q${dir * 20} 0 ${dir * 20} 28V744`, '', `fill:${fill};stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`)
-  + pth(`M${x + dir * 18} 744h${dir * 118}q${dir * 14} 0 ${dir * 14} 14v22h${-dir * 132}z`, '', `fill:color-mix(in srgb,${fill} 55%,var(--card));stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`)
-  + pth(`M${x + dir * 12} 706h${dir * 124}q${dir * 12} 0 ${dir * 12} 12v66h${-dir * 16}v-60h${-dir * 120}z`, '', `fill:${fill};stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`)
-  + ln(x + dir * 30, 780, x + dir * 30, 828, 'L') + ln(x + dir * 138, 780, x + dir * 138, 828, 'L');
+const chair = (x, dir, fill) => { const st = `fill:${fill};stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`, lite = `fill:color-mix(in srgb,${fill} 55%,var(--card));stroke:var(--il);stroke-width:1.8;stroke-linejoin:round`;
+  return pth(`M${x} 812V646q0-30 ${dir * 28}-30q${dir * 22} 0 ${dir * 22} 30V744`, '', st)
+  + pth(`M${x + dir * 9} 742V652q0-20 ${dir * 19}-20q${dir * 12} 0 ${dir * 12} 20V742`, '', 'fill:none;stroke:var(--il);stroke-width:1;opacity:.45')
+  + [660, 688, 716].map(y => `<circle cx="${x + dir * 24}" cy="${y}" r="2.2" fill="var(--il)" opacity=".7"/>`).join('')
+  + pth(`M${x + dir * 30} 742q${dir * 6}-26 ${dir * 34}-20q${dir * 6} 10 ${dir * 2} 22z`, '', lite)
+  + pth(`M${x + dir * 18} 744h${dir * 118}q${dir * 14} 0 ${dir * 14} 14v22h${-dir * 132}z`, '', lite) + ln(x + dir * 24, 758, x + dir * 146, 758, 'l')
+  + pth(`M${x + dir * 12} 708h${dir * 120}q${dir * 16} 0 ${dir * 16} 14v62h${-dir * 16}v-58h${-dir * 120}z`, '', st)
+  + `<circle cx="${x + dir * 140}" cy="${718}" r="7" style="${st}"/><circle cx="${x + dir * 140}" cy="718" r="2.5" fill="var(--il)" opacity=".6"/>`
+  + pth(`M${x + dir * 4} 812h${dir * 150}v6h${-dir * 150}z`, '', 'fill:#6B4A2E;stroke:var(--il);stroke-width:1.6')
+  + [x + dir * 14, x + dir * 144].map(fx => pth(`M${fx - 4} 818h8l-2 8h-4z`, '', 'fill:#6B4A2E;stroke:var(--il);stroke-width:1.4') + `<circle cx="${fx}" cy="829" r="2.5" fill="#6B4A2E" stroke="var(--il)" stroke-width="1.2"/>`).join(''); };
 const talk = (x, k) => mv(k, 7, x, 600, [0, 1, 2].map(i => `<circle cx="${x - 12 + i * 12}" cy="600" r="3.6" fill="var(--il)"/>`).join(''));
 const chArt = shade(4060, 830, 110, 7) + shade(4340, 830, 110, 7) + chair(3990, 1, 'var(--m)') + chair(4410, -1, 'var(--a)')
   + shade(4200, 830, 40, 4) + `<ellipse cx="4200" cy="752" rx="40" ry="9" fill="var(--sw)" stroke="var(--il)" stroke-width="1.6"/>` + ln(4200, 761, 4200, 826, 'L') + pth('M4180 828h40', 'L')
@@ -1987,8 +2001,13 @@ function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o
 const keepForm = sheet.querySelector('.sheet-keep');
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
   localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
+function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+  sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
+  body.innerHTML = `<div class="slips"><p>Pick a position you hold. Noesis brings the strongest case against it, one objection at a time, hottest last. You answer each one, concede it or change the position.</p><p>When it cools, you see what's left: the grounds that held, the ones that melted, and how sure you should be now.</p><p class="slips-empty" style="padding:8px 0">In the app this opens the Crucible with your own positions.</p></div>`;
+  room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--cla)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
 function open(id, o) {
   if (id === 'drawer') return openDrawer(o);
+  if (id === 'crucible') return openCrucible(o);
   keepForm.querySelector('.kept').textContent = '';
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
   const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
@@ -2002,7 +2021,7 @@ function open(id, o) {
   enhance(id, st);
   setTimeout(() => sheet.querySelector('.x').focus(), 400);
 }
-function close() { if (!zoomed) return; if (zoomed === 'drawer') { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(document.getElementById(zoomed)); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
+function close() { if (!zoomed) return; const st0 = document.getElementById(zoomed); if (!st0) { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(st0); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
 sheet.querySelector('.x').onclick = close; document.getElementById('room-veil').onclick = close;
 sheet.querySelector('.about').onclick = e => { const on = about.classList.toggle('on'); e.target.setAttribute('aria-expanded', on); e.target.textContent = on ? 'Hide' : 'What is this?'; };
 document.querySelectorAll('section.station').forEach(st => shelf.appendChild(st));
