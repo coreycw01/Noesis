@@ -29,6 +29,7 @@ import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { useNoesisWorkspaceData } from '@/hooks/use-noesis-workspace-data';
 import { PageErrorState, PageLoadingState } from '@/components/shared/PageState';
 import { appearanceSettingsWrites, applyAppearanceSettings, persistAppearanceSettings, readPersistedAppearanceSettings } from '@/lib/appearance';
+import { saveFile } from '@/lib/save-file';
 import { MEDIA_TYPES, allAnnotations, allQuestions, conceptKey, ensureConceptTerms, normalizeConceptTags, today, uid as makeActionId, workCategoryForDraft } from '@/lib/readex';
 import {
   DEFAULT_ACCOUNT_SETTINGS,
@@ -658,12 +659,15 @@ export function ReadexWorkspace({
         const legacyProfileSnapshot = await getDoc(refs.legacySettingsProfile);
         const legacyProfileData = legacyProfileSnapshot.exists() ? legacyProfileSnapshot.data() as UserProfile : null;
 
+        // Keep names and pictures the person edited in Noesis; only fill them when empty.
+        const userSnapshot = await getDoc(refs.user);
+        const currentUser = userSnapshot.exists() ? userSnapshot.data() as Record<string, unknown> : {};
         await setDoc(refs.user, {
           uid: effectiveUid,
           app: 'readex',
-          displayName: user?.displayName || legacyProfileData?.displayName || '',
-          email: user?.email || legacyProfileData?.email || '',
-          avatarUrl: user?.photoURL || legacyProfileData?.avatarUrl || legacyProfileData?.photoURL || '',
+          displayName: currentUser.displayName || user?.displayName || legacyProfileData?.displayName || '',
+          email: user?.email || currentUser.email || legacyProfileData?.email || '',
+          avatarUrl: currentUser.avatarUrl || user?.photoURL || legacyProfileData?.avatarUrl || legacyProfileData?.photoURL || '',
           updatedAt: today(),
         }, { merge: true });
         await setDefaultIfMissing(refs.settingsGoal, DEFAULT_GOAL_SETTINGS);
@@ -689,17 +693,39 @@ export function ReadexWorkspace({
           demoWorkspaceSeedStatus: isReviewIdentity,
         });
         await setDefaultIfMissing(doc(refs.thinkingMetrics, 'summary') as any, DEFAULT_THINKING_METRICS);
-        await setDoc(refs.profileMain, {
-          ...DEFAULT_USER_PROFILE,
-          ...(legacyProfileData || {}),
+        // Create the profile once. On later loads, only fill fields that are missing or empty,
+        // so a saved bio, philosophy, themes, share slug and activity history are never reset.
+        const profileSnapshot = await getDoc(refs.profileMain);
+        const identity = {
           displayName: user?.displayName || legacyProfileData?.displayName || '',
           email: user?.email || legacyProfileData?.email || '',
           photoURL: user?.photoURL || legacyProfileData?.photoURL || '',
           avatarUrl: user?.photoURL || legacyProfileData?.avatarUrl || legacyProfileData?.photoURL || '',
-          role: isReviewIdentity ? 'demo' : (legacyProfileData?.role || DEFAULT_USER_PROFILE.role),
-          createdAt: legacyProfileData?.createdAt || today(),
-          dateUpdated: today(),
-        }, { merge: true });
+        };
+        if (!profileSnapshot.exists()) {
+          await setDoc(refs.profileMain, {
+            ...DEFAULT_USER_PROFILE,
+            ...(legacyProfileData || {}),
+            ...identity,
+            role: isReviewIdentity ? 'demo' : (legacyProfileData?.role || DEFAULT_USER_PROFILE.role),
+            createdAt: legacyProfileData?.createdAt || today(),
+            dateUpdated: today(),
+          });
+        } else {
+          const current = profileSnapshot.data() as Record<string, unknown>;
+          const fill: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(DEFAULT_USER_PROFILE)) {
+            if (!(key in current)) fill[key] = (legacyProfileData as Record<string, unknown> | null)?.[key] ?? value;
+          }
+          for (const [key, value] of Object.entries(identity)) {
+            if (!current[key] && value) fill[key] = value;
+          }
+          if (isReviewIdentity && current.role !== 'demo') fill.role = 'demo';
+          if (!current.createdAt) fill.createdAt = legacyProfileData?.createdAt || today();
+          if (Object.keys(fill).length > 0) {
+            await setDoc(refs.profileMain, { ...fill, dateUpdated: today() }, { merge: true });
+          }
+        }
         await setDefaultIfMissing(refs.profilePrivacy, DEFAULT_PROFILE_PRIVACY);
         await setDefaultIfMissing(refs.profileMetacognitionSummary, DEFAULT_PROFILE_METACOGNITION_SUMMARY);
         await setDoc(refs.settingsSchema, readexSchemaDoc(effectiveUid), { merge: true });
@@ -920,12 +946,7 @@ export function ReadexWorkspace({
       },
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `noesis-review-export-${effectiveUid}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    await saveFile(`noesis-review-export-${effectiveUid}.json`, blob);
   };
 
   const exportWorkspaceData = async (format: 'json' | 'mindmap' = 'json') => {
@@ -938,14 +959,7 @@ export function ReadexWorkspace({
     const blob = format === 'mindmap'
       ? new Blob([workspaceMindMap(payload.collections, 'Noesis')], { type: 'application/x-freemind' })
       : new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = format === 'mindmap' ? `noesis-mind-map-${effectiveUid}.mm` : `noesis-workspace-${effectiveUid}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await saveFile(format === 'mindmap' ? `noesis-mind-map-${effectiveUid}.mm` : `noesis-workspace-${effectiveUid}.json`, blob);
   };
 
   const emitError = (path: string, operation: SecurityRuleContext['operation'], data?: any, error?: unknown) => {

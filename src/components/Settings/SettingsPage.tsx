@@ -3,9 +3,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { terminate } from 'firebase/firestore';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
 import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
 import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
@@ -232,6 +233,7 @@ export function SettingsPage({
   profileSummary,
 }: SettingsPageProps) {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [drafts, setDrafts] = useState<SettingsState>(() => {
     const cached = draftCache.current;
@@ -444,13 +446,30 @@ export function SettingsPage({
   const deleteAccount = async () => {
     if (!user || reviewMode || deletingAccount) return;
     setDeletingAccount(true);
+    let listenersStopped = false;
     try {
+      // First ask the server whether the delete can run (recent sign-in), without deleting anything.
+      const check = await authenticatedFetch('/api/account/delete?check=1', { method: 'POST' });
+      const checked = await check.json().catch(() => ({}));
+      if (!check.ok) throw new Error(checked.error || 'Account deletion failed.');
+      // Stop every live listener and queued write, so nothing in this tab
+      // recreates workspace records while the server is deleting them.
+      await terminate(firestore);
+      listenersStopped = true;
       const response = await authenticatedFetch('/api/account/delete', { method: 'POST' });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Account deletion failed.');
       setDeleteAccountOpen(false);
       await signOut(auth).catch(() => undefined);
       toast({ title: 'Account deleted', description: 'Your Noesis workspace and sign-in account were deleted.' });
+      // The stopped database can't be reused, so start fresh at the sign-in page.
+      window.setTimeout(() => window.location.assign('/'), 1500);
+    } catch (error) {
+      if (listenersStopped) {
+        // Nothing was deleted or the delete was rolled back; reload to reconnect the workspace.
+        window.setTimeout(() => window.location.reload(), 2500);
+      }
+      throw error;
     } finally {
       setDeletingAccount(false);
     }
