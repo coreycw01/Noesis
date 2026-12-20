@@ -149,6 +149,8 @@ export type RecordingType = 'video' | 'audio' | 'screen';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type AccentTheme = 'violet' | 'sage' | 'blue' | 'amber' | 'rose' | 'mono';
 export type HeaderFont = 'editorial' | 'literary' | 'classic' | 'modern' | 'mono';
+/** Noesis: ink plates, ruled leaves, sky behind the page. Study: plain paper, square corners, a thin coloured line. */
+export type AppearanceLook = 'noesis' | 'study';
 export type WritingStyle = 'blank_paper' | 'ruled_notebook' | 'manuscript' | 'cornell_notes' | 'two_column_debate' | 'dialectic' | 'belief_audit' | 'source_analysis' | 'mind_map' | 'timeline';
 export type ExternalDocProvider = 'google_docs' | 'notion' | 'dropbox_paper' | 'microsoft_word' | 'markdown' | 'other';
 export type ExternalDocSyncStatus = 'connected' | 'syncing' | 'synced' | 'error';
@@ -1120,6 +1122,8 @@ export interface AppearanceSettings {
   headerFont: HeaderFont;
   fontSize: 'sm' | 'md' | 'lg';
   interfaceShape: 'pills' | 'square';
+  /** Missing on older saved settings; read as 'noesis'. */
+  look?: AppearanceLook;
   defaultCollectionView: 'cards' | 'table';
   reducedMotion: boolean;
   highContrastMode: boolean;

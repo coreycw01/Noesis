@@ -31,6 +31,7 @@ import { MOBILE_REFRESH_THRESHOLD, mobilePullDistance, shouldRefreshFromPull } f
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { LoopDock, useMobileDrawer, useNavStyle } from '@/components/app-shell/LoopDock';
+import { NoesisPlace } from '@/components/app-shell/NoesisPlace';
 import { findMatchRank } from '@/lib/workspace-find-rank';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 
@@ -833,6 +834,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
   return (
     <TooltipProvider delayDuration={160}>
       <Sheet open={mobileMoreOpen} onOpenChange={setMobileMoreOpen}>
+      <NoesisPlace view={activeView} />
       <div className="noesis-app flex h-[100dvh] w-full overflow-hidden bg-background">
         <a href="#noesis-main-content" onClick={(event) => {
           const main = document.getElementById('noesis-main-content');
@@ -954,7 +956,17 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
           {children}
           {loopNav && (
             <div className="noesis-proto-topbar">
-              <button type="button" className="noesis-proto-brand" onClick={() => handleNavChange('home')} aria-label={`Noesis, go to ${NOESIS_PAGE_BY_VIEW.home.title}`}>Noesis.</button>
+              <button type="button" className="noesis-proto-brand" onClick={() => handleNavChange('home')} aria-label={`Noesis, go to ${NOESIS_PAGE_BY_VIEW.home.title}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- small static SVGs; the look decides which one shows */}
+                <img className="noesis-brand-art noesis-brand-art--mark-day" src="/brand/mark-day.svg" alt="" width={30} height={30} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="noesis-brand-art noesis-brand-art--mark-night" src="/brand/mark-night.svg" alt="" width={30} height={30} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="noesis-brand-art noesis-brand-art--word-day" src="/brand/wordmark-day.svg" alt="" height={26} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="noesis-brand-art noesis-brand-art--word-night" src="/brand/wordmark-night.svg" alt="" height={26} />
+                Noesis.
+              </button>
               <button type="button" className="noesis-proto-profile" onClick={onOpenProfile || (() => handleNavChange('profile'))}>Profile</button>
             </div>
           )}

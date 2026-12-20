@@ -5,6 +5,7 @@ import '../prototype-skin.css';
 import '../tokens.css';
 import '../record.css';
 import '../motion.css';
+import '../look.css';
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   return <NoesisPersistentWorkspace>{children}</NoesisPersistentWorkspace>;

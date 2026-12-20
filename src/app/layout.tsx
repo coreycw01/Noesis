@@ -46,6 +46,7 @@ try {
   var headerFont = saved.headerFont || 'editorial';
   var fontSize = saved.fontSize || 'md';
   var interfaceShape = saved.interfaceShape || 'pills';
+  var look = saved.look === 'study' ? 'study' : 'noesis';
   var collectionView = saved.defaultCollectionView || 'cards';
   var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
@@ -55,6 +56,7 @@ try {
   document.documentElement.setAttribute('data-header-font', headerFont);
   document.documentElement.setAttribute('data-font-size', fontSize);
   document.documentElement.setAttribute('data-interface-shape', interfaceShape);
+  document.documentElement.setAttribute('data-look', look);
   document.documentElement.setAttribute('data-collection-view', collectionView);
   var stageColors = saved.stageColors || {};
   Object.keys(stageColors).forEach(function (key) {

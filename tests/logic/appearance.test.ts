@@ -32,3 +32,12 @@ test('blocked browser storage still notifies the current workspace of saved appe
     else Reflect.deleteProperty(globalThis, 'window');
   }
 });
+
+test('the look is kept when set and left out when an older setting has none', () => {
+  const base: AppearanceSnapshot = {
+    themeMode: 'light', accentTheme: 'blue', headerFont: 'editorial', fontSize: 'md',
+    interfaceShape: 'pills', defaultCollectionView: 'cards', reducedMotion: false, highContrastMode: false,
+  };
+  assert.equal(appearanceSnapshot({ ...base, look: 'study' }).look, 'study');
+  assert.equal('look' in appearanceSnapshot(base), false);
+});

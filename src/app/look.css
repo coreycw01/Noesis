@@ -1,0 +1,127 @@
+/*
+ * Looks. Loaded last in the workspace, so it sits on top of the skin and the tokens.
+ * Three settings, kept apart on purpose:
+ *   data-look      Noesis or Study: the paper, the cards, the place behind the page
+ *   .dark          Day or Night
+ *   data-theme     the accent the person chose; the same colour on every page
+ * The page colour (where you are in the loop) never follows the accent. It marks the page
+ * instead: the route label, the line under the title, and record kinds.
+ * High contrast keeps its own palette, so none of the palettes below apply to it.
+ */
+
+/* ---------- Palettes ---------- */
+:root[data-look="noesis"]:not(.dark):not(.high-contrast) {
+  --background: 42 38% 93%; --foreground: 270 22% 14%; --card: 43 48% 96%; --card-foreground: 270 22% 14%;
+  --popover: 43 48% 96%; --popover-foreground: 270 22% 14%; --primary: 270 22% 14%; --primary-foreground: 43 48% 96%;
+  --secondary: 40 26% 89%; --secondary-foreground: 270 22% 14%; --muted: 40 26% 89%; --muted-foreground: 270 8% 38%;
+  --border: 34 18% 80%; --input: 34 18% 80%; --surface: 43 48% 96%; --surface-elevated: 43 48% 97%;
+  --ink-line: 270 22% 14%; --vein: 34 22% 60%;
+}
+:root[data-look="noesis"].dark:not(.high-contrast) {
+  --background: 225 9% 12%; --foreground: 260 30% 94%; --card: 226 9% 15.5%; --card-foreground: 260 30% 94%;
+  --popover: 226 9% 15.5%; --popover-foreground: 260 30% 94%; --primary: 260 30% 94%; --primary-foreground: 225 9% 12%;
+  --secondary: 226 8% 19%; --secondary-foreground: 260 30% 94%; --muted: 226 8% 19%; --muted-foreground: 240 8% 66%;
+  --border: 228 8% 24%; --input: 228 8% 24%; --surface: 226 9% 15.5%; --surface-elevated: 226 9% 18%;
+  --ink-line: 255 25% 80%; --vein: 228 8% 40%;
+}
+:root[data-look="study"]:not(.dark):not(.high-contrast) {
+  --background: 40 12% 93%; --foreground: 270 18% 14%; --card: 40 16% 96%; --card-foreground: 270 18% 14%;
+  --popover: 40 16% 96%; --popover-foreground: 270 18% 14%; --primary: 270 18% 14%; --primary-foreground: 40 16% 96%;
+  --secondary: 40 10% 89%; --secondary-foreground: 270 18% 14%; --muted: 40 10% 89%; --muted-foreground: 270 6% 38%;
+  --border: 36 8% 80%; --input: 36 8% 80%; --surface: 40 16% 96%; --surface-elevated: 40 16% 97%;
+  --card-radius: 4px; --button-radius: 3px; --vein: 36 8% 68%;
+}
+:root[data-look="study"].dark:not(.high-contrast) {
+  --background: 230 6% 11%; --foreground: 40 15% 92%; --card: 230 6% 14.5%; --card-foreground: 40 15% 92%;
+  --popover: 230 6% 14.5%; --popover-foreground: 40 15% 92%; --primary: 40 15% 92%; --primary-foreground: 230 6% 11%;
+  --secondary: 230 6% 18%; --secondary-foreground: 40 15% 92%; --muted: 230 6% 18%; --muted-foreground: 230 5% 64%;
+  --border: 230 5% 24%; --input: 230 5% 24%; --surface: 230 6% 14.5%; --surface-elevated: 230 6% 17%;
+  --card-radius: 4px; --button-radius: 3px; --vein: 230 5% 34%;
+}
+
+/* ---------- Accent: the colour the person chose ---------- */
+:root[data-look]:not(.dark)[data-theme="violet"] { --look-accent: 262 45% 40%; }
+:root[data-look].dark[data-theme="violet"] { --look-accent: 263 90% 82%; }
+:root[data-look]:not(.dark)[data-theme="blue"] { --look-accent: 212 58% 38%; }
+:root[data-look].dark[data-theme="blue"] { --look-accent: 212 80% 76%; }
+:root[data-look]:not(.dark)[data-theme="sage"] { --look-accent: 155 35% 29%; }
+:root[data-look].dark[data-theme="sage"] { --look-accent: 150 38% 66%; }
+:root[data-look]:not(.dark)[data-theme="amber"] { --look-accent: 33 80% 34%; }
+:root[data-look].dark[data-theme="amber"] { --look-accent: 38 82% 62%; }
+:root[data-look]:not(.dark)[data-theme="rose"] { --look-accent: 345 52% 42%; }
+:root[data-look].dark[data-theme="rose"] { --look-accent: 345 75% 79%; }
+:root[data-look]:not(.dark)[data-theme="mono"] { --look-accent: 270 12% 18%; }
+:root[data-look].dark[data-theme="mono"] { --look-accent: 40 12% 88%; }
+:root[data-look][data-theme]:not(.high-contrast),
+:root[data-look][data-theme]:not(.high-contrast) main[data-stage-tone] {
+  --accent: var(--look-accent); --proto-amber: var(--look-accent); --ring: var(--look-accent); --workspace-accent: var(--look-accent);
+  --sidebar-primary: var(--look-accent);
+}
+:root[data-look][data-theme]:not(.dark):not(.high-contrast) { --accent-foreground: 40 30% 97%; }
+:root[data-look][data-theme].dark:not(.high-contrast) { --accent-foreground: 262 20% 12%; }
+
+/* ---------- Page colour: where you are in the loop ---------- */
+main[data-stage-tone] { --page-tone: var(--look-accent, var(--accent)); }
+main[data-stage-tone="encounter"] { --page-tone: var(--stage-encounter); }
+main[data-stage-tone="outline"] { --page-tone: var(--stage-outline); }
+main[data-stage-tone="examine"] { --page-tone: var(--stage-examine); }
+main[data-stage-tone="claim"] { --page-tone: var(--stage-claim); }
+main[data-stage-tone="act"] { --page-tone: var(--stage-act); }
+main[data-stage-tone="integrate"] { --page-tone: var(--stage-integrate); }
+main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
+:root[data-look] main[data-stage-tone] .noesis-route-label,
+:root[data-look] main[data-stage-tone] .noesis-route-label * { color: hsl(var(--page-tone)); }
+:root[data-look] main[data-stage-tone] .noesis-page-title { text-decoration: underline 2px hsl(var(--page-tone)); text-underline-offset: 10px; text-decoration-skip-ink: none; }
+:root[data-look] main[data-stage-tone] .noesis-badge--rule { color: hsl(var(--page-tone)); border-color: hsl(var(--page-tone)); }
+
+/* ---------- The place behind the app ---------- */
+:root[data-look]:not(.high-contrast) :is(.noesis-app, .noesis-app-main, .noesis-page, .noesis-gutter) { background: transparent; }
+.noesis-place { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+:root.high-contrast .noesis-place { display: none; }
+:root[data-look]:not(.high-contrast) .noesis-app { position: relative; z-index: 1; }
+.noesis-place__marble { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .12; }
+:root[data-look="study"] .noesis-place__marble { opacity: .08; }
+.noesis-place__stars { position: absolute; inset: 0 0 auto 0; width: 100%; height: 60vh; display: none;
+  -webkit-mask-image: linear-gradient(#000 0 30%, transparent); mask-image: linear-gradient(#000 0 30%, transparent); }
+:root[data-look="noesis"].dark .noesis-place__stars { display: block; }
+.noesis-place__wisps { position: absolute; inset: 0 0 auto 0; height: 34vh; overflow: hidden; display: none; }
+:root[data-look="noesis"]:not(.dark) .noesis-place__wisps { display: block; }
+.noesis-place__wisp { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, hsl(var(--c)), transparent); opacity: .08; filter: blur(16px); animation: noesis-wisp linear infinite; }
+@keyframes noesis-wisp { from { transform: translateX(-35vw); } to { transform: translateX(125vw); } }
+@media (prefers-reduced-motion: reduce) { .noesis-place__wisp { animation: none; } }
+:root.reduce-motion .noesis-place__wisp { animation: none; }
+
+/* ---------- Logo ---------- */
+.noesis-brand-art { display: none; }
+:root[data-look="noesis"] .noesis-proto-brand { display: inline-flex; align-items: center; gap: 8px; color: hsl(var(--foreground)); }
+:root[data-look="noesis"]:not(.dark) .noesis-brand-art--mark-day,
+:root[data-look="noesis"].dark .noesis-brand-art--mark-night { display: inline-block; width: 30px; height: 30px; }
+:root[data-look="study"] .noesis-proto-brand { display: inline-flex; align-items: center; font-size: 0; }
+:root[data-look="study"]:not(.dark) .noesis-brand-art--word-day,
+:root[data-look="study"].dark .noesis-brand-art--word-night { display: inline-block; height: 26px; width: auto; }
+
+/* ---------- Cards ---------- */
+/* Noesis: instrument plate (ink outline, two screws) for inquiry and position cards. */
+:root[data-look="noesis"]:not(.high-contrast) :is(.noesis-inquiry-card, .noesis-position-card) {
+  border: 1.4px solid hsl(var(--ink-line) / .55);
+  box-shadow: inset 0 0 0 4px hsl(var(--card)), inset 0 0 0 5px hsl(var(--border));
+  /* The skin paints these cards with !important, so the plate has to as well. */
+  background:
+    radial-gradient(circle at 13px 13px, transparent 3.2px, hsl(var(--ink-line) / .55) 3.3px 4.4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 13px) 13px, transparent 3.2px, hsl(var(--ink-line) / .55) 3.3px 4.4px, transparent 4.5px),
+    hsl(var(--card)) !important;
+}
+/* Noesis: leaf (faint rules, soft lift) for the desk slips. Not a sticky note: no colour fill, no curl. */
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip {
+  border-left-width: 1px; border-color: hsl(var(--border)); border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, transparent 0 27px, hsl(var(--vein) / .22) 27px 28px) 0 20px, hsl(var(--card));
+  box-shadow: 0 12px 20px -14px hsl(var(--foreground) / .35), 0 1px 0 hsl(var(--foreground) / .05);
+}
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip:nth-child(odd) { transform: rotate(-.3deg); }
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip:nth-child(even) { transform: rotate(.3deg); }
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip:hover { transform: translateY(-2px) rotate(0deg); border-color: hsl(var(--accent)); }
+@media (prefers-reduced-motion: reduce) { :root[data-look] .noesis-today-desk__slip { transform: none !important; } }
+/* Study: thin coloured line on top, square corners. */
+:root[data-look="study"]:not(.high-contrast) :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px; box-shadow: inset 0 2px 0 hsl(var(--page-tone, var(--accent))); }
+:root[data-look="study"]:not(.high-contrast) .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)); }
+:root[data-look="study"]:not(.high-contrast) .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)); }

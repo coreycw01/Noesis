@@ -294,6 +294,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   headerFont: 'editorial',
   fontSize: 'md',
   interfaceShape: 'pills',
+  look: 'noesis',
   defaultCollectionView: 'cards',
   reducedMotion: false,
   highContrastMode: false,

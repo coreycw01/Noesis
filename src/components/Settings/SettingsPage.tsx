@@ -528,6 +528,15 @@ export function SettingsPage({
                     </SelectContent>
                   </Select>
                 </Field>
+                <Field label="Look">
+                  <Select value={drafts.appearance.look || 'noesis'} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, look: value as AppearanceSettings['look'] } }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="noesis">Noesis: ink plates, ruled leaves, sky behind the page</SelectItem>
+                      <SelectItem value="study">Study: plain paper, square corners</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <Field label="Header Font">
                   <Select value={drafts.appearance.headerFont} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, headerFont: value as AppearanceSettings['headerFont'] } }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
