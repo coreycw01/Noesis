@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
@@ -1098,15 +1099,13 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         mobileActionsInToolbar
         description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
         actions={
-          <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 shadow-md shadow-accent/20 rounded-full h-9">
-            <Plus className="size-4 mr-1.5" /> New Concept
-          </Button>
+          <CreateButton label="New concept" onClick={() => openEditor()} />
         }
       />
 
       <FilterToolbar
         search={search}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New concept" title="New concept"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New concept" onClick={() => openEditor()} />}
         onSearchChange={setSearch}
         searchPlaceholder="Search concepts, aliases, boundaries..."
         searchLabel="Search concepts"

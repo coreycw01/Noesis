@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useMemo, useState } from 'react';
 import { useLocalDay } from '@/hooks/use-local-day';
@@ -352,6 +353,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
 
       <FilterToolbar
         search={search}
+        mobileAction={<CreateButton compact label={`New ${noun}`} onClick={() => openEditor()} />}
         onSearchChange={setSearch}
         searchPlaceholder={isExperiment ? 'Search experiments, hypotheses, outcomes...' : 'Search routines, actions, observations...'}
         searchLabel={`Search ${plural}`}

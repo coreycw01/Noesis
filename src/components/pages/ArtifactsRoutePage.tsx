@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { History } from 'lucide-react';
+import { History, Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
 import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
@@ -269,7 +269,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" keepMobileTitle description="Explore and create private sigils from your Collection records." />
+      <PageHeader title="Artifacts" description="Explore and create private sigils from your Collection records." />
       {opened?.editing ? (
         <ArtifactEditor key={opened.artifact.id} initial={opened.artifact} records={records} reviewMode={reviewMode}
           onBack={() => setOpened(null)} onSave={save} />
@@ -287,7 +287,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
             <Button disabled={busy || loading} onClick={() => {
               setError('');
               setOpened({ artifact: { id: crypto.randomUUID(), title: '', crescentMode: 'balanced', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
-            }}>New Artifact</Button>
+            }}><Plus className="size-4" aria-hidden="true" />New artifact</Button>
             <WorkspaceTabs value={view} onChange={(next) => setView(next === 'shelf' ? 'shelf' : 'sky')}
               label="How to see your Artifacts" variant="segmented"
               items={[{ id: 'sky', label: 'Map' }, { id: 'shelf', label: 'Shelf' }]} />

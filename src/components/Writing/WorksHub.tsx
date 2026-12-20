@@ -1,5 +1,6 @@
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import React, { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -306,15 +307,13 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
           </span>
         )}
         actions={(
-          <Button type="button" onClick={() => setAddOpen(true)} className="h-9 rounded-md bg-accent px-5 noesis-eyebrow font-bold text-accent-foreground hover:bg-accent/90">
-            <Plus className="mr-1.5 size-4" /> Add work
-          </Button>
+          <CreateButton label="New work" onClick={() => setAddOpen(true)} />
         )}
       />
 
       <FilterToolbar
         search={search}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => setAddOpen(true)} aria-label="Add work" title="Add work"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New work" onClick={() => setAddOpen(true)} />}
         onSearchChange={setSearch}
         searchPlaceholder="Search works, concepts, sources..."
         resultCount={visibleDrafts.length}

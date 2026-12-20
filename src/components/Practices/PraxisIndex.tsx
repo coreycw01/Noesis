@@ -1,10 +1,9 @@
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import type { ReactNode } from 'react';
-import { Plus } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { PraxisMethodTabs, type PraxisMethod } from './PraxisMethodPicker';
 
 export function PraxisIndexHeader({ method, description, createLabel, onPick, onCreate, tabs, secondary }: {
@@ -16,7 +15,8 @@ export function PraxisIndexHeader({ method, description, createLabel, onPick, on
   tabs?: ReactNode;
   secondary?: ReactNode;
 }) {
-  return <PageHeader title="Practices" description={description} tabs={
+  // On phones the create action moves to the list (a round + by search or sort), as on every index page.
+  return <PageHeader title="Practices" mobileActionsInToolbar description={description} tabs={
     <div className="flex w-full min-w-0 flex-col items-center gap-2">
       <PraxisMethodTabs method={method} onChange={onPick} />
       {tabs}
@@ -24,7 +24,7 @@ export function PraxisIndexHeader({ method, description, createLabel, onPick, on
   } actions={
     <div className="flex flex-wrap items-center justify-end gap-2">
       {secondary}
-      <Button onClick={onCreate}><Plus className="size-4" />{createLabel}</Button>
+      <CreateButton label={createLabel} onClick={onCreate} />
     </div>
   } />;
 }

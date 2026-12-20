@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 import Link from 'next/link';
@@ -1415,16 +1416,14 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
                 <AlertTriangle className="size-4 mr-1.5 text-caution" /> {positionStats.tensions} {positionStats.tensions === 1 ? 'tension' : 'tensions'}
               </Button>
             )}
-            <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 px-6 shadow-md shadow-accent/20 rounded-full h-9 font-bold">
-              <Plus className="size-4 mr-1.5" /> New Position
-            </Button>
+            <CreateButton label="New position" onClick={() => openEditor()} />
           </>
         }
       />
 
       <FilterToolbar
         search={search}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New position" title="New position"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New position" onClick={() => openEditor()} />}
         onSearchChange={setSearch}
         mobileFilters={<>
           <Select value={viewFilter} onValueChange={(value) => setViewFilter(value as PositionViewFilter)}>

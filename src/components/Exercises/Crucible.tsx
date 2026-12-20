@@ -60,7 +60,7 @@ export function Crucible({ uid, offline, reviewMode, positionId, position }: { u
   if (error || loading || !(prior || position?.statement?.trim())) {
     return (
       <div className="noesis-page noesis-gutter">
-        <PageHeader title="Crucible" keepMobileTitle description="Test the assumptions and support behind a claim." />
+        <PageHeader title="Crucible" mobileDescription description="Test the assumptions and support behind a claim." />
         <div className="flex flex-wrap gap-2 pb-4"><Button variant="outline" asChild>{back}</Button></div>
         {error ? <p role="alert">{error}</p> : loading ? <p role="status">Opening Crucible…</p>
           : <p role="status" className="text-muted-foreground">This Position or its claim is unavailable.</p>}

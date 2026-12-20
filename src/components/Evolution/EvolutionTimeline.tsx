@@ -1322,7 +1322,16 @@ function BeforeAfterTable({ positions, thinkingEvents, date, onDate, onOpenPosit
               <button role="cell" type="button" className="truncate text-left font-headline italic hover:underline" onClick={() => onOpenPosition?.(river.position.id)} title={river.position.title}>{river.position.title}</button>
               <span role="cell">{before === null ? <span className="text-muted-foreground">not recorded</span> : `${before}%`}</span>
               <span role="cell">{now}%</span>
-              <span role="cell" className={delta === null ? 'text-[hsl(var(--stage-act))]' : delta > 0 ? 'text-[hsl(var(--stage-act))]' : delta < 0 ? 'text-[hsl(var(--stage-claim))]' : 'text-muted-foreground'}>{delta === null ? 'Unknown' : delta === 0 ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}`}</span>
+              <span role="cell" className={delta === null ? 'text-muted-foreground' : delta > 0 ? 'text-[hsl(var(--stage-act))]' : delta < 0 ? 'text-[hsl(var(--stage-claim))]' : 'text-muted-foreground'}>{delta === null ? 'Unknown' : delta === 0 ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}`}
+                {/* What the river used to show, kept to one line: where the
+                    confidence was then, where it is now, and the stretch
+                    between them. It slides as you scrub. */}
+                {before !== null && <span className="noesis-ba__drift" aria-hidden="true" data-way={delta && delta > 0 ? 'up' : delta && delta < 0 ? 'down' : 'flat'}>
+                  <span className="noesis-ba__span" style={{ left: `${Math.min(before, now)}%`, width: `${Math.abs(now - before)}%` }} />
+                  <span className="noesis-ba__then" style={{ left: `${before}%` }} />
+                  <span className="noesis-ba__now" style={{ left: `${now}%` }} />
+                </span>}
+              </span>
             </div>
           );
         })}

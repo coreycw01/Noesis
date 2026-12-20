@@ -1,5 +1,6 @@
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { MediaLibrary } from '@/components/Library/MediaLibrary';
@@ -74,7 +75,7 @@ export function LibraryRoutePage({
         <SourceIndex
           headerActions={<>
             <LibrarySurfaceTabs surface={surface} onChange={chooseSurface} focusSelectedOnMount={focusSwitcher} />
-            <Button size="sm" onClick={() => { setFocusSwitcher(false); setAddSourceRequested(true); setSurface('library'); }}><Plus /> Add Source</Button>
+            <CreateButton label="New source" onClick={() => { setFocusSwitcher(false); setAddSourceRequested(true); setSurface('library'); }} />
           </>}
           media={media}
           vault={vault}
