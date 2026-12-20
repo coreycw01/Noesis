@@ -32,6 +32,7 @@ import { iconForNoesisView } from '@/lib/noesis-icons';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { LoopDock, useMobileDrawer, useNavStyle } from '@/components/app-shell/LoopDock';
 import { NoesisPlace } from '@/components/app-shell/NoesisPlace';
+import { navigateWithTransition } from '@/lib/motion';
 import { findMatchRank } from '@/lib/workspace-find-rank';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 
@@ -401,7 +402,8 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
     writeBrowserPreference('noesis:sidebar-collapsed', String(next));
   };
   const handleNavChange = (view: string) => {
-    onViewChange(view);
+    if (view === activeView) onViewChange(view);
+    else navigateWithTransition(() => onViewChange(view));
     setMobileNavOpen(false);
     setMobileMoreOpen(false);
     setCommandOpen(false);

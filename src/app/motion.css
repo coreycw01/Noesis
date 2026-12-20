@@ -194,3 +194,48 @@
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }
 }
+
+/* ==========================================================================
+   The feel layer, from the motion audit (tier 1). Applies across the app
+   because it is how the app answers a hand, not a page's own motion.
+   ========================================================================== */
+
+:root {
+  /* Springs, sampled into linear() so they need no JavaScript. --ease-spring
+     lands with a little weight; --ease-spring-soft only settles. */
+  --ease-spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 19.8%, 1.06 22.9%, 1.072 26.1%, 1.064 29.8%, 1.04 35.6%, 1.009 43.9%, .996 54.4%, 1.001 74.8%, 1);
+  --ease-spring-soft: linear(0, .029 1.6%, .123 3.5%, .651 10.6%, .862 14.1%, .954 17.6%, .994 21.4%, 1.01 26.3%, 1.007 34%, 1);
+  --motion-press: 110ms;
+}
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root { --ease-spring: var(--ease-settle); --ease-spring-soft: var(--ease-noesis); }
+}
+
+/* Pressed: everything you can tap gives a little under the finger and springs
+   back. `scale` is its own property, so it never fights an element's transform. */
+.noesis-app :is(button, [role="button"], [role="tab"], a[href], summary, label[for]):not(:disabled):not([aria-disabled="true"]) {
+  transition-property: scale, background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--motion-press), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms);
+  transition-timing-function: var(--ease-spring);
+}
+.noesis-app :is(button, [role="button"], [role="tab"], summary):not(:disabled):not([aria-disabled="true"]):active { scale: .97; transition-duration: 60ms; }
+/* Big surfaces give less, or they look like they are falling away. */
+.noesis-app :is(.noesis-position-card, .noesis-inquiry-card) { transition: scale var(--motion-press) var(--ease-spring), border-color var(--motion-quick, 160ms) var(--ease-noesis), box-shadow var(--motion-quick, 160ms) var(--ease-noesis); }
+.noesis-app :is(.noesis-position-card, .noesis-inquiry-card, .noesis-today-desk__slip, [class*="card"]:is(button, a[href], [role="button"])):active { scale: .99; transition-duration: 60ms; }
+
+/* Between pages: the page you leave steps back, the next one rises into place.
+   The top bar and the dock hold still, so only the content moves. */
+#noesis-main-content { view-transition-name: noesis-main; }
+.noesis-loop { view-transition-name: noesis-dock; }
+.noesis-proto-topbar { view-transition-name: noesis-topbar; }
+::view-transition-old(noesis-main) { animation: noesis-vt-leave 150ms var(--ease-noesis, ease) both; }
+::view-transition-new(noesis-main) { animation: noesis-vt-arrive 300ms var(--ease-spring-soft) both; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+::view-transition-group(noesis-dock), ::view-transition-group(noesis-topbar) { animation: none; }
+@keyframes noesis-vt-leave { to { opacity: 0; transform: scale(.985); } }
+@keyframes noesis-vt-arrive { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .noesis-app :is(button, [role="button"], [role="tab"], summary):active { scale: none; }
+}
+.reduce-motion .noesis-app :is(button, [role="button"], [role="tab"], summary):active { scale: none; }
