@@ -537,6 +537,17 @@ export function SettingsPage({
                     </SelectContent>
                   </Select>
                 </Field>
+                <Field label="Accent strength">
+                  <Select value={drafts.appearance.accentStrength || 'minor'} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, accentStrength: value as AppearanceSettings['accentStrength'] } }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">Default: Noesis colours, every page in its own colour</SelectItem>
+                      <SelectItem value="minor">Minor: your accent on My Desk, Settings and the top bar</SelectItem>
+                      <SelectItem value="moderate">Moderate: also on buttons, tabs and links on every page</SelectItem>
+                      <SelectItem value="intense">Intense: your accent nearly everywhere</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <Field label="Header Font">
                   <Select value={drafts.appearance.headerFont} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, headerFont: value as AppearanceSettings['headerFont'] } }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>

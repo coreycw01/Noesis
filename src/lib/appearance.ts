@@ -4,14 +4,14 @@ export const NOESIS_THEME_STORAGE_KEY = 'noesis:theme';
 
 export type AppearanceSnapshot = Pick<
   AppearanceSettings,
-  'themeMode' | 'accentTheme' | 'headerFont' | 'fontSize' | 'interfaceShape' | 'look' | 'defaultCollectionView' | 'highContrastMode' | 'reducedMotion' | 'stageColors'
+  'themeMode' | 'accentTheme' | 'headerFont' | 'fontSize' | 'interfaceShape' | 'look' | 'accentStrength' | 'defaultCollectionView' | 'highContrastMode' | 'reducedMotion' | 'stageColors'
 >;
 
 let lastAppliedPreference: Partial<AppearanceSnapshot> = {};
 
 export function appearanceSnapshot(appearance: AppearanceSnapshot): AppearanceSnapshot {
-  const { themeMode, accentTheme, headerFont, fontSize, interfaceShape, look, defaultCollectionView, highContrastMode, reducedMotion, stageColors } = appearance;
-  return { themeMode, accentTheme, headerFont, fontSize, interfaceShape, ...(look ? { look } : {}), defaultCollectionView, highContrastMode, reducedMotion, ...(stageColors ? { stageColors } : {}) };
+  const { themeMode, accentTheme, headerFont, fontSize, interfaceShape, look, accentStrength, defaultCollectionView, highContrastMode, reducedMotion, stageColors } = appearance;
+  return { themeMode, accentTheme, headerFont, fontSize, interfaceShape, ...(look ? { look } : {}), ...(accentStrength ? { accentStrength } : {}), defaultCollectionView, highContrastMode, reducedMotion, ...(stageColors ? { stageColors } : {}) };
 }
 
 export function appearanceSettingsWrites(changes: Partial<AppearanceSnapshot>, dateUpdated: string) {
@@ -61,6 +61,7 @@ export function applyAppearanceSettings(
   root.dataset.fontSize = appearance.fontSize;
   root.dataset.interfaceShape = appearance.interfaceShape;
   root.dataset.look = appearance.look || 'noesis';
+  root.dataset.accentStrength = appearance.accentStrength || 'minor';
   root.dataset.collectionView = appearance.defaultCollectionView;
   applyStageColors(appearance.stageColors);
 }

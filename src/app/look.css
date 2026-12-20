@@ -52,11 +52,32 @@
 :root[data-look].dark[data-theme="rose"] { --look-accent: 345 75% 79%; }
 :root[data-look]:not(.dark)[data-theme="mono"] { --look-accent: 270 12% 18%; }
 :root[data-look].dark[data-theme="mono"] { --look-accent: 40 12% 88%; }
-:root[data-look][data-theme]:not(.high-contrast),
-:root[data-look][data-theme]:not(.high-contrast) main[data-stage-tone] {
+/* Default: the look's own colour in place of the palette the person chose. */
+:root[data-look]:not(.dark)[data-theme][data-accent-strength="default"] { --look-accent: 262 45% 40%; }
+:root[data-look].dark[data-theme][data-accent-strength="default"] { --look-accent: 263 90% 82%; }
+
+/* Every strength: the accent on what belongs to no stage (My Desk, Settings, the top bar, the dock). */
+:root[data-look][data-theme]:not(.high-contrast) {
   --accent: var(--look-accent); --proto-amber: var(--look-accent); --ring: var(--look-accent); --workspace-accent: var(--look-accent);
   --sidebar-primary: var(--look-accent);
 }
+/* Default and minor: a page with its own stage keeps that colour (the skin sets it on main).
+   Moderate and intense: the accent reaches controls on every page, even inside a stage-coloured section. */
+:root[data-look]:is([data-accent-strength="moderate"], [data-accent-strength="intense"]):not(.high-contrast) main[data-stage-tone]
+  :is(button, a, [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], input, select, textarea):not(.noesis-position-card, .noesis-inquiry-card, .noesis-heat-row) {
+  --accent: var(--look-accent); --ring: var(--look-accent);
+}
+/* Intense: the accent takes the page, except its marks and its data (below). */
+:root[data-look][data-accent-strength="intense"]:not(.high-contrast) main[data-stage-tone] { --accent: var(--look-accent); --ring: var(--look-accent); }
+
+/* Every strength: charts, gauges and record kinds inside a page keep their stage's colour. */
+main [data-stage-tone="encounter"] { --accent: var(--stage-encounter); }
+main [data-stage-tone="outline"] { --accent: var(--stage-outline); }
+main [data-stage-tone="examine"] { --accent: var(--stage-examine); }
+main [data-stage-tone="claim"] { --accent: var(--stage-claim); }
+main [data-stage-tone="act"] { --accent: var(--stage-act); }
+main [data-stage-tone="integrate"] { --accent: var(--stage-integrate); }
+main [data-stage-tone="more"] { --accent: var(--stage-more); }
 :root[data-look][data-theme]:not(.dark):not(.high-contrast) { --accent-foreground: 40 30% 97%; }
 :root[data-look][data-theme].dark:not(.high-contrast) { --accent-foreground: 262 20% 12%; }
 

@@ -40,4 +40,6 @@ test('the look is kept when set and left out when an older setting has none', ()
   };
   assert.equal(appearanceSnapshot({ ...base, look: 'study' }).look, 'study');
   assert.equal('look' in appearanceSnapshot(base), false);
+  assert.equal(appearanceSnapshot({ ...base, accentStrength: 'intense' }).accentStrength, 'intense');
+  assert.equal('accentStrength' in appearanceSnapshot(base), false);
 });

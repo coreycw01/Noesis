@@ -765,6 +765,7 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
     fontSize: 'md',
     interfaceShape: 'pills',
     look: 'noesis',
+    accentStrength: 'minor',
     defaultCollectionView: 'cards',
     reducedMotion: false,
     highContrastMode: false,

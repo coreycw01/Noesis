@@ -295,6 +295,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   fontSize: 'md',
   interfaceShape: 'pills',
   look: 'noesis',
+  accentStrength: 'minor',
   defaultCollectionView: 'cards',
   reducedMotion: false,
   highContrastMode: false,

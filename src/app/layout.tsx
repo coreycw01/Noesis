@@ -47,6 +47,7 @@ try {
   var fontSize = saved.fontSize || 'md';
   var interfaceShape = saved.interfaceShape || 'pills';
   var look = saved.look === 'study' ? 'study' : 'noesis';
+  var accentStrength = ['default', 'minor', 'moderate', 'intense'].indexOf(saved.accentStrength) >= 0 ? saved.accentStrength : 'minor';
   var collectionView = saved.defaultCollectionView || 'cards';
   var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
@@ -57,6 +58,7 @@ try {
   document.documentElement.setAttribute('data-font-size', fontSize);
   document.documentElement.setAttribute('data-interface-shape', interfaceShape);
   document.documentElement.setAttribute('data-look', look);
+  document.documentElement.setAttribute('data-accent-strength', accentStrength);
   document.documentElement.setAttribute('data-collection-view', collectionView);
   var stageColors = saved.stageColors || {};
   Object.keys(stageColors).forEach(function (key) {
