@@ -477,3 +477,19 @@ What still stands between these and 10. None of it can be fixed with more polish
 1. **People playing it.** A 10 needs proof that people who've never seen it get it, finish it and come back. The next step is to share the artifact with five people and watch, or record anonymous plays (choices only, never their words) with the platform's shared database, so the results can be read here.
 2. **Real spread of answers** for the ship, the chairs and the dominoes. There's no published data, so that needs the same play records.
 3. **Swappable objects.** The telescope and the hourglass are good metaphors but not the mechanism itself. A 10 there would mean an object nobody would swap out.
+
+## Round 7: play records
+
+The first barrier to 10 was that nobody but us had played. The room now keeps one anonymous
+record per viewer in the artifact's database (`plays/<viewer id>`): opens, seconds to first touch,
+finishes and seconds to finish, the choices made (numbers and option picks, never typed text),
+whether the drafted keep line was kept as written or rewritten, and how often Noesis was asked.
+Nothing is written on load. A small line in the sheet says what is kept and the timing caveat.
+
+Once three people have finished an instrument, its end screen shows where they landed (ship:
+share who said "same ship" and the median stopping point; veil: share whose answer held; sieve:
+median guess; ladder and iceberg: share who sorted everything right; fuse: the fuse pulled most).
+
+What to read after testing: time to first touch over 10 s means the first move isn't obvious;
+open without finish means the game loses people; drafted lines kept unedited at a high rate
+means the takeaway is doing the work for them.
