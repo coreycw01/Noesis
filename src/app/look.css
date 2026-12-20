@@ -221,3 +221,8 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 :root[data-look="study"]:not(.high-contrast) .noesis-desk-drawers__cabinet { border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .noesis-desk-drawer { transform: none !important; } }
 .reduce-motion .noesis-desk-drawer { transform: none !important; }
+
+/* ---------- Thinking Room, in the app ---------- */
+.noesis-room-frame { position: relative; border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; background: hsl(var(--card)); }
+.noesis-room-frame__view { display: block; width: 100%; height: clamp(440px, calc(100dvh - 21rem), 760px); border: 0; }
+@media (max-width: 767px) { .noesis-room-frame__view { height: clamp(420px, calc(100dvh - 19rem), 640px); } }
