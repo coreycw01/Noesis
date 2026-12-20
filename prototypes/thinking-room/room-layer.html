@@ -85,6 +85,7 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-blinkB{ 0%,45%,100% { opacity: .18; } 50%,95% { opacity: 1; } }
 @keyframes rm-lever { 0%,40%,100% { transform: rotate(0); } 50%,60% { transform: rotate(-22deg); } }
 @keyframes rm-fall  { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 70% { transform: translateY(16px); opacity: 1; } 78%,100% { transform: translateY(18px); opacity: 0; } }
+@keyframes rm-scope { 0%,100% { transform: rotate(0); } 40%,55% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
 @keyframes rm-tw    { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes rm-drip  { 0%,55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 95% { transform: translateY(70px); opacity: 1; } 100% { transform: translateY(74px); opacity: 0; } }
 @keyframes rm-flip  { 0%,80% { transform: translateY(0) rotate(0); } 85% { transform: translateY(-36px) rotate(0); } 93% { transform: translateY(-36px) rotate(180deg); } 98%,100% { transform: translateY(0) rotate(180deg); } }
@@ -220,7 +221,7 @@ const W = 4800, H = 900;
 const I = {
   veil:    { n: 'The veil', g: 'Choose a rule before you know who you\'ll be, then see if you still agree once you do.', t: '2 min', c: '--int', m: '#7E4E78' },
   ship:    { n: 'The ship', g: 'Replace planks until it stops being the same ship. Then the old planks come back.', t: '2 min', c: '--def', m: '#9A6B45', a: '#B2452A' },
-  machine: { n: 'The machine', g: 'Would you plug into a perfect life? Then find out you already are.', t: '1 min', c: '--int', m: '#3F6E73', a: '#9FE3D2' },
+  machine: { n: 'The telescope', g: 'Each week it points at a different thought experiment. Answer it, then a twist, and see what you value.', t: '3 min', c: '--int', m: '#2F3F66', a: '#C9A043' },
   ladder:  { n: 'The ladder', g: 'Sort what you saw from the story you told yourself about it.', t: '2 min', c: '--q', m: '#B07A43' },
   distill: { n: 'The caliper', g: 'Squeeze a definition from 40 words to one and see which words survive every cut.', t: '4 min', c: '--def', m: '#C5CBD2', a: '#C9A043' },
   dice:    { n: 'Three dice', g: 'Throw a viewpoint, a limit and a time you\'d never pick, and look at your problem through them.', t: '3 min', c: '--enc', m: '#EFE6D2' },
@@ -309,6 +310,12 @@ let hull = pth('M140 400q90 26 180 0l-14 26h-152z', 'M'); for (let k = 0; k < 8;
 const shipArt = shade(232, 432, 90, 6) + r(196, 424, 70, 8, 'M2', 2) + mv('bob', 5, 230, 424,
   hull + ln(230, 296, 230, 402) + mv('sail', 4, 232, 340, pth('M232 306l50 70h-50z', 'C')) + mv('sail', 4, 228, 346, pth('M228 316l-44 62h44z', 'C'), -.6) + mv('flag', 1.8, 230, 300, pth('M230 296l24 5l-24 7z', 'A')));
 s += obj('ship', [136, 288, 190, 142], shipArt);
+// The telescope on the window seat, pointed out at the sky. It sweeps slowly: a new sighting each week.
+const scopeArt = shade(642, 508, 40, 4)
+  + [[616, 506], [668, 506], [646, 510]].map(([x, y]) => `<line x1="642" y1="452" x2="${x}" y2="${y}" stroke="var(--il)" stroke-width="5.4" stroke-linecap="round"/><line x1="642" y1="452" x2="${x}" y2="${y}" stroke="#8A6440" stroke-width="3" stroke-linecap="round"/>`).join('')
+  + mv('scope', 14, 642, 448, `<g transform="rotate(-34 642 448)">${r(586, 438, 110, 18, 'M', 4)}${r(692, 434, 18, 26, 'A', 3)}${r(570, 442, 18, 10, 'A', 2)}${r(620, 436, 7, 22, 'A', 1)}${r(664, 436, 6, 22, 'A', 1)}<line x1="592" y1="443" x2="686" y2="443" stroke="#fff" stroke-width="1.6" opacity=".35"/></g>`)
+  + ci(642, 450, 5, 'A') + mv('tw', 3, 730, 330, `<circle cx="730" cy="330" r="2.6" fill="#F4D27A"/>`);
+s += obj('machine', [566, 318, 180, 194], scopeArt);
 // The iceberg: a glass dome on its own table, matching the ship's. The berg rides in its water.
 const iceAt = (cx, by, k) => { const f = n => +(n * k).toFixed(1), X = n => +(cx + n * k).toFixed(1), Y = n => +(by + n * k).toFixed(1);
   return shade(cx, by + 1, f(52), 5) + r(X(-50), Y(-8), f(100), f(9), 'M2', 3)
@@ -319,7 +326,7 @@ const iceAt = (cx, by, k) => { const f = n => +(n * k).toFixed(1), X = n => +(cx
 s += r(880, 430, 186, 14, 'W', 3) + ln(898, 444, 898, 640) + ln(1048, 444, 1048, 640) + ln(898, 600, 1048, 600, 'l');
 s += obj('ice', [910, 306, 136, 126], iceAt(973, 430, 1.22));
 
-/* ===== Desk: your own thinking, up close. Ladder, caliper, dice, the machine, the drawers. ===== */
+/* ===== Desk: your own thinking, up close. Ladder, caliper, dice, the drawers. ===== */
 s += r(1176, 110, 388, 530, 'W', 2);
 for (let y = 150; y < 640; y += 98) { s += ln(1176, y + 70, 1564, y + 70); let x = 1188; while (x < 1550) { const w = 12 + rnd() * 16, h = 46 + rnd() * 20; s += r(x, y + 70 - h, w, h, rnd() > .6 ? 'W' : 'P', 1); x += w + 2; } }
 // Ladder: a library ladder hooked onto a rail across the shelf. It rolls a little way along the rail and back.
@@ -369,13 +376,7 @@ const eye = (x, y, k) => `<path d="M${x - 7.5} ${y}q7.5-7.5 15 0q-7.5 7.5-15 0z"
 const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="${x - 5.5}" y="${y - 1}" width="11" height="8" rx="1.5" fill="${k}"/>`;
 const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
 s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#9A7608', eye, -1) + d12(1976, 19, '#C0483A', '#F4CF58', lock, -4) + d12(2014, 19, '#3E64A8', '#F4CF58', clock, -7));
-// The machine, small enough for the desk: a teal set with a live screen and a needle that won't settle.
-const macAt = (x0, base, k) => { const X = v => +(x0 + v * k).toFixed(1), Y = v => +(base - 170 * k + v * k).toFixed(1), f = v => +(v * k).toFixed(1);
-  return shade(X(80), base + 1, f(88), 4) + r(X(0), Y(0), f(160), f(170), 'M', 8) + r(X(20), Y(20), f(120), f(60), 'G', 4)
-  + mv('glow', 3, X(80), Y(50), `<path d="M${X(26)} ${Y(52)}${Array.from({ length: 6 }, (_, i) => i ? `t${f(20)} 0` : `q${f(10)} ${f(-16)} ${f(20)} 0`).join('')}" fill="none" stroke="var(--a)" stroke-width="2" stroke-dasharray="8 8" style="animation:rm-wave 1.6s linear infinite"/>`)
-  + ci(X(50), Y(124), f(16), 'C') + mv('needle', 4, X(50), Y(124), ln(X(50), Y(124), X(50), Y(110), 'L')) + ci(X(50), Y(124), 2.2, 'K') + ci(X(110), Y(124), f(6), 'A') + ci(X(134), Y(124), f(6), 'C')
-  + r(X(14), Y(170), f(18), 4, 'S', 1) + r(X(128), Y(170), f(18), 4, 'S', 1); };
-s += obj('machine', [2060, 444, 108, 112], macAt(2064, 548, .6));
+
 
 /* ===== Workbench: things you test and take apart. Gears, fuse box, dominoes, rule box, bridge, sieve. ===== */
 s += r(2520, 170, 640, 290, 'P', 4);

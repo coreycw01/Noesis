@@ -375,4 +375,8 @@ In the app, sources come from a checked library, or the claim is held back. A mo
   - Wingback chairs.
   - The rule box lever no longer crosses its lamps.
   - Tools, vise and log basket finished.
-- Open: whether the experience machine stays (see the recommendation in chat).
+- The experience machine is replaced by **the telescope** on the window seat (`scope-layer.html`).
+  - Each week it points at a different thought experiment: the experience machine, Mary's room, the ring of Gyges and the Chinese room.
+  - You answer the case, then a twist built to test that answer. Your two answers become a statement of what you value, which is charted and dropped into the keep line for your drawers.
+  - Every sighting says why it was chosen, where it comes from and its sources.
+  - In the app, Noesis would pick each week's sighting from what the person has been thinking about.
