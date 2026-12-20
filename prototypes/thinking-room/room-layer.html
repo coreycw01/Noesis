@@ -70,6 +70,8 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-bob   { 0%,100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-1.4deg); } 70% { transform: translateY(1px) rotate(1.2deg); } }
 @keyframes rm-sway  { 0%,100% { transform: skewX(0); } 50% { transform: skewX(1.6deg); } }
 @keyframes rm-swayr { 0%,100% { transform: skewX(0); } 50% { transform: skewX(-1.6deg); } }
+@keyframes rm-throw { 0% { transform: translate(-70px,-90px) rotate(-320deg); opacity: 0; animation-timing-function: ease-in; } 6% { opacity: 1; } 30% { transform: translate(-34px,0) rotate(-150deg); animation-timing-function: ease-out; } 46% { transform: translate(-20px,-16px) rotate(-96deg); animation-timing-function: ease-in; } 60% { transform: translate(-10px,0) rotate(-48deg); animation-timing-function: ease-out; } 68% { transform: translate(-6px,-4px) rotate(-30deg); animation-timing-function: ease-in; } 76% { transform: translate(-3px,0) rotate(-14deg); animation-timing-function: ease-out; } 100% { transform: translate(0,0) rotate(0); } }
+.obj[data-i="dice"] .mv { animation-duration: 1.8s !important; animation-iteration-count: 1; animation-fill-mode: both; }
 @keyframes rm-roll  { 0%,70% { transform: translate(0,0) rotate(0); } 78% { transform: translate(5px,-20px) rotate(120deg); } 86% { transform: translate(9px,0) rotate(250deg); } 92% { transform: translate(5px,-5px) rotate(320deg); } 100% { transform: translate(0,0) rotate(360deg); } }
 @keyframes rm-lift  { 0%,60%,100% { transform: rotate(0) translateY(0); } 72% { transform: rotate(-2.4deg) translateY(-7px); } 82% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-.6deg) translateY(-2px); } 92% { transform: rotate(0) translateY(0); } }
 @keyframes rm-jaw   { 0%,15%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-104px); } }
@@ -107,8 +109,9 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 /* The one bold thing: light. Sun through the window by day, lamp and fire by night. */
 .sun { fill: url(#rm-sun); mix-blend-mode: multiply; opacity: .5; }
 html.room-night .sun { display: none; }
-.lamp-pool, .fire-pool { display: none; }
-html.room-night .lamp-pool, html.room-night .fire-pool { display: block; mix-blend-mode: screen; }
+.lamp-pool, .fire-pool, .lit { display: none; }
+html.room-night .lamp-pool, html.room-night .fire-pool, html.room-night .lit { display: block; mix-blend-mode: screen; }
+.bulb { fill: var(--sf); } html.room-night .bulb { fill: #EEF4FF; filter: drop-shadow(0 0 6px #DCE9FF); }
 .fire-pool { animation: rm-flicker 3.4s ease-in-out infinite; }
 @keyframes rm-flicker { 0%,100% { opacity: .75; } 40% { opacity: .9; } 55% { opacity: .68; } 80% { opacity: .85; } }
 .flame { fill: var(--fire); opacity: .85; transform-box: fill-box; transform-origin: 50% 100%; animation: rm-flame 1.8s ease-in-out infinite; }
@@ -268,8 +271,10 @@ const gear = (x, y, rr, teeth, cls = 'M') => { let d = ''; for (let k = 0; k < t
 let s = `<svg id="room-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
 <defs>
  <linearGradient id="rm-sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd58a" stop-opacity="0"/><stop offset=".25" stop-color="#ffd58a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></linearGradient>
- <radialGradient id="rm-lamp"><stop offset="0" stop-color="#ffc56b" stop-opacity=".5"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
- <radialGradient id="rm-fire"><stop offset="0" stop-color="#ff9c3f" stop-opacity=".55"/><stop offset="1" stop-color="#ff9c3f" stop-opacity="0"/></radialGradient>
+ <radialGradient id="rm-lamp"><stop offset="0" stop-color="#DCE9FF" stop-opacity=".5"/><stop offset="1" stop-color="#DCE9FF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rm-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4EEFF" stop-opacity=".5"/><stop offset="1" stop-color="#E4EEFF" stop-opacity=".04"/></linearGradient>
+ <linearGradient id="rm-moon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD3F2" stop-opacity=".42"/><stop offset="1" stop-color="#BFD3F2" stop-opacity="0"/></linearGradient>
+ <radialGradient id="rm-fire"><stop offset="0" stop-color="#F0A660" stop-opacity=".5"/><stop offset="1" stop-color="#F0A660" stop-opacity="0"/></radialGradient>
  <linearGradient id="rm-skyd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd5e6"/><stop offset="1" stop-color="#efe6d4"/></linearGradient>
  <linearGradient id="rm-skyn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b111c"/><stop offset="1" stop-color="#22303f"/></linearGradient>
  <filter id="rm-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -296,6 +301,8 @@ s += `<g class="stars">${Array.from({ length: 40 }, () => { const a = rnd() * Ma
 s += `<g class="sky-day">${[[470, 190, 90], [640, 280, 120]].map(([x, y, w]) => `<path d="M${x} ${y}q${w * .2}-22 ${w * .45}-6q${w * .2}-16 ${w * .4} 4q${w * .15} 2 ${w * .15} 10z" fill="#fff" opacity=".8"/>`).join('')}</g>`;
 s += pth('M400 470V210a200 200 0 0 1 400 0v260z') + ln(600, 10, 600, 470) + ln(400, 300, 800, 300) + pth('M420 470V214a180 180 0 0 1 360 0v256', 'l') + r(380, 470, 440, 18, 'W') + `</g>`;
 s += `<path class="sun" d="M400 300L800 300L1500 900L700 900Z"/>`;
+// Night: cool moonlight falls through the window onto the seat and the floor.
+s += `<path class="lit" d="M420 230L780 230L700 900L-60 900Z" fill="url(#rm-moon)"/>`;
 // Window seat.
 s += r(390, 520, 420, 120, 'W') + r(398, 506, 404, 22, 'P', 10) + ln(470, 520, 470, 640, 'l') + ln(600, 520, 600, 640, 'l') + ln(730, 520, 730, 640, 'l');
 // The veil: both curtains, plum, stirring.
@@ -345,7 +352,9 @@ s += r(1600, 552, 640, 20, 'W', 3) + r(1616, 572, 20, 68, 'W');
 let drw = r(2020, 572, 210, 68, 'M'); for (let k = 0; k < 3; k++) drw += `<g class="drk">${r(2026, 575 + k * 21, 198, 18, 'M2', 2)}${r(2111, 581 + k * 21, 28, 5, 'S', 2)}</g>`;
 s += obj('drawer', [2016, 568, 218, 74], drw);
 // Lamp.
-s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L') + pth('M2178 432l64-10l12 42l-86 10z', 'P') + `<ellipse class="lamp-pool" cx="2060" cy="560" rx="380" ry="150" fill="url(#rm-lamp)"/>`;
+s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L')
+  + `<path class="lit" d="M2172 472L2250 463L2320 552L2092 556Z" fill="url(#rm-cone)"/><ellipse class="lamp-pool" cx="2206" cy="552" rx="200" ry="44" fill="url(#rm-lamp)"/><ellipse class="lamp-pool" cx="2206" cy="500" rx="380" ry="190" fill="url(#rm-lamp)" opacity=".5"/>`
+  + pth('M2178 432l64-10l12 42l-86 10z', 'P') + `<ellipse class="bulb" cx="2211" cy="468" rx="16" ry="4"/>`;
 // The caliper, as in the instrument: silver beam with a word scale (1 to 40), a long pointed fixed jaw,
 // a sliding jaw with a readout window and a knurled gold wheel. The jaw slides in, then back out.
 const CX = [[1, 1712], [3, 1730], [5, 1748], [10, 1784], [20, 1822], [40, 1880]];
@@ -367,18 +376,21 @@ calArt += mv('jaw', 6, 1820, 504,
 s += obj('distill', [1632, 474, 276, 84], calArt);
 // Three dice, ivory, red and blue: one rolls now and then; come close and they all roll.
 // Three twelve-sided dice, as in the instrument: ivory, red and blue, numbers on their faces. One rolls now and then; come close and they all roll.
-const d12 = (cx, R, fill, ink, num, dl) => { const cy = 552 - R * .96, P = (a, rr) => `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`, rad = d => d * Math.PI / 180;
-  const outer = Array.from({ length: 10 }, (_, k) => P(rad(-90 + k * 36), R)).join(' '), inner = Array.from({ length: 5 }, (_, k) => P(rad(-90 + k * 72), R * .56)).join(' ');
-  const spokes = Array.from({ length: 5 }, (_, k) => { const a = rad(-90 + k * 72); return `<line x1="${(cx + Math.cos(a) * R * .56).toFixed(1)}" y1="${(cy + Math.sin(a) * R * .56).toFixed(1)}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}"/>`; }).join('');
-  return mv('roll', 9, cx, cy, `<polygon points="${outer}" fill="${fill}" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><g stroke="var(--il)" stroke-width="1" opacity=".55">${spokes}</g><polygon points="${inner}" fill="${fill}" stroke="var(--il)" stroke-width="1.2" stroke-linejoin="round"/>${num(cx, cy, ink)}`, dl); };
+const d12 = (cx, R, fill, ink, num, dl) => { const cy = 552 - R * .951, P = (a, rr) => `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`, rad = d => d * Math.PI / 180;
+  const outer = Array.from({ length: 10 }, (_, k) => P(rad(-72 + k * 36), R)).join(' '), inner = Array.from({ length: 5 }, (_, k) => P(rad(-90 + k * 72), R * .56)).join(' ');
+  const spokes = Array.from({ length: 5 }, (_, k) => { const a = rad(-90 + k * 72); return `<line x1="${(cx + Math.cos(a) * R * .56).toFixed(1)}" y1="${(cy + Math.sin(a) * R * .56).toFixed(1)}" x2="${(cx + Math.cos(a) * R * .951).toFixed(1)}" y2="${(cy + Math.sin(a) * R * .951).toFixed(1)}"/>`; }).join('');
+  return mv('throw', 1.8, cx, cy, `<polygon points="${outer}" fill="${fill}" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><g stroke="var(--il)" stroke-width="1" opacity=".55">${spokes}</g><polygon points="${inner}" fill="${fill}" stroke="var(--il)" stroke-width="1.2" stroke-linejoin="round"/>${num(cx, cy, ink)}`, dl); };
 // What each die asks, drawn on its face: through whose eyes, under what limit, at what time.
 const eye = (x, y, k) => `<path d="M${x - 7.5} ${y}q7.5-7.5 15 0q-7.5 7.5-15 0z" fill="none" stroke="${k}" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.6" fill="${k}"/>`;
 const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="${x - 5.5}" y="${y - 1}" width="11" height="8" rx="1.5" fill="${k}"/>`;
 const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
-s += obj('dice', [1916, 506, 116, 50], shade(1974, 553, 58, 4) + d12(1938, 19, '#EFE6D2', '#9A7608', eye, -1) + d12(1976, 19, '#C0483A', '#F4CF58', lock, -4) + d12(2014, 19, '#3E64A8', '#F4CF58', clock, -7));
+s += obj('dice', [1914, 506, 150, 50], [1938, 1988, 2038].map(x => shade(x, 553, 16, 3)).join('') + d12(1938, 19, '#EFE6D2', '#9A7608', eye, 0) + d12(1988, 19, '#C0483A', '#F4CF58', lock, .12) + d12(2038, 19, '#3E64A8', '#F4CF58', clock, .24));
 
 
 /* ===== Workbench: things you test and take apart. Gears, fuse box, dominoes, rule box, bridge, sieve. ===== */
+// Overhead lights over the workbench: at night they light the bench.
+let benchLight = ''; [2700, 3260].forEach(x => { benchLight += `<path class="lit" d="M${x - 30} 136L${x + 30} 136L${x + 210} 552L${x - 210} 552Z" fill="url(#rm-cone)" opacity=".5"/><ellipse class="lamp-pool" cx="${x}" cy="552" rx="250" ry="40" fill="url(#rm-lamp)"/>`;
+  s += ln(x, 0, x, 104) + pth(`M${x - 34} 136q4-32 34-32q30 0 34 32z`, 'P') + `<ellipse class="bulb" cx="${x}" cy="137" rx="14" ry="4"/>`; });
 s += r(2520, 170, 640, 290, 'P', 4);
 for (let x = 2540; x < 3150; x += 24) for (let y = 190; y < 450; y += 24) s += `<circle cx="${x}" cy="${y}" r="1.6" fill="var(--sl)" opacity=".6"/>`;
 // Loop gears on the pegboard, drawn as in the instrument: four belt wheels in a diamond, the first one green.
@@ -449,6 +461,7 @@ s += obj('sieve', [3140, 438, 226, 116], sv);
 s += r(3402, 540, 72, 12, 'W', 2) + r(3410, 510, 56, 30, 'P', 4) + r(3406, 496, 30, 16, 'W', 2) + r(3440, 496, 30, 16, 'W', 2) + ln(3412, 504, 3432, 504, 'l') + ln(3444, 504, 3466, 504, 'l')
   + ln(3466, 524, 3500, 524) + ln(3500, 508, 3500, 540) + ci(3500, 506, 3.5, 'P') + ci(3500, 542, 3.5, 'P');
 
+s += benchLight;
 /* ===== Hearth: other minds. ===== */
 s += r(3980, 300, 440, 340, 'P', 2) + r(3950, 286, 500, 22, 'W', 3) + pth('M4060 640V420a140 110 0 0 1 280 0v220', 'L') + `<path d="M4062 640V420a138 108 0 0 1 276 0v220z" fill="#2a2024"/>`;
 s += `<ellipse class="fire-pool" cx="4200" cy="660" rx="620" ry="240" fill="url(#rm-fire)"/>`;
@@ -471,31 +484,13 @@ const hgArt = shadeR(4160, 280, 84, 10, 4) + mv('flip', 12, 4200, 231,
   + `<line x1="4166" y1="187" x2="4166" y2="275" stroke="#6B4A2E" stroke-width="5"/><line x1="4234" y1="187" x2="4234" y2="275" stroke="#6B4A2E" stroke-width="5"/>`);
 s += obj('order', [4150, 168, 100, 120], hgArt);
 // Two chairs, turned toward each other in front of the fire, a small table between them. They take turns talking.
-// A wingback armchair in profile: tall back, a wing, a rolled arm with a scroll, a cushion, a throw pillow,
-// a pleated skirt with brass nailheads, and turned wooden legs. x is the back edge; dir is the way it faces.
-const chair = (x, dir, fill) => { const X = v => +(x + dir * v).toFixed(1), ink = 'stroke:var(--il);stroke-linejoin:round;stroke-linecap:round',
-    main = `fill:${fill};${ink};stroke-width:1.8`, dark = `fill:color-mix(in srgb,${fill} 72%,#1b1416);${ink};stroke-width:1.8`, lite = `fill:color-mix(in srgb,${fill} 62%,var(--card));${ink};stroke-width:1.6`,
-    seam = 'fill:none;stroke:var(--il);stroke-width:1;opacity:.4', wood = `fill:#6B4A2E;${ink};stroke-width:1.5`;
-  return pth(`M${X(8)} 796C${X(-2)} 730 ${X(-4)} 660 ${X(10)} 622Q${X(24)} 598 ${X(46)} 610C${X(52)} 652 ${X(50)} 720 ${X(46)} 774Z`, '', dark)
-  + pth(`M${X(14)} 630C${X(4)} 668 ${X(4)} 730 ${X(12)} 780`, '', seam)
-  + pth(`M${X(38)} 624Q${X(88)} 626 ${X(84)} 676Q${X(80)} 704 ${X(66)} 716H${X(44)}Z`, '', main)
-  + pth(`M${X(46)} 634Q${X(78)} 640 ${X(74)} 676Q${X(72)} 696 ${X(62)} 708`, '', seam)
-  + pth(`M${X(48)} 716Q${X(50)} 686 ${X(78)} 690Q${X(96)} 694 ${X(94)} 716Z`, '', `fill:color-mix(in srgb,var(--card) 80%,${fill});${ink};stroke-width:1.6`)
-  + pth(`M${X(64)} 694l${dir * 4} 10`, '', seam)
-  + pth(`M${X(132)} 758H${X(158)}Q${X(168)} 758 ${X(168)} 770Q${X(168)} 784 ${X(158)} 784H${X(132)}Z`, '', lite)
-  + pth(`M${X(40)} 712H${X(134)}Q${X(154)} 712 ${X(154)} 730Q${X(154)} 746 ${X(142)} 748V792H${X(40)}Z`, '', main)
-  + pth(`M${X(46)} 718H${X(128)}`, '', 'fill:none;stroke:#fff;stroke-width:2;opacity:.25')
-  + pth(`M${X(40)} 748H${X(140)}`, '', seam)
-  + `<circle cx="${X(139)}" cy="730" r="12" style="${lite}"/><path d="M${X(139)} 726a4 4 0 1 1 ${dir * -4} 4a7 7 0 0 1 ${dir * 7}-8" style="fill:none;stroke:var(--il);stroke-width:1.2"/>`
-  + pth(`M${X(2)} 788H${X(168)}V812Q${X(168)} 817 ${X(163)} 817H${X(7)}Q${X(2)} 817 ${X(2)} 812Z`, '', dark)
-  + [30, 58, 86, 114, 142].map(v => pth(`M${X(v)} 800V816`, '', seam)).join('')
-  + Array.from({ length: 20 }, (_, k) => `<circle cx="${X(8 + k * 8)}" cy="793" r="1.6" fill="#C9A043" stroke="var(--il)" stroke-width=".5"/>`).join('')
-  + [X(16), X(154)].map(lx => `<path d="M${lx - 6} 817h12l-2 5q3 3 0 6l-1.5 6h-5l-1.5-6q-3-3 0-6z" style="${wood}"/>`).join(''); };
+// The two chairs are real wingback armchairs, drawn by the same code as the game (wingChair, in match-layer).
+const chair = (x, dir, fill) => window.wingChair(x, 832, 5.3, dir, fill, 'var(--il)');
 const talk = (x, k) => mv(k, 7, x, 584, [0, 1, 2].map(i => `<circle cx="${x - 12 + i * 12}" cy="584" r="3.6" fill="var(--il)"/>`).join(''));
-const chArt = shade(4060, 830, 110, 7) + shade(4340, 830, 110, 7) + chair(3990, 1, 'var(--m)') + chair(4410, -1, 'var(--a)')
+const chArt = shade(4062, 832, 100, 6) + shade(4338, 832, 100, 6) + chair(3976, 1, 'var(--m)') + chair(4424, -1, 'var(--a)')
   + shade(4200, 830, 40, 4) + `<ellipse cx="4200" cy="752" rx="40" ry="9" fill="var(--sw)" stroke="var(--il)" stroke-width="1.6"/>` + ln(4200, 761, 4200, 826, 'L') + pth('M4180 828h40', 'L')
   + r(4184, 736, 12, 14, 'C', 2) + r(4206, 738, 12, 12, 'C', 2) + talk(4060, 'talkA') + talk(4340, 'talkB');
-s += obj('chair', [3980, 586, 440, 250], chArt);
+s += obj('chair', [3968, 578, 464, 258], chArt);
 // Two thirds of the average: a walnut gearbox on a side table, crank and dial.
 { const X = 4490 - 3620, sx = v => v + X;
 s += r(sx(3620), 540, 210, 12, 'W', 3) + ln(sx(3640), 552, sx(3640), 640) + ln(sx(3810), 552, sx(3810), 640);
@@ -523,7 +518,11 @@ function view(cx, cy, z = 1, instant) { const k = scale() * z; const vw = innerW
   const atL = cx <= PLACES[0].x + 10, atR = cx >= PLACES[3].x - 10;
   document.querySelector('.room-edge.l').hidden = atL || z > 1; document.querySelector('.room-edge.r').hidden = atR || z > 1;
   document.querySelector('[data-step="-1"]').classList.toggle('gone', atL); document.querySelector('[data-step="1"]').classList.toggle('gone', atR); }
-function go(i, instant) { place = Math.max(0, Math.min(3, i)); x = PLACES[place].x; view(x, 450, 1, instant); say.textContent = PLACES[place].say;
+// The dice are thrown when you arrive at the desk or reach for them, then lie still.
+function rethrow() { const d = document.querySelector('.obj[data-i="dice"]'); if (!d || d.dataset.busy) return; d.dataset.busy = 1;
+  d.querySelectorAll('.mv').forEach(m => { m.style.animation = 'none'; m.getBBox(); m.style.animation = ''; }); setTimeout(() => delete d.dataset.busy, 2200); }
+document.querySelector('.obj[data-i="dice"]').addEventListener('mouseenter', rethrow);
+function go(i, instant) { place = Math.max(0, Math.min(3, i)); x = PLACES[place].x; view(x, 450, 1, instant); say.textContent = PLACES[place].say; if (place === 1 && !instant) setTimeout(rethrow, 450);
   document.querySelectorAll('#room-nav [data-place]').forEach(b => b.setAttribute('aria-current', +b.dataset.place === place)); }
 const nearest = cx => PLACES.reduce((m, p, i) => Math.abs(p.x - cx) < Math.abs(PLACES[m].x - cx) ? i : m, 0);
 go(1, true);

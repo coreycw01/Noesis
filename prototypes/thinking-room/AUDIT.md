@@ -380,3 +380,27 @@ In the app, sources come from a checked library, or the claim is held back. A mo
   - You answer the case, then a twist built to test that answer. Your two answers become a statement of what you value, which is charted and dropped into the keep line for your drawers.
   - Every sighting says why it was chosen, where it comes from and its sources.
   - In the app, Noesis would pick each week's sighting from what the person has been thinking about.
+
+### Round 4 (20 December): does each object fit its game?
+The test: would someone who knows the object guess what the game asks? Does the game use the object, not just sit beside it?
+
+| Instrument | Object | Fit | Why |
+|---|---|---|---|
+| Veil | Curtains on a rod | Strong | Rawls's veil of ignorance: you choose a rule while hidden, then the curtains open on your seat. The game now draws curtains that part. |
+| Ship | Ship model | Exact | It is the ship of Theseus. |
+| Iceberg | Iceberg in a dome | Exact | The iceberg model's own name. The game is now a berg in water, with only the event above the line. |
+| Telescope | Telescope at the window | Good | Looking at far-off questions; each answer charts a constellation of what you value. |
+| Ladder | Library ladder | Exact | Argyris's ladder of inference. The game has wooden rails and rungs. |
+| Caliper | Caliper | Strong | Closing the jaws is cutting a definition shorter, and the scale counts the words. |
+| Three dice | Three d12s with symbols | Strong | Chance picks a viewpoint, a limit and a time. The game now uses the same dice, and they land the way thrown dice do. |
+| Loop gears | Belt wheels | Exact | An open belt keeps the direction and a crossed belt reverses it, which is how loop signs work. |
+| Fuse box | Fuse box | Strong | Pre-mortem: the plan has failed, so find the fuses that blew. |
+| Dominoes | Dominoes | Exact | Each effect knocks over the next. |
+| Rule box | Box with a lever | Strong | A black box: you only learn the rule by testing it. |
+| Bridge | Bridge model | Exact | An analogy carries you across; you walk it to see where it gives. |
+| Sieve | Sieve over a bin | Good | The test sieves the batch; what drops through is mostly good laptops. The game is now round and shows them falling. |
+| Two thirds | Gearbox, 12 and 18 teeth | Exact | 12 to 18 is 2 to 3; each turn of the crank is one more step of "two thirds of that". |
+| Order trap | Hourglass | Good, not exact | Turning the glass reverses the order, which is the real test of an order effect, and the game leans on it ("Play it the other way round"). Weakness: an hourglass also suggests time pressure, which this game doesn't have. |
+| Crucible | Pot in the fire | Strong, but no game here | Positions tested by heat. The prototype only describes the app's Crucible; it doesn't play it. |
+| Two chairs | Two armchairs | Exact | The empty-chair practice. The room and the game now use the same wingback chairs. |
+| Drawers | Drawers | Exact | Where what you keep goes. |
