@@ -269,7 +269,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
 
   return (
     <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" keepMobileTitle description="Explore and create private sigils from your Collection records." />
+      <PageHeader title="Artifacts" description="Explore and create private sigils from your Collection records." />
       {opened?.editing ? (
         <ArtifactEditor key={opened.artifact.id} initial={opened.artifact} records={records} reviewMode={reviewMode}
           onBack={() => setOpened(null)} onSave={save} />

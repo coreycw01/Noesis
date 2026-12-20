@@ -226,3 +226,8 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 .noesis-room-frame { position: relative; border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; background: hsl(var(--card)); }
 .noesis-room-frame__view { display: block; width: 100%; height: clamp(440px, calc(100dvh - 21rem), 760px); border: 0; }
 @media (max-width: 767px) { .noesis-room-frame__view { height: clamp(420px, calc(100dvh - 19rem), 640px); } }
+
+/* Phones: task pages keep their one-line instruction under the title. */
+@media (max-width: 767px) {
+  .noesis-app-main .noesis-page-header--mobile-compact.noesis-page-header--mobile-describe .noesis-page-description { display: block; margin-top: .35rem; font-size: .875rem; line-height: 1.45; }
+}

@@ -16,7 +16,8 @@ interface PageHeaderProps {
   description: string;
   actions?: React.ReactNode;
   mobileActionsInToolbar?: boolean;
-  keepMobileTitle?: boolean;
+  /** Task pages (a game, the Crucible) keep their one-line instruction on phones; index pages leave it to the ⓘ. */
+  mobileDescription?: boolean;
   meta?: React.ReactNode;
   className?: string;
   children?: React.ReactNode;
@@ -24,7 +25,7 @@ interface PageHeaderProps {
   tabs?: React.ReactNode;
 }
 
-export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, keepMobileTitle = false, meta, className, children, tabs }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, mobileDescription = false, meta, className, children, tabs }: PageHeaderProps) {
   const pathname = usePathname();
   const { view } = parseNoesisRoute(pathname);
   const PageIcon = iconForNoesisView(view);
@@ -49,7 +50,7 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
   const stage = stageLabel && pageSection !== 'More' && stageLabel !== section ? stageLabel : null;
 
   return (
-    <header data-noesis-route={view} data-stage-tone={noesisPageTone(view, pageSection)} className={cn('noesis-page-header', !keepMobileTitle && 'noesis-page-header--mobile-compact', tabs && 'noesis-page-header--with-tabs', className)}>
+    <header data-noesis-route={view} data-stage-tone={noesisPageTone(view, pageSection)} className={cn('noesis-page-header', /* One phone header for every page: the title row, then the instruction only on task pages. */ 'noesis-page-header--mobile-compact', mobileDescription && 'noesis-page-header--mobile-describe', tabs && 'noesis-page-header--with-tabs', className)}>
       <div className="noesis-page-header__rule" aria-hidden="true" />
       {/* The title line: where the page sits in the flow reads beside the name
           rather than above it, so the header costs one row instead of two. */}
