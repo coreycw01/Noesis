@@ -119,7 +119,7 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 :root[data-look="noesis"].dark .noesis-brand-art--mark-night { display: inline-block; width: 30px; height: 30px; }
 :root[data-look="study"] .noesis-proto-brand { display: inline-flex; align-items: center; font-size: 0; }
 :root[data-look="study"]:not(.dark) .noesis-brand-art--word-day,
-:root[data-look="study"].dark .noesis-brand-art--word-night { display: inline-block; height: 26px; width: auto; }
+:root[data-look="study"].dark .noesis-brand-art--word-night { display: inline-block; height: 28px; width: auto; }
 
 /* ---------- Cards ---------- */
 /* Noesis: instrument plate (ink outline, two screws) for inquiry and position cards. */
