@@ -231,3 +231,35 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 @media (max-width: 767px) {
   .noesis-app-main .noesis-page-header--mobile-compact.noesis-page-header--mobile-describe .noesis-page-description { display: block; margin-top: .35rem; font-size: .875rem; line-height: 1.45; }
 }
+
+/* ---------- The place: daylight, night sky, paper ---------- */
+/* Noesis by day: warm light from the top right, like a window, and two soft
+   shafts that drift very slowly across it. */
+.noesis-place__daylight { position: absolute; inset: 0; display: none; overflow: hidden;
+  background: radial-gradient(70vw 55vh at 92% -8%, hsl(42 95% 78% / .32), transparent 70%), radial-gradient(40vw 30vh at 8% 0%, hsl(205 70% 85% / .14), transparent 70%); }
+:root[data-look="noesis"]:not(.dark):not(.high-contrast) .noesis-place__daylight { display: block; }
+.noesis-place__daylight span { position: absolute; top: -20vh; width: 22vw; height: 140vh; right: 18vw; transform: rotate(28deg);
+  background: linear-gradient(90deg, transparent, hsl(45 100% 88% / .16), transparent); filter: blur(10px); animation: noesis-shaft 46s ease-in-out infinite alternate; }
+.noesis-place__daylight span + span { right: 38vw; width: 12vw; opacity: .7; animation-duration: 63s; animation-delay: -20s; }
+@keyframes noesis-shaft { from { translate: -3vw 0; opacity: .6; } to { translate: 4vw 0; opacity: 1; } }
+
+/* Noesis by night: a few stars breathe, and now and then one falls. */
+.noesis-place__twinkles { position: absolute; inset: 0 0 auto 0; height: 60vh; display: none; }
+:root[data-look="noesis"].dark:not(.high-contrast) .noesis-place__twinkles { display: block; }
+.noesis-place__twinkle { position: absolute; border-radius: 50%; background: #efe7ff; box-shadow: 0 0 6px 1px rgb(226 214 255 / .6);
+  opacity: .25; animation: noesis-twinkle ease-in-out infinite; }
+@keyframes noesis-twinkle { 0%, 100% { opacity: .2; scale: .8; } 50% { opacity: .95; scale: 1.15; } }
+.noesis-place__meteor { position: absolute; top: 8vh; left: 70vw; width: 90px; height: 1px; opacity: 0; rotate: -24deg;
+  background: linear-gradient(90deg, transparent, rgb(239 231 255 / .9)); animation: noesis-meteor 38s linear infinite 9s; }
+@keyframes noesis-meteor { 0%, 96% { opacity: 0; translate: 0 0; } 97% { opacity: 1; } 100% { opacity: 0; translate: -240px 110px; } }
+
+/* Study: lightly crumpled paper, darker creases multiplied into the day page
+   and lifted into the night one. */
+.noesis-place__paper { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+:root[data-look="study"]:not(.high-contrast) .noesis-place__paper { display: block; opacity: .2; mix-blend-mode: multiply; }
+:root[data-look="study"].dark:not(.high-contrast) .noesis-place__paper { opacity: .07; mix-blend-mode: screen; }
+
+/* Only Full motion lets the place move on its own. */
+html:not([data-motion="full"]) :is(.noesis-place__daylight span, .noesis-place__twinkle, .noesis-place__meteor) { animation: none !important; }
+html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
+@media (prefers-reduced-motion: reduce) { :is(.noesis-place__daylight span, .noesis-place__twinkle, .noesis-place__meteor) { animation: none !important; } .noesis-place__meteor { display: none; } }
