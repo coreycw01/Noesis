@@ -16,6 +16,9 @@ for fn in ('drawBridge', 'drawTree', 'drawOT', 'otPanel', 'drawRB'):
 boot = '/* ================= boot ================= */'
 assert src.count(boot) == 1
 src = src.replace(boot, code + boot)
+# The page's search description, updated for the room (the source's still mentions the old scale and valves).
+src, n = re.subn(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="The Thinking Room: a walkable illustrated room with a window, a desk, a workbench and a hearth, where each thinking instrument is an object you click to play. Squeeze a definition in a caliper, crack a hidden rule in a box, turn an hourglass for the order trap, set belt wheels to see a feedback loop, pour laptops through a sieve, build an analogy bridge and tip dominoes. Line-drawn in ink on warm paper, with a night mode.">', src)
+assert n == 1
 room = (here / 'room-layer.html').read_text()
 i = src.rfind('</body>')
 (here / 'index.html').write_text(src[:i] + styles + room + src[i:])
