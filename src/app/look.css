@@ -1,0 +1,228 @@
+/*
+ * Looks. Loaded last in the workspace, so it sits on top of the skin and the tokens.
+ * Three settings, kept apart on purpose:
+ *   data-look      Noesis or Study: the paper, the cards, the place behind the page
+ *   .dark          Day or Night
+ *   data-theme     the accent the person chose; the same colour on every page
+ * The page colour (where you are in the loop) never follows the accent. It marks the page
+ * instead: the route label, the line under the title, and record kinds.
+ * High contrast keeps its own palette, so none of the palettes below apply to it.
+ */
+
+/* ---------- Palettes ---------- */
+:root[data-look="noesis"]:not(.dark):not(.high-contrast) {
+  --background: 42 38% 93%; --foreground: 270 22% 14%; --card: 43 48% 96%; --card-foreground: 270 22% 14%;
+  --popover: 43 48% 96%; --popover-foreground: 270 22% 14%; --primary: 270 22% 14%; --primary-foreground: 43 48% 96%;
+  --secondary: 40 26% 89%; --secondary-foreground: 270 22% 14%; --muted: 40 26% 89%; --muted-foreground: 270 8% 38%;
+  --border: 34 18% 80%; --input: 34 18% 80%; --surface: 43 48% 96%; --surface-elevated: 43 48% 97%;
+  --ink-line: 270 22% 14%; --vein: 34 22% 60%;
+}
+:root[data-look="noesis"].dark:not(.high-contrast) {
+  --background: 225 9% 12%; --foreground: 260 30% 94%; --card: 226 9% 15.5%; --card-foreground: 260 30% 94%;
+  --popover: 226 9% 15.5%; --popover-foreground: 260 30% 94%; --primary: 260 30% 94%; --primary-foreground: 225 9% 12%;
+  --secondary: 226 8% 19%; --secondary-foreground: 260 30% 94%; --muted: 226 8% 19%; --muted-foreground: 240 8% 66%;
+  --border: 228 8% 24%; --input: 228 8% 24%; --surface: 226 9% 15.5%; --surface-elevated: 226 9% 18%;
+  --ink-line: 255 25% 80%; --vein: 228 8% 40%;
+}
+:root[data-look="study"]:not(.dark):not(.high-contrast) {
+  --background: 40 12% 93%; --foreground: 270 18% 14%; --card: 40 16% 96%; --card-foreground: 270 18% 14%;
+  --popover: 40 16% 96%; --popover-foreground: 270 18% 14%; --primary: 270 18% 14%; --primary-foreground: 40 16% 96%;
+  --secondary: 40 10% 89%; --secondary-foreground: 270 18% 14%; --muted: 40 10% 89%; --muted-foreground: 270 6% 38%;
+  --border: 36 8% 80%; --input: 36 8% 80%; --surface: 40 16% 96%; --surface-elevated: 40 16% 97%;
+  --card-radius: 4px; --button-radius: 3px; --vein: 36 8% 68%;
+}
+:root[data-look="study"].dark:not(.high-contrast) {
+  --background: 230 6% 11%; --foreground: 40 15% 92%; --card: 230 6% 14.5%; --card-foreground: 40 15% 92%;
+  --popover: 230 6% 14.5%; --popover-foreground: 40 15% 92%; --primary: 40 15% 92%; --primary-foreground: 230 6% 11%;
+  --secondary: 230 6% 18%; --secondary-foreground: 40 15% 92%; --muted: 230 6% 18%; --muted-foreground: 230 5% 64%;
+  --border: 230 5% 24%; --input: 230 5% 24%; --surface: 230 6% 14.5%; --surface-elevated: 230 6% 17%;
+  --card-radius: 4px; --button-radius: 3px; --vein: 230 5% 34%;
+}
+
+/* ---------- Accent: the colour the person chose ---------- */
+:root[data-look]:not(.dark)[data-theme="violet"] { --look-accent: 262 45% 40%; }
+:root[data-look].dark[data-theme="violet"] { --look-accent: 263 90% 82%; }
+:root[data-look]:not(.dark)[data-theme="blue"] { --look-accent: 212 58% 38%; }
+:root[data-look].dark[data-theme="blue"] { --look-accent: 212 80% 76%; }
+:root[data-look]:not(.dark)[data-theme="sage"] { --look-accent: 155 35% 29%; }
+:root[data-look].dark[data-theme="sage"] { --look-accent: 150 38% 66%; }
+:root[data-look]:not(.dark)[data-theme="amber"] { --look-accent: 33 80% 34%; }
+:root[data-look].dark[data-theme="amber"] { --look-accent: 38 82% 62%; }
+:root[data-look]:not(.dark)[data-theme="rose"] { --look-accent: 345 52% 42%; }
+:root[data-look].dark[data-theme="rose"] { --look-accent: 345 75% 79%; }
+:root[data-look]:not(.dark)[data-theme="mono"] { --look-accent: 270 12% 18%; }
+:root[data-look].dark[data-theme="mono"] { --look-accent: 40 12% 88%; }
+/* Default: the look's own colour in place of the palette the person chose. */
+:root[data-look]:not(.dark)[data-theme][data-accent-strength="default"] { --look-accent: 262 45% 40%; }
+:root[data-look].dark[data-theme][data-accent-strength="default"] { --look-accent: 263 90% 82%; }
+
+/* Every strength: the accent on what belongs to no stage (My Desk, Settings, the top bar, the dock). */
+:root[data-look][data-theme]:not(.high-contrast) {
+  --accent: var(--look-accent); --proto-amber: var(--look-accent); --ring: var(--look-accent); --workspace-accent: var(--look-accent);
+  --sidebar-primary: var(--look-accent);
+}
+/* Default and minor: a page with its own stage keeps that colour (the skin sets it on main).
+   Moderate and intense: the accent reaches controls on every page, even inside a stage-coloured section. */
+:root[data-look]:is([data-accent-strength="moderate"], [data-accent-strength="intense"]):not(.high-contrast) main[data-stage-tone]
+  :is(button, a, [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], input, select, textarea):not(.noesis-position-card, .noesis-inquiry-card, .noesis-heat-row) {
+  --accent: var(--look-accent); --ring: var(--look-accent);
+}
+/* Intense: the accent takes the page, except its marks and its data (below). */
+:root[data-look][data-accent-strength="intense"]:not(.high-contrast) main[data-stage-tone] { --accent: var(--look-accent); --ring: var(--look-accent); }
+
+/* Every strength: charts, gauges and record kinds inside a page keep their stage's colour. */
+main [data-stage-tone="encounter"] { --accent: var(--stage-encounter); }
+main [data-stage-tone="outline"] { --accent: var(--stage-outline); }
+main [data-stage-tone="examine"] { --accent: var(--stage-examine); }
+main [data-stage-tone="claim"] { --accent: var(--stage-claim); }
+main [data-stage-tone="act"] { --accent: var(--stage-act); }
+main [data-stage-tone="integrate"] { --accent: var(--stage-integrate); }
+main [data-stage-tone="more"] { --accent: var(--stage-more); }
+:root[data-look][data-theme]:not(.dark):not(.high-contrast) { --accent-foreground: 40 30% 97%; }
+:root[data-look][data-theme].dark:not(.high-contrast) { --accent-foreground: 262 20% 12%; }
+
+/* ---------- Page colour: where you are in the loop ---------- */
+main[data-stage-tone] { --page-tone: var(--look-accent, var(--accent)); }
+main[data-stage-tone="encounter"] { --page-tone: var(--stage-encounter); }
+main[data-stage-tone="outline"] { --page-tone: var(--stage-outline); }
+main[data-stage-tone="examine"] { --page-tone: var(--stage-examine); }
+main[data-stage-tone="claim"] { --page-tone: var(--stage-claim); }
+main[data-stage-tone="act"] { --page-tone: var(--stage-act); }
+main[data-stage-tone="integrate"] { --page-tone: var(--stage-integrate); }
+main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
+:root[data-look] main[data-stage-tone] .noesis-route-label,
+:root[data-look] main[data-stage-tone] .noesis-route-label * { color: hsl(var(--page-tone)); }
+:root[data-look] main[data-stage-tone] .noesis-page-title { text-decoration: underline 2px hsl(var(--page-tone)); text-underline-offset: 10px; text-decoration-skip-ink: none; }
+:root[data-look] main[data-stage-tone] .noesis-badge--rule { color: hsl(var(--page-tone)); border-color: hsl(var(--page-tone)); }
+
+/* ---------- The place behind the app ---------- */
+:root[data-look]:not(.high-contrast) :is(.noesis-app, .noesis-app-main, .noesis-page, .noesis-gutter) { background: transparent; }
+.noesis-place { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+:root.high-contrast .noesis-place { display: none; }
+:root[data-look]:not(.high-contrast) .noesis-app { position: relative; z-index: 1; }
+.noesis-place__marble { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .12; }
+:root[data-look="study"] .noesis-place__marble { opacity: .08; }
+.noesis-place__stars { position: absolute; inset: 0 0 auto 0; width: 100%; height: 60vh; display: none;
+  -webkit-mask-image: linear-gradient(#000 0 30%, transparent); mask-image: linear-gradient(#000 0 30%, transparent); }
+:root[data-look="noesis"].dark .noesis-place__stars { display: block; }
+.noesis-place__wisps { position: absolute; inset: 0 0 auto 0; height: 34vh; overflow: hidden; display: none; }
+:root[data-look="noesis"]:not(.dark) .noesis-place__wisps { display: block; }
+.noesis-place__wisp { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, hsl(var(--c)), transparent); opacity: .08; filter: blur(16px); animation: noesis-wisp linear infinite; }
+@keyframes noesis-wisp { from { transform: translateX(-35vw); } to { transform: translateX(125vw); } }
+@media (prefers-reduced-motion: reduce) { .noesis-place__wisp { animation: none; } }
+:root.reduce-motion .noesis-place__wisp { animation: none; }
+
+/* ---------- Logo ---------- */
+.noesis-brand-art { display: none; }
+:root[data-look="noesis"] .noesis-proto-brand { display: inline-flex; align-items: center; gap: 8px; color: hsl(var(--foreground)); }
+:root[data-look="noesis"]:not(.dark) .noesis-brand-art--mark-day,
+:root[data-look="noesis"].dark .noesis-brand-art--mark-night { display: inline-block; width: 30px; height: 30px; }
+:root[data-look="study"] .noesis-proto-brand { display: inline-flex; align-items: center; font-size: 0; }
+:root[data-look="study"]:not(.dark) .noesis-brand-art--word-day,
+:root[data-look="study"].dark .noesis-brand-art--word-night { display: inline-block; height: 28px; width: auto; }
+
+/* ---------- Cards ---------- */
+/* Noesis: instrument plate (ink outline, two screws) for inquiry and position cards. */
+:root[data-look="noesis"]:not(.high-contrast) :is(.noesis-inquiry-card, .noesis-position-card) {
+  border: 1.4px solid hsl(var(--ink-line) / .55);
+  box-shadow: inset 0 0 0 4px hsl(var(--card)), inset 0 0 0 5px hsl(var(--border));
+  /* The skin paints these cards with !important, so the plate has to as well. */
+  background:
+    radial-gradient(circle at 13px 13px, transparent 3.2px, hsl(var(--ink-line) / .55) 3.3px 4.4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 13px) 13px, transparent 3.2px, hsl(var(--ink-line) / .55) 3.3px 4.4px, transparent 4.5px),
+    hsl(var(--card)) !important;
+}
+/* Noesis: leaf (faint rules, soft lift) for the desk slips. Not a sticky note: no colour fill, no curl. */
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip {
+  border-left-width: 1px; border-color: hsl(var(--border)); border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, transparent 0 27px, hsl(var(--vein) / .22) 27px 28px) 0 20px, hsl(var(--card));
+  box-shadow: 0 12px 20px -14px hsl(var(--foreground) / .35), 0 1px 0 hsl(var(--foreground) / .05);
+}
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip:nth-child(odd) { transform: rotate(-.3deg); }
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip:nth-child(even) { transform: rotate(.3deg); }
+:root[data-look="noesis"]:not(.high-contrast) .noesis-today-desk__slip:hover { transform: translateY(-2px) rotate(0deg); border-color: hsl(var(--accent)); }
+@media (prefers-reduced-motion: reduce) { :root[data-look] .noesis-today-desk__slip { transform: none !important; } }
+/* Study: thin coloured line on top, square corners. */
+:root[data-look="study"]:not(.high-contrast) :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px; box-shadow: inset 0 2px 0 hsl(var(--page-tone, var(--accent))); }
+:root[data-look="study"]:not(.high-contrast) .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)); }
+:root[data-look="study"]:not(.high-contrast) .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)); }
+
+/* ==========================================================================
+   One structure (phase 2). Shared across every page, so it lives with the look.
+   ========================================================================== */
+
+/* Labels read in sentence case. Small spaced capitals everywhere made every
+   label equally loud and slowed reading; the one kept in capitals is the kind
+   mark beside a page title, which names where you are. */
+.noesis-app :is(.noesis-eyebrow, .noesis-badge, .noesis-pill--mono, .noesis-concept-split__meta, .noesis-proto-profile, .noesis-relations__title, .noesis-instrument__label, .text-label-sm):not(.noesis-route-label, .noesis-route-label *) {
+  text-transform: none; letter-spacing: .01em;
+}
+.noesis-app .noesis-eyebrow { font-family: var(--font-body, "Spectral", Georgia, serif); font-size: .8125rem; font-weight: 600; line-height: 1.3; }
+.noesis-app .noesis-eyebrow--sm { font-size: .75rem; }
+.noesis-app :is(.noesis-badge, .noesis-pill--mono) { font-size: .75rem; }
+
+/* Phones: the page keeps its name. The header used to hide its title row on
+   small screens, so a page opened with its toolbar and nothing said where you
+   were but the highlighted tab in the bottom bar. */
+@media (max-width: 767px) {
+  .noesis-app-main .noesis-page-header--mobile-compact > .noesis-page-header__title-row {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem;
+  }
+  .noesis-app-main .noesis-page-header--mobile-compact .noesis-page-title { font-size: 1.625rem; line-height: 1.15; text-underline-offset: 6px; }
+  .noesis-app-main .noesis-page-header--mobile-compact .noesis-margin-marker { display: none; }
+  /* The last card scrolls clear of the floating Start button and the bottom bar. */
+  .noesis-page.noesis-today-desk { padding-bottom: 6.5rem; }
+}
+/* Header tabs start where the title starts, on every page. */
+.noesis-app .noesis-page-header__tabs { justify-content: flex-start; }
+/* Mono buttons and labels set in capitals by a utility class follow the same rule. */
+.noesis-app :is([data-noesis-button], .text-label, .text-label-sm).uppercase { text-transform: none; letter-spacing: .02em; }
+
+/* ---------- My Desk: the drawers ---------- */
+/* The collections as a cabinet of drawer fronts. The frame is the cabinet;
+   each front slides out a little under the hand, and the dark wedge on its
+   left is the side of the drawer showing as it comes out. */
+.noesis-desk-drawers { margin-top: 1.5rem; display: grid; gap: .6rem; }
+.noesis-desk-drawers__cabinet {
+  display: grid; gap: 6px; padding: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  border: 1.5px solid hsl(var(--border)); border-radius: 10px;
+  background: hsl(var(--foreground) / .035);
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / .05);
+}
+.noesis-desk-drawer {
+  --tone: var(--muted-foreground);
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 3.5rem; padding: 8px 64px 8px 14px; text-align: left;
+  border: 1.2px solid hsl(var(--border)); border-radius: 4px;
+  background: linear-gradient(hsl(var(--card)), hsl(var(--card) / .86)), hsl(var(--card));
+  color: hsl(var(--foreground));
+  transition: transform 420ms var(--ease-spring, ease), box-shadow 260ms, border-color 180ms !important;
+}
+.noesis-desk-drawer[data-tone="source"] { --tone: var(--kind-source); }
+.noesis-desk-drawer[data-tone="annotation"] { --tone: var(--kind-annotation); }
+.noesis-desk-drawer[data-tone="concept"] { --tone: var(--kind-concept); }
+.noesis-desk-drawer[data-tone="inquiry"] { --tone: var(--kind-inquiry); }
+.noesis-desk-drawer[data-tone="position"] { --tone: var(--kind-position); }
+.noesis-desk-drawer[data-tone="practice"] { --tone: var(--kind-practice); }
+.noesis-desk-drawer[data-tone="work"] { --tone: var(--kind-work); }
+.noesis-desk-drawer__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: hsl(var(--tone)); }
+.noesis-desk-drawer__count { position: absolute; right: 14px; top: 9px; font-size: 13px; font-weight: 600; color: hsl(var(--foreground) / .8); }
+.noesis-desk-drawer__pull { position: absolute; right: 14px; bottom: 11px; width: 26px; height: 6px; border: 1.4px solid hsl(var(--foreground) / .35); border-radius: 4px; transition: border-color 180ms; }
+.noesis-desk-drawer:hover, .noesis-desk-drawer:focus-visible {
+  transform: translateX(6px); border-color: hsl(var(--tone) / .7); z-index: 1;
+  box-shadow: inset 6px 0 0 -2px hsl(var(--foreground) / .12), 0 8px 14px -12px hsl(var(--foreground) / .6);
+}
+.noesis-desk-drawer:hover .noesis-desk-drawer__pull { border-color: hsl(var(--tone)); }
+.noesis-desk-drawer:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+/* Opening: pulled the rest of the way, then the page turns. */
+.noesis-desk-drawer[data-pulled] { transform: translateX(16px); transition-duration: 160ms !important; box-shadow: inset 14px 0 0 -4px hsl(var(--foreground) / .16), 0 10px 18px -12px hsl(var(--foreground) / .7); }
+:root[data-look="study"]:not(.high-contrast) .noesis-desk-drawer { border-radius: 2px; box-shadow: inset 0 2px 0 hsl(var(--tone) / .5); }
+:root[data-look="study"]:not(.high-contrast) .noesis-desk-drawers__cabinet { border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .noesis-desk-drawer { transform: none !important; } }
+.reduce-motion .noesis-desk-drawer { transform: none !important; }
+
+/* ---------- Thinking Room, in the app ---------- */
+.noesis-room-frame { position: relative; border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; background: hsl(var(--card)); }
+.noesis-room-frame__view { display: block; width: 100%; height: clamp(440px, calc(100dvh - 21rem), 760px); border: 0; }
+@media (max-width: 767px) { .noesis-room-frame__view { height: clamp(420px, calc(100dvh - 19rem), 640px); } }

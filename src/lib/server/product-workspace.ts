@@ -22,6 +22,7 @@ type SaveIdentity = { id: string; expectedRevision: number | null };
 export type ProductReader = { getAll(...refs: DocumentReference[]): Promise<FirebaseFirestore.DocumentSnapshot[]> };
 
 const unavailable = () => new ApiError(404, 'This record is unavailable.', 'record_unavailable');
+const sealed = () => new ApiError(409, 'This capsule is sealed until its date. It can be read and changed once it opens.', 'capsule_sealed');
 const stale = () => new ApiError(409, 'This record changed. Open the latest version and try again.', 'stale_record');
 
 export function workspaceCollection(db: Firestore, uid: string, name: string) {
@@ -178,7 +179,12 @@ export function saveProductEcho(db: Firestore, uid: string, input: z.infer<typeo
 
 export async function saveProductCapsule(db: Firestore, uid: string, input: z.infer<typeof capsuleInput>) {
   const { title, body, revisitDate, timeZone } = input;
-  const record = await saveProduct(db, uid, 'capsules', input, async () => ({ title, body, revisitDate, timeZone }));
+  // A capsule is sealed until its date: it can be written once, then it waits.
+  // Editing it before it opens would make it a draft rather than a letter.
+  const record = await saveProduct(db, uid, 'capsules', input, async (_transaction, current) => {
+    if (current && !capsuleReady(current.revisitDate, current.timeZone, new Date())) throw sealed();
+    return { title, body, revisitDate, timeZone };
+  });
   return { ...record, ready: capsuleReady(revisitDate, timeZone, new Date()) };
 }
 

@@ -1,0 +1,115 @@
+<!-- The order trap, rebuilt around the hourglass that stands for it in the room.
+     Each case is a measure of sand. You answer the first, it runs through. Turn the glass:
+     the first case runs through again before the second lands on top of it, so what you
+     judged first sits under everything after. Same pairs, crowd data and counter-cases as before. -->
+<script>
+const OT = (() => {
+const SAND = ['#D9B36A', '#B0603E'];
+const AMT = .42;
+let lastSVG = null;
+// Layers are listed from the neck outward for the top bulb, and from the base upward for the bottom bulb.
+function layers(c, run) {
+  // run: 0..1 progress of the current case's sand through the neck.
+  const first = c.order[0];
+  let top, bot;
+  if (c.i === 0) { top = [[0, AMT]]; bot = []; }
+  else { top = [[0, AMT], [1, AMT]]; bot = []; }
+  if (c.phase !== 'ask' || run) {
+    const total = top.reduce((s, l) => s + l[1], 0), moved = c.phase === 'ask' ? run * total : total;
+    let left = moved; const nt = [], nb = [];
+    top.forEach(([k, a]) => { const out = Math.min(a, left); left -= out; if (a - out > .001) nt.push([k, a - out]); if (out > .001) nb.push([k, out]); });
+    top = nt; bot = nb;
+  }
+  return { top, bot, first };
+}
+function draw(run = 0, flipDeg = 0) {
+  const o = S.o, c = o.cur, P = pair(c.id), b = $('b-order'), W = benchW('b-order'), narrow = W < 600;
+  const H = P.data ? (narrow ? 480 : 450) : (narrow ? 370 : 360), cx = narrow ? W / 2 : Math.round(W * .36), hw = 62, y0 = 40, ny = y0 + 136, y1 = ny + 136;
+  const { top, bot } = layers(c, run), k = c.order[c.i];
+  const glass = `M${cx - hw} ${y0}Q${cx - hw} ${ny - 26} ${cx - 5} ${ny}Q${cx - hw} ${ny + 26} ${cx - hw} ${y1}H${cx + hw}Q${cx + hw} ${ny + 26} ${cx + 5} ${ny}Q${cx + hw} ${ny - 26} ${cx + hw} ${y0}Z`;
+  const PX = 112; // pixels of sand height per unit
+  let ts = '', yy = ny; top.forEach(([s, a]) => { const h = a * PX * .9; ts += `<rect x="${cx - hw}" y="${yy - h}" width="${hw * 2}" height="${h + 1}" fill="${SAND[s]}"/>`; yy -= h; });
+  let bs = '', by = y1; const marks = []; bot.forEach(([s, a]) => { const h = a * PX; bs += `<rect x="${cx - hw}" y="${by - h}" width="${hw * 2}" height="${h + 1}" fill="${SAND[s]}"/>`; marks.push([s, by - h / 2]); by -= h; });
+  const running = c.phase === 'ask' && run > 0 && run < 1, streamCol = top.length ? SAND[top[0][0]] : SAND[0];
+  const stream = running ? `<line x1="${cx}" y1="${ny}" x2="${cx}" y2="${by}" stroke="${streamCol}" stroke-width="3" stroke-dasharray="4 4" style="animation:ot-run .5s linear infinite"/>` : '';
+  const wood = 'fill:#6B4A2E;stroke:var(--ink);stroke-width:1.8';
+  const frame = `<rect x="${cx - hw - 22}" y="${y0 - 16}" width="${hw * 2 + 44}" height="16" rx="4" style="${wood}"/><rect x="${cx - hw - 22}" y="${y1}" width="${hw * 2 + 44}" height="16" rx="4" style="${wood}"/>`
+    + [cx - hw - 12, cx + hw + 12].map(x => `<rect x="${x - 4}" y="${y0}" width="8" height="${y1 - y0}" rx="3" style="${wood}"/><circle cx="${x}" cy="${ny}" r="5" style="${wood}"/>`).join('');
+  const glassG = `<g id="otGlass"${flipDeg ? ` transform="translate(0 ${-Math.sin(flipDeg / 180 * Math.PI) * 18}) rotate(${flipDeg} ${cx} ${ny})"` : ''}>${frame}
+    <clipPath id="otTop"><path d="M${cx - hw} ${y0}Q${cx - hw} ${ny - 26} ${cx - 5} ${ny}H${cx + 5}Q${cx + hw} ${ny - 26} ${cx + hw} ${y0}Z"/></clipPath>
+    <clipPath id="otBot"><path d="M${cx - 5} ${ny}Q${cx - hw} ${ny + 26} ${cx - hw} ${y1}H${cx + hw}Q${cx + hw} ${ny + 26} ${cx + 5} ${ny}Z"/></clipPath>
+    <path d="${glass}" fill="var(--sheet)" opacity=".7"/><g clip-path="url(#otTop)">${ts}</g>${stream}<g clip-path="url(#otBot)">${bs}</g>
+    <path d="${glass}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M${cx - hw + 12} ${y0 + 14}q2 40 30 70" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/></g>`;
+  // Labels beside the glass: what's falling now, and what's already in it.
+  const lx = narrow ? 14 : cx + hw + 44, lw = narrow ? 18 : Math.max(16, Math.floor((W - lx - 16) / 8.4));
+  const label = (y, t, sub, col) => { const lines = wrap(t, lw); return `<g>${col ? `<rect x="${lx}" y="${y - 12}" width="10" height="10" rx="2" fill="${col}" stroke="var(--ink)" stroke-width="1"/>` : ''}<text x="${lx + (col ? 18 : 0)}" y="${y - 2}" style="font-size:15px;font-weight:600">${esc(lines[0])}</text>${lines.slice(1, 2).map((l, i) => `<text x="${lx + (col ? 18 : 0)}" y="${y + 16 + i * 18}" style="font-size:15px;font-weight:600">${esc(l)}</text>`).join('')}${sub ? `<text class="s" x="${lx + (col ? 18 : 0)}" y="${y + (lines.length > 1 ? 34 : 16)}">${esc(sub)}</text>` : ''}</g>`; };
+  let lab = '';
+  if (!narrow) {
+    if (c.phase === 'ask' && !run) { lab += label(y0 + 20, `Case ${c.i + 1} of 2: ${P[k].t}`, 'Answer to let it run', SAND[c.i]);
+      if (c.i === 1) lab += label(y0 + 92, `${P[c.order[0]].t}: ${c.ans[c.order[0]] ? 'yes' : 'no'}`, 'Back on top. It runs through first', SAND[0]); }
+    marks.forEach(([s, y]) => { const kk = c.order[s], said = c.ans[kk]; if (said === undefined) return; lab += `<line x1="${cx + hw + 2}" y1="${y}" x2="${lx - 6}" y2="${y}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/>` + label(y + 6, `${P[kk].t}: ${said ? 'yes' : 'no'}`, s === 0 ? (c.phase === 'sum' ? 'Met first, at the bottom' : 'Met first') : 'Met second', SAND[s]); });
+  }
+  // The crowd: ten figures. Tap one to say how many of ten said yes; the real answer lights below.
+  let crowd = '';
+  if (P.data && (c.phase === 'predict' || c.phase === 'shown')) {
+    const fy = narrow ? y1 + 64 : y1 + 58, gap = narrow ? Math.min(30, (W - 80) / 10) : 30, fx = (narrow ? W / 2 : cx) - gap * 4.5, real = Math.round(P.data[k] / 10);
+    const fig = (x, y, on, col) => `<circle cx="${x}" cy="${y - 10}" r="5.5" fill="${on ? col : 'var(--sheet)'}" stroke="var(--ink)" stroke-width="1.4"/><path d="M${x - 8} ${y + 6}q0-10 8-10q8 0 8 10z" fill="${on ? col : 'var(--sheet)'}" stroke="var(--ink)" stroke-width="1.4"/>`;
+    for (let i = 0; i < 10; i++) { const x = fx + i * gap;
+      crowd += `<g class="otFig" data-n="${i + 1}" tabindex="${c.phase === 'predict' ? 0 : -1}" role="button" aria-label="${i + 1} of 10 said yes">${fig(x, fy, i < c.yes, 'var(--ink)')}<rect class="ring" x="${x - 13}" y="${fy - 22}" width="26" height="34" rx="6"/><rect class="hit" x="${x - 13}" y="${fy - 22}" width="26" height="34"/></g>`;
+      if (c.phase === 'shown') crowd += fig(x, fy + 46, i < real, SAND[c.i]); }
+    crowd += `<text class="s" x="${fx - 18}" y="${fy + 4}" text-anchor="end">You</text>` + (c.phase === 'shown' ? `<text class="s" x="${fx - 18}" y="${fy + 50}" text-anchor="end">Real</text>` : '');
+  }
+  b.innerHTML = svgOpen(W, H, `An hourglass. Case ${c.i + 1} of 2 is running.`) + glassG + lab + crowd + '</svg>';
+  b.querySelectorAll('.otFig').forEach(g => { const set = () => { if (c.phase !== 'predict') return; const n = +g.dataset.n; c.yes = c.yes === n ? n - 1 : n; draw(); const q = b.querySelector(`.otFig[data-n="${n}"]`); q && q.focus(); };
+    g.onclick = set; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { set(); e.preventDefault(); } }; });
+  panel();
+}
+function runSand(done) { if (RM()) { draw(1); done && done(); return; } const t0 = performance.now(); requestAnimationFrame(function f(t) { const k = Math.min(1, (t - t0) / 1500); draw(k); if (k < 1) requestAnimationFrame(f); else done && done(); }); }
+function flip(done) { if (RM()) { done(); return; } tween(620, k => { const g = $('otGlass'); if (!g) return; const d = easeIO(k) * 180, b = $('b-order'), W = benchW('b-order'), cx = W < 600 ? W / 2 : Math.round(W * .36), ny = 176; g.setAttribute('transform', `translate(0 ${-Math.sin(d / 180 * Math.PI) * 18}) rotate(${d} ${cx} ${ny})`); }, done); }
+function panel() {
+  const o = S.o, c = o.cur, P = pair(c.id), k = c.order[c.i], C = P[k];
+  const head = `<p class="src">${esc(P.theme)}. Case ${Math.min(c.i + 1, 2)} of 2. ${o.played.length >= PAIRS.length ? `All ${PAIRS.length} pairs played; they repeat now.` : `${o.played.length} of ${PAIRS.length} pairs played.`}</p>`;
+  let h = '';
+  if (c.phase === 'ask') h = head + `<p><b>${esc(C.t)}.</b> ${esc(C.d)}</p><p class="say">${esc(C.q)}</p><div class="ctrl"><button class="btn go" data-a="1">Yes</button><button class="btn go" data-a="0">No</button></div>`;
+  else if (c.phase === 'predict') h = head + `<p>You said <b>${c.ans[k] ? 'yes' : 'no'}</b>. Now guess how ${esc(P.data.who)} answered.</p><p class="say">Out of 10 people, how many said yes? <span class="dim">${c.yes} yes, ${10 - c.yes} no</span></p><p>Tap the figures under the glass.</p><div class="ctrl"><button class="btn go" id="otShow">Show the real answers</button></div>`;
+  else if (c.phase === 'shown') { const real = P.data[k], d = c.yes * 10 - real;
+    h = head + `<p class="say">${real}% said yes.</p><p>You guessed ${c.yes} of 10. ${Math.abs(d) <= 8 ? 'Close.' : d > 0 ? 'You expected more yeses than there were.' : 'You expected fewer yeses than there were.'} ${P.data.phil && c.i === 1 ? esc(P.data.phil) : ''}</p><p class="src">${esc(P.data.src)}</p><div class="ctrl"><button class="btn go" id="otNext">${c.i === 0 ? 'Turn the glass' : 'See both answers'}</button></div>`; }
+  else {
+    const a = c.ans.A, bq = c.ans.B, split = a !== bq, first = P[c.order[0]].t.toLowerCase();
+    h = `<p>You said <b>${a ? 'yes' : 'no'}</b> to ${esc(P.A.t.toLowerCase())} and <b>${bq ? 'yes' : 'no'}</b> to ${esc(P.B.t.toLowerCase())}. You met ${esc(first)} first, so it sits at the bottom of the glass.</p>`;
+    if (!split) h += `<p class="say">Same answer both times.</p><p>The detail that changed between the cases didn't move you. ${P.data ? `Most people in the study treated them differently (${P.data.A}% against ${P.data.B}%).` : 'Many people feel a difference here.'}</p>`;
+    else {
+      h += `<p class="say">Your answers split. A split needs a reason that still holds when the case changes.</p>`;
+      if (c.line === null) h += `<p>What's your reason?</p><div class="chips">${P.split.map((l, i) => `<button class="btn" data-l="${i}">${esc(l.l)}</button>`).join('')}</div>`;
+      else { const L = P.split[+c.line];
+        if (!L.ch) h += `<p>${esc(L.n)}</p>`;
+        else if (c.counter === null) h += `<p>Then this should be easy for you:</p><p class="case">${esc(L.ch)}</p><div class="ctrl"><button class="btn go" data-c="1">Yes</button><button class="btn go" data-c="0">No</button></div>`;
+        else h += `<p><b>${esc(c.counter ? L.y : L.n)}</b></p>`; }
+    }
+    if (P.order) h += `<p class="src">Order changes answers to this pair. In Schwitzgebel and Cushman's studies, people rated the two cases morally the same 24% of the time when the lever came first and 45% when it came second; ethics professors moved just as much (26% against 56%). The app would compare you only with people who saw the same order.</p>`;
+    const done = !split || (c.line !== null && (!P.split[+c.line].ch || c.counter !== null));
+    if (done) h += `<p class="say">Where this week did one detail change how you judged someone?</p><div class="ctrl"><button class="btn go" id="otAgain">Next pair</button>${c.swapped ? '' : `<button class="btn" id="otSwap">Play it the other way round</button>`}</div>${c.swapped ? '' : `<p class="src">In the app, Noesis brings this pair back in a few weeks in the other order and shows whether your answers moved.</p>`}`;
+  }
+  const el = $('otPanel'); el.innerHTML = h;
+  el.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { if (c.running) return; c.running = true; c.ans[k] = x.dataset.a === '1';
+    runSand(() => { if (!P.data && c.i === 0) { turn(); return; } c.running = false; if (P.data) { c.phase = 'predict'; c.yes = 5; } else c.phase = 'sum'; draw(); }); });
+  const sh = $('otShow'); if (sh) sh.onclick = () => { c.pred[k] = c.yes; c.phase = 'shown'; draw(); };
+  const nx = $('otNext'); if (nx) nx.onclick = () => { if (c.i === 0) turn(); else { c.phase = 'sum'; draw(); } };
+  el.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { c.line = x.dataset.l; draw(); });
+  el.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { c.counter = x.dataset.c === '1'; draw(); });
+  const ag = $('otAgain'); if (ag) ag.onclick = () => { if (!o.played.includes(c.id)) o.played.push(c.id); o.cur = newPair(); draw(); };
+  const sw = $('otSwap'); if (sw) sw.onclick = () => { if (!o.played.includes(c.id)) o.played.push(c.id); o.cur = { id: c.id, order: [c.order[1], c.order[0]], i: 0, phase: 'ask', ans: {}, pred: {}, line: null, counter: null, yes: 5, swapped: true }; draw(); };
+}
+// Turning the glass: the first case's sand is on top again and runs through ahead of the second.
+function turn() { const c = S.o.cur; c.running = true; flip(() => { c.running = false; c.i = 1; c.phase = 'ask'; draw(); }); }
+const plate = document.querySelector('#order .plate');
+if (plate) { const p = plate.querySelector('h2 + p'); if (p) p.textContent = 'Two moral cases that differ in one detail, in random order. Answer the first and its sand runs through the glass. Guess how the crowd answered, then turn the glass for the second case: the first one runs through again and settles underneath. If your answers split, defend the split against a case built to break it.'; }
+return () => draw();
+})();
+function drawOT() { OT(); }
+</script>
+<style>
+@keyframes ot-run { to { stroke-dashoffset: -8; } }
+#b-order .otFig { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { #b-order line { animation: none !important; } }
+</style>

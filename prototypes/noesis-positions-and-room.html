@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noesis · Positions rivers and the Thinking Room (concept)</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,600&family=Spectral:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@500&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Concept only, styled after the deployed app (dark ground, gold brand,
+   stage colours from the token sheet). Nothing under src/ reads this. */
+:root {
+  --bg: #171615; --panel: #1f1d1c; --panel-2: #252321; --line: #34302d; --ink: #ece6dc; --muted: #a39b90;
+  --gold: #e3a12f; --encounter: #EFCC3E; --define: #C2CAD6; --question: #9F9DE2; --claim: #DC7B5B; --enact: #41B97F; --express: #90B1D5; --review: #CDA2C9;
+  --spring: linear(0, .009, .035 2.1%, .141 4.4%, .281 6.7%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.077, 1.121 24.6%, 1.149, 1.157 30.2%, 1.15 32.6%, 1.071 41.7%, 1.025 48.1%, .999 55.6%, .989 63.2%, 1.001 88.8%, 1);
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Spectral, Georgia, serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.mono { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+.switcher { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; padding: 10px 20px; background: #0f0e0dee; border-bottom: 1px solid var(--line); align-items: center; }
+.switcher b { color: var(--muted); margin-right: 8px; }
+.switcher button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.switcher button[aria-pressed="true"] { background: var(--gold); color: #1a1408; border-color: var(--gold); }
+.app { max-width: 1340px; margin: 0 auto; padding: 18px 32px 120px; }
+.brand { font: italic 600 22px/1 "Playfair Display", serif; color: var(--gold); padding: 6px 0 22px; }
+.ph { display: flex; align-items: flex-start; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+.ph h1 { font: italic 600 44px/1 "Playfair Display", serif; margin: 0; }
+.ph .tag { margin-top: 12px; padding-left: 8px; border-left: 2px solid currentColor; }
+.ph p { color: var(--muted); margin: 10px 0 0; }
+.ph .right { margin-left: auto; display: flex; gap: 10px; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: none; font-size: 14px; }
+.pill.solid { background: var(--claim); border-color: var(--claim); color: #22120c; }
+.screen { display: none; } .screen.on { display: block; }
+.note { margin: 18px 0 0; padding: 12px 16px; border: 1px dashed #4a443e; border-radius: 10px; color: var(--muted); font-size: 14px; }
+.note b { color: var(--ink); font-weight: 500; }
+
+/* ---------- Positions ---------- */
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 26px 0 14px; }
+.search { flex: 1; max-width: 560px; border-bottom: 1px solid #4a443e; padding: 8px 2px; color: var(--muted); }
+.views { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.views button { background: none; border: 0; border-radius: 999px; padding: 6px 13px; font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; transition: background .2s; }
+.views button[aria-pressed="true"] { background: var(--ink); color: #1a1816; }
+.views .new { font: 500 8px/1 "JetBrains Mono", monospace; color: var(--claim); letter-spacing: .1em; }
+.views button[aria-pressed="true"] .new { color: #a0452a; }
+.chips { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--claim); color: var(--claim); }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pcard { background: linear-gradient(#2a2321, #221e1c); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; transition: transform .45s var(--spring), border-color .2s; }
+.pcard:hover { transform: translateY(-3px); border-color: #4b403a; }
+.pcard .k { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.pcard .k span.mono { border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 9px; }
+.pcard h3 { font: 600 19px/1.25 "Playfair Display", serif; margin: 10px 0 12px; }
+.meter { display: flex; justify-content: space-between; font-size: 14px; margin-top: 10px; }
+.track { height: 7px; border-radius: 4px; background: #3a3532; margin-top: 6px; overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 4px; }
+.track.conf { cursor: pointer; position: relative; }
+.track.conf:hover::after { content: "See as river →"; position: absolute; right: 0; top: -20px; font-size: 11px; color: var(--claim); }
+.pcard .acts { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.act { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 5px 11px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; transition: transform .3s var(--spring); }
+.act:active { transform: scale(.95); }
+.conf { cursor: pointer; }
+.candle { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
+.candle svg { width: 52px; height: 62px; overflow: visible; flex: none; }
+.candle .halo { fill: #ffbe5c; opacity: calc(var(--glow) * .45); filter: blur(7px); }
+.candle .seg1 { fill: #b8541c; }
+.candle .seg2 { fill: #f09a34; }
+.candle .seg3 { fill: #ffe4a8; }
+.candle .hot { fill: #fffaf0; }
+.candle[data-flare="true"] .seg1 { fill: #c8441f; }
+.candle[data-flare="true"] .side { fill: #a83a1c; }
+.candle[data-flare="true"] .halo { fill: #ff7a3a; }
+.scale { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 16px; padding: 14px 22px; border: 1px solid var(--line); border-radius: 14px; }
+.scale .candle { flex-direction: column; gap: 4px; margin: 0; }
+.scale .cl { display: none; }
+.scale .cv { font-size: 15px; }
+.cv { font: 600 24px/1 "Playfair Display", serif; }
+.cl { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.warn { color: var(--claim); }
+.conf:hover .cl::after { content: " · see as river →"; color: var(--claim); }
+.act.fire { border-color: #6d3a28; color: var(--claim); }
+.act.fire svg { width: 13px; height: 13px; }
+
+.rivers { padding: 12px 0; }
+.rivers svg { width: 100%; height: 420px; display: block; overflow: visible; }
+.rv { transition: opacity .3s var(--ease); cursor: pointer; }
+.rivers.focused .rv:not(.on) { opacity: .12; }
+.rv-label { font: 13px Spectral, serif; fill: var(--muted); }
+.rv.on .rv-label { fill: var(--ink); }
+.moment { cursor: pointer; transition: r .3s var(--spring); }
+.rfoot { display: flex; align-items: center; gap: 16px; margin-top: 14px; color: var(--muted); font-size: 14px; }
+.rfoot input { accent-color: var(--claim); width: 340px; }
+.why { margin-left: auto; min-height: 22px; color: var(--ink); }
+.why b { color: var(--claim); font-weight: 500; }
+
+/* ---------- Thinking Room ---------- */
+.room { position: relative; margin-top: 10px;
+  background: none; min-height: 1080px; }
+.room::after { /* the floorline */ content: ""; position: absolute; left: 0; right: 0; top: 880px; height: 1px; background: #3d3833; }
+.window { position: absolute; left: 50%; top: 34px; width: 260px; height: 170px; margin-left: -130px; border: 1.5px solid #4a443e; border-radius: 130px 130px 6px 6px; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, #2a2538, #14121a 70%); }
+.window::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: #4a443e; }
+.window::after { content: ""; position: absolute; left: 0; right: 0; top: 58%; height: 1.5px; background: #4a443e; }
+.window i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #e7dcff; animation: tw 6s ease-in-out infinite; }
+@keyframes tw { 50% { opacity: .25; } }
+.window-cap { position: absolute; left: 0; right: 0; top: 214px; text-align: center; color: var(--muted); font-size: 13px; font-style: italic; }
+
+/* Shelves: the collections, as labelled drawers on the back wall. */
+.shelves { position: absolute; top: 60px; width: 300px; }
+.shelves.left { left: 34px; } .shelves.right { right: 34px; }
+.shelves h4, .bench h4 { margin: 0 0 10px; color: var(--muted); }
+.drawer { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px; background: linear-gradient(#262321, #201e1c); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: transform .4s var(--spring), border-color .2s; position: relative; }
+.drawer::after { content: ""; position: absolute; right: 14px; top: 50%; width: 22px; height: 6px; margin-top: -3px; border: 1.2px solid #5a534c; border-radius: 3px; }
+.drawer:hover { transform: translateX(var(--pull, 6px)); border-color: var(--tone); }
+.shelves.right .drawer { --pull: -6px; }
+.drawer .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); flex: none; }
+.drawer .t { font-weight: 500; } .drawer .h { display: block; font-size: 12.5px; color: var(--muted); }
+
+/* The bench: instruments laid out, today's one in the middle. */
+.bench { position: absolute; left: 34px; right: 34px; top: 300px; }
+.bench-top { position: relative; height: 18px; border: 1.5px solid #5a534c; border-radius: 4px; background: #2b2724; }
+.bench-legs { display: flex; justify-content: space-between; padding: 0 60px; }
+.bench-legs i { flex: none; width: 14px; height: 210px; border: 1.5px solid #4a443e; border-top: 0; background: #1f1c1a; }
+.tools { position: relative; padding-top: 30px; display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+.under { flex: 1; margin: 0 24px; padding-top: 26px; text-align: center; color: var(--muted); }
+.tools2 { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; margin-top: 12px; padding-bottom: 10px; border-bottom: 1.5px solid #4a443e; }
+.tools2 .nm { font-size: 10.5px; }
+.tools2 .tool svg { width: 46px; height: 40px; }
+.tool { background: none; border: 0; padding: 0 2px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .45s var(--spring); position: relative; }
+.tool svg { width: 64px; height: 56px; overflow: visible; }
+.tool svg * { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tool svg .fill { fill: var(--tone); stroke: none; opacity: .9; }
+.tool .home { font: 500 8.5px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+.tool .nm { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.tool:hover { transform: translateY(-10px); }
+.tool:hover .nm { color: var(--ink); }
+.tool.today svg { width: 92px; height: 80px; }
+.tool.today .nm { color: var(--gold); }
+.tool.today::before { content: "Set out for today"; position: absolute; top: -26px; white-space: nowrap; color: var(--gold); font: 500 9px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+.tool.later { opacity: .38; }
+.tool.later:hover { opacity: .8; }
+
+.floor { position: absolute; left: 34px; right: 34px; bottom: 26px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+.slate { border: 1.5px solid #4a443e; border-radius: 6px; padding: 16px 18px; background: #1a1918; }
+.slate .q { font: italic 20px/1.35 Spectral, serif; margin: 8px 0 6px; }
+.slate small { color: var(--muted); }
+.card-detail { padding: 4px 0; min-height: 128px; }
+.card-detail .where { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.card-detail .where span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; color: var(--muted); }
+.card-detail h5 { margin: 0; font: 600 18px/1.2 "Playfair Display", serif; }
+.card-detail p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+
+/* ---------- Crucible ---------- */
+.cru { display: grid; grid-template-columns: 340px 1fr; gap: 22px; margin-top: 22px; }
+.cru-side { padding: 4px 28px 0 0; border-right: 1px solid var(--line); } .cru-main { padding: 4px 0 0 6px; }
+.cru-title { font: 600 21px/1.25 "Playfair Display", serif; margin: 10px 0 14px; }
+.cru-side .candle svg { width: 84px; height: 100px; }
+.cru-side .cv { font-size: 34px; }
+.rounds { list-style: none; padding: 0; margin: 22px 0 0; display: flex; gap: 6px; }
+.rounds li { flex: 1; text-align: center; font: 500 9px/1 "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 0; border-top: 2px solid var(--line); }
+.rounds li.now { color: var(--claim); border-color: var(--claim); }
+.rounds li.done { color: var(--ink); border-color: #6a5e55; }
+.log { margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+.log div { padding: 6px 0; border-top: 1px dashed var(--line); }
+.log b { color: var(--ink); font-weight: 500; }
+.obj-from { color: var(--muted); font-size: 13px; }
+.obj { font: italic 24px/1.4 Spectral, serif; margin: 10px 0 8px; }
+.obj-why { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+.moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.move { text-align: left; border: 0; border-left: 2px solid var(--tone); background: none; border-radius: 0; padding: 6px 16px; transition: transform .4s var(--spring), border-color .2s; }
+.move:hover { transform: translateX(4px); background: #ffffff06; }
+.move b { display: block; font-weight: 500; color: var(--tone); margin-bottom: 4px; }
+.move span { font-size: 13px; color: var(--muted); }
+.sub { margin-top: 22px; }
+.pick { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 14px; margin-bottom: 8px; }
+.pick:hover { border-color: var(--enact); }
+.pick small { display: block; color: var(--muted); }
+.cru-main textarea { width: 100%; min-height: 90px; background: none; color: var(--ink); border: 0; border-bottom: 1px solid #4a443e; border-radius: 0; padding: 12px; font: 15px/1.5 Spectral, serif; }
+.go { margin-top: 10px; background: var(--claim); color: #22120c; border: 0; border-radius: 999px; padding: 8px 16px; }
+.ghost { margin-top: 10px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; margin-left: 6px; }
+.end h2 { font: 600 28px/1.2 "Playfair Display", serif; margin: 6px 0 10px; }
+.end p { color: var(--muted); }
+
+/* ---------- Desk ---------- */
+.desk { position: absolute; left: 60px; right: 60px; top: 250px; }
+.desktop { height: 20px; border: 1.5px solid #5f574f; border-radius: 4px; background: linear-gradient(#332e2a, #2a2623); }
+.desk-body { display: grid; grid-template-columns: 330px 1fr 420px; margin: 0 16px; }
+.pedestal, .side-shelf { border: 1.5px solid #4f4842; border-top: 0; background: #211e1c; padding: 10px; }
+.ped-cap { display: block; color: var(--muted); padding: 4px 4px 10px; font-size: 9px; }
+.drawer { display: flex; gap: 12px; align-items: center; width: 100%; height: 42px; margin: 0 0 6px; padding: 0 14px; text-align: left;
+  background: linear-gradient(#2a2623, #24211f); border: 1.2px solid #4a433d; border-radius: 3px; position: relative; transition: transform .45s var(--spring), box-shadow .3s, border-color .2s; }
+.drawer .label { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.drawer .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.drawer .h { font-size: 12px; color: var(--muted); }
+.drawer .pullbar { position: absolute; right: 16px; top: 50%; width: 34px; height: 7px; margin-top: -3.5px; border: 1.4px solid #6b625a; border-radius: 4px; }
+.drawer:hover { transform: translateX(14px); border-color: var(--tone); box-shadow: -14px 0 0 -6px #171514 inset, 0 8px 14px -10px #000; }
+.kneehole { border-bottom: 1.5px solid transparent; }
+.side-shelf { border-left: 1.5px solid #4f4842; display: flex; flex-direction: column; justify-content: flex-end; }
+.side-shelf .tools2 { border-bottom: 1.5px solid #4a443e; }
+
+/* ---------- Drawer sheet ---------- */
+.sheet-scrim { position: fixed; inset: 0; z-index: 60; background: #0b0a0acc; display: grid; place-items: center; padding: 24px; }
+.sheet { position: relative; width: min(760px, 100%); max-height: 92vh; overflow: auto; padding: 34px 44px 30px 86px; border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, transparent 0 31px, #c9d6e4 31px 32px) 0 118px / 100% calc(100% - 118px) no-repeat, #f7f1e3;
+  color: #2a2420; box-shadow: 0 30px 60px -20px #000, 0 2px 0 #e7dcc4; animation: sheet-up .55s var(--spring) both; font-family: Spectral, serif; }
+.sheet::before { content: ""; position: absolute; left: 64px; top: 0; bottom: 0; width: 1.5px; background: #e3a0a0; }
+.sheet::after { content: ""; position: absolute; left: 22px; top: 80px; width: 16px; height: 16px; border-radius: 50%; background: #1d1b19; box-shadow: 0 200px 0 #1d1b19, 0 400px 0 #1d1b19; }
+@keyframes sheet-up { from { transform: translateY(70px) rotate(-1.5deg); opacity: 0; } }
+.sheet.filing { animation: sheet-down .5s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes sheet-down { to { transform: translateY(80vh) scale(.6) rotate(2deg); opacity: 0; } }
+.sh-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2a2420; padding-bottom: 10px; margin-bottom: 18px; }
+.sh-kind { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #59677D; }
+.sh-title { font: 600 26px/1.2 "Playfair Display", serif; margin-top: 6px; }
+.sh-date { text-align: right; font: 600 20px/1.1 Caveat, cursive; color: #3b3530; } .sh-date span { font: 12px Spectral, serif; color: #7a7066; }
+.part { margin: 0 0 22px; position: relative; }
+.part h4 { margin: 0 0 10px; font: 600 16px/1.3 Spectral, serif; } .part h4 span { font-weight: 400; color: #7a7066; font-size: 13px; }
+.match { position: relative; display: grid; grid-template-columns: 150px 1fr; gap: 0 90px; }
+.match .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.match .lines path { fill: none; stroke: #4a4440; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pencil .45s ease-out forwards; }
+@keyframes pencil { to { stroke-dashoffset: 0; } }
+.col { list-style: none; margin: 0; padding: 0; } .col li { min-height: 32px; display: flex; align-items: center; cursor: pointer; padding: 0 6px; border-radius: 3px; position: relative; }
+.terms li { font-weight: 600; } .terms li::after { content: ""; position: absolute; right: -8px; width: 7px; height: 7px; border-radius: 50%; border: 1.4px solid #4a4440; }
+.defs li::before { content: ""; position: absolute; left: -14px; width: 7px; height: 7px; border-radius: 50%; border: 1.4px solid #4a4440; }
+.defs li { font-size: 14.5px; }
+.col li.sel { background: #e9dfc6; } .col li.done { color: #6d655d; }
+.blank-line { font-size: 16px; line-height: 32px; margin: 0; }
+.blank-line input { width: 120px; border: 0; border-bottom: 1.5px solid #2a2420; background: transparent; font: 600 22px/1 Caveat, cursive; color: #2f3e8a; text-align: center; outline: none; }
+.iq { font: italic 17px/1.5 Spectral, serif; margin: 0 0 6px; }
+.sheet textarea { width: 100%; min-height: 96px; border: 0; background: transparent; resize: vertical; font: 500 22px/32px Caveat, cursive; color: #2f3e8a; outline: none; padding: 0; }
+.sh-foot { display: flex; gap: 12px; align-items: center; border-top: 1px solid #d9ceb6; padding-top: 14px; }
+.hand, .file { background: #2a2420; color: #f7f1e3; border: 0; border-radius: 999px; padding: 9px 18px; }
+.sh-foot .hint { color: #7a7066; font-size: 13px; }
+.margin { position: absolute; left: 0; top: 0; width: 64px; height: 100%; pointer-events: none; }
+.mk { position: absolute; left: 14px; font: 600 30px/1 Caveat, cursive; color: #b23a48; opacity: 0; animation: mark .35s var(--spring) forwards; }
+.part h4 .note-r, .note-r { display: block; font-size: 21px !important; font-weight: 500 !important; color: #b23a48 !important; margin-top: 8px; font: 500 19px/1.25 Caveat, cursive; color: #b23a48; opacity: 0; animation: mark .35s ease forwards; }
+@keyframes mark { from { opacity: 0; transform: scale(1.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="switcher"><b class="mono">Concept</b>
+  <button data-s="positions" aria-pressed="true">Positions · Rivers view</button>
+  <button data-s="room">Thinking Room</button>
+  <button data-s="crucible">Crucible</button>
+</div>
+
+<div class="app">
+  <div class="brand">Noesis.</div>
+
+  <!-- =================== POSITIONS =================== -->
+  <section class="screen on" id="positions">
+    <div class="ph">
+      <div><h1>Positions</h1><p>State what you currently believe, what supports it, and what could change it.</p></div>
+      <span class="tag mono" style="color:var(--claim)">Claim · Argument</span>
+      <div class="right"><button class="pill">⚠ 5 tensions</button><button class="pill solid">+ New Position</button></div>
+    </div>
+    <p class="note"><b>What changed:</b> the <i>All positions | Crucible</i> tabs are gone. Rivers joins the existing Grid / Table switch, so search and filters work on it too. Crucible becomes an action on each card (“Test in Crucible”) and an instrument in the Thinking Room.</p>
+
+    <div class="scale" id="flameScale"></div>
+    <div class="toolbar">
+      <div class="search">Search positions, principles…</div>
+      <div class="views" id="views">
+        <button data-v="grid" aria-pressed="true">▦ Grid</button>
+        <button data-v="table">☰ Table</button>
+        <button data-v="rivers">≈ Rivers <span class="new">new</span></button>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip" data-f="all" aria-pressed="true">All (6)</button>
+      <button class="chip" data-f="current">Current</button>
+      <button class="chip" data-f="gap">Confidence gap</button>
+    </div>
+
+    <div id="gridView" class="grid"></div>
+    <div id="riverView" class="rivers" hidden>
+      <svg id="riverSvg" viewBox="0 0 1200 420" preserveAspectRatio="none"></svg>
+      <div class="rfoot">
+        <span class="mono">Through</span><input type="range" id="scrub" min="0" max="100" value="100"><span id="when">Dec 2026</span>
+        <span class="why" id="why">Tap a river to follow it. Tap a marker to see what moved it.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== CRUCIBLE =================== -->
+  <section class="screen" id="crucible">
+    <div class="ph">
+      <div><h1>The Crucible</h1><p>Three objections at most. The flame settles at the size its fuel can hold.</p></div>
+      <span class="tag mono" style="color:var(--claim)">Claim · Test</span>
+    </div>
+    <p class="note"><b>What changed:</b> no blank page. The Crucible brings the objection to you, you make one move, and the flame answers straight away. It is offered on flaring positions only and ends in about two minutes.</p>
+    <div class="cru">
+      <aside class="cru-side">
+        <span class="mono" style="color:var(--muted)">Position</span>
+        <h3 class="cru-title">Response to friction is philosophy in motion</h3>
+        <div id="cruFlame"></div>
+        <div class="meter"><span>Grounds in support</span><b id="cruG">50%</b></div>
+        <div class="track"><i id="cruGbar" style="width:50%;background:var(--enact)"></i></div>
+        <ol class="rounds" id="rounds"><li>Round 1</li><li>Round 2</li><li>Round 3</li></ol>
+        <div class="log" id="log"></div>
+      </aside>
+      <main class="cru-main" id="cruMain"></main>
+    </div>
+  </section>
+
+  <!-- =================== THINKING ROOM =================== -->
+  <section class="screen" id="room">
+    <div class="ph">
+      <div><h1>Thinking Room</h1><p>Short games about what you believe, ask, and do.</p></div>
+      <span class="tag mono" style="color:var(--enact)">Enact · Thinking practice</span>
+    </div>
+    <p class="note"><b>What changed:</b> the ring of circles becomes a room. It is a desk. The seven collections you already have are its drawers. Only the record tools your workspace needs today are set out on the desk, each labelled with its collection. The shelf holds the open thought experiments, which have no other home. Open the Concepts drawer to pull out a sheet; Works is empty in this demo, so it opens a starter sheet. The window shows the theme's sky.</p>
+
+    <div class="room" id="theRoom">
+      <div class="window" id="win"></div>
+      <div class="window-cap">The sky outside follows Day and Night.</div>
+
+      <div class="desk">
+        <div class="tools" id="tools"></div>
+        <div class="desktop"></div>
+        <div class="desk-body">
+          <div class="pedestal"><span class="mono ped-cap">Drawers · your records</span><button class="drawer" style="--tone:var(--encounter)"><span class="label"><span class="dot"></span>Sources</span><span class="h">Trace an idea back</span><span class="pullbar"></span></button><button class="drawer" id="conceptsDrawer" style="--tone:var(--define)"><span class="label"><span class="dot"></span>Concepts</span><span class="h">Recall, tell apart</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--question)"><span class="label"><span class="dot"></span>Questions</span><span class="h">Find assumptions</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--claim)"><span class="label"><span class="dot"></span>Beliefs</span><span class="h">Find the objection</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--enact)"><span class="label"><span class="dot"></span>Actions</span><span class="h">Weigh the cost</span><span class="pullbar"></span></button><button class="drawer" id="worksDrawer" style="--tone:var(--express)"><span class="label"><span class="dot"></span>Works</span><span class="h">Empty · a starter sheet</span><span class="pullbar"></span></button><button class="drawer" style="--tone:var(--gold)"><span class="label"><span class="dot"></span>Mixed</span><span class="h">Across collections</span><span class="pullbar"></span></button></div>
+          <div class="kneehole"></div>
+          <div class="side-shelf"><span class="mono ped-cap">Shelf · open thought experiments</span><div class="tools2" id="tools2"></div></div>
+        </div>
+      </div>
+      <div class="floor">
+        <div class="slate"><span class="mono" style="color:var(--muted)">On the slate</span>
+          <div class="q">“Identity is enacted before it is explained” is 32 points more confident than its evidence.</div>
+          <small>That's why the Crucible is set out today. The slate always says why.</small></div>
+        <div class="card-detail" id="detail"><span class="mono" style="color:var(--muted)">Hover an instrument</span>
+          <p>Each one shows what it trains, and where else in the app it appears.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+
+<div class="sheet-scrim" id="scrim" hidden>
+  <article class="sheet" id="sheet">
+    <header class="sh-head">
+      <div><div class="sh-kind">Concepts · Sheet 4</div><div class="sh-title">Know your own terms</div></div>
+      <div class="sh-date">Dec 18, 2026<br><span>5 items · about 2 minutes</span></div>
+    </header>
+
+    <section class="part" data-part="A">
+      <h4>A. Match each term to <i>your</i> definition. <span>Tap a term, then its definition.</span></h4>
+      <div class="match" id="match">
+        <svg class="lines" id="lines"></svg>
+        <ol class="col terms">
+          <li data-k="courage">Courage</li><li data-k="friction">Friction</li><li data-k="agency">Agency</li>
+        </ol>
+        <ol class="col defs">
+          <li data-k="agency">Acting as the author of what you do, not only its occasion.</li>
+          <li data-k="courage">Acting rightly in the face of danger you feel, when you could have avoided it.</li>
+          <li data-k="friction">Resistance that changes how you act next time — not plain endurance.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="part" data-part="B">
+      <h4>B. Fill the blank, from memory.</h4>
+      <p class="blank-line">Courage is acting rightly in the face of <input id="blank" autocomplete="off" placeholder=""> you feel, when you could have avoided it.</p>
+    </section>
+
+    <section class="part" data-part="C">
+      <h4>C. The interview question. <span>Say it as you would to someone who asked.</span></h4>
+      <p class="iq">“Why does your definition of <b>Friction</b> leave out plain endurance?”</p>
+      <textarea id="whyAns" placeholder="Write it out…"></textarea>
+    </section>
+
+    <footer class="sh-foot">
+      <button class="hand" id="handIn">Hand it in</button>
+      <button class="file" id="fileIt" hidden>File it in the drawer</button>
+      <span class="hint">No score. The margin explains.</span>
+    </footer>
+    <div class="margin" id="margin"></div>
+  </article>
+</div>
+
+<div class="sheet-scrim" id="scrim2" hidden>
+  <article class="sheet" id="sheet2">
+    <header class="sh-head">
+      <div><div class="sh-kind">Works · Starter sheet</div><div class="sh-title">Nothing in this drawer yet</div></div>
+      <div class="sh-date">Dec 18, 2026<br><span>3 questions · each one can become a Work</span></div>
+    </header>
+    <section class="part"><h4>1. What have you made lately, even something small? <span>A note, a sketch, a voice memo, a message you were proud of.</span></h4><textarea placeholder="Write it out…"></textarea></section>
+    <section class="part"><h4>2. What idea keeps showing up in what you make?</h4><textarea placeholder="Write it out…"></textarea></section>
+    <section class="part"><h4>3. What would you make if it didn't have to be good?</h4><textarea placeholder="Write it out…"></textarea></section>
+    <footer class="sh-foot"><button class="hand" id="saveStarter">Save answers as drafts</button><span class="hint">Each answer becomes a draft Work. Edit or delete them anytime.</span></footer>
+  </article>
+</div>
+<script>
+/* ---------- screen switch ---------- */
+document.querySelector('.switcher').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  document.querySelectorAll('.switcher button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+});
+
+/* ---------- positions data (titles from the demo workspace) ---------- */
+const P = [
+  { t: 'A worldview should be treated as editable, not sacred', k: 'Worldview', s: 'Held', conf: 88, ground: 75, gap: true,
+    series: [55,58,60,66,70,72,78,80,84,86,88,88], m: { 3: 'Read Popper on falsifiability', 8: 'Practice: revisit one belief a week' } },
+  { t: 'Comfort becomes dangerous when it prevents contact with reality', k: 'Mental model', s: 'Challenged', conf: 63, ground: 60,
+    series: [70,74,76,78,75,70,66,62,60,61,63,63], m: { 5: 'Objection: Paterson, rest is restorative' } },
+  { t: 'Moral action often requires provisional commitment before certainty', k: 'Principle', s: 'Revised', conf: 74, ground: 80,
+    series: [40,42,45,52,55,60,64,66,70,72,74,74], m: { 3: 'Inquiry resolved: acting without clarity' } },
+  { t: 'Identity is enacted before it is explained', k: 'Belief', s: 'Held', conf: 72, ground: 40, gap: true,
+    series: [50,52,56,60,64,66,69,70,71,72,72,72], m: { 6: 'No new grounds since June' } },
+  { t: 'Solitude is necessary for self-knowledge, but isolation distorts it', k: 'Belief', s: 'Held', conf: 58, ground: 62,
+    series: [30,34,38,44,46,50,52,55,56,57,58,58], m: { 4: 'Practice: solitude walk kept 9 days' } },
+  { t: 'Response to friction is philosophy in motion', k: 'Principle', s: 'Held', conf: 81, ground: 50, gap: true,
+    series: [62,64,66,70,72,74,76,78,80,81,81,81], m: { 9: 'Confidence rose without new evidence' } },
+];
+let filter = 'all', view = 'grid', focus = null;
+const shown = () => P.filter(p => filter === 'all' || (filter === 'gap' ? p.gap : !p.gap));
+
+const fire = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11l-1.5 9h-8z M4 7h8"/></svg>';
+/* Confidence as a flame. No motion: only size and light.
+   Grounded confidence is one tall, steady flame; low confidence is a faint
+   glow you almost miss. Confidence that runs past its grounds FLARES: wide,
+   ragged, more fire than its fuel can hold. Caps at 99. */
+function tongue(cx, base, h, w) {
+  return `M${cx} ${base - h} C ${cx + w} ${base - h * .5}, ${cx + w * .9} ${base}, ${cx} ${base} C ${cx - w * .9} ${base}, ${cx - w} ${base - h * .5}, ${cx} ${base - h}Z`;
+}
+function candle(p) {
+  const v = Math.min(p.conf, 99), c = v / 100, gap = Math.max(0, p.conf - p.ground) / 100;
+  const flare = gap > .15, base = 66;
+  /* Segments: 1 below 25, 2 from 25, 3 from 70. Size and light rise
+     continuously, so no step ever looks weaker than the one before it. */
+  const segs = v < 25 ? 1 : v < 70 ? 2 : 3;
+  const h = 18 + c * 42, w = 5 + c * 6;
+  const b = .7 + c * .3;           // the low end stays clearly visible
+  const layers = [
+    ['seg1', 1, 1],                // outer: deep amber
+    ['seg2', .66, .62],            // middle: gold
+    ['seg3', .38, .34],            // inner: pale
+  ].slice(0, segs);
+  let shape = '';
+  if (flare) {
+    shape = `<path class="side" d="${tongue(17, base, h * .55, w * 1.1)} ${tongue(43, base, h * .6, w * 1.1)} ${tongue(10, base, h * .3, w * .8)} ${tongue(50, base, h * .34, w * .8)}"/>`;
+    shape += layers.map(([k, sh, sw]) => `<path class="${k}" d="${tongue(30, base, h * .85 * sh, w * 1.7 * sw)}"/>`).join('');
+  } else {
+    shape = layers.map(([k, sh, sw]) => `<path class="${k}" d="${tongue(30, base, h * sh, w * sw)}"/>`).join('');
+  }
+  if (v >= 95) shape += `<path class="hot" d="${tongue(30, base, h * .2, w * .18)}"/>`;
+  return `<div class="candle" data-flare="${flare}" data-segs="${segs}" style="--glow:${(v < 70 ? c * .45 : c * .85).toFixed(2)};--b:${b.toFixed(2)}">
+    <svg viewBox="0 0 60 70" aria-hidden="true">
+      <ellipse class="halo" cx="30" cy="${base - h * .45}" rx="${(flare ? 14 : 6) + c * 20}" ry="${6 + c * 24}"/>
+      <g style="opacity:var(--b)">${shape}</g>
+    </svg>
+    <div><div class="cv">${v}%</div><div class="cl">Your confidence${flare ? `<br><span class="warn">Flaring · ${Math.round(gap * 100)} points past its grounds</span>` : ''}</div></div>
+  </div>`;
+}
+function grid() {
+  document.getElementById('gridView').innerHTML = shown().map((p, i) => `
+    <article class="pcard">
+      <div class="k"><span class="mono">${p.k}</span>${p.s}</div>
+      <h3>${p.t}</h3>
+      <div class="conf" data-i="${P.indexOf(p)}" title="See as river">${candle(p)}</div>
+      <div class="meter"><span>Grounds in support</span><b>${p.ground}%</b></div>
+      <div class="track"><i style="width:${p.ground}%;background:var(--enact)"></i></div>
+      <div class="acts"><button class="act fire">${fire} Test in Crucible</button><button class="act">Two chairs</button></div>
+    </article>`).join('');
+}
+document.getElementById('gridView').addEventListener('click', e => {
+  const t = e.target.closest('.conf'); if (!t) return;
+  focus = +t.dataset.i; setView('rivers');
+});
+
+/* ---------- rivers ---------- */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const tones = ['#DC7B5B','#E9BA72','#9F9DE2','#90B1D5','#41B97F','#CDA2C9'];
+function rivers() {
+  const svg = document.getElementById('riverSvg'), up = +document.getElementById('scrub').value / 100 * 11;
+  const W = 1200, L = 40, R = 300, H = 400;
+  const x = i => L + i / 11 * (W - L - R), y = c => H - c / 100 * (H - 30);
+  let out = '';
+  for (let i = 0; i < 12; i++) out += `<line x1="${x(i)}" x2="${x(i)}" y1="${H}" y2="${H + 6}" stroke="#4a443e"/><text x="${x(i)}" y="${H + 20}" text-anchor="middle" font-size="11" fill="#7d756b" font-family="JetBrains Mono">${months[i]}</text>`;
+  out += `<line x1="${L}" x2="${W - R}" y1="${H}" y2="${H}" stroke="#4a443e"/>`;
+  shown().forEach(p => {
+    const id = P.indexOf(p), c = tones[id % tones.length];
+    const pts = []; for (let i = 0; i <= Math.floor(up); i++) pts.push([x(i), y(p.series[i]), p.series[i]]);
+    const fi = Math.floor(up); if (fi < 11) { const f = up - fi; pts.push([x(fi) + (x(fi + 1) - x(fi)) * f, y(p.series[fi] + (p.series[fi + 1] - p.series[fi]) * f), p.series[fi]]); }
+    // river body: band whose width is confidence
+    const top = pts.map(([a, b, cc]) => [a, b - cc / 14]), bot = pts.map(([a, b, cc]) => [a, b + cc / 14]).reverse();
+    const band = 'M' + top.concat(bot).map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + 'Z';
+    const line = 'M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+    const last = pts[pts.length - 1];
+    let g = `<g class="rv${focus === id ? ' on' : ''}" data-i="${id}"><path d="${band}" fill="${c}" opacity=".16"/><path d="${line}" stroke="${c}" stroke-width="2" fill="none"/>`;
+    g += `<text class="rv-label" x="${W - R + 14}" y="${last[1] + 4}">${p.t.length > 38 ? p.t.slice(0, 36) + '…' : p.t}</text>`;
+    for (const [mi, label] of Object.entries(p.m)) if (mi <= up) g += `<circle class="moment" data-l="${label}" data-p="${id}" cx="${x(mi)}" cy="${y(p.series[mi])}" r="5" fill="#1f1d1c" stroke="${c}" stroke-width="2"/>`;
+    out += g + '</g>';
+  });
+  svg.innerHTML = out;
+  document.getElementById('riverView').classList.toggle('focused', focus !== null);
+  document.getElementById('when').textContent = months[Math.round(up)] + ' 2026';
+}
+document.getElementById('riverSvg').addEventListener('click', e => {
+  const m = e.target.closest('.moment');
+  if (m) { const p = P[m.dataset.p]; focus = +m.dataset.p; document.getElementById('why').innerHTML = `<b>Moved by</b> ${m.dataset.l} · <u>open record</u>`; rivers(); return; }
+  const g = e.target.closest('.rv'); focus = g ? (focus === +g.dataset.i ? null : +g.dataset.i) : null;
+  document.getElementById('why').textContent = focus === null ? 'Tap a river to follow it. Tap a marker to see what moved it.' : P[focus].t;
+  rivers();
+});
+document.getElementById('scrub').addEventListener('input', rivers);
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  document.getElementById('gridView').hidden = v === 'rivers';
+  document.getElementById('riverView').hidden = v !== 'rivers';
+  v === 'rivers' ? rivers() : grid();
+  if (v === 'rivers' && focus !== null) document.getElementById('why').textContent = P[focus].t;
+}
+document.getElementById('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+document.getElementById('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f;
+  document.querySelectorAll('#chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  setView(view);
+});
+setView('grid');
+document.getElementById('flameScale').innerHTML = [5,15,30,45,60,75,90,99].map(v => candle({ conf: v, ground: v })).concat([candle({ conf: 81, ground: 50 })]).join('');
+
+/* ---------- Thinking Room ---------- */
+const win = document.getElementById('win');
+for (let i = 0; i < 26; i++) { const s = document.createElement('i'); s.style.cssText = `left:${(i * 37) % 100}%;top:${(i * 53) % 55}%;animation-delay:-${i * .7}s`; win.appendChild(s); }
+
+// Line glyphs in the instruments' style.
+const G = {
+  crucible: '<path d="M14 14h36l-5 30H19z"/><path d="M20 22h24"/><path class="fill" d="M28 40c0-5 4-6 4-11 2 3 5 5 5 9a4.5 4.5 0 0 1-9 2z"/>',
+  caliper: '<path d="M6 12h52v8H6z"/><path d="M10 20v26l6 8V20"/><path d="M44 20v26l-6 8V20"/><path d="M14 12v-4M24 12v-3M34 12v-4M44 12v-3"/>',
+  rulebox: '<rect x="10" y="14" width="44" height="32" rx="3"/><circle class="fill" cx="46" cy="22" r="4"/><path d="M16 38h8M28 38h8"/>',
+  ordertrap: '<rect x="6" y="18" width="30" height="22" rx="2" transform="rotate(-8 21 29)"/><path d="M7 20l14 10 14-12" transform="rotate(-8 21 29)"/><rect x="28" y="14" width="30" height="22" rx="2" transform="rotate(7 43 25)"/><path d="M29 16l14 10 14-10" transform="rotate(7 43 25)"/><text x="17" y="48" font-size="9" fill="currentColor" stroke="none">1</text><text x="47" y="46" font-size="9" fill="currentColor" stroke="none">2</text><circle class="fill" cx="43" cy="25" r="3"/>',
+  sieve: '<path d="M8 18h48l-8 20H16z"/><path d="M18 26h28M22 32h20" stroke-dasharray="2 4"/><circle class="fill" cx="32" cy="46" r="3"/>',
+  fusebox: '<rect x="12" y="8" width="40" height="44" rx="3"/><rect x="20" y="16" width="8" height="14"/><rect x="36" y="16" width="8" height="14"/><path class="fill" d="M36 34h8v4h-8z"/>',
+  ladder: '<path d="M20 52V8M44 52V8M20 16h24M20 28h24M20 40h24"/><circle class="fill" cx="32" cy="28" r="2.5"/>',
+  loopgears: '<circle cx="22" cy="30" r="11"/><circle cx="44" cy="30" r="9"/><path d="M22 19l-3-3M22 41l3 3M44 21l3-3M44 39l-3 3"/><circle class="fill" cx="22" cy="30" r="3"/>',
+  twochairs: '<path d="M8 50V30h14v-14M8 38h14v12M56 50V30H42V16M56 38H42v12"/><circle class="fill" cx="32" cy="22" r="2.5"/>',
+  iceberg: '<path d="M4 26h56"/><path d="M24 26l6-14 6 8 4-6 6 12"/><path d="M18 26l-4 14 10 12h18l8-14-4-12" stroke-dasharray="3 3"/>',
+  valves: '<path d="M6 30h20M26 30l14-14h16M26 30h30M26 30l14 14h16"/><circle class="fill" cx="26" cy="30" r="4"/>',
+  bridge: '<path d="M4 40h56M8 40c8-16 40-16 48 0"/><path d="M16 40v-7M24 40v-11M32 40v-12M40 40v-11M48 40v-7"/>',
+  veil: '<path d="M14 10h36"/><path d="M16 10c0 16 4 30 0 42M24 10c0 16 3 30 0 42M32 10c0 18 2 30 0 42M40 10c0 16-3 30 0 42M48 10c0 16-4 30 0 42"/>',
+  dice: '<rect x="8" y="24" width="18" height="18" rx="3" transform="rotate(-12 17 33)"/><rect x="34" y="20" width="18" height="18" rx="3" transform="rotate(10 43 29)"/><circle class="fill" cx="17" cy="33" r="2"/><circle class="fill" cx="43" cy="29" r="2"/>',
+  twothirds: '<circle cx="32" cy="30" r="18"/><path d="M32 30l10-10"/><path d="M14 30h4M46 30h4M32 12v4"/><circle class="fill" cx="32" cy="30" r="3"/>',
+  ship: '<path d="M8 38h48l-6 10H14z"/><path d="M32 38V10l14 22H32"/><path d="M18 38v10M26 38v10M38 38v10M46 38v10"/>',
+  machine: '<rect x="14" y="10" width="36" height="40" rx="18"/><path d="M24 30h16"/><circle class="fill" cx="32" cy="30" r="3"/>',
+};
+// [id, name, tone, trains, where it appears, status]
+const T = [
+  ['caliper','The caliper','var(--define)','Finding the core of an idea','Concept page · before the Test Bench','wave 1'],
+  ['rulebox','The rule box','var(--question)','Testing to break your idea','Inquiry page · when one answer is ahead','wave 1'],
+  ['ordertrap','The order trap','var(--question)','Seeing whether order or one detail moves your judgement','Shelf · also offered on an inquiry that compares two cases','wave 1'],
+  ['sieve','The sieve','var(--question)','Updating by the right amount','Inquiry · when one striking piece of evidence is added','wave 1'],
+  ['crucible','The Crucible','var(--claim)','Pressure-testing a position','Every position card · Test in Crucible','built'],
+  ['fusebox','The fuse box','var(--enact)','Spotting risk while you can act','Practices · right after you commit','wave 1'],
+  ['ladder','The ladder','var(--encounter)','Catching the jump from fact to story','Annotations · when a note reads someone’s intent','wave 1'],
+  ['twochairs','Two chairs','var(--claim)','Taking the other side seriously','Position card · beside Crucible','wave 2'],
+  ['loopgears','Loop gears','var(--enact)','Seeing cycles, not single causes','Practices · after a repeated miss','wave 2'],
+  ['iceberg','The iceberg','var(--enact)','Fixing causes, not incidents','Practices · merged with Loop gears as one “why does this keep happening” step','wave 2'],
+  ['bridge','The analogy bridge','var(--define)','Not being fooled by comparisons','Concepts and Positions · when grounds say “it’s like…”','wave 2'],
+  ['veil','The veil','var(--claim)','Fairness that doesn’t depend on where you stand','Shelf · open thought experiment','wave 2'],
+  ['twothirds','Two thirds of the average','var(--gold)','Modelling other people’s choices','Shelf · crowd game','wave 2'],
+  ['valves','The valves','var(--enact)','Looking past the first effect','Merged into the Fuse box','merge'],
+  ['dice','Three dice','var(--question)','Leaving your own vantage point','Inquiry · when it has been stuck for weeks','wave 2'],
+  ['ship','The ship','var(--define)','Where you draw lines on gradual change','Shelf · open thought experiment','wave 2'],
+  ['machine','The machine','var(--review)','Valuing reality vs. preferring comfort','Shelf · open thought experiment','wave 2'],
+];
+const tools = document.getElementById('tools');
+const HOME = { caliper: 'Concepts', rulebox: 'Inquiry', sieve: 'Inquiry', crucible: 'Positions', fusebox: 'Practices' };
+const btn = i => { const [id, n, tone, , , st] = T[i];
+  return `<button class="tool${id === 'crucible' ? ' today' : ''}${st === 'park' || st === 'merge' ? ' later' : ''}" data-i="${i}" style="--tone:${tone}"><svg viewBox="0 0 64 56">${G[id]}</svg><span class="nm">${n}</span>${HOME[id] ? `<span class="home" style="color:${tone}">${HOME[id]}</span>` : ''}</button>`; };
+const onBench = [0, 1, 4, 3, 5]; // set out today: record tools the workspace needs
+const onShelf = ['ordertrap','twothirds','veil','ship','machine'].map(id => T.findIndex(t => t[0] === id));
+tools.innerHTML = onBench.map(btn).join('');
+document.getElementById('tools2').innerHTML = onShelf.map(btn).join('');
+const detail = document.getElementById('detail');
+document.getElementById('theRoom').addEventListener('pointerover', e => { const b = e.target.closest('.tool'); if (!b) return; const [, n, tone, tr, where, st] = T[b.dataset.i];
+  detail.innerHTML = `<span class="mono" style="color:${tone}">${st === 'built' ? 'In the app now' : st === 'park' ? 'Parked' : st === 'merge' ? 'Merged' : 'Build · ' + st}</span><h5 style="margin-top:8px">${n}</h5><p>Trains: ${tr}</p><div class="where"><span>${where}</span></div>`; });
+
+/* ---------- Crucible ---------- */
+const OBJ = [
+  { from: 'Paterson, The Burnout Society', text: 'Calling every friction "philosophy" turns exhaustion into virtue. Some friction is just harm.',
+    why: 'Your strongest unanswered objection.', grounds: [['Practice: solitude walk, kept 9 of 14 days', 'You met friction and recorded what it taught'], ['Annotation on Epictetus, Handbook 5', '“It is not things that disturb us, but our judgements about them.”']] },
+  { from: 'Your inquiry: “Does discipline collapse into control?”', text: 'If every response counts as philosophy, the claim can never be wrong.',
+    why: 'An objection you raised yourself in June.', grounds: [['Concept: Friction (your definition)', 'Excludes avoidance and plain endurance'], ['Position: Moral action requires provisional commitment', '74%, steady']] },
+  { from: 'Camus, The Myth of Sisyphus', text: 'Sisyphus responds to friction perfectly and it changes nothing. Motion is not the same as philosophy.',
+    why: 'From a source you are reading now.', grounds: [['Annotation: “One must imagine Sisyphus happy”', 'Your note: the meaning is in the stance, not the outcome']] },
+];
+let cru;
+function cruStart() { cru = { round: 0, conf: 81, ground: 50, log: [] }; cruDraw(); }
+function cruSide() {
+  document.getElementById('cruFlame').innerHTML = candle({ conf: cru.conf, ground: cru.ground });
+  document.getElementById('cruG').textContent = cru.ground + '%';
+  document.getElementById('cruGbar').style.width = cru.ground + '%';
+  document.querySelectorAll('#rounds li').forEach((li, i) => li.className = i < cru.round ? 'done' : i === cru.round ? 'now' : '');
+  document.getElementById('log').innerHTML = cru.log.map(l => `<div>${l}</div>`).join('');
+}
+function cruDraw(sub = '') {
+  cruSide();
+  const main = document.getElementById('cruMain');
+  const steady = cru.conf - cru.ground <= 15;
+  if (cru.round >= 3 || (steady && cru.round > 0 && sub === 'check')) return cruEnd();
+  const o = OBJ[cru.round];
+  main.innerHTML = `<span class="mono" style="color:var(--claim)">Objection ${cru.round + 1} of 3</span>
+    <div class="obj">“${o.text}”</div>
+    <div class="obj-from">From ${o.from} · ${o.why}</div>
+    <div style="height:22px"></div>
+    <div class="moves">
+      <button class="move" style="--tone:var(--enact)" data-m="ground"><b>Meet it with a ground</b><span>Pick something from your records that answers it. Feeds the flame.</span></button>
+      <button class="move" style="--tone:var(--question)" data-m="answer"><b>Answer in your words</b><span>One or two sentences. Saved as a reply, but it's not evidence.</span></button>
+      <button class="move" style="--tone:var(--claim)" data-m="concede"><b>Concede the point</b><span>The flame comes down to match. That's a good outcome too.</span></button>
+    </div>
+    <div class="sub" id="cruSub" ${sub ? '' : 'hidden'}></div>`;
+  main.querySelector('.moves').addEventListener('click', e => { const b = e.target.closest('.move'); if (b) cruMove(b.dataset.m); });
+}
+function cruMove(m) {
+  const sub = document.getElementById('cruSub'), o = OBJ[cru.round]; sub.hidden = false;
+  if (m === 'ground') {
+    sub.innerHTML = '<span class="mono" style="color:var(--muted)">From your records</span><div style="height:10px"></div>' +
+      o.grounds.map((g, i) => `<button class="pick" data-i="${i}"><span>＋</span><span>${g[0]}<small>${g[1]}</small></span></button>`).join('');
+    sub.onclick = e => { const b = e.target.closest('.pick'); if (!b) return;
+      cru.ground = Math.min(95, cru.ground + 12); cru.log.push(`<b>Round ${cru.round + 1}</b> · met with “${o.grounds[b.dataset.i][0]}”. Grounds +12.`); cruNext(); };
+  } else if (m === 'answer') {
+    sub.innerHTML = '<textarea id="ans" placeholder="Your answer…"></textarea><button class="go" id="ansGo">Save answer</button><button class="ghost" id="ansHelp">Show me one</button>';
+    document.getElementById('ansHelp').onclick = () => document.getElementById('ans').value = 'Endurance alone isn’t the claim. The claim is about friction that changes how I act next time.';
+    document.getElementById('ansGo').onclick = () => { cru.ground = Math.min(95, cru.ground + 3); cru.log.push(`<b>Round ${cru.round + 1}</b> · answered in your words. Grounds +3.`); cruNext(); };
+  } else {
+    cru.conf = Math.max(5, cru.conf - 10); cru.log.push(`<b>Round ${cru.round + 1}</b> · conceded. Confidence −10.`); cruNext();
+  }
+}
+function cruNext() { cru.round++; cruDraw('check'); }
+function cruEnd() {
+  cruSide(); document.querySelectorAll('#rounds li').forEach(li => li.className = 'done');
+  const suggest = Math.min(cru.conf, cru.ground + 10), gap = cru.conf - cru.ground;
+  document.getElementById('cruMain').innerHTML = `<div class="end"><span class="mono" style="color:var(--enact)">${gap <= 15 ? 'The flame holds steady' : 'Still flaring'}</span>
+    <h2>${gap <= 15 ? 'Your confidence now matches what it stands on.' : `Your grounds reach ${cru.ground}%. Settle near ${suggest}%?`}</h2>
+    <p>${gap <= 15 ? 'Nothing more to test today. The objections and your answers are saved on the position.' : 'You can keep it at ' + cru.conf + '% — it will keep flaring until it has the grounds.'}</p>
+    ${gap > 15 ? `<button class="go" id="settle">Settle at ${suggest}%</button><button class="ghost" id="keep">Keep ${cru.conf}%</button>` : ''}
+    <button class="ghost" id="again">Run again</button></div>`;
+  const st = document.getElementById('settle'); if (st) st.onclick = () => { cru.log.push(`<b>Settled</b> · ${cru.conf}% → ${suggest}%.`); cru.conf = suggest; cruEnd(); };
+  const kp = document.getElementById('keep'); if (kp) kp.onclick = () => { cru.log.push('<b>Kept</b> as it was.'); cruSide(); kp.remove(); st.remove(); };
+  document.getElementById('again').onclick = cruStart;
+}
+cruStart();
+document.getElementById('gridView').addEventListener('click', e => { if (e.target.closest('.act.fire')) document.querySelector('.switcher button[data-s="crucible"]').click(); });
+
+/* ---------- Drawer → sheet ---------- */
+(() => {
+  const scrim = document.getElementById('scrim'), sheet = document.getElementById('sheet');
+  document.getElementById('conceptsDrawer').addEventListener('click', () => { scrim.hidden = false; sheet.classList.remove('filing'); });
+  scrim.addEventListener('click', e => { if (e.target === scrim) scrim.hidden = true; });
+  const match = document.getElementById('match'), lines = document.getElementById('lines');
+  const pairs = {}; let pick = null;
+  function draw() {
+    const mb = match.getBoundingClientRect(); lines.innerHTML = '';
+    for (const [term, def] of Object.entries(pairs)) {
+      const a = match.querySelector(`.terms li[data-k="${term}"]`).getBoundingClientRect();
+      const b = match.querySelector(`.defs li[data-k="${def}"]`).getBoundingClientRect();
+      const x1 = a.right - mb.left + 4, y1 = a.top + a.height / 2 - mb.top, x2 = b.left - mb.left - 10, y2 = b.top + b.height / 2 - mb.top;
+      lines.innerHTML += `<path d="M${x1} ${y1} C ${x1 + 40} ${y1 + 3}, ${x2 - 40} ${y2 - 3}, ${x2} ${y2}"/>`;
+    }
+  }
+  match.addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    if (li.closest('.terms')) { match.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); pick = li.dataset.k; li.classList.add('sel'); return; }
+    if (!pick) return;
+    pairs[pick] = li.dataset.k; match.querySelector(`.terms li[data-k="${pick}"]`).classList.replace('sel', 'done'); pick = null; draw();
+  });
+  const margin = document.getElementById('margin');
+  function markAt(el, txt, note) {
+    const top = el.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop;
+    const m = document.createElement('span'); m.className = 'mk'; m.style.top = top + 'px'; m.textContent = txt; margin.appendChild(m);
+    if (note) { const n = document.createElement('span'); n.className = 'note-r'; n.textContent = note; el.appendChild(n); }
+  }
+  document.getElementById('handIn').addEventListener('click', () => {
+    margin.innerHTML = ''; sheet.querySelectorAll('.note-r').forEach(n => n.remove());
+    const right = Object.entries(pairs).filter(([t, d]) => t === d).length;
+    markAt(sheet.querySelector('[data-part=A] h4'), right === 3 ? '✓' : '○', right === 3 ? null : `${right} of 3. Friction and Agency are the pair people swap: friction changes what you do next; agency is owning that you did it.`);
+    const blank = document.getElementById('blank').value.trim().toLowerCase();
+    markAt(sheet.querySelector('[data-part=B] h4'), /danger|fear|risk/.test(blank) ? '✓' : '○', /danger|fear|risk/.test(blank) ? null : 'Your definition says “danger”. Without it, courage covers any hard choice.');
+    const why = document.getElementById('whyAns').value.trim();
+    markAt(sheet.querySelector('[data-part=C] h4'), why ? '✓' : '○', why ? 'Good. Your position “Response to friction is philosophy in motion” rests on exactly this. You used it in the Crucible, round 2.' : 'Try it out loud. This is the question someone will ask.');
+    document.getElementById('handIn').hidden = true; document.getElementById('fileIt').hidden = false;
+  });
+  document.getElementById('fileIt').addEventListener('click', () => { sheet.classList.add('filing'); setTimeout(() => { scrim.hidden = true; }, 520); });
+  addEventListener('resize', draw);
+})();
+
+(() => { const sc = document.getElementById('scrim2'), sh = document.getElementById('sheet2');
+  document.getElementById('worksDrawer').addEventListener('click', () => { sc.hidden = false; sh.classList.remove('filing'); });
+  sc.addEventListener('click', e => { if (e.target === sc) sc.hidden = true; });
+  document.getElementById('saveStarter').addEventListener('click', () => { sh.classList.add('filing'); setTimeout(() => sc.hidden = true, 520); });
+})();
+</script>
+</body>
+</html>

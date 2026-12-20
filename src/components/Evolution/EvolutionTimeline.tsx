@@ -651,8 +651,12 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
 
       {/* Belief River and Compare are readings of the same timeline, so they sit
           inside it rather than beside Echoes and Capsules, which are not. */}
+      {/* One row: which reading of the timeline, and what it shows. They were
+          two stacked rows under the header's own tabs, three layers of
+          navigation before the first change. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {extraViews?.length ? (
-        <div className="mb-4">
+        <div>
           <WorkspaceTabs
             value={section}
             onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView); }}
@@ -662,12 +666,13 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           />
         </div>
       ) : null}
-      {modes.length > 0 && <label className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      {modes.length > 0 && <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {section === 'compare' ? 'Comparison' : 'Show'}
         <select value={view} onChange={event => setView(event.target.value as EvolutionView)} className="min-h-10 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground">
           {modes.map(mode => <option key={mode.value} value={mode.value}>{mode.value === 'timeline' ? 'All meaningful changes' : mode.label}</option>)}
         </select>
       </label>}
+      </div>
       {view !== 'timeline' && olderHistoryControl}
 
       {view === 'turning_points' && (

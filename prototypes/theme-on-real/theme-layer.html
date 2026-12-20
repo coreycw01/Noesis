@@ -1,0 +1,162 @@
+<!-- Injected into each captured page by build.py. Concept only. -->
+<style id="theme-layer">
+/* ---------- Looks: only the app's own variables change ---------- */
+html[data-look="noesis-day"][data-look] {
+  --background: 42 38% 93%; --foreground: 270 22% 14%; --card: 43 48% 96%; --card-foreground: 270 22% 14%;
+  --popover: 43 48% 96%; --popover-foreground: 270 22% 14%; --primary: 270 22% 14%; --primary-foreground: 43 48% 96%;
+  --secondary: 40 26% 89%; --secondary-foreground: 270 22% 14%; --muted: 40 26% 89%; --muted-foreground: 270 8% 38%;
+  --border: 34 18% 80%; --input: 34 18% 80%; --surface: 43 48% 96%;
+  --ink-line: 270 22% 14%; --vein: 34 22% 60%;
+}
+html[data-look="noesis-night"][data-look] {
+  --background: 225 9% 12%; --foreground: 260 30% 94%; --card: 226 9% 15.5%; --card-foreground: 260 30% 94%;
+  --popover: 226 9% 15.5%; --popover-foreground: 260 30% 94%; --primary: 260 30% 94%; --primary-foreground: 225 9% 12%;
+  --secondary: 226 8% 19%; --secondary-foreground: 260 30% 94%; --muted: 226 8% 19%; --muted-foreground: 240 8% 66%;
+  --border: 228 8% 24%; --input: 228 8% 24%; --surface: 226 9% 15.5%;
+  --ink-line: 255 25% 80%; --vein: 228 8% 40%;
+}
+html[data-look="study-day"][data-look] {
+  --background: 40 12% 93%; --foreground: 270 18% 14%; --card: 40 16% 96%; --card-foreground: 270 18% 14%;
+  --popover: 40 16% 96%; --popover-foreground: 270 18% 14%; --primary: 270 18% 14%; --primary-foreground: 40 16% 96%;
+  --secondary: 40 10% 89%; --secondary-foreground: 270 18% 14%; --muted: 40 10% 89%; --muted-foreground: 270 6% 38%;
+  --border: 36 8% 80%; --input: 36 8% 80%; --surface: 40 16% 96%;
+  --card-radius: 4px; --button-radius: 3px; --vein: 36 8% 68%;
+}
+html[data-look="study-night"][data-look] {
+  --background: 230 6% 11%; --foreground: 40 15% 92%; --card: 230 6% 14.5%; --card-foreground: 40 15% 92%;
+  --popover: 230 6% 14.5%; --popover-foreground: 40 15% 92%; --primary: 40 15% 92%; --primary-foreground: 230 6% 11%;
+  --secondary: 230 6% 18%; --secondary-foreground: 40 15% 92%; --muted: 230 6% 18%; --muted-foreground: 230 5% 64%;
+  --border: 230 5% 24%; --input: 230 5% 24%; --surface: 230 6% 14.5%;
+  --card-radius: 4px; --button-radius: 3px; --vein: 230 5% 34%;
+}
+
+/* ---------- Accent: the colour the person chose. Same on every page. ---------- */
+html[data-look]:not(.dark)[data-accent="violet"] { --tl-accent: 262 45% 40%; }
+html[data-look].dark[data-accent="violet"] { --tl-accent: 263 90% 82%; }
+html[data-look]:not(.dark)[data-accent="blue"] { --tl-accent: 212 58% 38%; }
+html[data-look].dark[data-accent="blue"] { --tl-accent: 212 80% 76%; }
+html[data-look]:not(.dark)[data-accent="sage"] { --tl-accent: 155 35% 29%; }
+html[data-look].dark[data-accent="sage"] { --tl-accent: 150 38% 66%; }
+html[data-look]:not(.dark)[data-accent="amber"] { --tl-accent: 33 80% 34%; }
+html[data-look].dark[data-accent="amber"] { --tl-accent: 38 82% 62%; }
+html[data-look]:not(.dark)[data-accent="rose"] { --tl-accent: 345 52% 42%; }
+html[data-look].dark[data-accent="rose"] { --tl-accent: 345 75% 79%; }
+html[data-look]:not(.dark)[data-accent="mono"] { --tl-accent: 270 12% 18%; }
+html[data-look].dark[data-accent="mono"] { --tl-accent: 40 12% 88%; }
+html[data-look]:not([data-look="current"]), html[data-look]:not([data-look="current"]) main[data-stage-tone] {
+  --accent: var(--tl-accent); --proto-amber: var(--tl-accent); --ring: var(--tl-accent); --workspace-accent: var(--tl-accent); }
+html[data-look]:not([data-look="current"]):not(.dark) { --accent-foreground: 40 30% 97%; }
+html[data-look]:not([data-look="current"]).dark { --accent-foreground: 262 20% 12%; }
+/* ---------- Page colour: where you are in the loop. Never follows the accent. ---------- */
+main[data-stage-tone="encounter"] { --tl-page: var(--stage-encounter); } main[data-stage-tone="outline"] { --tl-page: var(--stage-outline); }
+main[data-stage-tone="examine"] { --tl-page: var(--stage-examine); } main[data-stage-tone="claim"] { --tl-page: var(--stage-claim); }
+main[data-stage-tone="act"] { --tl-page: var(--stage-act); } main[data-stage-tone="integrate"] { --tl-page: var(--stage-integrate); }
+main[data-stage-tone="more"] { --tl-page: var(--stage-more); } main[data-stage-tone="theme"] { --tl-page: var(--tl-accent); }
+html[data-look]:not([data-look="current"]) .noesis-route-label, html[data-look]:not([data-look="current"]) .noesis-route-label * { color: hsl(var(--tl-page)) !important; }
+html[data-look]:not([data-look="current"]) .noesis-page-title { text-decoration: underline 2px hsl(var(--tl-page)); text-underline-offset: 10px; text-decoration-skip-ink: none; }
+html[data-look]:not([data-look="current"]) .noesis-badge--rule { color: hsl(var(--tl-page)) !important; border-color: hsl(var(--tl-page)) !important; }
+
+/* ---------- The place behind the app ---------- */
+html[data-look] body { background: hsl(var(--background)) !important; }
+html[data-look]:not([data-look="current"]) :is(.noesis-app, .noesis-app-main, .noesis-page, .noesis-gutter) { background: transparent !important; }
+#tl-place { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
+html[data-look]:not([data-look="current"]) #tl-place { display: block; }
+html[data-look]:not([data-look="current"]) .noesis-app { position: relative; z-index: 1; }
+#tl-marble { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .12; }
+html[data-look^="study"] #tl-marble { opacity: .08; }
+#tl-stars { position: absolute; inset: 0 0 auto 0; width: 100%; height: 60vh; display: none;
+  -webkit-mask-image: linear-gradient(#000 0 30%, transparent); mask-image: linear-gradient(#000 0 30%, transparent); }
+html[data-look="noesis-night"] #tl-stars { display: block; }
+#tl-wisps { position: absolute; inset: 0 0 auto 0; height: 50vh; overflow: hidden; display: none; }
+html[data-look="noesis-day"] #tl-wisps { display: block; }
+.tl-wisp { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, hsl(var(--c)) , transparent); opacity: .1; filter: blur(16px); animation: tl-drift linear infinite; }
+@keyframes tl-drift { from { transform: translateX(-35vw); } to { transform: translateX(125vw); } }
+@media (prefers-reduced-motion: reduce) { .tl-wisp { animation: none; } }
+
+/* ---------- Logo ---------- */
+.tl-mark, .tl-word { display: none; }
+html[data-look^="noesis"] .tl-mark { display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin-right: 8px; }
+html[data-look^="study"] .noesis-proto-brand > :not(.tl-word) { display: none !important; }
+html[data-look^="study"] .noesis-proto-brand { font-size: 0 !important; }
+html[data-look^="study"] .tl-word.day { display: inline-block; height: 26px; }
+html[data-look="study-night"] .tl-word.day { display: none; }
+html[data-look="study-night"] .tl-word.night { display: inline-block; height: 26px; }
+html[data-look^="noesis"] .noesis-proto-brand { color: hsl(var(--foreground)) !important; }
+
+/* ---------- Cards ---------- */
+/* Noesis: instrument plate (ink outline, two screws) for inquiry and position cards. */
+html[data-look^="noesis"] :is(.noesis-inquiry-card, .noesis-position-card) {
+  border: 1.4px solid hsl(var(--ink-line) / .55) !important; box-shadow: inset 0 0 0 4px hsl(var(--card)), inset 0 0 0 5px hsl(var(--border)) !important;
+  background-color: hsl(var(--card)) !important;
+  background-image:
+    radial-gradient(circle at 13px 13px, transparent 3.2px, hsl(var(--ink-line) / .55) 3.3px 4.4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 13px) 13px, transparent 3.2px, hsl(var(--ink-line) / .55) 3.3px 4.4px, transparent 4.5px) !important;
+}
+html[data-look^="noesis"] :is(.noesis-inquiry-card, .noesis-position-card) .noesis-badge--rule { border-left: 0 !important; padding-left: 0 !important; }
+html[data-look^="noesis"] :is(.noesis-inquiry-card, .noesis-position-card) .noesis-badge--rule::before { content: "● "; font-size: 8px; vertical-align: 1px; }
+/* Noesis: leaf (faint rules, soft lift) for the desk slips. */
+html[data-look^="noesis"] .noesis-today-desk__slip {
+  border-left-width: 1px !important; border-color: hsl(var(--border)) !important; border-radius: 3px !important;
+  background: repeating-linear-gradient(to bottom, transparent 0 27px, hsl(var(--vein) / .22) 27px 28px) 0 20px, hsl(var(--card)) !important;
+  box-shadow: 0 12px 20px -14px hsl(var(--foreground) / .35), 0 1px 0 hsl(var(--foreground) / .05) !important;
+}
+html[data-look^="noesis"] .noesis-today-desk__slip:nth-child(odd) { transform: rotate(-.3deg); }
+html[data-look^="noesis"] .noesis-today-desk__slip:nth-child(even) { transform: rotate(.3deg); }
+/* Study: thin coloured line on top, square corners. */
+html[data-look^="study"] :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px !important; box-shadow: inset 0 2px 0 hsl(var(--tl-page)) !important; }
+html[data-look^="study"] .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)) !important; }
+html[data-look^="study"] .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)) !important; }
+html[data-look^="study"] :is(.noesis-page-title, h1, h2, h3) { font-family: Spectral, Georgia, serif !important; font-style: normal !important; font-weight: 500 !important; }
+
+/* ---------- Switcher (not part of the design) ---------- */
+#tl-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; gap: 4px; padding: 5px; border-radius: 999px;
+  background: #141218ee; border: 1px solid #34303c; font: 12px/1 system-ui, sans-serif; box-shadow: 0 8px 24px #0006; }
+#tl-bar button { white-space: nowrap; border: 0; background: none; color: #d7d0e2; padding: 7px 11px; border-radius: 999px; cursor: pointer; }
+#tl-bar button[aria-pressed="true"] { background: #d9c1ff; color: #1d1628; }
+#tl-bar a { color: #8d879a; padding: 7px 8px; text-decoration: none; }
+#tl-bar a.on { color: #fff; }
+#tl-bar .sw { width: 18px; height: 18px; padding: 0; border: 2px solid #0000; } #tl-bar .sw[aria-pressed="true"] { border-color: #fff; background: var(--s); }
+#tl-bar i { width: 1px; background: #34303c; margin: 0 4px; }
+</style>
+<div id="tl-place" aria-hidden="true">
+  <svg id="tl-marble" preserveAspectRatio="none"><filter id="tl-m" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0022 .007" numOctaves="5" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.25"/></filter><rect width="100%" height="100%" fill="hsl(var(--vein))" filter="url(#tl-m)"/></svg>
+  <canvas id="tl-stars"></canvas>
+  <div id="tl-wisps"></div>
+</div>
+<div id="tl-bar" role="toolbar" aria-label="Theme concept">
+  <button data-v="current">Current</button><button data-v="noesis-day" aria-pressed="true">Noesis Day</button><button data-v="noesis-night">Noesis Night</button><button data-v="study-day">Study Day</button><button data-v="study-night">Study Night</button><i></i><button class="sw" data-a="violet" title="violet" style="background:#6a45b0;--s:#6a45b0"></button><button class="sw" data-a="blue" title="blue" style="background:#2f5e93;--s:#2f5e93"></button><button class="sw" data-a="sage" title="sage" style="background:#2f6b52;--s:#2f6b52"></button><button class="sw" data-a="amber" title="amber" style="background:#a8650f;--s:#a8650f"></button><button class="sw" data-a="rose" title="rose" style="background:#a3374f;--s:#a3374f"></button><button class="sw" data-a="mono" title="mono" style="background:#3a3540;--s:#3a3540"></button><i></i>
+  <a href="desk.html" data-p="desk">Desk</a><a href="inquiries.html" data-p="inquiries">Inquiries</a><a href="positions.html" data-p="positions">Positions</a><a href="echoes.html" data-p="echoes">Echoes</a><a href="capsules.html" data-p="capsules">Capsules</a>
+</div>
+<script>
+(() => {
+  const root = document.documentElement, wasDark = root.classList.contains('dark');
+  const MARK_DAY = '__MARK_DAY__', MARK_NIGHT = '__MARK_NIGHT__', WORD_DAY = '__WORD_DAY__', WORD_NIGHT = '__WORD_NIGHT__';
+  const brand = document.querySelector('.noesis-proto-brand');
+  if (brand) brand.insertAdjacentHTML('afterbegin', `<img class="tl-mark" alt="" src="${MARK_DAY}"><img class="tl-word day" alt="Noesis" src="${WORD_DAY}"><img class="tl-word night" alt="Noesis" src="${WORD_NIGHT}">`);
+  const page = location.pathname.split('/').pop().replace('.html', '');
+  document.querySelectorAll('#tl-bar a').forEach(a => a.classList.toggle('on', a.dataset.p === page));
+  const cvs = document.getElementById('tl-stars'), ctx = cvs.getContext('2d');
+  function stars() {
+    const dpr = devicePixelRatio || 1; cvs.width = cvs.clientWidth * dpr; cvs.height = cvs.clientHeight * dpr; ctx.scale(dpr, dpr);
+    let seed = 3; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const n = { desk: 60, inquiries: 90, positions: 120 }[page] || 70; // altitude: more stars higher up the loop
+    for (let i = 0; i < n; i++) { const big = r() < .07, a = .25 + r() * .5;
+      ctx.fillStyle = `rgba(226,214,255,${a})`; ctx.beginPath(); ctx.arc(r() * cvs.clientWidth, Math.pow(r(), 1.8) * cvs.clientHeight, big ? 1.4 : .5 + r() * .6, 0, 7); ctx.fill(); }
+  }
+  const w = document.getElementById('tl-wisps');
+  for (let i = 0; i < 4; i++) { const d = document.createElement('span'); d.className = 'tl-wisp'; const dur = 80 + i * 19;
+    d.style.cssText = `top:${3 + i * 10}vh;width:${420 + (i % 2) * 220}px;height:${80 + (i % 3) * 30}px;--c:${i % 2 ? '268 22% 62%' : '30 28% 55%'};animation-duration:${dur}s;animation-delay:-${(i * .41 % 1) * dur}s`; w.appendChild(d); }
+  function set(v) {
+    root.dataset.look = v;
+    root.classList.toggle('dark', v === 'current' ? wasDark : v.endsWith('night'));
+    document.querySelectorAll('#tl-bar button[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    const m = document.querySelector('.tl-mark'); if (m) m.src = v === 'noesis-night' ? MARK_NIGHT : MARK_DAY;
+    sessionStorage.setItem('tl-look', v); if (v === 'noesis-night') stars();
+  }
+  function accent(a) { root.dataset.accent = a; sessionStorage.setItem('tl-accent', a);
+    document.querySelectorAll('#tl-bar .sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === a)); }
+  accent(sessionStorage.getItem('tl-accent') || 'violet');
+  document.getElementById('tl-bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) accent(b.dataset.a); else set(b.dataset.v); });
+  set(sessionStorage.getItem('tl-look') || 'noesis-day');
+})();
+</script>

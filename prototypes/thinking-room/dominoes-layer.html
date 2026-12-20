@@ -1,0 +1,55 @@
+<!-- The dominoes (concept): the valves instrument, redrawn. Same game, second-order effects:
+     tip a first effect over and the effects it causes fall after it. Replaces drawTree(). -->
+<style id="dominoes-style">
+#tree .valve { margin-left: -30px; }
+.dmn { transform-box: view-box; transform-origin: 31px 44px; transition: transform .35s cubic-bezier(.5,0,.75,0); }
+.dmn.down { transform: rotate(76deg); }
+.dmn.fresh { animation: dmn-fall .42s cubic-bezier(.5,0,.75,0); }
+@keyframes dmn-fall { from { transform: rotate(0); } to { transform: rotate(76deg); } }
+#tree .then p { animation: dmn-next .4s ease-out both; }
+#tree .then p:nth-child(2) { animation-delay: .18s; }
+@keyframes dmn-next { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dmn, .dmn.fresh, #tree .then p { animation: none; transition: none; } }
+</style>
+<script>
+const DM = (() => {
+let fresh = -1;
+const PIPS = { 1: [[24, 0]], 2: [[20.5, -4], [27.5, 4]], 3: [[20.5, -5], [24, 0], [27.5, 5]] }, FACES = [[2, 3], [1, 2], [3, 1]];
+const pip = (n, cy) => PIPS[n].map(([x, dy]) => `<circle cx="${x}" cy="${cy + dy}" r="1.8" fill="var(--act)"/>`).join('');
+const dom = (down, isFresh, i) => `<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><line x1="6" y1="44.5" x2="46" y2="44.5" stroke="var(--line)" stroke-width="1.2" opacity=".5"/>
+  <g class="dmn${down ? (isFresh ? ' fresh down' : ' down') : ''}"><rect x="17" y="8" width="14" height="36" rx="2.5" fill="var(--sheet)" stroke="var(--line)" stroke-width="1.8"/>
+  <line x1="19" y1="26" x2="29" y2="26" stroke="var(--line)" stroke-width="1.2"/>${pip(FACES[i % 3][0], 17)}${pip(FACES[i % 3][1], 35)}</g></svg>`;
+const plate = document.querySelector('#tree .plate');
+if (plate) { const h = plate.querySelector('h2'); if (h) h.textContent = 'The dominoes';
+  const p = plate.querySelector('h2 + p'); if (p) p.textContent = 'Every rule knocks something over, and that knocks something else. Tip each first effect and watch what falls after it.'; }
+const TREES = [
+  { tab: 'Instant replies', d: TREE.d, first: TREE.first, src: 'Gloria Mark\'s studies of office workers found it took about 23 minutes, on average, to get back to a task after an interruption.' },
+  { tab: 'No phones at dinner', d: 'Ban phones at the dinner table', first: [['Conversations at dinner get longer', ['Meals start running later', 'Someone who dreads the questions starts skipping dinner']], ['Everyone checks messages right before and after', ['Dinner starts and ends with a scroll', 'An urgent call goes unanswered for an hour']], ['Someone has to enforce the rule', ['One person becomes the phone police', 'Breaking it turns into a small rebellion']]], src: '' },
+  { tab: 'A bonus per sale', d: 'Pay staff a bonus for every sale they close', first: [['People chase more sales', ['Revenue rises this quarter', 'Small, slow customers get ignored']], ['Deals get closed faster', ['Discounts creep in to close by month end', 'Refunds rise the month after']], ['Colleagues compete for the same leads', ['People stop sharing leads', 'Helping a teammate starts to cost you money']]], src: 'In 2016 Wells Fargo admitted that staff, under sales targets, had opened accounts customers never asked for: about two million at first count, later raised to 3.5 million.' } ];
+const draw = function () { const st = S.tr, b = document.getElementById('b-tree'); if (st.sc === undefined) st.sc = 0;
+  b.innerHTML = `<div class="tank"><span class="src">The rule you're about to set</span><b>${esc(TREE.d)}</b></div><div class="pipes">${TREE.first.map((f, i) => { const o = !!st.open[i];
+    return `<div class="pipe${o ? ' on' : ''}"><button class="valve" data-i="${i}" aria-pressed="${o}" aria-label="Domino: ${esc(f[0])}. ${o ? 'Knocked over' : 'Standing'}">${dom(o, o && fresh === i, i)}</button><p class="first">${esc(f[0])}</p>${o ? `<div class="then">${f[1].map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+  fresh = -1;
+  b.querySelectorAll('.valve').forEach(v => v.onclick = () => { const i = +v.dataset.i; st.open[i] = !st.open[i]; fresh = st.open[i] ? i : -1; drawTree(); document.querySelector(`#b-tree .valve[data-i="${i}"]`).focus(); });
+  const n = Object.values(st.open).filter(Boolean).length;
+  document.getElementById('trPanel').innerHTML = `<p>Each domino is a first effect of the rule. Tip one over to see what it knocks down: the effect of the effect.</p>${n ? `<p class="say">${n === 3 ? 'All three have fallen.' : 'Keep tipping.'} ${n === 3 ? 'Which second effect would you not have predicted? That\'s the one to plan for.' : ''}</p>` : ''}${n === 3 ? `<p class="say">Write one rule you're about to set, then ask "and then what?" twice.</p><textarea class="note" rows="3" aria-label="Your rule and its effects" id="trNote">${esc(st.note)}</textarea><p class="src">Howard Marks calls this second-level thinking (The Most Important Thing, 2011). The ecologist Garrett Hardin put it as one question: "And then what?"</p>` : ''}`;
+  const t = document.getElementById('trNote'); if (t) t.oninput = e => { st.note = e.target.value; };
+  const P = document.getElementById('trPanel'), cur = TREES[st.sc];
+  const tabs = TREES.slice(0, 3).map(x => x.tab).concat(NOE.available() || st.sc === 3 ? ['My rule'] : []);
+  P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Rule">${tabs.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x)}</button>`).join('')}</div>`);
+  if (st.sc === 3) { const host = document.createElement('div'); P.querySelector('.chips').after(host);
+    NOE.box(host, { id: 'dominoes', label: 'Write a rule you\'re about to set, at work or at home. Noesis sets up the dominoes: what it knocks over, and what those knock over.', placeholder: 'e.g. No meetings on Fridays', button: 'Ask Noesis to set them up', redraw: () => drawTree(),
+      run: async (text, signal) => {
+        const r = await NOE.ask(`Second-order thinking. The rule someone is about to set: "${text}". Write three different first effects of the rule (things that happen because of it), and for each, two second effects (what that first effect then causes). Make at least one second effect surprising but plausible, and include at least one good effect and one bad one. Each under 12 words.\nReply with only JSON: {"rule":"<the rule, tidied, under 12 words>","first":[["first effect",["second","second"]],["...",["...","..."]],["...",["...","..."]]]}`, { signal });
+        const first = (r && r.first || []).map(f => [NOE.str(f && f[0], 90), ((f && f[1]) || []).map(x => NOE.str(x, 90)).filter(Boolean).slice(0, 2)]).filter(f => f[0] && f[1].length === 2).slice(0, 3);
+        if (first.length < 3) throw { code: 'invalid_json' };
+        TREES[3] = { tab: 'My rule', d: NOE.str(r.rule, 100) || text, first, src: '' };
+        TREE.d = TREES[3].d; TREE.first = first; st.open = {}; drawTree();
+        return 'Your dominoes are standing. Tip them over.';
+      } }); }
+  if (n === 3 && cur.src) P.insertAdjacentHTML('beforeend', `<p class="src">${esc(cur.src)}</p>`);
+  P.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { st.sc = +x.dataset.sc; const T = TREES[st.sc]; if (T) { TREE.d = T.d; TREE.first = T.first; st.open = {}; } drawTree(); }); };
+return draw;
+})();
+function drawTree() { DM(); }
+</script>

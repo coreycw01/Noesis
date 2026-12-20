@@ -9,6 +9,7 @@ import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/component
 import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
 import { FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
 import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
+import { ThinkingRoomFrame } from '@/components/Exercises/ThinkingRoomFrame';
 import type { AnnotationGameApproval } from '@/lib/annotation-game';
 import { Button, IconButton } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
@@ -127,6 +128,15 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   const [annotationOpen, setAnnotationOpen] = useState(false);
   const [fieldGame, setFieldGame] = useState<FieldGame | null>(null);
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
+  // The room is the way in; your records are the games made from what you saved.
+  const [place, setPlace] = useState<'room' | 'records'>(() => readBrowserPreference('noesis:exercises-place') === 'records' ? 'records' : 'room');
+  const choosePlace = (value: string) => {
+    const next = value === 'records' ? 'records' : 'room';
+    setPlace(next);
+    writeBrowserPreference('noesis:exercises-place', next);
+  };
+  const placeTabs = <WorkspaceTabs value={place} onChange={choosePlace} label="Thinking Room places" variant="segmented"
+    items={[{ id: 'room', label: 'The room' }, { id: 'records', label: 'Your records' }]} />;
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
   const [inquiryId, setInquiryId] = useState('');
@@ -299,7 +309,12 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
             </div>
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
-      </div> : !subject ? (
+      </div> : !subject && place === 'room' ? <div className="grid gap-3">
+        {placeTabs}
+        <ThinkingRoomFrame />
+      </div> : !subject ? <div className="grid gap-3">
+        {placeTabs}
+        {(
         /* The subjects were a grid of cards, which made choosing one feel like
            reading a list of settings. They are marks on a dial now: Mixed in
            the middle, everything else around it, each one its own circle. The
@@ -324,7 +339,8 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
             </li>;
           })}
         </ul>
-      ) : <div className="grid gap-3">
+        )}
+      </div> : <div className="grid gap-3">
         {roundTypes.length > 0 && (quickGames.length > 0 || hasAnnotationGame || fieldGames.length > 0) && <WorkspaceTabs value={shelf} onChange={value => setShelf(value === 'rounds' ? 'rounds' : 'games')} label="Exercise formats" variant="segmented"
           items={[{ id: 'games', label: 'Quick games' }, { id: 'rounds', label: 'Guided rounds' }]} />}
         {shelf === 'games' ? <section className="min-w-0" aria-labelledby="quick-exercises-heading">

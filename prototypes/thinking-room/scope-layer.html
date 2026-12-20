@@ -1,0 +1,103 @@
+<!-- The telescope replaces the experience machine. Each week it points at a different thought
+     experiment (the machine is one of them). You bring it into focus, answer the case, then a twist
+     built to test your first answer. Your two answers become a statement of what you value, the
+     constellation is charted, and the line drops into the keep field for your drawers.
+     Every sighting says why it was chosen, its history, why it matters, and its sources. -->
+<script>
+const SC = (() => {
+const SKY = [
+  { id: 'machine', n: 'The experience machine', pts: [[.38, .3], [.62, .3], [.66, .55], [.34, .55], [.44, .55], [.44, .72], [.56, .55], [.56, .72]], ed: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [6, 7]],
+    c: 'A machine can give you any experiences you want for the rest of your life. Once you\'re in, you\'ll believe it\'s all real.', q: 'Do you plug in?', o: ['Plug in', 'Stay out'],
+    t: 'You find out you\'ve been plugged in for ten years. Your real life outside is one you\'ve never seen.', tq: 'Do you unplug?', to: ['Unplug', 'Stay in'],
+    v: [['How your life feels matters more to you than whether it\'s real, though you\'d leave a dream once you knew.', 'How your life feels matters more to you than whether it\'s real.'], ['Being in touch with what\'s real matters more to you than how life feels.', 'You value reality in principle, but the life you already have pulls harder.']],
+    why: 'It asks whether feeling good is all you want, or whether you want your life to be real. The twist checks whether you\'re choosing reality or just choosing what you already have.',
+    hist: 'Robert Nozick posed it in Anarchy, State, and Utopia (1974) as an argument against the view that pleasure is the only thing that matters. Felipe De Brigard turned it around in 2010 by telling people they were already plugged in.',
+    src: 'In the 2020 PhilPapers survey, 77% of philosophers said they wouldn\'t plug in and 13% would. In De Brigard\'s study of 72 students told they were already plugged in, about half chose to stay. That\'s one small study, so read it as a hint.', ask: 'What are you keeping mostly because it\'s what you already have?' },
+  { id: 'mary', n: 'Mary\'s room', pts: [[.5, .24], [.66, .38], [.62, .6], [.38, .6], [.34, .38], [.5, .45]], ed: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]], red: 5,
+    c: 'Mary is a scientist who knows every physical fact about colour: light, eyes, nerves, brains. But she has lived her whole life in a black-and-white room. One day she walks out and sees a red rose.', q: 'Does she learn something new?', o: ['Yes', 'No'],
+    t: 'A friend describes a taste you\'ve never had in perfect detail: every chemical, every nerve that fires.', tq: 'Do you now know what it tastes like?', to: ['Yes', 'No'],
+    v: [['You think experience teaches something, but trust a full enough description to carry it.', 'Some things you can only know by living them.'], ['You trust that anything can be known from a full enough description.', 'You doubt Mary learns anything, yet a description of a taste leaves you short. Ask what the difference is.']],
+    why: 'It tests whether knowing all the facts about something is the same as knowing what it\'s like. That matters whenever you think a report, a dataset or someone\'s description gives you the whole picture.',
+    hist: 'Frank Jackson set it out in "Epiphenomenal Qualia" (1982) as an argument that the physical facts leave something out. Years later Jackson changed his mind and now rejects his own argument, which is part of why it\'s still argued about.',
+    src: 'Frank Jackson, Philosophical Quarterly, 1982. In the 2020 PhilPapers survey, about half of philosophers accepted or leaned toward physicalism about the mind, the view the argument attacks.', ask: 'Where are you judging something you\'ve only read about?' },
+  { id: 'gyges', n: 'The ring of Gyges', pts: [[.5, .22], [.64, .3], [.7, .46], [.64, .62], [.5, .7], [.36, .62], [.3, .46], [.36, .3]], ed: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]], gem: 0,
+    c: 'A shepherd finds a ring that makes him invisible whenever he turns it. Nobody could ever know what he does while wearing it.', q: 'With the ring, would you act any differently?', o: ['Yes', 'No'],
+    t: 'You could take $10,000 from a company that would never notice it was gone, and no one could ever find out.', tq: 'Do you take it?', to: ['Yes', 'No'],
+    v: [['Being seen does real work in keeping you honest. It\'s worth knowing where.', 'You expect to slip when unseen, but you held when it counted.'], ['You think you\'d act the same unseen, but the money moved you. Worth a second look.', 'You do right for its own sake, not for how it looks.']],
+    why: 'It separates being good from being seen to be good. Most of what you do is seen by someone, so it\'s hard to tell from the inside which one is doing the work.',
+    hist: 'Plato puts it in the mouth of Glaucon in the Republic, Book II (around 375 BCE). Glaucon says anyone with the ring would act unjustly, so justice is only valued for its rewards. The rest of the Republic is Socrates\' answer.',
+    src: 'Plato, Republic, Book II, 359a to 360d.', ask: 'What would you stop doing if no one could ever see it?' },
+  { id: 'room', n: 'The Chinese room', pts: [[.32, .28], [.68, .28], [.68, .66], [.32, .66], [.5, .47], [.32, .47], [.68, .47]], ed: [[0, 1], [1, 2], [2, 3], [3, 0], [5, 4], [4, 6]],
+    c: 'A man who knows no Chinese sits in a room with a huge rulebook. Notes in Chinese are passed in. By following the rules, he passes back answers so good that people outside think he speaks Chinese.', q: 'Does he understand Chinese?', o: ['Yes', 'No'],
+    t: 'An AI assistant answers your questions fluently and helpfully, in any language.', tq: 'Does it understand what you\'re saying?', to: ['Yes', 'No'],
+    v: [['For you, understanding is what understanding does: the right answers in the right places.', 'You grant understanding to the man with the rulebook but not to the machine. What\'s the difference for you?'], ['You deny it to the man with the rulebook but grant it to the machine. What\'s the difference for you?', 'For you, understanding takes more than giving the right answers.']],
+    why: 'It asks whether giving the right answers is the same as understanding. With AI assistants in daily use, it\'s now a practical question about who and what you trust.',
+    hist: 'John Searle published it in "Minds, Brains, and Programs" (1980) to argue that running a program can never be enough for a mind. It\'s one of the most debated arguments in the philosophy of mind, and the replies have names of their own: the systems reply and the robot reply.',
+    src: 'John Searle, Behavioral and Brain Sciences, 1980.', ask: 'Whose understanding are you taking on trust because the answers sound right?' } ];
+const KEY = 'noesis-scope';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+const week = Math.floor((Date.now() / 864e5 + 3) / 7) % SKY.length;
+const st = { i: week, step: 'focus', a: null, b: null, blur: 7, spin: 0 };
+let charted = load();
+function draw() {
+  const X = SKY[st.i], b = $('b-machine'), W = benchW('b-machine'), narrow = W < 560, H = narrow ? 380 : 330;
+  const R = narrow ? Math.min(130, W / 2 - 24) : 128, cx = narrow ? W / 2 : W - R - 40, cy = narrow ? R + 26 : H / 2;
+  const done = st.step === 'done', lit = done || charted[X.id];
+  // A field of faint stars, fixed per sighting, and the sighting's own constellation.
+  let seed = st.i * 97 + 13; const rr = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let field = ''; for (let k = 0; k < 46; k++) { const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * R * .95; field += `<circle cx="${(cx + Math.cos(a) * d).toFixed(1)}" cy="${(cy + Math.sin(a) * d).toFixed(1)}" r="${(rr() * 1.1 + .4).toFixed(1)}" fill="#fff" opacity="${(rr() * .5 + .3).toFixed(2)}"/>`; }
+  const P = X.pts.map(([u, v]) => [cx - R + u * 2 * R, cy - R + v * 2 * R]);
+  const lines = X.ed.map(([p, q]) => `<line x1="${P[p][0].toFixed(1)}" y1="${P[p][1].toFixed(1)}" x2="${P[q][0].toFixed(1)}" y2="${P[q][1].toFixed(1)}" stroke="${lit ? '#E8C468' : '#9FB4D8'}" stroke-width="${lit ? 1.8 : 1}" stroke-dasharray="${lit ? '' : '3 4'}" opacity="${lit ? .95 : .6}"/>`).join('');
+  const stars = P.map(([x, y], k) => { const red = X.red === k && st.a !== null, gem = X.gem === k; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${gem ? 5 : 3.6}" fill="${red ? '#E0563C' : gem ? '#9FE3D2' : lit ? '#F4D27A' : '#fff'}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${gem ? 10 : 7}" fill="${red ? '#E0563C' : '#fff'}" opacity=".15"/>`; }).join('');
+  const brass = 'fill:#C9A043;stroke:var(--ink);stroke-width:1.8', tube = 'fill:#2F3F66;stroke:var(--ink);stroke-width:1.8';
+  // The telescope itself, on its tripod, its eyepiece leading to the view (wide only).
+  const ax = Math.round(Math.min(W * .2, cx - R - 230)), scope = narrow ? '' : `<g transform="translate(${Math.max(100, ax)} ${H - 66}) scale(1.5) translate(-96 ${-(H - 46)})"><line x1="96" y1="${H - 40}" x2="70" y2="${H - 14}" stroke="#6B4A2E" stroke-width="5" stroke-linecap="round"/><line x1="96" y1="${H - 40}" x2="124" y2="${H - 14}" stroke="#6B4A2E" stroke-width="5" stroke-linecap="round"/><line x1="96" y1="${H - 40}" x2="98" y2="${H - 10}" stroke="#6B4A2E" stroke-width="5" stroke-linecap="round"/>
+    <g transform="rotate(-28 96 ${H - 46})"><rect x="40" y="${H - 60}" width="150" height="26" rx="4" style="${tube}"/><rect x="186" y="${H - 66}" width="26" height="38" rx="4" style="${brass}"/><rect x="18" y="${H - 54}" width="24" height="14" rx="3" style="${brass}"/><rect x="88" y="${H - 62}" width="10" height="30" rx="2" style="${brass}"/><rect x="140" y="${H - 62}" width="8" height="30" rx="2" style="${brass}"/></g>
+    <circle cx="96" cy="${H - 46}" r="6" style="${brass}"/></g>`;
+  const knobX = narrow ? cx + R - 4 : cx - R - 6, knobY = narrow ? cy + R - 4 : cy + R - 18;
+  const knob = `<g id="scKnob" tabindex="0" role="button" aria-label="Turn the focus"><circle cx="${knobX}" cy="${knobY}" r="18" style="${brass}"/>${Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8 + st.spin; return `<line x1="${(knobX + Math.cos(a) * 13).toFixed(1)}" y1="${(knobY + Math.sin(a) * 13).toFixed(1)}" x2="${(knobX + Math.cos(a) * 18).toFixed(1)}" y2="${(knobY + Math.sin(a) * 18).toFixed(1)}" stroke="var(--ink)" stroke-width="1.2"/>`; }).join('')}<circle cx="${knobX}" cy="${knobY}" r="4" fill="var(--ink)"/><rect class="ring" x="${knobX - 24}" y="${knobY - 24}" width="48" height="48" rx="24"/><rect class="hit" x="${knobX - 24}" y="${knobY - 24}" width="48" height="48"/></g>`;
+  const name = st.step !== 'focus' ? `<text x="${cx}" y="${(cy + R * .66).toFixed(1)}" text-anchor="middle" style="font:italic 600 15px var(--serif);fill:#F3EBDD">${esc(X.n)}</text>` : '';
+  b.innerHTML = svgOpen(W, H, `A telescope view of the night sky. ${st.step === 'focus' ? 'It is out of focus.' : `It shows ${X.n}.`}`)
+    + `<defs><filter id="scBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur id="scBlurV" stdDeviation="${st.blur}"/></filter><clipPath id="scLens"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath><radialGradient id="scSky"><stop offset="0" stop-color="#22304A"/><stop offset="1" stop-color="#0E1524"/></radialGradient></defs>`
+    + scope + `<circle cx="${cx}" cy="${cy}" r="${R + 12}" style="${brass}"/><circle cx="${cx}" cy="${cy}" r="${R + 3}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`
+    + `<g clip-path="url(#scLens)"><rect x="${cx - R}" y="${cy - R}" width="${R * 2}" height="${R * 2}" fill="url(#scSky)"/><g id="scView" filter="url(#scBlur)">${field}${lines}${stars}</g>${name}</g>`
+    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--ink)" stroke-width="2"/>` + knob
+    + `<text class="s" x="${narrow ? 16 : 24}" y="${narrow ? H - 14 : 30}">${SKY.filter(s => charted[s.id]).length} of ${SKY.length} charted</text></svg>`;
+  const k = $('scKnob'), f = () => focus(); k.onclick = f; k.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { f(); e.preventDefault(); } };
+  panel();
+}
+function focus(next) { if (st.busy) return; st.busy = true; const from = st.blur;
+  const end = () => { st.busy = false; st.blur = 0; if (st.step === 'focus') st.step = 'q1'; draw(); };
+  if (RM()) { end(); return; }
+  const t0 = performance.now(); requestAnimationFrame(function fr(t) { const q = Math.min(1, (t - t0) / 900); st.blur = from * (1 - easeIO(q)); st.spin = q * 2.4; const v = $('scBlurV'); if (v) v.setAttribute('stdDeviation', st.blur.toFixed(2));
+    const kn = $('scKnob'); if (kn) { const c = kn.querySelector('circle'); kn.querySelectorAll('line').forEach((l, i) => { const a = i * Math.PI / 8 + st.spin, x = +c.getAttribute('cx'), y = +c.getAttribute('cy'); l.setAttribute('x1', x + Math.cos(a) * 13); l.setAttribute('y1', y + Math.sin(a) * 13); l.setAttribute('x2', x + Math.cos(a) * 18); l.setAttribute('y2', y + Math.sin(a) * 18); }); }
+    if (q < 1) requestAnimationFrame(fr); else end(); }); }
+function turn() { st.i = (st.i + 1) % SKY.length; st.step = 'focus'; st.a = st.b = null; st.blur = 7; draw(); }
+function panel() {
+  const X = SKY[st.i], wk = st.i === week ? 'This week\'s sighting' : 'Another sighting';
+  let h = `<p class="src">${wk}. ${SKY.filter(s => charted[s.id]).length} of ${SKY.length} charted.</p>`;
+  if (st.step === 'focus') h += `<p>Each week the telescope points at a different thought experiment. Turn the brass knob to bring it into focus.</p><div class="ctrl"><button class="btn go" id="scFocus">Bring it into focus</button></div>`;
+  else if (st.step === 'q1') h += `<p><b>${esc(X.n)}.</b> ${esc(X.c)}</p><p class="say">${esc(X.q)}</p><div class="ctrl">${X.o.map((o, i) => `<button class="btn go" data-a="${i}">${esc(o)}</button>`).join('')}</div>`;
+  else if (st.step === 'q2') h += `<p>You said <b>${esc(X.o[st.a].toLowerCase())}</b>. Now a twist, built to test that answer.</p><p class="case">${esc(X.t)}</p><p class="say">${esc(X.tq)}</p><div class="ctrl">${X.to.map((o, i) => `<button class="btn go" data-b="${i}">${esc(o)}</button>`).join('')}</div>`;
+  else { const val = X.v[st.a][st.b];
+    h += `<p>You said <b>${esc(X.o[st.a].toLowerCase())}</b>, then <b>${esc(X.to[st.b].toLowerCase())}</b>.</p><p class="say">${esc(val)}</p><p class="small">Charted, and put in the line below for your drawers.</p>
+      <p><b>Why this one.</b> ${esc(X.why)}</p><p><b>Where it comes from.</b> ${esc(X.hist)}</p><p class="src">${esc(X.src)} In the app, Noesis picks each week's sighting from what you've been thinking about, and always says why it chose it and where it comes from.</p>
+      <p class="say">${esc(X.ask)}</p><div class="ctrl"><button class="btn go" id="scTurn">Turn to another sighting</button><button class="btn" id="scAgain">Ask me again</button></div>`; }
+  const el = $('mcPanel'); el.innerHTML = h;
+  const fb = $('scFocus'); if (fb) fb.onclick = () => focus();
+  el.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { st.a = +x.dataset.a; st.step = 'q2'; draw(); });
+  el.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { st.b = +x.dataset.b; st.step = 'done'; const val = X.v[st.a][st.b]; charted[X.id] = val; save(charted);
+    const kt = document.getElementById('keep-text'); if (kt && !kt.value) kt.value = val.slice(0, 160); draw(); });
+  const tb = $('scTurn'); if (tb) tb.onclick = turn;
+  const ab = $('scAgain'); if (ab) ab.onclick = () => { st.step = 'q1'; st.a = st.b = null; draw(); };
+}
+const sec = document.getElementById('machine');
+if (sec) { const pl = sec.querySelector('.plate'); const h2 = pl && pl.querySelector('h2'); if (h2) h2.textContent = 'The telescope';
+  const p = pl && pl.querySelector('h2 + p'); if (p) p.textContent = 'Each week it points at a different thought experiment: the experience machine, Mary\'s room, the ring of Gyges, the Chinese room, and new ones from Noesis. Answer the case, then a twist built to test your answer, and see what your two answers say you value.';
+  const dl = pl && pl.querySelector('dl'); if (dl) dl.innerHTML = '<dt>Trains</dt><dd>Finding out what you actually value, by testing a first answer against a case built to break it.</dd><dt>Reach for it when</dt><dd>You want one big question a week that comes back to your own life.</dd>'; }
+return draw;
+})();
+function drawMachine() { SC(); }
+</script>
+<style>#b-machine #scKnob { cursor: pointer; }</style>

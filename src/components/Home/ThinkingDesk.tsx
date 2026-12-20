@@ -47,6 +47,7 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import type { HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
+import { motionIsCalm, navigateWithTransition } from '@/lib/motion';
 import { PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
@@ -362,6 +363,23 @@ export function ThinkingDesk({
     ] as const;
   }, [attention, concepts, media, practices, unknowns, works]);
 
+  /* Seven collections and the unknowns, as drawers: the total on the front,
+     the part that needs you underneath. Same numbers the glance list used. */
+  const deskDrawers = useMemo(() => {
+    const need = Object.fromEntries(workspaceSnapshot.map((item) => [item.icon, item.value])) as Record<string, number>;
+    const say = (count: number, words: string) => count ? `${count} ${words}` : '';
+    return [
+      { view: 'library', label: 'Sources', tone: 'source', total: media.length, hint: say(need.source, 'in motion') },
+      { view: 'annotations', label: 'Annotations', tone: 'annotation', total: annotations.length, hint: say(need.annotation, 'to process') },
+      { view: 'concepts', label: 'Concepts', tone: 'concept', total: concepts.length, hint: say(need.concept, 'to define') },
+      { view: 'questions', label: 'Inquiries', tone: 'inquiry', total: inquiries.length, hint: say(need.inquiry, 'open') },
+      { view: 'vault', label: 'Positions', tone: 'position', total: positions.length, hint: say(need.position, 'need evidence') },
+      { view: 'labs', label: 'Practices', tone: 'practice', total: practices.length, hint: say(need.practice, 'active') },
+      { view: 'writing', label: 'Works', tone: 'work', total: works.length, hint: say(need.work, 'in progress') },
+      { view: 'profile', label: 'Unknowns', tone: 'neutral', total: unknowns.length, hint: say(need.unknown, 'open') },
+    ] as const;
+  }, [annotations.length, concepts.length, inquiries.length, media.length, positions.length, practices.length, unknowns.length, workspaceSnapshot, works.length]);
+
   const hasWorkspace = media.length + concepts.length + inquiries.length + positions.length + works.length + practices.length > 0;
 
   const previewOrNavigate = (
@@ -592,13 +610,8 @@ export function ThinkingDesk({
     } finally { inquiryCreationLock.current = false; setCreatingInquiry(false); }
   };
 
-  const LibraryIcon = iconForNoesisView('library');
   const startMenu = (
     <div className="noesis-desk-shortcuts ml-auto flex shrink-0 items-center justify-end gap-2">
-      <Button type="button" variant="secondary" onClick={() => onNavigate({ view: 'library' })}
-        className="size-11 rounded-full p-0 shadow-lg md:hidden" aria-label="Open the Library" title="Library">
-        <LibraryIcon className="size-5" aria-hidden="true" />
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" aria-label="Start" className="size-11 rounded-full p-0 shadow-lg md:h-auto md:min-h-[var(--control-h)] md:w-auto md:rounded-[var(--button-radius)] md:px-4 md:shadow-none">
@@ -682,7 +695,7 @@ export function ThinkingDesk({
         </PageHeader>
 
         <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
-          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Measured Judgment</h2>
+          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Set out for today</h2>
           {judgment.length ? (
             <div className="noesis-today-desk__moves">
               {judgment.map(item => {
@@ -819,34 +832,39 @@ export function ThinkingDesk({
 
         </aside>
 
-        <div className="mt-6">
-          <details className="noesis-today-desk__index">
-            <summary className="min-h-8 cursor-pointer text-sm font-semibold">Workspace at a glance</summary>
-            <div className="mt-2 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r">
-              {workspaceSnapshot.map((item) => {
-                const Icon = NOESIS_SOLID_DESK_ICONS[item.icon];
-                return (
-                <button
-                  key={item.label}
-                  type="button"
-                  data-tone={item.icon === 'unknown' ? 'neutral' : item.icon}
-                  onClick={() => {
-                    if (item.icon === 'practice') writeBrowserPreference('noesis:labs-tool', 'practices');
-                    onNavigate({ view: item.view });
-                  }}
-                  className="group flex min-h-14 min-w-0 items-center gap-3 border-b border-border px-2 py-3 text-left outline-none transition-colors hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-3"
-                >
-                  <Icon className="size-5 shrink-0 text-tone" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 text-sm leading-5 text-foreground/80">{item.label}</span>
-                  <span className="shrink-0 font-code text-lg font-bold text-foreground">{item.value}</span>
-                </button>
-                );
-              })}
-            </div>
-          </details>
-
-
-        </div>
+        {/* The collections are the desk's drawers. Each front says how many
+            records it holds and, under the name, what in it needs you. A
+            drawer slides out under the hand, and opening one pulls it the
+            rest of the way before the page changes. */}
+        <section className="noesis-desk-drawers" aria-labelledby="desk-drawers">
+          <h2 id="desk-drawers" className="noesis-eyebrow font-bold">Drawers</h2>
+          <div className="noesis-desk-drawers__cabinet">
+            {deskDrawers.map((drawer) => (
+              <button
+                key={drawer.view}
+                type="button"
+                data-tone={drawer.tone}
+                className="noesis-desk-drawer"
+                aria-label={`${drawer.label}: ${drawer.total} ${drawer.total === 1 ? 'record' : 'records'}${drawer.hint ? `, ${drawer.hint}` : ''}`}
+                onClick={(event) => {
+                  if (drawer.tone === 'practice') writeBrowserPreference('noesis:labs-tool', 'practices');
+                  const front = event.currentTarget;
+                  if (motionIsCalm()) { onNavigate({ view: drawer.view }); return; }
+                  front.dataset.pulled = '';
+                  window.setTimeout(() => navigateWithTransition(() => onNavigate({ view: drawer.view })), 160);
+                }}
+              >
+                <span className="noesis-desk-drawer__dot" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium leading-tight">{drawer.label}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{drawer.hint || 'Nothing waiting'}</span>
+                </span>
+                <span className="noesis-desk-drawer__count font-code tabular-nums" aria-hidden="true">{drawer.total}</span>
+                <span className="noesis-desk-drawer__pull" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
     {isMobile && startMenu}

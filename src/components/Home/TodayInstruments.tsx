@@ -106,7 +106,7 @@ export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = tr
               {checkInStatus ? (
                 <span className="text-xs text-muted-foreground">{checkInStatus === 'kept' ? 'Checked in' : 'Missed today'}</span>
               ) : (
-                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={isPending} aria-label={`Log today for ${practice.title}`} onClick={() => void checkIn(practice)}><Check aria-hidden="true" />{isPending ? 'Saving…' : 'Log today'}</Button>
+                <Button type="button" variant="secondary" size="sm" className="min-h-11" disabled={isPending} aria-label={`Log today for ${practice.title}`} onClick={() => void checkIn(practice)}><Check aria-hidden="true" />{isPending ? 'Saving…' : 'Log today'}</Button>
               )}
             </div>
             <div className="noesis-checkin-calendar col-start-2 col-span-2 min-w-0">

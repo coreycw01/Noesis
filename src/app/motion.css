@@ -194,3 +194,115 @@
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }
 }
+
+/* ==========================================================================
+   The feel layer, from the motion audit (tier 1). Applies across the app
+   because it is how the app answers a hand, not a page's own motion.
+   ========================================================================== */
+
+:root {
+  /* Springs, sampled into linear() so they need no JavaScript. --ease-spring
+     lands with a little weight; --ease-spring-soft only settles. */
+  --ease-spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 19.8%, 1.06 22.9%, 1.072 26.1%, 1.064 29.8%, 1.04 35.6%, 1.009 43.9%, .996 54.4%, 1.001 74.8%, 1);
+  --ease-spring-soft: linear(0, .029 1.6%, .123 3.5%, .651 10.6%, .862 14.1%, .954 17.6%, .994 21.4%, 1.01 26.3%, 1.007 34%, 1);
+  --motion-press: 110ms;
+}
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root { --ease-spring: var(--ease-settle); --ease-spring-soft: var(--ease-noesis); }
+}
+
+/* Pressed: everything you can tap gives a little under the finger and springs
+   back. `scale` is its own property, so it never fights an element's transform. */
+.noesis-app :is(button, [role="button"], [role="tab"], a[href], summary, label[for]):not(:disabled):not([aria-disabled="true"]) {
+  transition-property: scale, background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--motion-press), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms), var(--motion-quick, 160ms);
+  transition-timing-function: var(--ease-spring);
+}
+.noesis-app :is(button, [role="button"], [role="tab"], summary):not(:disabled):not([aria-disabled="true"]):active { scale: .97; transition-duration: 60ms; }
+/* Big surfaces give less, or they look like they are falling away. */
+.noesis-app :is(.noesis-position-card, .noesis-inquiry-card) { transition: scale var(--motion-press) var(--ease-spring), border-color var(--motion-quick, 160ms) var(--ease-noesis), box-shadow var(--motion-quick, 160ms) var(--ease-noesis); }
+.noesis-app :is(.noesis-position-card, .noesis-inquiry-card, .noesis-today-desk__slip, [class*="card"]:is(button, a[href], [role="button"])):active { scale: .99; transition-duration: 60ms; }
+
+/* Between pages: the page you leave steps back, the next one rises into place.
+   The top bar and the dock hold still, so only the content moves. */
+#noesis-main-content { view-transition-name: noesis-main; }
+.noesis-loop { view-transition-name: noesis-dock; }
+.noesis-proto-topbar { view-transition-name: noesis-topbar; }
+::view-transition-old(noesis-main) { animation: noesis-vt-leave 150ms var(--ease-noesis, ease) both; }
+::view-transition-new(noesis-main) { animation: noesis-vt-arrive 300ms var(--ease-spring-soft) both; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+::view-transition-group(noesis-dock), ::view-transition-group(noesis-topbar) { animation: none; }
+@keyframes noesis-vt-leave { to { opacity: 0; transform: scale(.985); } }
+@keyframes noesis-vt-arrive { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .noesis-app :is(button, [role="button"], [role="tab"], summary):active { scale: none; }
+}
+.reduce-motion .noesis-app :is(button, [role="button"], [role="tab"], summary):active { scale: none; }
+
+/* ---------- Tier 2: signature moments ---------- */
+
+/* Echo is blue, not the Act green: a sound coming back. */
+:root { --echo: 212 58% 40%; }
+.dark { --echo: 210 75% 76%; }
+.noesis-echo-panel { position: relative; overflow: hidden; border-left-color: hsl(var(--echo)); }
+.noesis-echo-panel > * { position: relative; z-index: 1; }
+.noesis-echo-label { color: hsl(var(--echo)); }
+/* Rings are drawn at full size and grown from a point, so the hairline stays
+   thin. Placed by translate: the panel's space-y utilities own the margins. */
+.noesis-echo-ring {
+  position: absolute !important; z-index: 0 !important; margin: 0 !important;
+  width: 260px; height: 260px; border-radius: 50%; pointer-events: none;
+  border: 1px solid hsl(var(--echo) / .4); opacity: 0;
+  transform: translate(-50%, -50%) scale(.02);
+  animation: noesis-pond 1.5s cubic-bezier(.15, .55, .25, 1) forwards;
+}
+.noesis-echo-ring.r2 { animation-delay: .18s; border-color: hsl(var(--echo) / .24); }
+.noesis-echo-ring.back { border-color: hsl(var(--echo) / .32); animation: noesis-pond-return .6s cubic-bezier(.55, 0, .75, .45) .6s forwards; }
+@keyframes noesis-pond { 0% { transform: translate(-50%, -50%) scale(.02); opacity: 0; } 8% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@keyframes noesis-pond-return { 0% { transform: translate(-50%, -50%) scale(1); opacity: 0; } 25% { opacity: 1; } 92% { opacity: .8; } 100% { transform: translate(-50%, -50%) scale(.03); opacity: 0; } }
+/* The words arrive as if heard from a distance, then come clear. */
+.noesis-echo-heard { animation: noesis-hear 600ms cubic-bezier(.2, .7, .2, 1); }
+@keyframes noesis-hear { 0% { opacity: 0; filter: blur(3px); } 55% { opacity: .55; filter: blur(.8px); } 100% { opacity: 1; filter: none; } }
+
+/* Time capsule: folds in, closes, seals, goes under. */
+.noesis-cap-stage { position: relative; height: 220px; overflow: hidden; border-radius: var(--radius-lg, 16px); }
+.noesis-cap-ground { position: absolute; left: 8%; right: 8%; top: 140px; bottom: 0; z-index: 2; background: hsl(var(--background));
+  border-top: 2px solid hsl(var(--foreground) / .35);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); }
+.noesis-cap-ground::before { content: ""; position: absolute; inset: 6px 0 auto; height: 3px; background: repeating-linear-gradient(90deg, hsl(var(--foreground) / .12) 0 2px, transparent 2px 13px); }
+.noesis-cap-note { position: absolute; left: 50%; top: 30px; width: 230px; margin-left: -115px; padding: 12px 14px; z-index: 3;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 4px; font: italic 15px/1.35 Spectral, Georgia, serif;
+  box-shadow: 0 10px 20px -14px hsl(var(--foreground) / .5); transition: transform 420ms cubic-bezier(.4, 0, .2, 1), opacity 320ms 80ms; }
+.noesis-cap-note b { display: block; font-style: normal; font-weight: 600; margin-bottom: 4px; }
+.noesis-cap-note span { display: block; color: hsl(var(--muted-foreground)); }
+.noesis-cap-shell { position: absolute; left: 50%; top: 56px; width: 168px; height: 70px; margin-left: -84px; z-index: 1; opacity: 0; transition: opacity 160ms; }
+.noesis-cap-shell .half { position: absolute; top: 0; width: 84px; height: 70px; border: 2px solid hsl(var(--page-tone, var(--accent))); background: hsl(var(--page-tone, var(--accent)) / .2);
+  transition: transform 420ms var(--ease-spring); }
+.noesis-cap-shell .l { left: 0; border-radius: 35px 0 0 35px; border-right-width: 1px; transform: translateX(-34px); }
+.noesis-cap-shell .r { right: 0; border-radius: 0 35px 35px 0; border-left-width: 1px; transform: translateX(34px); background: hsl(var(--page-tone, var(--accent)) / .32); }
+.noesis-cap-shell .band { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 10px; margin-left: -5px; background: hsl(var(--page-tone, var(--accent))); transform: scaleY(0); transition: transform 260ms 260ms; }
+.noesis-cap-shell .seal { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; background: hsl(var(--accent)); border: 2px solid hsl(var(--card));
+  border-radius: 50%; transform: scale(0); transition: transform 360ms var(--ease-spring) 400ms; }
+.noesis-cap-until { position: absolute; left: 0; right: 0; top: 176px; z-index: 4; text-align: center; font-size: 13px; color: hsl(var(--muted-foreground)); opacity: 0; transition: opacity 400ms; }
+.noesis-cap-stage:not([data-step="0"]) .noesis-cap-note { transform: translateY(46px) scale(.3); opacity: 0; }
+.noesis-cap-stage:not([data-step="0"]) .noesis-cap-shell { opacity: 1; }
+.noesis-cap-stage:is([data-step="2"], [data-step="3"]) .half { transform: none; }
+.noesis-cap-stage:is([data-step="2"], [data-step="3"]) .band { transform: scaleY(1); }
+.noesis-cap-stage:is([data-step="2"], [data-step="3"]) .seal { transform: scale(1); }
+.noesis-cap-stage[data-step="3"] .noesis-cap-shell { transition: transform 620ms cubic-bezier(.55, 0, .35, 1); transform: translateY(110px); }
+.noesis-cap-stage[data-step="3"] .noesis-cap-until { opacity: 1; }
+.noesis-capsule-sealed { animation: noesis-rise 420ms var(--ease-spring-soft); }
+@keyframes noesis-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* A new mark is drawn on like a highlighter: the wash crosses the words once. */
+@property --mark-sweep { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+.noesis-mark-fresh { animation: noesis-mark-sweep 460ms cubic-bezier(.3, .7, .2, 1); }
+@keyframes noesis-mark-sweep { from { --mark-sweep: 0%; } to { --mark-sweep: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .noesis-echo-ring { display: none !important; }
+  .noesis-echo-heard, .noesis-capsule-sealed, .noesis-mark-fresh { animation: none; }
+}
+.reduce-motion :is(.noesis-echo-heard, .noesis-capsule-sealed, .noesis-mark-fresh) { animation: none; }
+.reduce-motion .noesis-echo-ring { display: none !important; }

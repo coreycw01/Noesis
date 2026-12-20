@@ -1,0 +1,664 @@
+<!-- The Thinking Room, v2. Injected by build.py into a copy of the instruments page; every instrument
+     keeps its own working code and is moved into the room's sheet when you walk up to it. Concept only. -->
+<style id="room-style">
+html.room-on, html.room-on body { height: 100%; overflow: hidden; }
+html.room-on body > *:not(#room) { display: none !important; }
+
+/* Noesis's own palette. Day is the app's warm paper; night is the app's cool graphite, not purple.
+   The instruments' own variables are overridden too, so the open sheet matches the room. */
+html.room-day { color-scheme: light;
+  --paper: #F3EDE1; --panel: #EAE2D3; --sheet: #FBF8F1; --ink: #261C2C; --quiet: #5E5266; --line: #2F2536; --hair: #D6CDBF; --accent: #5A3894;
+  --enc: #8E6C06; --def: #6F757D; --q: #4841A4; --cla: #B2452A; --act: #206F49; --exp: #2F5E93; --int: #95508C; }
+html.room-night { color-scheme: dark;
+  --paper: #1C1E22; --panel: #24262B; --sheet: #2A2C31; --ink: #EEEBF4; --quiet: #A7A9B3; --line: #D9D4CB; --hair: #3A3C43; --accent: #C9AEFC;
+  --enc: #EFCC3E; --def: #C9CDD2; --q: #9F9DE2; --cla: #DC7B5B; --act: #41B97F; --exp: #90B1D5; --int: #CDA2C9; }
+
+#room { position: fixed; inset: 0; overflow: clip; background: var(--paper); font-family: var(--sans); color: var(--ink);
+  /* scenery: low contrast */
+  --wall: #F1EADC; --wall2: #EAE1D1; --floor: #DCC9AA; --sl: #B3A493; --sf: #F5EFE4; --sw: #DDCCB0; --glass: #D3E2EA;
+  /* instruments: full ink, their own materials */
+  --il: #261C2C; --card: #FBF8F1; --shadow: rgb(70 45 20 / .32); --steel: #AEB7C1; --cream: #F6F0E2; --fire: #E9923A; }
+html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --sl: #4B4E57; --sf: #27292E; --sw: #2F3137; --glass: #10151F;
+  --il: #ECE6DA; --card: #2B2D33; --shadow: rgb(0 0 0 / .6); --steel: #7F8894; --cream: #D9D1C1; }
+
+#room-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; transition: transform .72s cubic-bezier(.45,.05,.25,1); }
+#room-cam.dragging { transition: none; }
+#room-svg { display: block; }
+/* Scenery: quiet lines, pale fills. */
+#room-svg .L { fill: none; stroke: var(--sl); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#room-svg .l { fill: none; stroke: var(--sl); stroke-width: 1; stroke-linecap: round; opacity: .6; }
+#room-svg .P { fill: var(--sf); stroke: var(--sl); stroke-width: 1.4; stroke-linejoin: round; }
+#room-svg .W { fill: var(--sw); stroke: var(--sl); stroke-width: 1.4; stroke-linejoin: round; }
+#room-svg .G { fill: var(--glass); stroke: var(--sl); stroke-width: 1.4; }
+#room-svg .K { fill: var(--sl); }
+#room-svg text { font-family: var(--serif); fill: var(--il); }
+#room-svg text.chalk { fill: #dfe8dc; font-family: var(--sans); font-size: 14px; }
+#room-svg text.chalk.h { font: italic 500 19px var(--serif); fill: #eef3ea; }
+/* Instruments: dark ink, heavier line, each in its own material colour. */
+#room-svg .obj .L, #room-svg .obj .l { stroke: var(--il); stroke-width: 1.8; }
+#room-svg .obj .l { stroke-width: 1; opacity: .55; }
+#room-svg .obj .P { fill: color-mix(in srgb, var(--m) 14%, var(--card)); stroke: var(--il); stroke-width: 1.8; }
+#room-svg .obj .M { fill: var(--m); stroke: var(--il); stroke-width: 1.8; stroke-linejoin: round; }
+#room-svg .obj .M2 { fill: color-mix(in srgb, var(--m) 45%, var(--card)); stroke: var(--il); stroke-width: 1.8; stroke-linejoin: round; }
+#room-svg .obj .A { fill: var(--a, var(--m)); stroke: var(--il); stroke-width: 1.6; stroke-linejoin: round; }
+#room-svg .obj .S { fill: var(--steel); stroke: var(--il); stroke-width: 1.8; }
+#room-svg .obj .C { fill: var(--cream); stroke: var(--il); stroke-width: 1.6; stroke-linejoin: round; }
+#room-svg .obj .G { fill: var(--glass); stroke: var(--il); stroke-width: 1.8; }
+#room-svg .obj .K { fill: var(--il); }
+#room-svg .obj .o { fill: none; stroke: var(--il); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.shade { fill: var(--shadow); filter: url(#rm-soft); }
+.shade.wall { opacity: .55; }
+
+/* Instruments in the room. */
+#room-svg > :not(.obj) { pointer-events: none; }
+.obj { cursor: pointer; outline: none; }
+.obj .halo { fill: none; stroke: var(--c); stroke-width: 0; opacity: 0; transition: opacity .2s, stroke-width .2s; }
+.obj:hover .halo, .obj:focus-visible .halo { opacity: .9; stroke-width: 2.5; }
+.obj .hit { fill: transparent; }
+.drk { transition: transform .25s; } .obj[data-i="drawer"]:hover .drk:first-of-type, .obj[data-i="drawer"]:focus-visible .drk:first-of-type { transform: translateY(5px); }
+.obj.today .mark { display: block; }
+.mark { display: none; }
+.mark circle { fill: var(--c); }
+.mark circle.pulse { fill: none; stroke: var(--c); stroke-width: 1.2; animation: rm-pulse 2.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes rm-pulse { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(3.2); opacity: 0; } }
+
+/* Motion. Each instrument does what it does, slowly. Come close (hover or focus) and it does it properly. */
+.mv { transform-box: view-box; animation: var(--k) calc(var(--d) * 1s) ease-in-out infinite; animation-delay: var(--dl, 0s); }
+.obj:hover .mv, .obj:focus-visible .mv { animation-duration: calc(var(--d) * .38s); }
+@keyframes rm-sail  { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(1.09); } }
+@keyframes rm-flag  { 0%,100% { transform: skewY(0) scaleX(1); } 30% { transform: skewY(-9deg) scaleX(.86); } 65% { transform: skewY(6deg) scaleX(1.05); } }
+@keyframes rm-bob   { 0%,100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-1.4deg); } 70% { transform: translateY(1px) rotate(1.2deg); } }
+@keyframes rm-sway  { 0%,100% { transform: skewX(0); } 50% { transform: skewX(1.6deg); } }
+@keyframes rm-swayr { 0%,100% { transform: skewX(0); } 50% { transform: skewX(-1.6deg); } }
+@keyframes rm-throw { 0% { transform: translate(-70px,-90px) rotate(-320deg); opacity: 0; animation-timing-function: ease-in; } 6% { opacity: 1; } 30% { transform: translate(-34px,0) rotate(-150deg); animation-timing-function: ease-out; } 46% { transform: translate(-20px,-16px) rotate(-96deg); animation-timing-function: ease-in; } 60% { transform: translate(-10px,0) rotate(-48deg); animation-timing-function: ease-out; } 68% { transform: translate(-6px,-4px) rotate(-30deg); animation-timing-function: ease-in; } 76% { transform: translate(-3px,0) rotate(-14deg); animation-timing-function: ease-out; } 100% { transform: translate(0,0) rotate(0); } }
+.obj[data-i="dice"] .mv { animation-duration: 1.8s !important; animation-iteration-count: 1; animation-fill-mode: both; }
+@keyframes rm-roll  { 0%,70% { transform: translate(0,0) rotate(0); } 78% { transform: translate(5px,-20px) rotate(120deg); } 86% { transform: translate(9px,0) rotate(250deg); } 92% { transform: translate(5px,-5px) rotate(320deg); } 100% { transform: translate(0,0) rotate(360deg); } }
+@keyframes rm-lift  { 0%,60%,100% { transform: rotate(0) translateY(0); } 72% { transform: rotate(-2.4deg) translateY(-7px); } 82% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-.6deg) translateY(-2px); } 92% { transform: rotate(0) translateY(0); } }
+@keyframes rm-jaw   { 0%,15%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-104px); } }
+@keyframes rm-needle{ 0%,100% { transform: rotate(-38deg); } 40% { transform: rotate(26deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(32deg); } }
+@keyframes rm-sweep { 0%,100% { transform: rotate(-70deg); } 50% { transform: rotate(40deg); } }
+@keyframes rm-glow  { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes rm-flick { 0%,58%,64%,70%,100% { opacity: 1; } 60%,66% { opacity: .15; } 72%,90% { opacity: .2; } }
+@keyframes rm-spin  { to { transform: rotate(360deg); } }
+@keyframes rm-spinr { to { transform: rotate(-360deg); } }
+@keyframes rm-belt  { to { stroke-dashoffset: -48; } }
+@keyframes rm-wave  { to { stroke-dashoffset: -40; } }
+@keyframes rm-blinkA{ 0%,45%,100% { opacity: 1; } 50%,95% { opacity: .18; } }
+@keyframes rm-blinkB{ 0%,45%,100% { opacity: .18; } 50%,95% { opacity: 1; } }
+@keyframes rm-lever { 0%,40%,100% { transform: rotate(0); } 50%,60% { transform: rotate(-22deg); } }
+@keyframes rm-fall  { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 70% { transform: translateY(16px); opacity: 1; } 78%,100% { transform: translateY(18px); opacity: 0; } }
+@keyframes rm-scope { 0%,100% { transform: rotate(0); } 40%,55% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+@keyframes rm-tw    { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes rm-drip  { 0%,55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 95% { transform: translateY(70px); opacity: 1; } 100% { transform: translateY(74px); opacity: 0; } }
+@keyframes rm-flip  { 0%,80% { transform: translateY(0) rotate(0); } 85% { transform: translateY(-36px) rotate(0); } 93% { transform: translateY(-36px) rotate(180deg); } 98%,100% { transform: translateY(0) rotate(180deg); } }
+@keyframes rm-sandT { 0% { transform: translateY(0); } 80%,100% { transform: translateY(34px); } }
+@keyframes rm-sandB { 0% { transform: translateY(34px); } 80%,100% { transform: translateY(0); } }
+@keyframes rm-draw  { 0%,25%,100% { transform: scaleX(1); } 42%,72% { transform: scaleX(.58); } }
+@keyframes rm-melt  { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes rm-slide { 0%,55%,100% { transform: translateX(0); } 68%,76% { transform: translateX(-36px); } 88% { transform: translateX(4px); } 93% { transform: translateX(0); } }
+@keyframes rm-topple { 0%,30% { transform: rotate(0); } 38%,82% { transform: rotate(72deg); } 92%,100% { transform: rotate(0); } }
+@keyframes rm-beam  { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes rm-panL  { 0%,100% { transform: translateY(5.6px); } 50% { transform: translateY(-5.6px); } }
+@keyframes rm-panR  { 0%,100% { transform: translateY(-5.6px); } 50% { transform: translateY(5.6px); } }
+@keyframes rm-walk  { 0%,8% { transform: translateX(0); } 46%,54% { transform: translateX(146px); } 92%,100% { transform: translateX(0); } }
+@keyframes rm-dip   { 0%,22%,38%,100% { transform: translateY(0); } 30% { transform: translateY(3px); } }
+@keyframes rm-berg  { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(3px) rotate(-2deg); } }
+@keyframes rm-talkA { 0%,10%,48%,100% { opacity: 0; transform: translateY(4px); } 16%,42% { opacity: 1; transform: translateY(0); } }
+@keyframes rm-talkB { 0%,52%,98%,100% { opacity: 0; transform: translateY(4px); } 58%,92% { opacity: 1; transform: translateY(0); } }
+
+/* The one bold thing: light. Sun through the window by day, lamp and fire by night. */
+.sun { fill: url(#rm-sun); mix-blend-mode: multiply; opacity: .5; }
+html.room-night .sun { display: none; }
+.lamp-pool, .fire-pool, .lit { display: none; }
+html.room-night .lamp-pool, html.room-night .fire-pool, html.room-night .lit { display: block; mix-blend-mode: screen; }
+.bulb { fill: var(--sf); } html.room-night .bulb { fill: #EEF4FF; filter: drop-shadow(0 0 6px #DCE9FF); }
+.fire-pool { animation: rm-flicker 3.4s ease-in-out infinite; }
+@keyframes rm-flicker { 0%,100% { opacity: .75; } 40% { opacity: .9; } 55% { opacity: .68; } 80% { opacity: .85; } }
+.flame { fill: var(--fire); opacity: .85; transform-box: fill-box; transform-origin: 50% 100%; animation: rm-flame 1.8s ease-in-out infinite; }
+.flame.b { animation-duration: 2.3s; opacity: .6; } .flame.c { animation-duration: 1.4s; fill: #F6C35B; }
+@keyframes rm-flame { 0%,100% { transform: scaleY(1) skewX(0); } 50% { transform: scaleY(1.12) skewX(3deg); } }
+html.room-day .flame { opacity: .55; }
+.stars { display: none; } html.room-night .stars { display: block; }
+.stars circle { fill: #f3f1ea; animation: rm-tw 5s ease-in-out infinite; }
+.sky-day { display: block; } html.room-night .sky-day { display: none; }
+.sky-night { display: none; } html.room-night .sky-night { display: block; }
+.marble { opacity: .55; } html.room-night .marble { opacity: .35; }
+
+/* Hanging tag that names what you're about to pick up. */
+#room-tag { position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, calc(-100% - 18px)); opacity: 0; transition: opacity .15s;
+  background: var(--sheet); border: 1px solid var(--hair); border-top: 3px solid var(--c, var(--accent)); border-radius: 6px; padding: 8px 12px 9px; max-width: 270px; text-align: center;
+  box-shadow: 0 14px 26px -16px #0009; }
+#room-tag::before { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 14px; background: var(--quiet); }
+#room-tag b { display: block; font: italic 600 18px/1.2 var(--serif); }
+#room-tag span { display: block; font-size: 13px; color: var(--quiet); margin-top: 3px; }
+#room-tag i { display: block; font-style: normal; font-size: 12px; color: var(--c); margin-top: 5px; }
+#room-tag i:empty { display: none; }
+#room-tag i::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+#room-tag.on { opacity: 1; }
+
+/* Wayfinding, styled like the app's dock. */
+#room-nav { position: absolute; z-index: 4; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px;
+  padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--sheet) 92%, transparent); border: 1px solid var(--hair);
+  box-shadow: 0 18px 34px -22px #000a; backdrop-filter: blur(8px); }
+#room-nav button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font-size: 15px; color: var(--quiet); cursor: pointer; }
+#room-nav button:hover { color: var(--ink); }
+#room-nav button[aria-current="true"] { color: var(--paper); background: var(--ink); }
+#room-nav .step { width: 36px; height: 36px; padding: 0; font-size: 18px; color: var(--ink); }
+#room-nav .step.gone { visibility: hidden; }
+#room-title { position: absolute; z-index: 4; left: 26px; top: 20px; }
+#room-title h1 { margin: 0; font: italic 600 28px/1.1 var(--serif); }
+#room-title p { margin: 6px 0 0; font-size: 15px; color: var(--quiet); max-width: 36ch; transition: opacity .25s; }
+#room-time { position: absolute; z-index: 4; right: 20px; top: 20px; border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 999px; padding: 8px 15px; font-size: 14px; cursor: pointer; }
+.room-edge { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); width: 52px; height: 96px; border: 0; background: none; font-size: 30px; color: var(--quiet); opacity: .55; cursor: pointer; }
+.room-edge:hover { opacity: 1; } .room-edge.l { left: 6px; } .room-edge.r { right: 6px; } .room-edge[hidden] { display: none; }
+
+/* The sheet: the instrument, close up. The room stays behind it, dimmed. */
+#room-veil { position: absolute; inset: 0; z-index: 6; background: color-mix(in srgb, var(--paper) 45%, transparent); opacity: 0; pointer-events: none; transition: opacity .35s; }
+#room.open #room-veil { opacity: 1; pointer-events: auto; }
+#room-sheet { position: absolute; z-index: 7; left: 50%; top: 4vh; bottom: 4vh; width: min(1240px, 96vw); transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+  background: var(--paper); border: 1px solid var(--hair); border-top: 4px solid var(--c, var(--accent)); border-radius: 12px; box-shadow: 0 40px 80px -40px #000b; display: flex; flex-direction: column;
+  transition: transform .42s cubic-bezier(.2,.8,.2,1) .18s, opacity .3s .18s; }
+#room.open #room-sheet { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.sheet-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; align-items: start; padding: 18px 24px 14px; border-bottom: 1px solid var(--hair); }
+.sheet-head h2 { margin: 0; font: italic 600 30px/1.1 var(--serif); }
+.sheet-head .goal { grid-column: 1; margin: 2px 0 0; font-size: 17px; max-width: 70ch; }
+.sheet-head .where { grid-column: 1; margin: 2px 0 0; font-size: 14px; color: var(--quiet); }
+.sheet-head .tools { grid-row: 1 / span 3; grid-column: 2; display: flex; gap: 8px; }
+.sheet-head .tools button { border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+.sheet-head .tools .x { width: 38px; height: 38px; padding: 0; font-size: 20px; line-height: 1; }
+.sheet-about { display: none; padding: 12px 24px 4px; border-bottom: 1px solid var(--hair); background: var(--panel); font-size: 15px; }
+.sheet-about.on { display: block; }
+.sheet-about dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 6px 0 10px; }
+.sheet-about dt { font-weight: 600; }
+.sheet-about dd { margin: 0; color: var(--quiet); }
+.sheet-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 24px 14px; border-top: 1px solid var(--hair); background: var(--panel); border-radius: 0 0 12px 12px; }
+.sheet-keep label { font: italic 600 16px var(--serif); }
+.sheet-keep input { flex: 1 1 260px; min-width: 0; border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: 15px var(--sans); }
+.sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
+.sheet-keep .kept { font-size: 14px; color: var(--quiet); }
+@media (max-width: 560px) { .sheet-head { padding: 14px 16px 10px; } .sheet-head h2 { font-size: 25px; } .sheet-head .tools { grid-row: 1; } .sheet-head .goal, .sheet-head .where { grid-column: 1 / -1; } .sheet-head .goal { font-size: 15px; } }
+
+/* First move: the thing to touch first glows until you touch anything. */
+.nudge { animation: rm-nudge 1.6s ease-in-out 3; }
+@keyframes rm-nudge { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c, var(--ink)) 0%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c, var(--ink)) 28%, transparent); } }
+g.nudge, svg .nudge { animation: rm-nudge-svg 1.6s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes rm-nudge-svg { 0%, 100% { transform: none; } 30% { transform: translateY(-4px); } 60% { transform: translateY(0); } }
+.sheet-keep .keep-open { display: none; }
+@media (max-width: 560px) {
+  .sheet-keep { padding: 10px 14px 12px; }
+  .sheet-keep:not(.open) label, .sheet-keep:not(.open) input, .sheet-keep:not(.open) button[type=submit] { display: none; }
+  .sheet-keep:not(.open) .keep-open { display: inline-block; background: none; color: var(--ink); border: 1.5px solid var(--hair); }
+  .sheet-keep:not(.open) .kept:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nudge, g.nudge, svg .nudge { animation: none; outline: 2px solid var(--c, var(--ink)); outline-offset: 3px; } }
+#keep-text.drafted { border-color: var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 7%, var(--sheet)); }
+#room.drawer-open .sheet-keep, #room.drawer-open .sheet-head .about { display: none; }
+.slips { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 760px; }
+.slips li { padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); border-left: 3px solid var(--sc, var(--accent)); margin: 10px 0; }
+.slips b { display: block; font: italic 600 17px var(--serif); color: var(--sc); }
+.slips p { margin: 4px 0 2px; font-size: 16px; }
+.slips small { color: var(--quiet); font-size: 13px; }
+.slips-empty { padding: 24px; color: var(--quiet); }
+.sheet-body { flex: 1; overflow: auto; overscroll-behavior: contain; }
+.sheet-body .station { padding: 18px 0 28px !important; border: 0 !important; min-height: 0 !important; background: none !important; }
+.sheet-body .station .wrap { max-width: none; padding: 0 24px; }
+.sheet-body .plate .stage, .sheet-body .plate h2, .sheet-body .plate h2 + p, .sheet-body .plate dl { display: none !important; }
+
+/* Drag, not tap-then-tap, for the ladder and the iceberg. */
+.rm-ghost { position: fixed; z-index: 99; pointer-events: none; transform: translate(-50%, -60%) rotate(-2deg); padding: 9px 12px; border-radius: 7px;
+  background: var(--sheet); border: 1.5px solid var(--line); box-shadow: 0 16px 24px -14px #0009; font-size: 15px; max-width: 280px; }
+.drop-on { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { #room-cam { transition: none; } .mv, .mark circle.pulse, .flame, .fire-pool, .stars circle { animation: none !important; } }
+@media (max-width: 720px) { #room-title p { display: none; } #room-nav button:not(.step) { padding: 7px 8px; font-size: 13px; } }
+</style>
+<div id="room" role="application" aria-label="The Thinking Room">
+  <div id="room-cam"></div>
+  <div id="room-tag"><b></b><span></span><i></i></div>
+  <header id="room-title"><h1>The Thinking Room</h1><p></p></header>
+  <button id="room-time" type="button">Night</button>
+  <button class="room-edge l" type="button" aria-label="Walk left">‹</button><button class="room-edge r" type="button" aria-label="Walk right">›</button>
+  <nav id="room-nav" aria-label="Places in the room">
+    <button class="step" data-step="-1" type="button" aria-label="Walk left">‹</button>
+    <button data-place="0" type="button">Window</button><button data-place="1" type="button">Desk</button><button data-place="2" type="button">Workbench</button><button data-place="3" type="button">Hearth</button>
+    <button class="step" data-step="1" type="button" aria-label="Walk right">›</button>
+  </nav>
+  <div id="room-veil"></div>
+  <section id="room-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
+    <div class="sheet-head"><h2 id="sheet-name"></h2><p class="goal"></p><p class="where"></p>
+      <div class="tools"><button type="button" class="about">What is this?</button><button type="button" class="x" aria-label="Put it back">×</button></div></div>
+    <div class="sheet-about"></div>
+    <div class="sheet-body"></div>
+    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="button" class="keep-open" aria-expanded="false">Keep a line from this</button><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
+    <details id="room-plays"><summary>Your choices here are recorded anonymously</summary><p>The room keeps a record of play so its maker can see how the instruments work for people: which ones you open, how long they take, and the choices you make. Nothing you type is kept. While few people have played, a record could be matched to you by when you played.</p></details>
+  </section>
+  <div id="room-shelf" hidden></div>
+</div>
+<script>
+(() => {
+const W = 4800, H = 900;
+// Each instrument: name, what you'll do, how long, stage colour (for its halo and sheet), and its material.
+const I = {
+  veil:    { n: 'The veil', g: 'Choose a rule before you know who you\'ll be, then see if you still agree once you do.', t: '2 min', c: '--int', m: '#7E4E78' },
+  ship:    { n: 'The ship', g: 'Replace planks until it stops being the same ship. Then the old planks come back.', t: '2 min', c: '--def', m: '#9A6B45', a: '#B2452A' },
+  machine: { n: 'The telescope', g: 'Each week it points at a different thought experiment. Answer it, then a twist, and see what you value.', t: '3 min', c: '--int', m: '#2F3F66', a: '#C9A043' },
+  ladder:  { n: 'The ladder', g: 'Sort what you saw from the story you told yourself about it.', t: '2 min', c: '--q', m: '#B07A43' },
+  distill: { n: 'The caliper', g: 'Squeeze a definition from 40 words to one and see which words survive every cut.', t: '4 min', c: '--def', m: '#C5CBD2', a: '#C9A043' },
+  dice:    { n: 'Three dice', g: 'Throw a viewpoint, a limit and a time you\'d never pick, and look at your problem through them.', t: '3 min', c: '--enc', m: '#EFE6D2' },
+  ice:     { n: 'The iceberg', g: 'Sink each thought to its layer, from what happened down to the belief under it.', t: '2 min', c: '--exp', m: '#4F86A8' },
+  fuse:    { n: 'The fuse box', g: 'Your plan already failed. Pull the two fuses that blew and decide what you\'ll do this week.', t: '3 min', c: '--act', m: '#2F5C4A', a: '#E3A63B' },
+  loop:    { n: 'The belt wheels', g: 'Set each belt, turn the first wheel, and see if the problem feeds itself.', t: '3 min', c: '--act', m: '#3E8A5F' },
+  tree:    { n: 'The dominoes', g: 'Tip over a rule you\'re about to set and watch what it knocks down next, and what that knocks down.', t: '2 min', c: '--act', m: '#EFE6D2', a: '#2E8A5C' },
+  rule:    { n: 'The rule box', g: 'Crack a hidden rule. The trick is testing numbers you expect to fail.', t: '5 min', c: '--q', m: '#3D4A8C' },
+  bridge:  { n: 'The analogy bridge', g: 'Build a bridge between two ideas, plank by plank, then walk across and see where it gives.', t: '3 min', c: '--def', m: '#8F6A48', a: '#5B8FB5' },
+  sieve:   { n: 'The sieve', g: 'One test flags your laptop. Guess the odds, then pour the whole batch through.', t: '2 min', c: '--cla', m: '#8C96A3', a: '#E0563C' },
+  thirds:  { n: 'Two thirds of the average', g: 'Pick a number, guess the crowd, and see how many steps ahead you think.', t: '2 min', c: '--enc', m: '#6B4A2E', a: '#C9A043' },
+  order:   { n: 'The order trap', g: 'Judge two cases that differ in one detail. See if the one you met first changed how you judged the second.', t: '4 min', c: '--cla', m: '#D9B36A' },
+  crucible:{ n: 'The crucible', g: 'Put one of your positions in the fire. Noesis turns up the heat with the strongest objections, and you see what survives.', t: '5 min', c: '--cla', m: '#3B3534', a: '#F4A445' },
+  drawer:  { n: 'Your drawers', g: 'Everything you kept from the instruments.', t: '', c: '--accent', m: '#A27B52' },
+  chair:   { n: 'Two chairs', g: 'Say your side, then sit in their chair and answer as they would.', t: '5 min', c: '--exp', m: '#B6553A', a: '#3F6A9C' },
+};
+const PLACES = [
+  { n: 'Window', x: 600, say: 'The window. Big questions, and what sits under the surface.' },
+  { n: 'Desk', x: 1800, say: 'The desk. Your own thinking, up close.' },
+  { n: 'Workbench', x: 3000, say: 'The workbench. Things you test and take apart.' },
+  { n: 'Hearth', x: 4200, say: 'The hearth. Other minds: fairness, the crowd and the other side.' } ];
+const STAGE = { '--enc': 'Encounter', '--def': 'Define', '--q': 'Question', '--cla': 'Claim', '--act': 'Enact', '--exp': 'Express', '--int': 'Review' };
+const TODAY = { distill: 'Your definition of courage has grown to 48 words.', fuse: 'You committed to a plan yesterday.', order: 'A position is flaring 22 points past its grounds.' };
+
+/* ---------- drawing helpers ---------- */
+const r = (x, y, w, h, c = 'P', rx = 0) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
+const ln = (x1, y1, x2, y2, c = 'L') => `<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const pth = (d, c = 'L', st = '') => `<path class="${c}" d="${d}"${st ? ` style="${st}"` : ''}/>`;
+const ci = (x, y, rr, c = 'P', st = '') => `<circle class="${c}" cx="${x}" cy="${y}" r="${rr}"${st ? ` style="${st}"` : ''}/>`;
+// A moving part: keyframes, seconds per cycle, pivot (user units), delay.
+const mv = (k, d, ox, oy, inner, dl = 0) => `<g class="mv" style="--k:rm-${k};--d:${d};--dl:${dl}s;transform-origin:${ox}px ${oy}px">${inner}</g>`;
+// A soft shadow so instruments sit on things instead of floating in the drawing.
+const shade = (cx, cy, rx, ry) => `<ellipse class="shade" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+const shadeR = (x, y, w, h, rx = 6) => `<rect class="shade wall" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const obj = (id, box, art, extra = '') => { const [x, y, w, h, hd] = box, it = I[id];
+  return `<g class="obj" data-i="${id}" tabindex="0" role="button" aria-label="${it.n}" style="--c:var(${it.c});--m:${it.m}${it.a ? `;--a:${it.a}` : ''}">
+    ${hd ? `<path class="halo" d="${hd}" stroke-linejoin="round"/>` : `<rect class="halo" x="${x - 8}" y="${y - 8}" width="${w + 16}" height="${h + 16}" rx="12"/>`}<g class="art">${art}</g><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}"/>${extra}
+    <g class="mark"><circle class="pulse" cx="${x + w - 4}" cy="${y + 4}" r="5"/><circle cx="${x + w - 4}" cy="${y + 4}" r="5"/></g></g>`; };
+const gear = (x, y, rr, teeth, cls = 'M') => { let d = ''; for (let k = 0; k < teeth; k++) { const a0 = k / teeth * Math.PI * 2, a1 = (k + .5) / teeth * Math.PI * 2, q = (a, R) => `${(x + Math.cos(a) * R).toFixed(1)} ${(y + Math.sin(a) * R).toFixed(1)}`;
+  d += `${k ? 'L' : 'M'}${q(a0, rr)}L${q(a0, rr + 7)}L${q(a1, rr + 7)}L${q(a1, rr)}`; } return pth(d + 'Z', cls) + ci(x, y, rr * .38, 'P') + ci(x, y, 3, 'K'); };
+
+/* ---------- the room ---------- */
+let s = `<svg id="room-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+<defs>
+ <linearGradient id="rm-sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd58a" stop-opacity="0"/><stop offset=".25" stop-color="#ffd58a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></linearGradient>
+ <radialGradient id="rm-lamp"><stop offset="0" stop-color="#DCE9FF" stop-opacity=".5"/><stop offset="1" stop-color="#DCE9FF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rm-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4EEFF" stop-opacity=".5"/><stop offset="1" stop-color="#E4EEFF" stop-opacity=".04"/></linearGradient>
+ <linearGradient id="rm-moon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD3F2" stop-opacity=".42"/><stop offset="1" stop-color="#BFD3F2" stop-opacity="0"/></linearGradient>
+ <radialGradient id="rm-fire"><stop offset="0" stop-color="#F0A660" stop-opacity=".5"/><stop offset="1" stop-color="#F0A660" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rm-skyd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd5e6"/><stop offset="1" stop-color="#efe6d4"/></linearGradient>
+ <linearGradient id="rm-skyn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b111c"/><stop offset="1" stop-color="#22303f"/></linearGradient>
+ <filter id="rm-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+ <pattern id="rm-marble" width="900" height="640" patternUnits="userSpaceOnUse">
+  <g fill="none" stroke="var(--sl)" stroke-linecap="round" opacity=".5">
+   <path d="M-20 120C120 90 190 170 330 140S560 60 700 120 860 190 940 160" stroke-width=".9"/>
+   <path d="M210 140c30 40 20 90 70 130s40 80 20 120" stroke-width=".6"/>
+   <path d="M-20 380C90 350 200 420 360 390S600 300 760 360 880 420 940 400" stroke-width=".8"/>
+   <path d="M520 370c-20 50 10 90-10 140" stroke-width=".5"/>
+   <path d="M600 70c40 30 60 10 100 40" stroke-width=".5"/>
+  </g></pattern>
+</defs>`;
+// Wall (faint marble, like the app's ground), wainscot, floor.
+s += `<rect x="0" y="0" width="${W}" height="640" fill="var(--wall)"/><rect class="marble" x="0" y="0" width="${W}" height="470" fill="url(#rm-marble)"/>`;
+s += `<rect x="0" y="470" width="${W}" height="170" fill="var(--wall2)"/>` + ln(0, 470, W, 470) + ln(0, 478, W, 478, 'l');
+for (let x = 60; x < W; x += 150) s += `<rect class="l" x="${x}" y="500" width="110" height="110" rx="2"/>`;
+s += `<rect x="0" y="640" width="${W}" height="${H - 640}" fill="var(--floor)"/>` + ln(0, 640, W, 640);
+for (let i = -30; i <= 30; i++) s += ln(W / 2 + i * 70, 640, W / 2 + i * 160 + i * 120, H, 'l');
+[700, 780, 870].forEach(y => s += ln(0, y, W, y, 'l'));
+
+/* ===== Window: big questions, and what sits under the surface. The veil, the ship, the iceberg. ===== */
+s += `<g><path d="M400 470V210a200 200 0 0 1 400 0v260z" fill="url(#rm-skyd)" class="sky-day"/><path d="M400 470V210a200 200 0 0 1 400 0v260z" fill="url(#rm-skyn)" class="sky-night"/>`;
+s += `<g class="stars">${Array.from({ length: 40 }, () => { const a = rnd() * Math.PI, rr = rnd() * 190; const x = 600 + Math.cos(a) * rr * (rnd() > .5 ? 1 : -1), y = 210 - Math.sin(a) * rr * .9 + rnd() * 240; return `<circle cx="${x.toFixed(0)}" cy="${Math.min(460, y).toFixed(0)}" r="${(rnd() * 1.3 + .4).toFixed(1)}" style="animation-delay:${(-rnd() * 5).toFixed(1)}s"/>`; }).join('')}</g>`;
+s += `<g class="sky-day">${[[470, 190, 90], [640, 280, 120]].map(([x, y, w]) => `<path d="M${x} ${y}q${w * .2}-22 ${w * .45}-6q${w * .2}-16 ${w * .4} 4q${w * .15} 2 ${w * .15} 10z" fill="#fff" opacity=".8"/>`).join('')}</g>`;
+s += pth('M400 470V210a200 200 0 0 1 400 0v260z') + ln(600, 10, 600, 470) + ln(400, 300, 800, 300) + pth('M420 470V214a180 180 0 0 1 360 0v256', 'l') + r(380, 470, 440, 18, 'W') + `</g>`;
+s += `<path class="sun" d="M400 300L800 300L1500 900L700 900Z"/>`;
+// Night: cool moonlight falls through the window onto the seat and the floor.
+s += `<path class="lit" d="M420 230L780 230L700 900L-60 900Z" fill="url(#rm-moon)"/>`;
+// Window seat.
+s += r(390, 520, 420, 120, 'W') + r(398, 506, 404, 22, 'P', 10) + ln(470, 520, 470, 640, 'l') + ln(600, 520, 600, 640, 'l') + ln(730, 520, 730, 640, 'l');
+// The veil: both curtains, plum, stirring.
+const curtain = (x0, dir) => { let d = `M${x0} 40`; for (let k = 0; k <= 6; k++) d += `L${x0 + dir * (k * 14)} ${40 + (k % 2 ? 6 : 0)}`; d += `C${x0 + dir * 96} 220 ${x0 + dir * 60} 380 ${x0 + dir * 70} 600L${x0} 610Z`;
+  let f = ''; for (let k = 1; k < 5; k++) f += pth(`M${x0 + dir * k * 16} 48C${x0 + dir * (k * 16 + 10)} 240 ${x0 + dir * k * 12} 420 ${x0 + dir * k * 14} 600`, 'l'); return pth(d, 'M') + f; };
+const rod = `<rect x="318" y="33" width="564" height="10" rx="5" fill="#B58A3E" stroke="var(--il)" stroke-width="1.8"/><circle cx="314" cy="38" r="9" fill="#B58A3E" stroke="var(--il)" stroke-width="1.8"/><circle cx="886" cy="38" r="9" fill="#B58A3E" stroke="var(--il)" stroke-width="1.8"/>`
+  + [344, 372, 400, 800, 828, 856].map(x => `<circle cx="${x}" cy="44" r="5" fill="none" stroke="var(--il)" stroke-width="1.6"/>`).join('');
+s += obj('veil', [326, 40, 92, 572, 'M296 20H904V58H884V624H764V58H436V624H316V58H296Z'], rod + mv('draw', 12, 330, 40, curtain(330, 1)) + mv('draw', 12, 870, 40, curtain(870, -1)), `<rect class="hit" x="782" y="40" width="92" height="572"/><rect class="hit" x="306" y="26" width="588" height="26"/>`);
+// The ship model on its table: hull bobbing, sails filling, flag flying.
+s += r(96, 430, 226, 14, 'W', 3) + ln(116, 444, 116, 640) + ln(302, 444, 302, 640) + ln(116, 600, 302, 600, 'l');
+let hull = pth('M140 400q90 26 180 0l-14 26h-152z', 'M'); for (let k = 0; k < 8; k++) hull += ln(156 + k * 20, 405, 160 + k * 20, 424, 'l');
+const shipArt = shade(232, 432, 90, 6) + r(196, 424, 70, 8, 'M2', 2) + mv('bob', 5, 230, 424,
+  hull + ln(230, 296, 230, 402) + mv('sail', 4, 232, 340, pth('M232 306l50 70h-50z', 'C')) + mv('sail', 4, 228, 346, pth('M228 316l-44 62h44z', 'C'), -.6) + mv('flag', 1.8, 230, 300, pth('M230 296l24 5l-24 7z', 'A')));
+s += obj('ship', [136, 288, 190, 142], shipArt);
+// The telescope on the window seat, pointed out at the sky. It sweeps slowly: a new sighting each week.
+const scopeArt = shade(642, 508, 40, 4)
+  + [[616, 506], [668, 506], [646, 510]].map(([x, y]) => `<line x1="642" y1="452" x2="${x}" y2="${y}" stroke="var(--il)" stroke-width="5.4" stroke-linecap="round"/><line x1="642" y1="452" x2="${x}" y2="${y}" stroke="#8A6440" stroke-width="3" stroke-linecap="round"/>`).join('')
+  + mv('scope', 14, 642, 448, `<g transform="rotate(-34 642 448)">${r(586, 438, 110, 18, 'M', 4)}${r(692, 434, 18, 26, 'A', 3)}${r(570, 442, 18, 10, 'A', 2)}${r(620, 436, 7, 22, 'A', 1)}${r(664, 436, 6, 22, 'A', 1)}<line x1="592" y1="443" x2="686" y2="443" stroke="#fff" stroke-width="1.6" opacity=".35"/></g>`)
+  + ci(642, 450, 5, 'A') + mv('tw', 3, 730, 330, `<circle cx="730" cy="330" r="2.6" fill="#F4D27A"/>`);
+s += obj('machine', [566, 318, 180, 194], scopeArt);
+// The iceberg: a glass dome on its own table, matching the ship's. The berg rides in its water.
+const iceAt = (cx, by, k) => { const f = n => +(n * k).toFixed(1), X = n => +(cx + n * k).toFixed(1), Y = n => +(by + n * k).toFixed(1);
+  return shade(cx, by + 1, f(52), 5) + r(X(-50), Y(-8), f(100), f(9), 'M2', 3)
+  + `<path d="M${X(-40)} ${Y(-40)}h${f(80)}l${f(2)} ${f(33)}h${f(-84)}z" fill="var(--m)" opacity=".55"/>`
+  + mv('berg', 5, cx, Y(-40), `<path d="M${X(-20)} ${Y(-40)}l${f(20)} ${f(-30)}l${f(12)} ${f(12)}l${f(10)} ${f(-4)}l${f(8)} ${f(22)}z" fill="#F2F8FA" stroke="var(--il)" stroke-width="1.6" stroke-linejoin="round"/><path d="M${X(-26)} ${Y(-40)}h${f(58)}l${f(-8)} ${f(22)}l${f(-22)} ${f(8)}l${f(-22)} ${f(-10)}z" fill="#BFE0EC" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>`)
+  + `<path d="M${X(-42)} ${Y(-40)}${Array.from({ length: 5 }, (_, i) => i ? `t${f(16)} 0` : `q${f(8)} ${f(-4)} ${f(16)} 0`).join('')}" fill="none" stroke="var(--il)" stroke-width="1.2" stroke-dasharray="6 4" style="animation:rm-wave 3s linear infinite"/>`
+  + pth(`M${X(-46)} ${Y(-6)}q0 ${f(-88)} ${f(46)} ${f(-88)}q${f(46)} 0 ${f(46)} ${f(88)}`, 'o') + pth(`M${X(-32)} ${Y(-52)}q${f(4)} ${f(-24)} ${f(22)} ${f(-30)}`, 'o', 'opacity:.4'); };
+s += r(880, 430, 186, 14, 'W', 3) + ln(898, 444, 898, 640) + ln(1048, 444, 1048, 640) + ln(898, 600, 1048, 600, 'l');
+s += obj('ice', [910, 306, 136, 126], iceAt(973, 430, 1.22));
+
+/* ===== Desk: your own thinking, up close. Ladder, caliper, dice, the drawers. ===== */
+s += r(1176, 110, 388, 530, 'W', 2);
+for (let y = 150; y < 640; y += 98) { s += ln(1176, y + 70, 1564, y + 70); let x = 1188; while (x < 1550) { const w = 12 + rnd() * 16, h = 46 + rnd() * 20; s += r(x, y + 70 - h, w, h, rnd() > .6 ? 'W' : 'P', 1); x += w + 2; } }
+// Ladder: a library ladder hooked onto a rail across the shelf. It rolls a little way along the rail and back.
+const lr = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--il)" stroke-width="${w + 2.6}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--m)" stroke-width="${w}" stroke-linecap="round"/>`;
+let lad = ''; for (let k = 1; k < 11; k++) { const t = k / 11, y = 134 + (630 - 134) * t; lad += lr(1366 - 10 * t, y, 1424 + 10 * t, y, 3.4); }
+lad += lr(1366, 128, 1354, 628, 6) + lr(1424, 128, 1436, 628, 6) + pth('M1360 136q0-14 10-14M1430 136q0-14-10-14', 'o') + ci(1354, 634, 6, 'S') + ci(1436, 634, 6, 'S');
+const rail = `<line x1="1168" y1="122" x2="1572" y2="122" stroke="var(--il)" stroke-width="6.5" stroke-linecap="round"/><line x1="1168" y1="122" x2="1572" y2="122" stroke="var(--steel)" stroke-width="3.6" stroke-linecap="round"/>` + r(1182, 116, 8, 14, 'S', 2) + r(1550, 116, 8, 14, 'S', 2);
+s += obj('ladder', [1164, 110, 412, 534], shade(1395, 642, 64, 5) + rail + mv('slide', 10, 1395, 400, lad));
+// The slate: why things are set out today.
+s += r(1640, 180, 300, 180, 'W', 4) + `<rect x="1652" y="192" width="276" height="156" rx="2" fill="#2f3a36" stroke="var(--sl)" stroke-width="1.5"/>`;
+s += `<text class="chalk h" x="1668" y="222">Set out for you today</text>`;
+s += `<text class="chalk" x="1668" y="256">The caliper, for courage (48 words)</text><text class="chalk" x="1668" y="282">The fuse box, for yesterday's plan</text><text class="chalk" x="1668" y="308">The order trap, for a flaring position</text>`;
+// Desk.
+s += r(1600, 552, 640, 20, 'W', 3) + r(1616, 572, 20, 68, 'W');
+// The drawers: where everything you keep from an instrument goes.
+let drw = r(2020, 572, 210, 68, 'M'); for (let k = 0; k < 3; k++) drw += `<g class="drk">${r(2026, 575 + k * 21, 198, 18, 'M2', 2)}${r(2111, 581 + k * 21, 28, 5, 'S', 2)}</g>`;
+s += obj('drawer', [2016, 568, 218, 74], drw);
+// Lamp.
+s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L')
+  + `<path class="lit" d="M2172 472L2250 463L2320 552L2092 556Z" fill="url(#rm-cone)"/><ellipse class="lamp-pool" cx="2206" cy="552" rx="200" ry="44" fill="url(#rm-lamp)"/><ellipse class="lamp-pool" cx="2206" cy="500" rx="380" ry="190" fill="url(#rm-lamp)" opacity=".5"/>`
+  + pth('M2178 432l64-10l12 42l-86 10z', 'P') + `<ellipse class="bulb" cx="2211" cy="468" rx="16" ry="4"/>`;
+// The caliper, as in the instrument: silver beam with a word scale (1 to 40), a long pointed fixed jaw,
+// a sliding jaw with a readout window and a knurled gold wheel. The jaw slides in, then back out.
+const CX = [[1, 1712], [3, 1730], [5, 1748], [10, 1784], [20, 1822], [40, 1880]];
+let calArt = shade(1770, 552, 132, 5)
+  + r(1640, 496, 260, 16, 'S', 3) + ln(1646, 500, 1894, 500, 'o')
+  + Array.from({ length: 39 }, (_, k) => ln(1700 + k * 5, 512, 1700 + k * 5, k % 5 ? 508.5 : 505.5, 'l')).join('')
+  + CX.map(([n, x]) => `<text x="${x}" y="504" text-anchor="middle" style="font:600 6.5px var(--sans);fill:var(--il)">${n}</text>`).join('')
+  // label plate with lines, like the instrument's
+  + r(1654, 499, 22, 11, 'C', 2) + ln(1658, 503, 1672, 503, 'l') + ln(1658, 506.5, 1668, 506.5, 'l')
+  // fixed jaw: long and pointed below, a small nib above
+  + pth('M1642 512h14v30l-7 12l-7-12z', 'S') + ln(1649, 516, 1649, 546, 'l') + pth('M1642 496v-10l7-4h3v14z', 'S') + ci(1649, 527, 2, 'A');
+calArt += mv('jaw', 6, 1820, 504,
+  pth('M1806 518h14v26l-7 12l-7-12z', 'S') + ln(1813, 522, 1813, 548, 'l') + pth('M1808 492v-10l3-4h6l3 4v10z', 'S')
+  + r(1798, 490, 46, 28, 'S', 4) + `<rect x="1806" y="494" width="30" height="13" rx="2" fill="var(--card)" stroke="var(--a)" stroke-width="1.8"/>`
+  + `<text x="1821" y="503.6" text-anchor="middle" style="font:600 8px var(--serif);fill:var(--il)">32</text>` + ln(1802, 511, 1840, 511, 'l')
+  + ci(1803, 494, 1.6, 'A') + ci(1839, 494, 1.6, 'A') + ci(1803, 514, 1.6, 'A') + ci(1839, 514, 1.6, 'A')
+  + mv('spin', 6, 1852, 526, ci(1852, 526, 8, 'A') + Array.from({ length: 12 }, (_, k) => { const an = k * Math.PI / 6; return ln(1852 + Math.cos(an) * 5, 526 + Math.sin(an) * 5, 1852 + Math.cos(an) * 8, 526 + Math.sin(an) * 8, 'l'); }).join('') + ci(1852, 526, 2.2, 'K'))
+  + ln(1844, 516, 1849, 521, 'L'));
+s += obj('distill', [1632, 474, 276, 84], calArt);
+// Three dice, ivory, red and blue: one rolls now and then; come close and they all roll.
+// Three twelve-sided dice, as in the instrument: ivory, red and blue, numbers on their faces. One rolls now and then; come close and they all roll.
+const d12 = (cx, R, fill, ink, num, dl) => { const cy = 552 - R * .951, P = (a, rr) => `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`, rad = d => d * Math.PI / 180;
+  const outer = Array.from({ length: 10 }, (_, k) => P(rad(-72 + k * 36), R)).join(' '), inner = Array.from({ length: 5 }, (_, k) => P(rad(-90 + k * 72), R * .56)).join(' ');
+  const spokes = Array.from({ length: 5 }, (_, k) => { const a = rad(-90 + k * 72); return `<line x1="${(cx + Math.cos(a) * R * .56).toFixed(1)}" y1="${(cy + Math.sin(a) * R * .56).toFixed(1)}" x2="${(cx + Math.cos(a) * R * .951).toFixed(1)}" y2="${(cy + Math.sin(a) * R * .951).toFixed(1)}"/>`; }).join('');
+  return mv('throw', 1.8, cx, cy, `<polygon points="${outer}" fill="${fill}" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><g stroke="var(--il)" stroke-width="1" opacity=".55">${spokes}</g><polygon points="${inner}" fill="${fill}" stroke="var(--il)" stroke-width="1.2" stroke-linejoin="round"/>${num(cx, cy, ink)}`, dl); };
+// What each die asks, drawn on its face: through whose eyes, under what limit, at what time.
+const eye = (x, y, k) => `<path d="M${x - 7.5} ${y}q7.5-7.5 15 0q-7.5 7.5-15 0z" fill="none" stroke="${k}" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.6" fill="${k}"/>`;
+const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="${x - 5.5}" y="${y - 1}" width="11" height="8" rx="1.5" fill="${k}"/>`;
+const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
+s += obj('dice', [1914, 506, 150, 50], [1938, 1988, 2038].map(x => shade(x, 553, 16, 3)).join('') + d12(1938, 19, '#EFE6D2', '#9A7608', eye, 0) + d12(1988, 19, '#C0483A', '#F4CF58', lock, .12) + d12(2038, 19, '#3E64A8', '#F4CF58', clock, .24));
+
+
+/* ===== Workbench: things you test and take apart. Gears, fuse box, dominoes, rule box, bridge, sieve. ===== */
+// Overhead lights over the workbench: at night they light the bench.
+let benchLight = ''; [2700, 3260].forEach(x => { benchLight += `<path class="lit" d="M${x - 30} 136L${x + 30} 136L${x + 210} 552L${x - 210} 552Z" fill="url(#rm-cone)" opacity=".5"/><ellipse class="lamp-pool" cx="${x}" cy="552" rx="250" ry="40" fill="url(#rm-lamp)"/>`;
+  s += ln(x, 0, x, 104) + pth(`M${x - 34} 136q4-32 34-32q30 0 34 32z`, 'P') + `<ellipse class="bulb" cx="${x}" cy="137" rx="14" ry="4"/>`; });
+s += r(2520, 170, 640, 290, 'P', 4);
+for (let x = 2540; x < 3150; x += 24) for (let y = 190; y < 450; y += 24) s += `<circle cx="${x}" cy="${y}" r="1.6" fill="var(--sl)" opacity=".6"/>`;
+// Loop gears on the pegboard, drawn as in the instrument: four belt wheels in a diamond, the first one green.
+// An open belt turns the next wheel the same way; a crossed belt turns it back. (Stress, sleep, focus, mistakes.)
+const LP = [[2650, 236], [2748, 306], [2650, 376], [2552, 306]], LS = [-1, 1, -1, 1], LR = 24;
+const pulley = (x, y, first) => `<circle cx="${x}" cy="${y}" r="${LR}" fill="${first ? 'var(--m)' : 'var(--card)'}" stroke="var(--il)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${LR - 5}" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/><circle cx="${x}" cy="${y}" r="${(LR * .62).toFixed(1)}" fill="${first ? 'color-mix(in srgb,var(--m) 70%,#fff)' : 'var(--card)'}" stroke="var(--il)" stroke-width="1.4"/>`
+  + [0, 1, 2].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; return `<line x1="${x}" y1="${y}" x2="${(x + Math.cos(a) * LR * .62).toFixed(1)}" y2="${(y + Math.sin(a) * LR * .62).toFixed(1)}" stroke="var(--il)" stroke-width="1.8" stroke-linecap="round"/>`; }).join('') + `<circle cx="${x}" cy="${y}" r="3.2" fill="var(--il)"/>`;
+let lg = '', dirs = [1]; for (let i = 1; i < 4; i++) dirs[i] = dirs[i - 1] * LS[i - 1];
+LP.forEach((A, i) => { const B = LP[(i + 1) % 4], dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy), nx = -dy / d * (LR - 2), ny = dx / d * (LR - 2);
+  const segs = LS[i] > 0 ? [[A[0] + nx, A[1] + ny, B[0] + nx, B[1] + ny], [A[0] - nx, A[1] - ny, B[0] - nx, B[1] - ny]] : [[A[0] + nx, A[1] + ny, B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny, B[0] + nx, B[1] + ny]];
+  segs.forEach(([x1, y1, x2, y2]) => lg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--il)" stroke-width="5" stroke-linecap="round"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--m)" stroke-width="2.6" stroke-dasharray="7 5" stroke-linecap="round" style="animation:rm-belt 2.2s linear infinite"/>`); });
+LP.forEach(([x, y], k) => lg += mv(dirs[k] > 0 ? 'spin' : 'spinr', 8, x, y, pulley(x, y, k === 0)));
+s += obj('loop', [2524, 194, 262, 214], lg);
+// Tools, for company.
+s += [2830, 2896].map(x => ci(x, 212, 3, 'K')).join('')
+  + r(2826, 218, 8, 104, 'W', 3) + r(2808, 210, 44, 16, 'P', 3) + pth('M2852 213q10 3 12 10', 'L')
+  + r(2891, 218, 10, 44, 'W', 4) + ln(2893, 226, 2893, 254, 'l') + ln(2899, 226, 2899, 254, 'l') + r(2894, 262, 4, 52, 'P', 1) + pth('M2894 314l2 8l2-8', 'L');
+// The fuse box, on the pegboard by the bench: green steel, amber fuses, one of them flickering.
+const fuseAt = (ox, oy) => { let fb = shadeR(ox + 8, oy + 10, 150, 190) + r(ox, oy, 150, 190, 'M', 6) + `<rect x="${ox + 12}" y="${oy + 12}" width="126" height="166" rx="3" fill="none" stroke="var(--il)" stroke-width="1" opacity=".5"/>`;
+  for (let k = 0; k < 3; k++) { const f = r(ox + 26 + k * 36, oy + 36, 26, 60, 'A', 4) + ln(ox + 39 + k * 36, oy + 44, ox + 39 + k * 36, oy + 88, 'l'); fb += k === 1 ? mv('flick', 4, ox + 75, oy + 66, f) : f; }
+  return fb + r(ox + 26, oy + 114, 98, 44, 'G', 3) + mv('glow', 2.4, ox + 115, oy + 126, ci(ox + 115, oy + 126, 5, 'A')); };
+s += obj('fuse', [2946, 196, 162, 202], fuseAt(2952, 202));
+// The dominoes: on a shelf past the pegboard. The first one tips and the chain splits: an effect, then its effects.
+const PIPS = { 1: [[.5, .5]], 2: [[.28, .25], [.72, .75]], 3: [[.25, .2], [.5, .5], [.75, .8]] };
+const domino = (x, base, h, dl, top = 1, bot = 2) => { const w = Math.round(h * .36), y = base - h, half = h / 2;
+  const pips = (n, y0) => PIPS[n].map(([u, v]) => `<circle cx="${(x + u * w).toFixed(1)}" cy="${(y0 + v * half).toFixed(1)}" r="${(h / 26).toFixed(2)}" fill="var(--a)"/>`).join('');
+  return mv('topple', 7, x + w, base, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--m)" stroke="var(--il)" stroke-width="1.6"/><line x1="${x + 2}" y1="${y + half}" x2="${x + w - 2}" y2="${y + half}" stroke="var(--il)" stroke-width="1"/>${pips(top, y)}${pips(bot, y + half)}`, dl); };
+let dm = shadeR(3186, 406, 204, 8, 3) + r(3180, 400, 210, 9, 'M2', 2) + pth('M3196 409l10 22M3374 409l-10 22', 'o');
+dm += domino(3188, 400, 48, 0, 3, 3);
+[3242, 3278, 3314, 3350].forEach((x, k) => dm += domino(x, 384, 34, .35 + k * .3, [2, 1, 3, 2][k], [1, 3, 2, 3][k]));
+[3226, 3262, 3298, 3334, 3368].forEach((x, k) => dm += domino(x, 400, 40, .3 + k * .28, [1, 2, 3, 1, 2][k], [3, 1, 2, 2, 1][k]));
+s += obj('tree', [3180, 340, 214, 94], dm);
+// The bench.
+s += r(2490, 552, 1020, 26, 'W', 3) + r(2510, 578, 24, 62, 'W') + r(3466, 578, 24, 62, 'W') + ln(2534, 610, 3466, 610, 'l');
+// Rule box: navy, ivory number tiles, two lamps taking turns, a lever.
+let rb = shade(2670, 553, 116, 5) + r(2560, 452, 220, 100, 'M', 6); [0, 1, 2].forEach(k => rb += r(2576 + k * 40, 470, 32, 44, 'C', 4) + `<text x="${2592 + k * 40}" y="500" text-anchor="middle" style="font:600 19px var(--serif)">${[2, 4, 6][k]}</text>`);
+rb += r(2698, 464, 28, 52, 'M2', 4) + mv('blinkA', 3, 2712, 478, `<circle cx="2712" cy="478" r="9" fill="#4FBF7A" stroke="var(--il)" stroke-width="1.6"/>`) + mv('blinkB', 3, 2712, 502, `<circle cx="2712" cy="502" r="9" fill="#E0563C" stroke="var(--il)" stroke-width="1.6"/>`);
+rb += mv('lever', 3, 2756, 536, `<line x1="2756" y1="536" x2="2756" y2="476" stroke="var(--il)" stroke-width="6" stroke-linecap="round"/><line x1="2756" y1="536" x2="2756" y2="476" stroke="var(--card)" stroke-width="3" stroke-linecap="round"/>` + ci(2756, 472, 7, 'K')) + r(2742, 528, 28, 16, 'M2', 3) + ci(2756, 536, 3, 'K') + Array.from({ length: 6 }, (_, k) => ci(2584 + k * 14, 534, 4, 'C')).join('');
+s += obj('rule', [2552, 444, 236, 112], rb);
+// Analogy bridge: two banks, a river, planks, and someone testing it.
+let br = shade(2946, 553, 120, 5) + `<rect x="2830" y="520" width="232" height="32" rx="4" fill="var(--a)" opacity=".55" stroke="var(--il)" stroke-width="1.4"/>`
+  + `<path d="M2836 524q12-4 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="8 6" opacity=".7" style="animation:rm-wave 2.4s linear infinite"/>`
+  + r(2826, 494, 44, 58, 'M2', 3) + r(3022, 494, 44, 58, 'M2', 3) + `<text x="2848" y="530" text-anchor="middle" style="font:italic 600 15px var(--serif)">A</text><text x="3044" y="530" text-anchor="middle" style="font:italic 600 15px var(--serif)">B</text>`;
+for (let k = 0; k < 6; k++) { const p = r(2872 + k * 25, 494, 22, 7, 'M', 2); br += k === 3 ? mv('dip', 8, 2958, 497, p) : p; }
+br += ln(2870, 470, 3022, 470, 'l') + mv('walk', 8, 2850, 480, `<circle cx="2850" cy="474" r="5" fill="var(--def)" stroke="var(--il)" stroke-width="1.4"/><path d="M2843 494q0-14 7-14q7 0 7 14z" fill="var(--def)" stroke="var(--il)" stroke-width="1.4"/>`);
+s += obj('bridge', [2822, 462, 248, 94], br);
+// Sieve: a kitchen sieve full of laptops, resting on the bin it sorts into. Most pass over; the ones it flags
+// drop through into the bin, and most of those are good ones (cream). Only a few are the faulty red.
+let sv = shade(3232, 553, 96, 5);
+// The mound of laptops in the sieve, behind its front rim.
+for (let k = 0; k < 26; k++) { const u = k / 25, x = 3176 + u * 112, y = 466 - Math.sin(u * Math.PI) * 14 + (k % 3) * 3; sv += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${k === 9 || k === 19 ? 'var(--a)' : 'var(--card)'}" stroke="var(--il)" stroke-width=".9"/>`; }
+for (let k = 0; k < 14; k++) { const x = 3188 + k * 7.4, y = 456 - Math.sin(k / 13 * Math.PI) * 10; sv += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--card)" stroke="var(--il)" stroke-width=".9"/>`; }
+// The bowl: steel mesh, a rolled rim, a long handle and a hook ear on the far side.
+sv += `<clipPath id="sv-bowl"><path d="M3162 470Q3166 516 3232 518Q3298 516 3302 470Z"/></clipPath>`
+  + `<path d="M3162 470Q3166 516 3232 518Q3298 516 3302 470Z" fill="color-mix(in srgb,var(--m) 35%,var(--card))" stroke="var(--il)" stroke-width="1.8"/>`
+  + `<g clip-path="url(#sv-bowl)" stroke="var(--il)" stroke-width=".7" opacity=".55">${Array.from({ length: 22 }, (_, k) => `<line x1="${3160 + k * 7}" y1="468" x2="${3160 + k * 7}" y2="520"/>`).join('')}${Array.from({ length: 8 }, (_, k) => `<line x1="3160" y1="${472 + k * 6}" x2="3304" y2="${472 + k * 6}"/>`).join('')}</g>`
+  + `<ellipse cx="3232" cy="470" rx="72" ry="9" fill="none" stroke="var(--il)" stroke-width="5"/><ellipse cx="3232" cy="470" rx="72" ry="9" fill="none" stroke="var(--m)" stroke-width="2.6"/>`
+  + `<path d="M3302 468L3352 452" stroke="var(--il)" stroke-width="8" stroke-linecap="round"/><path d="M3302 468L3352 452" stroke="var(--m)" stroke-width="4.6" stroke-linecap="round"/><circle cx="3356" cy="451" r="5" fill="none" stroke="var(--il)" stroke-width="1.8"/>`
+  + `<path d="M3160 470q-12 0-12 8" fill="none" stroke="var(--il)" stroke-width="2.4" stroke-linecap="round"/>`;
+// The bin under it: what the test flagged. Faulty red ones sit among a lot more good ones.
+sv += `<path d="M3180 512h104l-8 40h-88z" fill="var(--card)" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/>`;
+[[3196, 544], [3208, 544], [3220, 544, 1], [3232, 544], [3244, 544], [3256, 544], [3268, 544], [3202, 534], [3214, 534], [3226, 534], [3238, 534, 1], [3250, 534], [3262, 534]].forEach(([x, y, red]) => sv += `<circle cx="${x}" cy="${y}" r="4.2" fill="${red ? 'var(--a)' : 'var(--card)'}" stroke="var(--il)" stroke-width=".9"/>`);
+sv += `<path d="M3180 512h104" stroke="var(--il)" stroke-width="2.6" stroke-linecap="round"/>`;
+// Laptops dropping through the mesh into the bin, one after another.
+[[3212, 0, 0], [3232, 1.3, 1], [3250, 2.6, 0], [3224, 3.9, 0]].forEach(([x, dl, red]) => sv += mv('fall', 5.2, x, 520, `<circle cx="${x}" cy="516" r="3.8" fill="${red ? 'var(--a)' : 'var(--card)'}" stroke="var(--il)" stroke-width=".9"/>`, -dl));
+s += obj('sieve', [3140, 438, 226, 116], sv);
+// Vise at the end of the bench.
+s += r(3402, 540, 72, 12, 'W', 2) + r(3410, 510, 56, 30, 'P', 4) + r(3406, 496, 30, 16, 'W', 2) + r(3440, 496, 30, 16, 'W', 2) + ln(3412, 504, 3432, 504, 'l') + ln(3444, 504, 3466, 504, 'l')
+  + ln(3466, 524, 3500, 524) + ln(3500, 508, 3500, 540) + ci(3500, 506, 3.5, 'P') + ci(3500, 542, 3.5, 'P');
+
+s += benchLight;
+/* ===== Hearth: other minds. ===== */
+s += r(3980, 300, 440, 340, 'P', 2) + r(3950, 286, 500, 22, 'W', 3) + pth('M4060 640V420a140 110 0 0 1 280 0v220', 'L') + `<path d="M4062 640V420a138 108 0 0 1 276 0v220z" fill="#2a2024"/>`;
+s += `<ellipse class="fire-pool" cx="4200" cy="660" rx="620" ry="240" fill="url(#rm-fire)"/>`;
+s += `<path class="flame" d="M4160 630q-10-60 30-100q-4 50 30 70q10-30 0-50q40 30 30 80z"/><path class="flame b" d="M4130 632q0-40 24-60q0 34 16 40z"/><path class="flame c" d="M4192 630q-2-30 16-46q6 26 14 46z"/>`;
+s += pth('M4120 636h160', 'W') + pth('M4130 636l20-14h100l20 14', 'L');
+// The crucible sits in the fire: put a position in it and see what survives the heat.
+const cruArt = `<path d="M4172 594h56l-8 40h-40z" fill="var(--m)" stroke="var(--il)" stroke-width="1.8" stroke-linejoin="round"/><path d="M4166 594h68" stroke="var(--il)" stroke-width="5" stroke-linecap="round"/><path d="M4166 594h68" stroke="var(--m)" stroke-width="2.6" stroke-linecap="round"/>`
+  + mv('melt', 2.2, 4200, 597, `<ellipse cx="4200" cy="597" rx="26" ry="4" fill="var(--a)"/>`) + `<path d="M4180 606l4 22M4220 606l-4 22" stroke="var(--il)" stroke-width="1" opacity=".35"/>`;
+s += obj('crucible', [4118, 520, 164, 118], cruArt);
+// Rug.
+s += `<ellipse cx="4200" cy="790" rx="400" ry="62" fill="none" stroke="var(--sl)" stroke-width="1.4"/><ellipse cx="4200" cy="790" rx="372" ry="50" fill="none" stroke="var(--sl)" stroke-width=".8" opacity=".6"/>`;
+// The order trap: an hourglass on the mantel. The sand runs, then it turns over: what came first is now second.
+const glass = 'M4174 186Q4174 222 4197 231Q4174 240 4174 276H4226Q4226 240 4203 231Q4226 222 4226 186Z';
+const hgArt = shadeR(4160, 280, 84, 10, 4) + mv('flip', 12, 4200, 231,
+  `<clipPath id="hg-top"><path d="M4174 186Q4174 222 4197 231H4203Q4226 222 4226 186Z"/></clipPath><clipPath id="hg-bot"><path d="M4197 231Q4174 240 4174 276H4226Q4226 240 4203 231Z"/></clipPath>`
+  + pth(glass, 'G') + `<g clip-path="url(#hg-top)">${mv('sandT', 12, 4200, 229, `<rect x="4170" y="197" width="60" height="40" fill="var(--m)"/>`)}</g>`
+  + `<line x1="4200" y1="231" x2="4200" y2="274" stroke="var(--m)" stroke-width="2" stroke-dasharray="3 4" style="animation:rm-wave .8s linear infinite"/>`
+  + `<g clip-path="url(#hg-bot)">${mv('sandB', 12, 4200, 275, `<rect x="4170" y="243" width="60" height="40" fill="var(--m)"/>`)}</g>` + pth(glass, 'o')
+  + `<rect x="4160" y="176" width="80" height="11" rx="3" fill="#6B4A2E" stroke="var(--il)" stroke-width="1.8"/><rect x="4160" y="275" width="80" height="11" rx="3" fill="#6B4A2E" stroke="var(--il)" stroke-width="1.8"/>`
+  + `<line x1="4166" y1="187" x2="4166" y2="275" stroke="#6B4A2E" stroke-width="5"/><line x1="4234" y1="187" x2="4234" y2="275" stroke="#6B4A2E" stroke-width="5"/>`);
+s += obj('order', [4150, 168, 100, 120], hgArt);
+// Two chairs, turned toward each other in front of the fire, a small table between them. They take turns talking.
+// The two chairs are real wingback armchairs, drawn by the same code as the game (wingChair, in match-layer).
+const chair = (x, dir, fill) => window.wingChair(x, 832, 5.3, dir, fill, 'var(--il)');
+const talk = (x, k) => mv(k, 7, x, 584, [0, 1, 2].map(i => `<circle cx="${x - 12 + i * 12}" cy="584" r="3.6" fill="var(--il)"/>`).join(''));
+const chArt = shade(4062, 832, 100, 6) + shade(4338, 832, 100, 6) + chair(3976, 1, 'var(--m)') + chair(4424, -1, 'var(--a)')
+  + shade(4200, 830, 40, 4) + `<ellipse cx="4200" cy="752" rx="40" ry="9" fill="var(--sw)" stroke="var(--il)" stroke-width="1.6"/>` + ln(4200, 761, 4200, 826, 'L') + pth('M4180 828h40', 'L')
+  + r(4184, 736, 12, 14, 'C', 2) + r(4206, 738, 12, 12, 'C', 2) + talk(4060, 'talkA') + talk(4340, 'talkB');
+s += obj('chair', [3968, 578, 464, 258], chArt);
+// Two thirds of the average: a walnut gearbox on a side table, crank and dial.
+{ const X = 4490 - 3620, sx = v => v + X;
+s += r(sx(3620), 540, 210, 12, 'W', 3) + ln(sx(3640), 552, sx(3640), 640) + ln(sx(3810), 552, sx(3810), 640);
+const ttArt = shade(sx(3725), 541, 100, 5) + r(sx(3632), 430, 190, 110, 'M', 6) + mv('spin', 6, sx(3668), 484, gear(sx(3668), 484, 16, 12, 'A')) + mv('spinr', 9, sx(3716), 484, gear(sx(3716), 484, 24, 18, 'A'))
+  + ci(sx(3786), 480, 26, 'C') + mv('sweep', 6, sx(3786), 480, ln(sx(3786), 480, sx(3786), 460, 'L')) + ci(sx(3786), 480, 2.5, 'K') + ln(sx(3650), 484, sx(3640), 456, 'o') + ci(sx(3639), 452, 6, 'K');
+let ticks = ''; for (let k = 0; k < 9; k++) { const a = Math.PI * (.8 + k * .175); ticks += ln(sx(3786) + Math.cos(a) * 20, 480 + Math.sin(a) * 20, sx(3786) + Math.cos(a) * 25, 480 + Math.sin(a) * 25, 'l'); }
+s += obj('thirds', [sx(3624), 424, 206, 120], ttArt + ticks); }
+// Plants and a log basket, so the room has ends.
+const plant = x => r(x - 30, 580, 60, 60, 'W', 4) + Array.from({ length: 7 }, (_, k) => pth(`M${x} 580q${(k - 3) * 22} -${60 + k % 3 * 30} ${(k - 3) * 34} -${100 + k % 2 * 40}`, 'L')).join('');
+s += plant(60) + [[3812, 572, -14], [3848, 566, 6], [3880, 574, 18]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})"><rect class="W" x="${x - 34}" y="${y - 9}" width="60" height="18" rx="3"/><ellipse class="P" cx="${x + 26}" cy="${y}" rx="6" ry="9"/><ellipse class="l" cx="${x + 26}" cy="${y}" rx="2.5" ry="4.5"/></g>`).join('')
+  + pth('M3790 584h120l-10 56h-100z', 'W') + [3800, 3822, 3844, 3866, 3888].map(x => ln(x + 4, 588, x + 2, 636, 'l')).join('') + ln(3794, 604, 3906, 604, 'l') + ln(3797, 620, 3903, 620, 'l');
+s += `</svg>`;
+
+/* ---------- camera ---------- */
+const room = document.getElementById('room'), cam = document.getElementById('room-cam');
+cam.innerHTML = s;
+document.documentElement.classList.add('room-on', 'room-day');
+let place = 1, x = PLACES[1].x, zoomed = null;
+const say = document.querySelector('#room-title p');
+const scale = () => Math.min(innerHeight / H, innerWidth / 1100);
+function view(cx, cy, z = 1, instant) { const k = scale() * z; const vw = innerWidth;
+  let tx = vw / 2 - cx * k; if (z === 1) tx = Math.min(0, Math.max(vw - W * k, tx));
+  const ty = z === 1 ? (innerHeight - H * k) / 2 : innerHeight * .4 - cy * k;
+  cam.style.transition = instant ? 'none' : ''; cam.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
+  const atL = cx <= PLACES[0].x + 10, atR = cx >= PLACES[3].x - 10;
+  document.querySelector('.room-edge.l').hidden = atL || z > 1; document.querySelector('.room-edge.r').hidden = atR || z > 1;
+  document.querySelector('[data-step="-1"]').classList.toggle('gone', atL); document.querySelector('[data-step="1"]').classList.toggle('gone', atR); }
+// The dice are thrown when you arrive at the desk or reach for them, then lie still.
+function rethrow() { const d = document.querySelector('.obj[data-i="dice"]'); if (!d || d.dataset.busy) return; d.dataset.busy = 1;
+  d.querySelectorAll('.mv').forEach(m => { m.style.animation = 'none'; m.getBBox(); m.style.animation = ''; }); setTimeout(() => delete d.dataset.busy, 2200); }
+document.querySelector('.obj[data-i="dice"]').addEventListener('mouseenter', rethrow);
+function go(i, instant) { place = Math.max(0, Math.min(3, i)); x = PLACES[place].x; view(x, 450, 1, instant); say.textContent = PLACES[place].say; if (place === 1 && !instant) setTimeout(rethrow, 450);
+  document.querySelectorAll('#room-nav [data-place]').forEach(b => b.setAttribute('aria-current', +b.dataset.place === place)); }
+const nearest = cx => PLACES.reduce((m, p, i) => Math.abs(p.x - cx) < Math.abs(PLACES[m].x - cx) ? i : m, 0);
+go(1, true);
+addEventListener('resize', () => zoomed ? null : go(place, true));
+document.querySelectorAll('#room-nav [data-place]').forEach(b => b.onclick = () => go(+b.dataset.place));
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(place + +b.dataset.step));
+document.querySelector('.room-edge.l').onclick = () => go(place - 1); document.querySelector('.room-edge.r').onclick = () => go(place + 1);
+addEventListener('keydown', e => { if (zoomed) { if (e.key === 'Escape') close(); return; }
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') go(place + 1); if (e.key === 'ArrowLeft') go(place - 1); });
+let drag = null, suppress = false;
+cam.addEventListener('pointerdown', e => { if (zoomed) return; drag = { sx: e.clientX, x0: x, moved: false }; });
+addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.sx; if (Math.abs(dx) > 6) drag.moved = true;
+  if (drag.moved) { cam.classList.add('dragging'); x = Math.max(PLACES[0].x, Math.min(PLACES[3].x, drag.x0 - dx / scale())); view(x, 450, 1, true); } });
+addEventListener('pointerup', () => { if (!drag) return; const moved = drag.moved; drag = null; cam.classList.remove('dragging'); if (moved) { go(nearest(x)); suppress = true; setTimeout(() => suppress = false, 50); } });
+
+/* ---------- tags ---------- */
+const tag = document.getElementById('room-tag');
+document.querySelectorAll('.obj').forEach(o => { const id = o.dataset.i;
+  if (TODAY[id]) o.classList.add('today');
+  const show = () => { const b = o.querySelector('.hit').getBoundingClientRect(); tag.querySelector('b').textContent = I[id].n;
+    tag.style.setProperty('--c', `var(${I[id].c})`); tag.querySelector('i').textContent = STAGE[I[id].c] ? `${STAGE[I[id].c]} stage` : '';
+    tag.querySelector('span').textContent = id === 'drawer' ? keptLine() : TODAY[id] || I[id].g; tag.style.left = (b.left + b.width / 2) + 'px'; tag.style.top = b.top + 'px'; tag.classList.add('on'); };
+  o.addEventListener('pointerenter', show);
+  // Tabbing to an object walks you to it, then names it.
+  o.addEventListener('focus', () => { if (zoomed) return; const bb = o.querySelector('.hit').getBBox(), i = nearest(bb.x + bb.width / 2); if (i !== place) { go(i); setTimeout(show, 760); } else show(); });
+  o.addEventListener('pointerleave', () => tag.classList.remove('on')); o.addEventListener('blur', () => tag.classList.remove('on'));
+  o.addEventListener('click', () => { if (!suppress) open(id, o); });
+  o.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(id, o); } }); });
+
+/* ---------- picking an instrument up ---------- */
+const sheet = document.getElementById('room-sheet'), body = sheet.querySelector('.sheet-body'), about = sheet.querySelector('.sheet-about'), shelf = document.getElementById('room-shelf');
+let lastFocus = null;
+const KEY = 'noesis-room-drawer';
+const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify([
+  { id: 'fuse', text: 'Book the call with the landlord by Friday, before the lease question gets bigger.', at: Date.now() - 864e5 * 2 },
+  { id: 'distill', text: 'Courage, in one word: anyway.', at: Date.now() - 864e5 * 5 } ]));
+const keptLine = () => { const n = kept().length; return n ? `${n} thing${n > 1 ? 's' : ''} kept. Open to read them.` : 'Nothing kept yet. Each instrument ends with a line to keep.'; };
+const ago = t => { const d = Math.round((Date.now() - t) / 864e5); return d < 1 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`; };
+const esc2 = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'drawer'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+  const list = kept().slice().reverse(); sheet.querySelector('h2').textContent = 'Your drawers';
+  sheet.querySelector('.goal').textContent = 'What you kept from the instruments. In the app, these also show on My Desk.';
+  sheet.querySelector('.where').textContent = keptLine().replace(' Open to read them.', '');
+  body.innerHTML = list.length ? `<ul class="slips">${list.map(k => `<li style="--sc:var(${I[k.id] ? I[k.id].c : '--accent'})"><b>${I[k.id] ? I[k.id].n : 'A note'}</b><p>${esc2(k.text)}</p><small>${ago(k.at)}</small></li>`).join('')}</ul>` : `<p class="slips-empty">Nothing here yet. Finish an instrument and keep one line from it.</p>`;
+  room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--accent)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
+const keepForm = sheet.querySelector('.sheet-keep');
+let lastSug = '', keptSug = '';
+const keepOpen = keepForm.querySelector('.keep-open');
+keepOpen.onclick = () => { keepForm.classList.add('open'); keepOpen.setAttribute('aria-expanded', 'true'); keepForm.querySelector('input').focus(); };
+const keepInp = keepForm.querySelector('input');
+keepForm.addEventListener('submit', () => { window.PLAY && keepInp.value.trim() && zoomed && PLAY.ev(zoomed, 'keep', { drafted: !!lastSug && keepInp.value === lastSug }); keptSug = keepInp.value.trim(); lastSug = ''; keepInp.classList.remove('drafted'); });
+keepInp.addEventListener('input', () => { lastSug = ''; keepInp.classList.remove('drafted'); });
+const PANEL = { veil: 'vlPanel', ship: 'shPanel', sieve: 'svPanel', ladder: 'ldPanel', ice: 'icPanel', fuse: 'fuPanel', tree: 'trPanel', chair: 'chPanel', dice: 'dcPanel', distill: 'ttPanel' };
+let doneFor = null;
+const playNow = sgg => { if (!window.PLAY) return; const fin = zoomed === 'crucible' ? !!body.querySelector('[data-to]') : !!sgg;
+  if (fin && doneFor !== zoomed) { doneFor = zoomed; PLAY.ev(zoomed, 'done', PLAY.choices(zoomed)); }
+  const host = fin && document.getElementById(PANEL[zoomed]); if (host && !host.querySelector('.crowd')) { const line = PLAY.crowdLine(zoomed); if (line) host.insertAdjacentHTML('beforeend', `<p class="src crowd">${line.replace(/</g, '&lt;')}</p>`); } };
+const sugNow = () => { if (!zoomed || zoomed === 'drawer') return; if (!window.keepSuggest) return; playNow(window.keepSuggest(zoomed)); const sgg = window.keepSuggest(zoomed); if (!sgg || sgg.slice(0, 160) === keptSug) return;
+  if (keepInp.value === '' || keepInp.value === lastSug) { if (keepInp.value !== sgg) { keepInp.value = sgg.slice(0, 160); lastSug = keepInp.value; keepInp.classList.add('drafted'); keepForm.classList.add('open'); keepForm.querySelector('.kept').textContent = 'Drafted from what you did. Make it yours.'; } } };
+let sugT; new MutationObserver(() => { clearTimeout(sugT); sugT = setTimeout(sugNow, 200); }).observe(body, { childList: true, subtree: true, characterData: true });
+keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
+  localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
+function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+  sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
+  about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
+  const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
+  body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
+  window.CrucibleGame(body.querySelector('.crucible-play')); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
+function open(id, o) {
+  if (id === 'drawer') return openDrawer(o);
+  if (id === 'crucible') return openCrucible(o);
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
+  const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
+  const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+  const plate = st.querySelector('.plate'); const intro = plate.querySelector('h2 + p'); const dl = plate.querySelector('dl');
+  sheet.querySelector('h2').textContent = I[id].n; sheet.querySelector('.goal').textContent = I[id].g;
+  sheet.querySelector('.where').textContent = TODAY[id] ? `Set out today: ${TODAY[id]}` : `About ${I[id].t}.`;
+  about.innerHTML = (intro ? `<p>${intro.innerHTML}</p>` : '') + (dl ? `<dl>${dl.innerHTML}</dl>` : ''); about.classList.remove('on');
+  const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
+  body.appendChild(st); room.classList.add('open'); room.style.setProperty('--c', `var(${I[id].c})`);
+  dispatchEvent(new Event('resize'));
+  enhance(id, st);
+  nudge(id); played(id);
+  setTimeout(() => sheet.querySelector('.x').focus(), 400);
+}
+function played(id) { doneFor = null; if (!window.PLAY) return; PLAY.ev(id, 'open'); PLAY.refresh();
+  const t = () => { if (zoomed === id) PLAY.ev(id, 'touch'); body.removeEventListener('pointerdown', t, true); body.removeEventListener('keydown', t, true); };
+  body.addEventListener('pointerdown', t, true); body.addEventListener('keydown', t, true); }
+function close() { if (!zoomed) return; const st0 = document.getElementById(zoomed); if (!st0) { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(st0); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
+sheet.querySelector('.x').onclick = close; document.getElementById('room-veil').onclick = close;
+sheet.querySelector('.about').onclick = e => { const on = about.classList.toggle('on'); e.target.setAttribute('aria-expanded', on); e.target.textContent = on ? 'Hide' : 'What is this?'; };
+document.querySelectorAll('section.station').forEach(st => shelf.appendChild(st));
+document.getElementById('room-time').onclick = e => { const night = document.documentElement.classList.toggle('room-night'); document.documentElement.classList.toggle('room-day', !night); e.target.textContent = night ? 'Day' : 'Night'; dispatchEvent(new Event('resize')); };
+
+/* ---------- small UX repairs on the instruments themselves ---------- */
+const FIRST = { veil: '#vlPanel .switch .btn', ship: '#b-ship .pl[data-i="13"]', ice: '#b-ice .tray .tag', ladder: '#b-ladder .tray .tag', dice: '#dcThrow', fuse: '#b-fuse .fuse', tree: '#b-tree .valve', bridge: '#brPanel [data-k]', chair: '#chA', sieve: '#svRun', rule: '#rbPanel .btn.go, #b-rule .btn.go', machine: '#scFocus, #scPanel .btn.go' };
+function nudge(id) { setTimeout(() => { const st = document.getElementById(id); if (!st) return; const el = (FIRST[id] && document.querySelector(FIRST[id])) || st.querySelector('.live .btn.go:not([disabled])'); if (!el) return;
+  el.classList.add('nudge'); const off = () => { el.classList.remove('nudge'); body.removeEventListener('pointerdown', off, true); body.removeEventListener('keydown', off, true); };
+  body.addEventListener('pointerdown', off, true); body.addEventListener('keydown', off, true); }, 650); }
+function enhance(id, st) {
+  if (st.dataset.rm) return; st.dataset.rm = 1;
+  if (id === 'ladder' || id === 'ice') {
+    const sayIt = () => st.querySelectorAll('.src').forEach(n => { if (/^Tap a card/.test(n.textContent)) n.textContent = `Drag each card onto its ${id === 'ice' ? 'layer' : 'rung'}. Tap a placed card to send it back.`; });
+    sayIt(); new MutationObserver(sayIt).observe(st, { childList: true, subtree: true });
+    let g = null, over = null;
+    st.addEventListener('pointerdown', e => { const t = e.target.closest('.tray .tag'); if (!t) return; e.preventDefault(); t.click();
+      g = document.createElement('div'); g.className = 'rm-ghost'; g.textContent = t.textContent; document.body.appendChild(g); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; });
+    addEventListener('pointermove', e => { if (!g) return; g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
+      const row = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.classList && n.classList.contains('row')); if (over !== row) { over && over.classList.remove('drop-on'); over = row; over && over.classList.add('drop-on'); } });
+    addEventListener('pointerup', () => { if (!g) return; g.remove(); g = null; if (over) { over.classList.remove('drop-on'); over.click(); over = null; } });
+  }
+  if (id === 'ship') { let down = false;
+    st.addEventListener('pointerdown', e => { if (e.target.closest('.pl')) down = true; });
+    addEventListener('pointerup', () => down = false);
+    st.addEventListener('pointermove', e => { if (!down) return; const p = document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest && n.closest('.pl')).find(Boolean); if (p && !/new/.test(p.getAttribute('aria-label'))) p.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+  }
+}
+})();
+</script>
