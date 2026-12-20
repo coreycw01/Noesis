@@ -1875,6 +1875,111 @@ function veilPanel() {
     tween(600, open, () => { st.step = 1; drawVeil(); }); };
 }
 
+
+window.CrucibleGame = (() => {
+const HEATS = ['Assumptions', 'Support', 'Challenge', 'Reconsider', 'Revise'];
+const CLAIMS = [
+  { c: 'Remote work makes everyone more productive.',
+    as: [['Productivity can be measured by output', 1], ['Everyone has a quiet place to work at home', 0], ['Meetings are what slow people down most', 0]],
+    ob: 'In a 2015 experiment at a Chinese travel company, staff who worked from home performed 13% better (Bloom and colleagues). But a 2023 review by Barrero, Bloom and Davis found fully remote work often lowers productivity, while hybrid work is roughly neutral. It depends on the work and the person.',
+    burn: ['makes', 'everyone'], rev: 'Hybrid work can make some people more productive at focused work.' },
+  { c: 'Social media is making teenagers depressed.',
+    as: [['The link runs from social media to low mood, not the other way round', 0], ['All social media use is alike', 0], ['Rising rates of teen depression reflect real change, not just more diagnosis', 1]],
+    ob: 'Orben and Przybylski (2019) analysed data on more than 350,000 teenagers and found the link between screen use and well-being was tiny, about the size of the link with eating potatoes. Jonathan Haidt (The Anxious Generation, 2024) argues the harm is real and largest for girls. Researchers still disagree about cause.',
+    burn: ['is', 'making', 'teenagers'], rev: 'Heavy social media use is linked to lower mood in some teenagers, most clearly girls.' },
+  { c: 'Punishing mistakes makes people more careful.',
+    as: [['People can see their own mistakes before they make them', 0], ['Fear improves attention more than it narrows it', 0], ['Mistakes that are punished get reported', 0]],
+    ob: 'Amy Edmondson (1996) studied hospital teams and found the best-led teams reported more medication errors, not fewer, because people felt safe to speak up. Where mistakes are punished, they tend to go unreported, so you see fewer of them and learn less.',
+    burn: ['more', 'careful.'], rev: 'Punishing mistakes makes people more careful to hide them.' } ];
+const MOLTEN = ['#4A3328', '#7A3420', '#B54A1E', '#E06D28', '#F4A445', '#FFD98A'];
+let st, el;
+const fresh = () => ({ ci: -1, own: '', heat: 0, keep: [], ev: {}, ownA: '', ownS: '', ownO: '', verdict: null, gone: [], rev: '', done: false, poured: false });
+function claim() { return st.ci >= 0 ? CLAIMS[st.ci] : { c: st.own, as: st.ownA ? [[st.ownA, st.ownS === 'yes' ? 1 : 0]] : [], ob: st.ownO, burn: [], rev: '' }; }
+function art(W) {
+  const H = 300, cx = W < 560 ? W / 2 : W * .6, by = 192, k = st.poured ? 5 : st.heat, hot = MOLTEN[Math.min(5, k)];
+  // The heat ladder, as in the app.
+  let lad = `<g>${HEATS.map((h, i) => { const y = 44 + i * 44, on = i === st.heat && !st.done, past = i < st.heat || st.done;
+    return `<circle cx="34" cy="${y}" r="11" fill="${past ? '#E06D28' : on ? '#F4A445' : 'var(--sheet)'}" stroke="var(--ink)" stroke-width="1.6"/><text x="34" y="${y + 4.5}" text-anchor="middle" style="font:600 12px var(--sans);fill:${past || on ? '#2a1a12' : 'var(--quiet)'}">${i + 1}</text><text x="54" y="${y + 5}" style="font:${on ? 600 : 400} 14px var(--sans);fill:${on ? 'var(--ink)' : 'var(--quiet)'}">${h}</text>`; }).join('')}<line x1="34" y1="55" x2="34" y2="${44 + 4 * 44 - 11}" stroke="var(--ink)" stroke-width="1" opacity=".3"/></g>`;
+  if (W < 560) lad = '';
+  // Fire: taller with each heat.
+  const fh = 26 + k * 10, fb = by + 70;
+  const logs = `<path d="M${cx - 74} ${fb - 2}l120 -10M${cx - 40} ${fb - 12}l116 12" stroke="#5B3A26" stroke-width="13" stroke-linecap="round"/><path d="M${cx - 74} ${fb - 2}l120 -10M${cx - 40} ${fb - 12}l116 12" stroke="#2a1a12" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>`
+    + [-50, -22, 8, 34, 58].map((dx, i) => `<circle cx="${cx + dx}" cy="${fb + 4}" r="${4 + (i % 2) * 2}" fill="${k > 2 ? '#F4A445' : '#B54A1E'}" opacity=".9"/>`).join('');
+  const sparks = k >= 2 ? [0, 1, 2].map(i => `<circle cx="${cx - 30 + i * 30}" cy="${by + 20}" r="1.8" fill="#FFD98A" style="animation:cr-spark ${1.6 + i * .5}s ${i * .4}s linear infinite"/>`).join('') : '';
+  const flames = [-44, -22, 0, 22, 44].map((dx, i) => `<path d="M${cx + dx - 14} ${fb}q-4 ${-fh * .6} ${14} ${-fh * (i % 2 ? .8 : 1)}q${4} ${fh * .5} ${14} ${fh * (i % 2 ? .8 : 1)}z" fill="${i % 2 ? '#F4A445' : '#E06D28'}" opacity=".9" style="transform-box:fill-box;transform-origin:50% 100%;animation:cr-flame ${1.4 + i * .3}s ease-in-out infinite"/>`).join('');
+  // The pot.
+  const pot = `<path d="M${cx - 62} ${by - 70}h124l-14 96h-96z" fill="#3B3534" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M${cx - 68} ${by - 70}h136" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><path d="M${cx - 68} ${by - 70}h136" stroke="#5a504e" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="${cx}" cy="${by - 66}" rx="58" ry="7" fill="${hot}" style="animation:cr-glow 2s ease-in-out infinite"/><path d="M${cx - 62} ${by - 50}h-14q-6 0-6 6v4" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M${cx + 62} ${by - 50}h14q6 0 6 6v4" fill="none" stroke="var(--ink)" stroke-width="3"/>
+    <path d="M${cx - 40} ${by - 40}l4 50M${cx + 40} ${by - 40}l-4 50" stroke="#fff" stroke-width="1" opacity=".12"/>`;
+  const grate = `<path d="M${cx - 92} ${by + 28}h184" stroke="#1d1517" stroke-width="4"/><path d="M${cx - 84} ${by + 28}l-12 ${fb - by - 22}M${cx + 84} ${by + 28}l12 ${fb - by - 22}" stroke="#1d1517" stroke-width="3"/>`;
+  // The claim, word by word, floating above the melt. Words that melted drip away.
+  const words = claim().c.split(/\s+/).filter(Boolean);
+  let wx = 0; const ws = words.map(w => { const width = w.length * 8.4 + 10, o = { w, x: wx, width }; wx += width; return o; });
+  const scale = Math.min(1, (W < 560 ? W - 40 : W - 200) / Math.max(1, wx)), x0 = cx - wx * scale / 2, wy = by - 96;
+  const wordsG = st.poured ? '' : `<g transform="translate(${x0.toFixed(1)} ${wy}) scale(${scale.toFixed(3)})">${ws.map((o, i) => { const gone = st.gone.includes(i);
+    return `<g class="crw${gone ? ' gone' : ''}${st.just === i ? ' melt' : ''}" data-w="${i}"><text x="${o.x + o.width / 2}" y="0" text-anchor="middle" style="font:600 15px var(--serif);fill:${gone ? '#E06D28' : 'var(--ink)'}">${esc(o.w)}</text></g>`; }).join('')}</g>`;
+  // Impurities: assumptions you named; unsupported ones burn off at the Support heat.
+  const imp = st.heat >= 1 && !st.poured ? claim().as.map((a, i) => { if (!st.keep.includes(i)) return ''; const burnt = st.heat >= 2 && st.ev[i] === 0; return `<circle cx="${cx - 34 + i * 34}" cy="${by - 64}" r="5" fill="${burnt ? 'none' : '#2a1a12'}" stroke="${burnt ? '#F4A445' : 'none'}" stroke-dasharray="2 2" opacity=".8"/>`; }).join('') : '';
+  // The mould with the poured claim.
+  const mould = st.poured ? (() => { const text = st.rev || claim().rev || '', lines = wrap(text, W < 560 ? 30 : 46), mw = Math.min(W - 60, Math.max(220, Math.max(...lines.map(l => l.length)) * 8.6 + 40)), mx = cx - mw / 2, my = 26;
+    return `<path d="M${cx + 58} ${by - 72}Q${cx + 96} ${(by - 72 + my + lines.length * 22 + 26) / 2} ${cx + 30} ${my + lines.length * 22 + 26}" fill="none" stroke="#F4A445" stroke-width="4" opacity=".75" stroke-linecap="round" stroke-dasharray="10 6" style="animation:cr-pour .8s linear infinite"/><rect x="${mx}" y="${my}" width="${mw}" height="${lines.length * 22 + 26}" rx="6" fill="#C9A043" stroke="var(--ink)" stroke-width="2"/><rect x="${mx + 6}" y="${my + 6}" width="${mw - 12}" height="${lines.length * 22 + 14}" rx="3" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".45"/>`
+      + lines.map((l, i) => `<text x="${cx}" y="${my + 30 + i * 22}" text-anchor="middle" style="font:600 16px var(--serif);fill:#2a1a12">${esc(l)}</text>`).join(''); })() : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="A crucible over a fire, heat ${Math.min(5, st.heat + 1)} of 5." style="display:block;max-width:100%;height:auto">
+    <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="14" fill="color-mix(in srgb,#2a2024 88%,var(--sheet))"/><defs><radialGradient id="crGlow"><stop offset="0" stop-color="#F4A445" stop-opacity=".55"/><stop offset="1" stop-color="#F4A445" stop-opacity="0"/></radialGradient></defs><ellipse cx="${cx}" cy="${fb - 20}" rx="${130 + k * 22}" ry="${70 + k * 12}" fill="url(#crGlow)" opacity="${.35 + k * .12}"/>
+    ${lad.replace(/var\(--ink\)/g, '#E9E1D3').replace(/var\(--quiet\)/g, '#A79E92').replace(/var\(--sheet\)/g, '#3a3034')}${logs}${flames}${grate}${pot}${sparks}${imp}${wordsG.replace(/var\(--ink\)/g, '#F3EBDD')}${mould}</svg>`;
+}
+function draw() {
+  const cw = el.clientWidth - 44, wide = cw >= 920, W = Math.round(Math.max(280, wide ? cw * .55 : Math.min(760, cw))), C = claim(); el.classList.toggle('wide', wide);
+  let h = '';
+  if (st.ci === -1 && !st.started) {
+    h = `<p>Put one claim in the fire. Five heats, as in the app: what it assumes, what holds it up, the strongest case against it, what that cost it, and how it reads now. One claim goes in; a narrower one comes out.</p><p class="say">Which claim goes in?</p><div class="chips">${CLAIMS.map((x, i) => `<button class="btn" data-ci="${i}">${esc(x.c)}</button>`).join('')}<button class="btn" data-ci="own">My own claim</button></div>`
+      + (st.ownOpen ? `<input class="note" id="crOwn" maxlength="140" placeholder="A claim you hold, in one sentence" value="${esc(st.own)}" aria-label="Your claim"><div class="ctrl"><button class="btn go" id="crIn">Put it in</button></div>` : '');
+  } else if (st.poured) {
+    const kept = C.as.filter((a, i) => st.keep.includes(i) && st.ev[i] === 1).map(a => a[0]), burnt = C.as.filter((a, i) => st.keep.includes(i) && st.ev[i] === 0).map(a => a[0]);
+    h = `<p class="src">Poured and cooling.</p><p>In: <b>${esc(C.c)}</b></p><p>Out: <b>${esc(st.rev)}</b></p>`
+      + (kept.length ? `<p><b>Held:</b> ${kept.map(esc).join('; ')}.</p>` : '') + (burnt.length ? `<p><b>Burnt off, no support:</b> ${burnt.map(esc).join('; ')}.</p>` : '')
+      + `<p class="say">Where does it go now?</p><div class="chips"><button class="btn" data-to="Position">Replace the position with this</button><button class="btn" data-to="Inquiry">Open the question the challenge raised</button><button class="btn" data-to="Practice">Test the narrower claim this week</button></div><p class="small" id="crTo" aria-live="polite"></p>`
+      + `<p class="src">The new wording is in the line below for your drawers. In the app the old wording stays in your Evolution either way.</p><div class="ctrl"><button class="btn" id="crAgain">Put another claim in</button></div>`;
+  } else {
+    const heat = st.heat, head = `<p class="src">Heat ${heat + 1} of 5: ${HEATS[heat]}</p><p>In the fire: <b>${esc(C.c)}</b></p>`;
+    if (heat === 0) h = head + `<p class="say">What must already be true for this to hold?</p>` + (st.ci >= 0 ? `<p>Pick every assumption it rests on.</p><div class="chips">${C.as.map((a, i) => `<button class="btn" data-as="${i}" aria-pressed="${st.keep.includes(i)}">${esc(a[0])}</button>`).join('')}</div>` : `<input class="note" id="crA" maxlength="140" placeholder="One thing that has to be true" value="${esc(st.ownA)}" aria-label="An assumption">`)
+      + `<div class="ctrl"><button class="btn go" id="crNext"${st.ci >= 0 && !st.keep.length ? ' disabled' : ''}>Turn up the heat</button></div>`;
+    else if (heat === 1) h = head + `<p class="say">What actually holds each one up?</p><p>Only what you've seen or recorded counts. A conviction isn't evidence, however strongly you feel it.</p>`
+      + (st.ci >= 0 ? C.as.map((a, i) => st.keep.includes(i) ? `<p class="case">${esc(a[0])}</p><div class="chips"><button class="btn" data-ev="${i}:1" aria-pressed="${st.ev[i] === 1}">I have evidence</button><button class="btn" data-ev="${i}:0" aria-pressed="${st.ev[i] === 0}">I just believe it</button></div>` : '').join('') : `<p class="case">${esc(st.ownA || 'Your assumption')}</p><div class="chips"><button class="btn" data-os="yes" aria-pressed="${st.ownS === 'yes'}">I have evidence</button><button class="btn" data-os="no" aria-pressed="${st.ownS === 'no'}">I just believe it</button></div>`)
+      + `<div class="ctrl"><button class="btn go" id="crNext"${st.ci >= 0 ? (st.keep.some(i => st.ev[i] === undefined) ? ' disabled' : '') : (st.ownS ? '' : ' disabled')}>Turn up the heat</button></div>`;
+    else if (heat === 2) h = head + `<p class="say">The strongest case against it.</p>` + (st.ci >= 0 ? `<p class="case">${esc(C.ob)}</p>` : `<textarea class="note" id="crO" rows="3" placeholder="The best version of the objection, not the easiest" aria-label="The strongest objection">${esc(st.ownO)}</textarea><p class="src">In the app, Noesis brings this for your claim, with its source.</p>`)
+      + `<p>What does it do to the claim?</p><div class="chips">${['It holds', 'It dents it', 'It breaks it'].map((v, i) => `<button class="btn" data-vd="${i}" aria-pressed="${st.verdict === i}">${v}</button>`).join('')}</div><div class="ctrl"><button class="btn go" id="crNext"${st.verdict === null ? ' disabled' : ''}>Turn up the heat</button></div>`;
+    else if (heat === 3) h = head + `<p class="say">Does it survive as written?</p><p>${st.verdict === 0 ? 'If the claim came through whole, leave it as it is.' : 'Tap the words the challenge burnt. They melt out of the claim.'}</p><div class="chips">${C.c.split(/\s+/).map((w, i) => `<button class="btn" data-gw="${i}" aria-pressed="${st.gone.includes(i)}">${esc(w)}</button>`).join('')}</div>`
+      + (st.ci >= 0 && st.gone.length === 0 && st.verdict !== 0 ? `<p class="src">Look for the words that claim more than the evidence does: "everyone", "always", "makes".</p>` : '') + `<div class="ctrl"><button class="btn go" id="crNext">Turn up the heat</button></div>`;
+    else h = head + `<p class="say">Write it as it now stands.</p><p>Narrower and true beats broad and convenient.</p><textarea class="note" id="crR" rows="2" maxlength="160" aria-label="Your revised claim">${esc(st.rev)}</textarea>`
+      + (st.ci >= 0 ? `<p class="src">One way it could read: "${esc(C.rev)}"</p>` : '') + `<div class="ctrl"><button class="btn go" id="crPour"${st.rev.trim() ? '' : ' disabled'}>Pour it into the mould</button></div>`;
+  }
+  el.innerHTML = `<div class="cr-art">${art(W)}</div><div class="cr-panel">${h}</div>`;
+  bind();
+}
+function bind() {
+  const q = s => el.querySelectorAll(s), one = id => el.querySelector('#' + id);
+  q('[data-ci]').forEach(b => b.onclick = () => { if (b.dataset.ci === 'own') { st.ownOpen = true; draw(); const i = one('crOwn'); i && i.focus(); return; } st.ci = +b.dataset.ci; st.started = true; draw(); });
+  const own = one('crOwn'); if (own) own.oninput = e => st.own = e.target.value;
+  const inB = one('crIn'); if (inB) inB.onclick = () => { if (!st.own.trim()) { one('crOwn').focus(); return; } st.ci = -1; st.started = true; draw(); };
+  q('[data-as]').forEach(b => b.onclick = () => { const i = +b.dataset.as, at = st.keep.indexOf(i); at >= 0 ? st.keep.splice(at, 1) : st.keep.push(i); draw(); });
+  q('[data-ev]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.ev.split(':').map(Number); st.ev[i] = v; draw(); });
+  q('[data-os]').forEach(b => b.onclick = () => { st.ownS = b.dataset.os; draw(); });
+  q('[data-vd]').forEach(b => b.onclick = () => { st.verdict = +b.dataset.vd; draw(); });
+  q('[data-gw]').forEach(b => b.onclick = () => { const i = +b.dataset.gw, at = st.gone.indexOf(i); at >= 0 ? (st.gone.splice(at, 1), st.just = -1) : (st.gone.push(i), st.just = i); draw(); st.just = -1; });
+  const a = one('crA'); if (a) a.oninput = e => st.ownA = e.target.value;
+  const o = one('crO'); if (o) o.oninput = e => st.ownO = e.target.value;
+  const r = one('crR'); if (r) r.oninput = e => { st.rev = e.target.value; const p = one('crPour'); if (p) p.disabled = !st.rev.trim(); };
+  const nx = one('crNext'); if (nx) nx.onclick = () => { if (st.heat === 0 && st.ci >= 0 && !st.keep.length) { st.keep = st.ci >= 0 ? [0] : []; }
+    if (st.heat === 1 && st.ci >= 0) st.keep.forEach(i => { if (st.ev[i] === undefined) st.ev[i] = 0; });
+    st.heat++; if (st.heat === 4 && !st.rev) st.rev = claim().c.split(/\s+/).filter((w, i) => !st.gone.includes(i)).join(' '); draw(); };
+  const p = one('crPour'); if (p) p.onclick = () => { st.poured = true; st.done = true; draw(); const kt = document.getElementById('keep-text'); if (kt && !kt.value) kt.value = st.rev.slice(0, 160); };
+  q('[data-to]').forEach(b => b.onclick = () => { const t = one('crTo'); if (t) t.textContent = { Position: 'In the app, this replaces the position\'s wording, and the old wording stays in its history.', Inquiry: 'In the app, this opens an inquiry with the challenge as its question.', Practice: 'In the app, this sets a practice to test the narrower claim this week.' }[b.dataset.to]; });
+  const ag = one('crAgain'); if (ag) ag.onclick = () => { st = fresh(); draw(); };
+}
+return target => { el = target; if (!st) st = fresh(); draw(); };
+})();
+
 /* ================= boot ================= */
 function fresh(){return{lib:store.get(),
  cal:{ci:0,mode:'eg',d:0,txt:['','','','','',''],marks:[{},{},{},{},{}],own:''},
@@ -1953,6 +2058,16 @@ html.room-night .berg .row .rl { color: #2E4A5C; }
 /* The ladder: wooden rails, like the library ladder in the room. */
 .ladder::before, .ladder::after { background: #B07A43; border-color: var(--ink); }
 .ladder .row { border-color: var(--ink); background: color-mix(in srgb, #B07A43 14%, var(--sheet)); }
+</style><style>
+@keyframes cr-flame { 0%,100% { transform: scaleY(1) skewX(0); } 50% { transform: scaleY(1.14) skewX(3deg); } }
+@keyframes cr-spark { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(6px, -90px); opacity: 0; } }
+@keyframes cr-pour { to { stroke-dashoffset: -16; } }
+@keyframes cr-glow { 0%,100% { opacity: .85; } 50% { opacity: 1; } }
+.crucible-play { padding: 16px 22px 24px; } @media (max-width: 560px) { .crucible-play { padding: 12px 14px 20px; } } .cr-art { margin-bottom: 14px; } .crucible-play.wide { display: grid; grid-template-columns: 55% 1fr; gap: 28px; align-items: start; } .crucible-play.wide .cr-art { margin: 0; position: sticky; top: 0; } .cr-panel .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.cr-panel .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.crw { transition: opacity .4s; } .crw.gone { opacity: .35; transform: translateY(22px); } .crw.melt { animation: cr-melt .9s ease-in both; }
+@keyframes cr-melt { from { opacity: 1; transform: translateY(0); } to { opacity: .35; transform: translateY(22px); } }
+@media (prefers-reduced-motion: reduce) { .cr-art path, .cr-art ellipse, .crw.melt { animation: none !important; } }
 </style><!-- The Thinking Room, v2. Injected by build.py into a copy of the instruments page; every instrument
      keeps its own working code and is moved into the room's sheet when you walk up to it. Concept only. -->
 <style id="room-style">
@@ -2131,6 +2246,7 @@ html.room-day .flame { opacity: .55; }
 .sheet-keep input { flex: 1 1 260px; min-width: 0; border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: 15px var(--sans); }
 .sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
 .sheet-keep .kept { font-size: 14px; color: var(--quiet); }
+@media (max-width: 560px) { .sheet-head { padding: 14px 16px 10px; } .sheet-head h2 { font-size: 25px; } .sheet-head .tools { grid-row: 1; } .sheet-head .goal, .sheet-head .where { grid-column: 1 / -1; } .sheet-head .goal { font-size: 15px; } }
 #room.drawer-open .sheet-keep, #room.drawer-open .sheet-head .about { display: none; }
 .slips { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 760px; }
 .slips li { padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); border-left: 3px solid var(--sc, var(--accent)); margin: 10px 0; }
@@ -2530,8 +2646,11 @@ keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelecto
   localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
-  body.innerHTML = `<div class="slips"><p>Pick a position you hold. Noesis brings the strongest case against it, one objection at a time, hottest last. You answer each one, concede it or change the position.</p><p>When it cools, you see what's left: the grounds that held, the ones that melted, and how sure you should be now.</p><p class="slips-empty" style="padding:8px 0">In the app this opens the Crucible with your own positions.</p></div>`;
-  room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--cla)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
+  keepForm.querySelector('.kept').textContent = '';
+  about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
+  const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
+  body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
+  window.CrucibleGame(body.querySelector('.crucible-play')); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
 function open(id, o) {
   if (id === 'drawer') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);

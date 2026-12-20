@@ -176,6 +176,7 @@ html.room-day .flame { opacity: .55; }
 .sheet-keep input { flex: 1 1 260px; min-width: 0; border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: 15px var(--sans); }
 .sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
 .sheet-keep .kept { font-size: 14px; color: var(--quiet); }
+@media (max-width: 560px) { .sheet-head { padding: 14px 16px 10px; } .sheet-head h2 { font-size: 25px; } .sheet-head .tools { grid-row: 1; } .sheet-head .goal, .sheet-head .where { grid-column: 1 / -1; } .sheet-head .goal { font-size: 15px; } }
 #room.drawer-open .sheet-keep, #room.drawer-open .sheet-head .about { display: none; }
 .slips { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 760px; }
 .slips li { padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); border-left: 3px solid var(--sc, var(--accent)); margin: 10px 0; }
@@ -575,8 +576,11 @@ keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelecto
   localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
-  body.innerHTML = `<div class="slips"><p>Pick a position you hold. Noesis brings the strongest case against it, one objection at a time, hottest last. You answer each one, concede it or change the position.</p><p>When it cools, you see what's left: the grounds that held, the ones that melted, and how sure you should be now.</p><p class="slips-empty" style="padding:8px 0">In the app this opens the Crucible with your own positions.</p></div>`;
-  room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--cla)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
+  keepForm.querySelector('.kept').textContent = '';
+  about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
+  const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
+  body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
+  window.CrucibleGame(body.querySelector('.crucible-play')); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
 function open(id, o) {
   if (id === 'drawer') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
