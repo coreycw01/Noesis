@@ -9,13 +9,17 @@
   root.classList.add('room-in-app');
   var style = document.createElement('style');
   style.textContent = '.room-in-app #room-title, .room-in-app #room-time { display: none !important; }'
-    + '.room-in-app.room-calm *, .room-in-app.room-calm *::before, .room-in-app.room-calm *::after { animation: none !important; transition: none !important; }';
+    + '.room-in-app.room-calm *, .room-in-app.room-calm *::before, .room-in-app.room-calm *::after { animation: none !important; transition: none !important; }'
+    /* Calm and Hover only: what moves on its own (stars, the fire, the drifting marks) holds still. */
+    + '.room-in-app.room-still :is(.mv, .mark circle.pulse, .flame, .fire-pool, .stars circle) { animation: none !important; }';
   document.head.appendChild(style);
   function apply(data) {
     var night = !!data.night;
     root.classList.toggle('room-night', night);
     root.classList.toggle('room-day', !night);
-    root.classList.toggle('room-calm', !!data.calm);
+    var motion = data.motion || (data.calm ? 'off' : 'full');
+    root.classList.toggle('room-calm', motion === 'off');
+    root.classList.toggle('room-still', motion === 'calm' || motion === 'hover');
     var time = document.getElementById('room-time');
     if (time) time.textContent = night ? 'Day' : 'Night';
     window.dispatchEvent(new Event('resize'));

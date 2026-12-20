@@ -14,6 +14,22 @@ export function motionIsCalm(): boolean {
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** The motion level the person chose: full, calm, hover or off. */
+export function motionLevel(): 'full' | 'calm' | 'hover' | 'off' {
+  if (motionIsCalm()) return 'off';
+  const level = document.documentElement.dataset.motion;
+  return level === 'calm' || level === 'hover' ? level : 'full';
+}
+
+/**
+ * Whether motion that answers an action may play: a page turning, a capsule
+ * sealing, a ring going out. Full and Calm allow it; Hover only and Off do not.
+ */
+export function motionResponds(): boolean {
+  const level = motionLevel();
+  return level === 'full' || level === 'calm';
+}
+
 type ViewTransitionDocument = Document & { startViewTransition?: (update: () => Promise<void> | void) => unknown };
 
 /**
@@ -25,7 +41,7 @@ type ViewTransitionDocument = Document & { startViewTransition?: (update: () => 
  */
 export function navigateWithTransition(update: () => void, capMs = 320) {
   const doc = typeof document === 'undefined' ? null : document as ViewTransitionDocument;
-  if (!doc?.startViewTransition || motionIsCalm()) { update(); return; }
+  if (!doc?.startViewTransition || !motionResponds()) { update(); return; }
   const from = window.location.pathname;
   doc.startViewTransition(() => new Promise<void>((resolve) => {
     update();

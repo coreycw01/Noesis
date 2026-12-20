@@ -319,3 +319,20 @@
 .noesis-ba__span, .noesis-ba__then, .noesis-ba__now { transition: left 420ms var(--ease-spring-soft), width 420ms var(--ease-spring-soft); }
 @media (prefers-reduced-motion: reduce) { .noesis-ba__span, .noesis-ba__then, .noesis-ba__now { transition: none; } }
 .reduce-motion :is(.noesis-ba__span, .noesis-ba__then, .noesis-ba__now) { transition: none; }
+
+/* ---------- Motion levels ---------- */
+/* Calm: nothing moves on its own. Things that drift, breathe or twinkle
+   without being touched stop; what answers you (cards, page turns,
+   instruments) stays. */
+html[data-motion="calm"] :is(.noesis-place__wisp, .noesis-sky__star, .noesis-ai-trigger--mark)::before,
+html[data-motion="calm"] :is(.noesis-place__wisp, .noesis-sky__star),
+html[data-motion="hover"] :is(.noesis-place__wisp, .noesis-sky__star, .noesis-ai-trigger--mark)::before,
+html[data-motion="hover"] :is(.noesis-place__wisp, .noesis-sky__star) { animation: none !important; }
+/* Hover only: motion plays only under the pointer. Entrances, page turns and
+   one-off moments are dropped; transitions stay, because a transition only
+   runs when something changes, and hover is what changes it. */
+html[data-motion="hover"] :is(.noesis-echo-ring) { display: none !important; }
+html[data-motion="hover"] :is(.noesis-echo-heard, .noesis-capsule-sealed, .noesis-mark-fresh, .noesis-ink[data-ink]::after) { animation: none !important; }
+html[data-motion="hover"] ::view-transition-group(*),
+html[data-motion="hover"] ::view-transition-old(*),
+html[data-motion="hover"] ::view-transition-new(*) { animation: none !important; }

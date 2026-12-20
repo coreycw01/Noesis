@@ -47,7 +47,7 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import type { HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
-import { motionIsCalm, navigateWithTransition } from '@/lib/motion';
+import { motionResponds, navigateWithTransition } from '@/lib/motion';
 import { PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
@@ -849,7 +849,7 @@ export function ThinkingDesk({
                 onClick={(event) => {
                   if (drawer.tone === 'practice') writeBrowserPreference('noesis:labs-tool', 'practices');
                   const front = event.currentTarget;
-                  if (motionIsCalm()) { onNavigate({ view: drawer.view }); return; }
+                  if (!motionResponds()) { onNavigate({ view: drawer.view }); return; }
                   front.dataset.pulled = '';
                   window.setTimeout(() => navigateWithTransition(() => onNavigate({ view: drawer.view })), 160);
                 }}

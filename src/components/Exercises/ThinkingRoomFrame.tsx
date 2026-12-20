@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { motionIsCalm } from '@/lib/motion';
+import { motionLevel } from '@/lib/motion';
 
 /**
  * The Thinking Room, the walkable room of instruments, shown inside the app.
@@ -17,7 +17,7 @@ export function ThinkingRoomFrame() {
       const target = frame.current?.contentWindow;
       if (!target) return;
       const root = document.documentElement;
-      target.postMessage({ type: 'noesis-room:theme', night: root.classList.contains('dark'), calm: motionIsCalm() }, window.location.origin);
+      target.postMessage({ type: 'noesis-room:theme', night: root.classList.contains('dark'), motion: motionLevel() }, window.location.origin);
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
@@ -25,7 +25,7 @@ export function ThinkingRoomFrame() {
     };
     window.addEventListener('message', onMessage);
     const watch = new MutationObserver(send);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look'] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look', 'data-motion'] });
     send();
     return () => { window.removeEventListener('message', onMessage); watch.disconnect(); };
   }, []);

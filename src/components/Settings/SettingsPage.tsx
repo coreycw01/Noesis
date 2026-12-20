@@ -609,7 +609,17 @@ export function SettingsPage({
                 </Field>
               </div>
               <div className="mt-5 grid gap-3">
-                <SwitchRow label="Reduced motion" checked={drafts.appearance.reducedMotion} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, reducedMotion: checked } }))} />
+                <Field label="Motion">
+                  <Select value={drafts.appearance.motionLevel || (drafts.appearance.reducedMotion ? 'off' : 'full')} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, motionLevel: value as NonNullable<AppearanceSettings['motionLevel']>, reducedMotion: value === 'off' } }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="full">Full: everything moves, the room and the sky too</SelectItem>
+                      <SelectItem value="calm">Calm: cards, pages and instruments, nothing moving on its own</SelectItem>
+                      <SelectItem value="hover">Hover only: motion only under your pointer</SelectItem>
+                      <SelectItem value="off">Off: no motion</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <SwitchRow label="High contrast mode" checked={drafts.appearance.highContrastMode} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, highContrastMode: checked } }))} />
                 <LoopNavigationRow />
                 <MobileDrawerRow />

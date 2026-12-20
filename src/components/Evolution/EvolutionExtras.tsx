@@ -10,7 +10,7 @@ import type { DemoCapsule, DemoEcho } from '@/lib/demo-product-client';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
 import { capsuleInput, capsuleReady, echoInput } from '@/lib/product-records';
 import type { ThinkingEvent } from '@/lib/types';
-import { motionIsCalm } from '@/lib/motion';
+import { motionResponds } from '@/lib/motion';
 
 const day = 86_400_000;
 const localTimeZone = () => {
@@ -40,7 +40,7 @@ function howLongAgo(value: string, now: number) {
    returns from the edge and closes on that point. Drawn as DOM rings so the
    hairline stays thin while it grows. Nothing is drawn in calm motion. */
 function ripple(host: HTMLElement | null, x: number, y: number, withReturn = false) {
-  if (!host || motionIsCalm()) return;
+  if (!host || !motionResponds()) return;
   const kinds = withReturn ? ['', 'r2', 'back'] : ['', 'r2'];
   for (const kind of kinds) {
     const ring = document.createElement('span');
@@ -209,7 +209,7 @@ export function CapsulesPanel({ uid, offline }: DemoWorkspace) {
         ...record, title: input.title, body: input.body, revisitDate: input.revisitDate, timeZone: input.timeZone,
       }));
       setOpen(open?.id === saved.id ? saved : null);
-      if (!editing && !capsuleReady(saved.revisitDate, saved.timeZone, new Date()) && !motionIsCalm()) {
+      if (!editing && !capsuleReady(saved.revisitDate, saved.timeZone, new Date()) && motionResponds()) {
         setSealing({ key: saved.id, title: saved.title, body: saved.body, opens: saved.revisitDate });
       }
       resetForm();
