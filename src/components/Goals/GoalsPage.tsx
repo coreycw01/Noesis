@@ -1,5 +1,6 @@
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { isReviewModePath, recordHref } from '@/lib/noesis-routes';
@@ -529,7 +530,11 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
     </ItemWorkspace>
   ) : body;
 
-  const sortControl = <SortPill label="Sort commitments" value={commitmentOrder} onChange={setCommitmentOrder} options={[{ value: 'manual', label: 'Default order' }, ...COLLECTION_SORT_OPTIONS]} />;
+  // Commitments has no search row, so on phones its + sits with Sort at the top of the list.
+  const sortControl = <>
+    <SortPill label="Sort commitments" value={commitmentOrder} onChange={setCommitmentOrder} options={[{ value: 'manual', label: 'Default order' }, ...COLLECTION_SORT_OPTIONS]} />
+    <span className="md:hidden"><CreateButton compact label="New commitment" onClick={() => setCreateOpen(true)} /></span>
+  </>;
 
   return (
     <div className={cn('noesis-page noesis-praxis-scroll noesis-commitments-page', withinPraxis && 'noesis-page--still')} data-noesis-scroll-region data-noesis-identity="commitment-ledger" data-stage-tone={focusedGoal ? 'act' : undefined}>

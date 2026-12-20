@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { markupTone } from '@/lib/markup-kinds';
 import { iconForNoesisView, NOESIS_ICONS } from '@/lib/noesis-icons';
 import { MarkupVoice } from '@/components/shared/MarkupVoice';
@@ -1176,16 +1177,14 @@ export function MediaLibrary({
         actions={
           <>
           {headerActions}
-          <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 h-9 px-6 shadow-md shadow-accent/20 rounded-full font-bold">
-            <Plus className="size-4 mr-1.5" /> Add Source
-          </Button>
+          <CreateButton label="New source" onClick={() => openEditor()} />
           </>
         }
       />
 
       <FilterToolbar
         search={searchQuery}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="Add source" title="Add source"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New source" onClick={() => openEditor()} />}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search active sources..."
         resultCount={filtered.length}

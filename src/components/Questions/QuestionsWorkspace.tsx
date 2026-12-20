@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 import React, { useMemo, useRef, useState } from 'react';
@@ -305,16 +306,14 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
         description="Work through returning questions as structured investigations with evidence, provisional answers, and resolution summaries."
         actions={
           <>
-            <Button onClick={() => setIsAddOpen(true)} size="sm" className="bg-accent hover:bg-accent/90 rounded-full h-9 px-6 font-bold">
-              <Plus className="size-4 mr-1.5" /> Add Inquiry
-            </Button>
+            <CreateButton label="New inquiry" onClick={() => setIsAddOpen(true)} />
           </>
         }
       />
 
       <FilterToolbar
         search={search}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => setIsAddOpen(true)} aria-label="Add inquiry" title="Add inquiry"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New inquiry" onClick={() => setIsAddOpen(true)} />}
         onSearchChange={setSearch}
         mobileFilters={
           <Select value={filter} onValueChange={(value) => setFilter(value as FilterType)}>

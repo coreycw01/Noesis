@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 
@@ -1035,9 +1036,7 @@ export function AnnotationsIndex({
         description="Review and refine captured highlights, thoughts, questions, and connections across all sources."
         meta={<span>{typeCounts.total} {typeCounts.total === 1 ? 'excerpt' : 'excerpts'}</span>}
         actions={media.length ? (
-          <Button type="button" onClick={() => setNewAnnotationOpen(true)} className="rounded-full">
-            <Plus className="size-4" aria-hidden="true" /> New annotation
-          </Button>
+          <CreateButton label="New annotation" onClick={() => setNewAnnotationOpen(true)} />
         ) : undefined}
       />
       <Dialog open={newAnnotationOpen} onOpenChange={(open) => { setNewAnnotationOpen(open); if (!open) setNewAnnotationSearch(''); }}>
@@ -1070,7 +1069,7 @@ export function AnnotationsIndex({
 
       <FilterToolbar
         search={search}
-        mobileAction={media.length ? <Button type="button" size="icon" className="size-11" onClick={() => setNewAnnotationOpen(true)} aria-label="New annotation" title="New annotation"><Plus aria-hidden="true" /></Button> : null}
+        mobileAction={media.length ? <CreateButton compact label="New annotation" onClick={() => setNewAnnotationOpen(true)} /> : null}
         onSearchChange={setSearch}
         searchPlaceholder="Search notes, sources, concepts, linked positions..."
         resultCount={filtered.length}
