@@ -742,7 +742,7 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
         </div>
       </div>
         <div className="mt-3 flex flex-wrap items-center gap-1">
-          <Button size="sm" variant={nextAction.tone === 'open' ? 'outline' : 'default'} onClick={(event) => { event.stopPropagation(); void nextAction.handler(); }} className="h-10 rounded-full px-4">
+          <Button size="sm" variant={nextAction.tone === 'open' ? 'outline' : 'secondary'} onClick={(event) => { event.stopPropagation(); void nextAction.handler(); }} className="h-10 rounded-full px-4">
             {nextAction.tone === 'log' ? <CheckCircle2 className="size-4" /> : nextAction.tone === 'start' ? <Play className="size-4" /> : nextAction.tone === 'review' ? <ClipboardList className="size-4" /> : nextAction.tone === 'open' ? <Eye className="size-4" /> : <Edit className="size-4" />} {nextAction.label}
           </Button>
           <DropdownMenu>

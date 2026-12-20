@@ -592,13 +592,8 @@ export function ThinkingDesk({
     } finally { inquiryCreationLock.current = false; setCreatingInquiry(false); }
   };
 
-  const LibraryIcon = iconForNoesisView('library');
   const startMenu = (
     <div className="noesis-desk-shortcuts ml-auto flex shrink-0 items-center justify-end gap-2">
-      <Button type="button" variant="secondary" onClick={() => onNavigate({ view: 'library' })}
-        className="size-11 rounded-full p-0 shadow-lg md:hidden" aria-label="Open the Library" title="Library">
-        <LibraryIcon className="size-5" aria-hidden="true" />
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" aria-label="Start" className="size-11 rounded-full p-0 shadow-lg md:h-auto md:min-h-[var(--control-h)] md:w-auto md:rounded-[var(--button-radius)] md:px-4 md:shadow-none">

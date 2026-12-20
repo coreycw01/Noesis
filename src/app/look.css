@@ -146,3 +146,35 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 :root[data-look="study"]:not(.high-contrast) :is(.noesis-inquiry-card, .noesis-position-card, .noesis-today-desk__slip) { border-radius: 4px; box-shadow: inset 0 2px 0 hsl(var(--page-tone, var(--accent))); }
 :root[data-look="study"]:not(.high-contrast) .noesis-inquiry-card { box-shadow: inset 0 2px 0 hsl(var(--stage-examine)); }
 :root[data-look="study"]:not(.high-contrast) .noesis-position-card { box-shadow: inset 0 2px 0 hsl(var(--stage-claim)); }
+
+/* ==========================================================================
+   One structure (phase 2). Shared across every page, so it lives with the look.
+   ========================================================================== */
+
+/* Labels read in sentence case. Small spaced capitals everywhere made every
+   label equally loud and slowed reading; the one kept in capitals is the kind
+   mark beside a page title, which names where you are. */
+.noesis-app :is(.noesis-eyebrow, .noesis-badge, .noesis-pill--mono, .noesis-concept-split__meta, .noesis-proto-profile, .noesis-relations__title, .noesis-instrument__label, .text-label-sm):not(.noesis-route-label, .noesis-route-label *) {
+  text-transform: none; letter-spacing: .01em;
+}
+.noesis-app .noesis-eyebrow { font-family: var(--font-body, "Spectral", Georgia, serif); font-size: .8125rem; font-weight: 600; line-height: 1.3; }
+.noesis-app .noesis-eyebrow--sm { font-size: .75rem; }
+.noesis-app :is(.noesis-badge, .noesis-pill--mono) { font-size: .75rem; }
+
+/* Phones: the page keeps its name. The header used to hide its title row on
+   small screens, so a page opened with its toolbar and nothing said where you
+   were but the highlighted tab in the bottom bar. */
+@media (max-width: 767px) {
+  .noesis-app-main .noesis-page-header--mobile-compact > .noesis-page-header__title-row {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem;
+  }
+  .noesis-app-main .noesis-page-header--mobile-compact .noesis-page-title { font-size: 1.625rem; line-height: 1.15; text-underline-offset: 6px; }
+  .noesis-app-main .noesis-page-header--mobile-compact .noesis-margin-marker { display: none; }
+  /* The last card scrolls clear of the floating Start button and the bottom bar. */
+  .noesis-page.noesis-today-desk { padding-bottom: 6.5rem; }
+}
+/* Header tabs start where the title starts, on every page. */
+.noesis-app .noesis-page-header__tabs { justify-content: flex-start; }
+/* Mono buttons and labels set in capitals by a utility class follow the same rule. */
+.noesis-app :is([data-noesis-button], .text-label, .text-label-sm).uppercase { text-transform: none; letter-spacing: .02em; }
