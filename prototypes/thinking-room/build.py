@@ -6,7 +6,7 @@ import pathlib, re
 here = pathlib.Path(__file__).parent
 src = (here / 'instruments.source.html').read_text()
 styles, code = '', ''
-for f in ('bridge-layer.html', 'dominoes-layer.html', 'ordertrap-layer.html', 'rulebox-layer.html', 'scope-layer.html', 'noesis-layer.html', 'match-layer.html', 'crucible-layer.html', 'polish-layer.html'):
+for f in ('bridge-layer.html', 'dominoes-layer.html', 'ordertrap-layer.html', 'rulebox-layer.html', 'scope-layer.html', 'noesis-layer.html', 'match-layer.html', 'crucible-layer.html', 'polish-layer.html', 'play-layer.html'):
     t = (here / f).read_text()
     code += '\n'.join(re.findall(r'<script>(.*?)</script>', t, re.S)) + '\n'
     styles += ''.join(re.findall(r'<style[^>]*>.*?</style>', t, re.S))

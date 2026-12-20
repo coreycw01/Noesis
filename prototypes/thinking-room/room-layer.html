@@ -230,6 +230,7 @@ g.nudge, svg .nudge { animation: rm-nudge-svg 1.6s ease-in-out 3; transform-box:
     <div class="sheet-about"></div>
     <div class="sheet-body"></div>
     <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="button" class="keep-open" aria-expanded="false">Keep a line from this</button><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
+    <details id="room-plays"><summary>Your choices here are recorded anonymously</summary><p>The room keeps a record of play so its maker can see how the instruments work for people: which ones you open, how long they take, and the choices you make. Nothing you type is kept. While few people have played, a record could be matched to you by when you played.</p></details>
   </section>
   <div id="room-shelf" hidden></div>
 </div>
@@ -591,16 +592,21 @@ let lastSug = '', keptSug = '';
 const keepOpen = keepForm.querySelector('.keep-open');
 keepOpen.onclick = () => { keepForm.classList.add('open'); keepOpen.setAttribute('aria-expanded', 'true'); keepForm.querySelector('input').focus(); };
 const keepInp = keepForm.querySelector('input');
-keepForm.addEventListener('submit', () => { keptSug = keepInp.value.trim(); lastSug = ''; keepInp.classList.remove('drafted'); });
+keepForm.addEventListener('submit', () => { window.PLAY && keepInp.value.trim() && zoomed && PLAY.ev(zoomed, 'keep', { drafted: !!lastSug && keepInp.value === lastSug }); keptSug = keepInp.value.trim(); lastSug = ''; keepInp.classList.remove('drafted'); });
 keepInp.addEventListener('input', () => { lastSug = ''; keepInp.classList.remove('drafted'); });
-const sugNow = () => { if (!zoomed || zoomed === 'drawer' || !window.keepSuggest) return; const sgg = window.keepSuggest(zoomed); if (!sgg || sgg.slice(0, 160) === keptSug) return;
+const PANEL = { veil: 'vlPanel', ship: 'shPanel', sieve: 'svPanel', ladder: 'ldPanel', ice: 'icPanel', fuse: 'fuPanel', tree: 'trPanel', chair: 'chPanel', dice: 'dcPanel', distill: 'ttPanel' };
+let doneFor = null;
+const playNow = sgg => { if (!window.PLAY) return; const fin = zoomed === 'crucible' ? !!body.querySelector('[data-to]') : !!sgg;
+  if (fin && doneFor !== zoomed) { doneFor = zoomed; PLAY.ev(zoomed, 'done', PLAY.choices(zoomed)); }
+  const host = fin && document.getElementById(PANEL[zoomed]); if (host && !host.querySelector('.crowd')) { const line = PLAY.crowdLine(zoomed); if (line) host.insertAdjacentHTML('beforeend', `<p class="src crowd">${line.replace(/</g, '&lt;')}</p>`); } };
+const sugNow = () => { if (!zoomed || zoomed === 'drawer') return; if (!window.keepSuggest) return; playNow(window.keepSuggest(zoomed)); const sgg = window.keepSuggest(zoomed); if (!sgg || sgg.slice(0, 160) === keptSug) return;
   if (keepInp.value === '' || keepInp.value === lastSug) { if (keepInp.value !== sgg) { keepInp.value = sgg.slice(0, 160); lastSug = keepInp.value; keepInp.classList.add('drafted'); keepForm.classList.add('open'); keepForm.querySelector('.kept').textContent = 'Drafted from what you did. Make it yours.'; } } };
 let sugT; new MutationObserver(() => { clearTimeout(sugT); sugT = setTimeout(sugNow, 200); }).observe(body, { childList: true, subtree: true, characterData: true });
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
   localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
-  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
   about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
   const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
   body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
@@ -619,9 +625,12 @@ function open(id, o) {
   body.appendChild(st); room.classList.add('open'); room.style.setProperty('--c', `var(${I[id].c})`);
   dispatchEvent(new Event('resize'));
   enhance(id, st);
-  nudge(id);
+  nudge(id); played(id);
   setTimeout(() => sheet.querySelector('.x').focus(), 400);
 }
+function played(id) { doneFor = null; if (!window.PLAY) return; PLAY.ev(id, 'open'); PLAY.refresh();
+  const t = () => { if (zoomed === id) PLAY.ev(id, 'touch'); body.removeEventListener('pointerdown', t, true); body.removeEventListener('keydown', t, true); };
+  body.addEventListener('pointerdown', t, true); body.addEventListener('keydown', t, true); }
 function close() { if (!zoomed) return; const st0 = document.getElementById(zoomed); if (!st0) { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(st0); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
 sheet.querySelector('.x').onclick = close; document.getElementById('room-veil').onclick = close;
 sheet.querySelector('.about').onclick = e => { const on = about.classList.toggle('on'); e.target.setAttribute('aria-expanded', on); e.target.textContent = on ? 'Hide' : 'What is this?'; };
