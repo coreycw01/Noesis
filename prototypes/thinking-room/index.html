@@ -1127,7 +1127,7 @@ function drawTreeOld(){const st=S.tr,b=$('b-tree');
  const t=$('trNote');if(t)t.oninput=e=>{st.note=e.target.value}}
 
 /* ================= 11. fuse box: pre-mortem ================= */
-function drawFuse(){const st=S.fu,b=$('b-fuse');
+function drawFuseOld(){const st=S.fu,b=$('b-fuse');
  b.innerHTML=`<div class="fusebox"><div class="fplate"><span class="src">Plan</span><b>${esc(st.pi<0?(st.own||'Your plan'):PREPLANS[st.pi])}</b><span class="src">It's six months from now. It failed.</span></div><div class="fuses">${FAILS.map((f,i)=>{const nm=f.split(':')[0],p=st.pulled.includes(i);return`<button class="fuse" data-i="${i}" aria-pressed="${p}" aria-label="${esc(f)}${p?', pulled':''}"><span class="cap"></span><span class="glass"><span class="wire"></span></span><span class="cap"></span><span class="fl">${esc(nm)}</span></button>`}).join('')}</div></div>`;
  b.querySelectorAll('.fuse').forEach(x=>x.onclick=()=>{const i=+x.dataset.i;const k=st.pulled.indexOf(i);if(k>=0)st.pulled.splice(k,1);else if(st.pulled.length<2)st.pulled.push(i);else{st.pulled.shift();st.pulled.push(i)}drawFuse();$('b-fuse').querySelector(`.fuse[data-i="${i}"]`).focus()});
  let h=`<label class="src" for="fuPlan">Pick a plan</label><select class="sel" id="fuPlan">${PREPLANS.map((p,i)=>`<option value="${i}"${st.pi===i?' selected':''}>${esc(p)}</option>`).join('')}<option value="-1"${st.pi<0?' selected':''}>My own plan</option></select>${st.pi<0?`<input class="note" id="fuOwn" maxlength="70" aria-label="Your plan" placeholder="Your plan in a few words" value="${esc(st.own)}">`:''}
@@ -1396,6 +1396,16 @@ function panel() { const P = PAIRS[st.p], el = document.getElementById('brPanel'
     h += `<p class="bv-ai">In the app, Noesis builds a fresh pair every time, often from a comparison in one of your own positions, and says where each fact comes from.</p>`;
     h += `<div class="ctrl"><button class="btn" id="bvAgain">Rebuild this bridge</button><button class="btn go" id="bvNext">Another pair</button></div>`; }
   el.innerHTML = h;
+  if (st.phase === 'build' || st.phase === 'done') NOE.box(el, { id: 'bridge', label: 'What comparison are you leaning on? Noesis builds the bridge between your two ideas, with planks that hold, flex and give.', placeholder: 'e.g. Running a startup is like raising a child', button: 'Ask Noesis to build it', redraw: draw,
+    run: async (text, signal) => {
+      const r = await NOE.ask(`Analogy testing. The comparison: "${text}". Identify the two ideas A and B. Write 8 planks, each a claim "Both ..." about what A and B share: 4 or 5 that HOLD (a real shared mechanism or structure), 2 that FLEX (true but superficial, a shared word or surface feature), and 2 that GIVE (sound true but are false for one of them, and are where the comparison misleads). For each, a one-sentence reason. Then "why": two sentences on where people lean on this comparison, and "src": a real, checkable source for one fact you used, or "" if none.\nReply with only JSON: {"a":"A, capitalised","b":"B, capitalised","planks":[["hold|flex|give","Both ...","reason"], ...],"why":"...","src":"..."}`, { signal });
+      const planks = (r && r.planks || []).map(p => [String(p && p[0]).toLowerCase(), NOE.str(p && p[1], 140), NOE.str(p && p[2], 240)]).filter(p => ['hold', 'flex', 'give'].includes(p[0]) && p[1]);
+      const holds = planks.filter(p => p[0] === 'hold').length;
+      if (planks.length < 6 || holds < 3 || !r.a || !r.b) throw { code: 'invalid_json' };
+      PAIRS.push({ a: NOE.str(r.a, 50), b: NOE.str(r.b, 50), span: holds, why: NOE.str(r.why, 400) || 'Your own comparison.', src: NOE.str(r.src, 240) || 'Written by Noesis from your comparison.', planks });
+      st.p = PAIRS.length - 1; st.laid = []; st.phase = 'build'; st.step = -1; st.res = null; draw();
+      return 'Your bridge is ready to build.';
+    } });
   el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => { const k = +btn.dataset.k, at = st.laid.indexOf(k);
     if (at >= 0) st.laid.splice(at, 1); else if (st.laid.length < MAX) st.laid.push(k); draw(); const q = el.querySelector(`[data-k="${k}"]`); q && q.focus(); });
   const w = document.getElementById('bvWalk'); if (w) w.onclick = walk;
@@ -1437,9 +1447,20 @@ const draw = function () { const st = S.tr, b = document.getElementById('b-tree'
   document.getElementById('trPanel').innerHTML = `<p>Each domino is a first effect of the rule. Tip one over to see what it knocks down: the effect of the effect.</p>${n ? `<p class="say">${n === 3 ? 'All three have fallen.' : 'Keep tipping.'} ${n === 3 ? 'Which second effect would you not have predicted? That\'s the one to plan for.' : ''}</p>` : ''}${n === 3 ? `<p class="say">Write one rule you're about to set, then ask "and then what?" twice.</p><textarea class="note" rows="3" aria-label="Your rule and its effects" id="trNote">${esc(st.note)}</textarea><p class="src">Howard Marks calls this second-level thinking (The Most Important Thing, 2011). The ecologist Garrett Hardin put it as one question: "And then what?"</p>` : ''}`;
   const t = document.getElementById('trNote'); if (t) t.oninput = e => { st.note = e.target.value; };
   const P = document.getElementById('trPanel'), cur = TREES[st.sc];
-  P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Rule">${TREES.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x.tab)}</button>`).join('')}</div>`);
+  const tabs = TREES.slice(0, 3).map(x => x.tab).concat(NOE.available() || st.sc === 3 ? ['My rule'] : []);
+  P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Rule">${tabs.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x)}</button>`).join('')}</div>`);
+  if (st.sc === 3) { const host = document.createElement('div'); P.querySelector('.chips').after(host);
+    NOE.box(host, { id: 'dominoes', label: 'Write a rule you\'re about to set, at work or at home. Noesis sets up the dominoes: what it knocks over, and what those knock over.', placeholder: 'e.g. No meetings on Fridays', button: 'Ask Noesis to set them up', redraw: () => drawTree(),
+      run: async (text, signal) => {
+        const r = await NOE.ask(`Second-order thinking. The rule someone is about to set: "${text}". Write three different first effects of the rule (things that happen because of it), and for each, two second effects (what that first effect then causes). Make at least one second effect surprising but plausible, and include at least one good effect and one bad one. Each under 12 words.\nReply with only JSON: {"rule":"<the rule, tidied, under 12 words>","first":[["first effect",["second","second"]],["...",["...","..."]],["...",["...","..."]]]}`, { signal });
+        const first = (r && r.first || []).map(f => [NOE.str(f && f[0], 90), ((f && f[1]) || []).map(x => NOE.str(x, 90)).filter(Boolean).slice(0, 2)]).filter(f => f[0] && f[1].length === 2).slice(0, 3);
+        if (first.length < 3) throw { code: 'invalid_json' };
+        TREES[3] = { tab: 'My rule', d: NOE.str(r.rule, 100) || text, first, src: '' };
+        TREE.d = TREES[3].d; TREE.first = first; st.open = {}; drawTree();
+        return 'Your dominoes are standing. Tip them over.';
+      } }); }
   if (n === 3 && cur.src) P.insertAdjacentHTML('beforeend', `<p class="src">${esc(cur.src)}</p>`);
-  P.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { st.sc = +x.dataset.sc; TREE.d = TREES[st.sc].d; TREE.first = TREES[st.sc].first; st.open = {}; drawTree(); }); };
+  P.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { st.sc = +x.dataset.sc; const T = TREES[st.sc]; if (T) { TREE.d = T.d; TREE.first = T.first; st.open = {}; } drawTree(); }); };
 return draw;
 })();
 function drawTree() { DM(); }
@@ -1717,6 +1738,95 @@ return draw;
 function drawMachine() { SC(); }
 
 
+window.NOE = (() => {
+  const st = {}, HIDE = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+  let fn = null;
+  const root = document.documentElement;
+  try { if (window.claude && claude.use) claude.use('sample').then(f => { fn = f; root.classList.toggle('has-noesis', !!f); }).catch(() => {}); } catch (e) {}
+  const VOICE = 'You are Noesis, a thinking companion inside a reflective app. Write in plain, warm, specific English: sentence case, short sentences, no jargon, no exclamation marks, no therapy-speak. Use the person\'s own situation and words. Never invent facts about the person.';
+  const copy = c => ({ rate_limited: 'Noesis is busy for a minute. Try again shortly.', refused: 'Noesis won\'t write that one. Try putting it another way.', invalid_json: 'That came back garbled. Try again.', session_expired: 'Sign in again to use Noesis.', empty_completion: 'Noesis came back empty. Try a little more detail.' }[c] || 'Noesis couldn\'t answer just now. Try again.');
+  async function ask(prompt, opts = {}) {
+    if (!fn) throw { code: 'not_granted' };
+    return fn.json(VOICE + '\n\n' + prompt, { cache: false, ...opts });
+  }
+  async function limits() { try { return fn ? await fn.limits() : null; } catch (e) { return null; } }
+  // A small "ask Noesis" control that survives the instrument redrawing its panel.
+  function box(host, cfg) {
+    if (!host) return;
+    const s = st[cfg.id] || (st[cfg.id] = { v: cfg.value || '', busy: false, msg: '' });
+    if (s.gone) return;
+    const el = document.createElement('div'); el.className = 'noe'; el.dataset.noe = cfg.id;
+    const field = cfg.noInput ? '' : (cfg.multiline ? `<textarea class="note" rows="2" maxlength="${cfg.max || 240}" aria-label="${esc(cfg.label)}" placeholder="${esc(cfg.placeholder || '')}">${esc(s.v)}</textarea>` : `<input class="note" maxlength="${cfg.max || 140}" aria-label="${esc(cfg.label)}" placeholder="${esc(cfg.placeholder || '')}" value="${esc(s.v)}">`);
+    el.innerHTML = `<p class="noe-h"><span class="noe-dot" aria-hidden="true"></span>${esc(cfg.label)}</p>${field}<div class="ctrl"><button class="btn noe-go" type="button"${s.busy ? ' disabled' : ''}>${esc(s.busy ? 'Noesis is thinking…' : cfg.button)}</button>${s.busy ? '<button class="btn noe-stop" type="button">Stop</button>' : ''}</div><p class="noe-msg" aria-live="polite">${esc(s.msg)}</p>`;
+    host.appendChild(el);
+    const inp = el.querySelector('input,textarea'); if (inp) inp.oninput = e => { s.v = e.target.value; };
+    const stop = el.querySelector('.noe-stop'); if (stop) stop.onclick = () => s.ctl && s.ctl.abort();
+    el.querySelector('.noe-go').onclick = async () => {
+      if (!cfg.noInput && !s.v.trim()) { inp && inp.focus(); s.msg = cfg.empty || 'Write a line first.'; el.querySelector('.noe-msg').textContent = s.msg; return; }
+      s.busy = true; s.msg = ''; s.ctl = new AbortController(); cfg.redraw ? cfg.redraw() : rerender();
+      try { const note = await cfg.run(s.v.trim(), s.ctl.signal); s.msg = note || ''; }
+      catch (e) { s.msg = e && e.code === 'cancelled' ? '' : copy(e && e.code); if (e && HIDE.includes(e.code)) { s.gone = true; root.classList.remove('has-noesis'); } }
+      s.busy = false; cfg.redraw ? cfg.redraw() : rerender();
+    };
+    function rerender() { const n = document.querySelector(`.noe[data-noe="${cfg.id}"]`); if (!n) return; const h = n.parentNode; n.remove(); box(h, cfg); }
+  }
+  const str = (x, n = 200) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+  return { ask, box, limits, str, state: st, available: () => !!fn };
+})();
+
+/* ---------- each game drafts its own keep line when you finish it ---------- */
+window.keepSuggest = id => { try {
+  const low = s => s.charAt(0).toLowerCase() + s.slice(1);
+  if (id === 'veil') { const st = S.vl; if (st.step !== 2) return null; return st.v === st.f ? 'My sense of what\'s fair held once I knew my seat.' : 'Knowing my seat changed what I called fair. Where else am I judging from my seat?'; }
+  if (id === 'ship') { const st = S.sh; if (st.step !== 2) return null; return st.n === null ? 'I said it stays the same ship with every plank replaced: sameness, for me, is the story, not the parts.' : `It stopped being the same ship for me at ${st.n} of 20 new planks.`; }
+  if (id === 'ladder' || id === 'ice') { const st = S[id], C = SORTS[id]; if (!st.checked) return null;
+    if (id === 'ice') { const b = C.items.find(x => x[1] === 'Belief'); return b ? `The belief under it: "${b[0]}". That's the layer to change.` : null; }
+    const saw = C.items.filter(x => x[1] === 'Saw').map(x => x[0]); return `What I actually saw: ${saw.join('; ')}. Everything above that, I added.`; }
+  if (id === 'dice') { const st = S.dc; if (!st.f.every(x => x !== null)) return null; if (st.noe && st.noe.ideas) return st.noe.ideas[0]; return `Try it as ${low(DICE['A viewpoint'][st.f[0]]).replace(/[:?].*$/, '')}, with the limit: ${low(DICE['A constraint'][st.f[1]])}.`; }
+  if (id === 'fuse') { const st = S.fu; if (st.pulled.length !== 2) return null; const fx = st.pulled.map(i => st.fix[i]).filter(Boolean); return fx.length ? `This week: ${fx.join('; ')}` : `Before it fails: guard against ${st.pulled.map(i => low(FAILS[i].split(':')[0])).join(' and ')}. This week I will `; }
+  if (id === 'tree') { const st = S.tr; if (Object.values(st.open).filter(Boolean).length < 3) return null; return `Before I set "${TREE.d}", I'll plan for this: `; }
+  if (id === 'chair') { const st = S.ch; if (st.step <= CHQ.length) return null; return st.noeLine ? `What they might feel: ${st.noeLine.line}` : (st.c ? st.c : 'From their chair, what I couldn\'t see from mine: '); }
+  if (id === 'sieve') { const st = S.sv; if (!st.run) return null; return `A flag isn't a verdict. When the thing is rare, most flags are false alarms. I guessed ${st.g}%; it was about 8%.`; }
+  if (id === 'distill') { const st = S.cal, i = [5, 4, 3, 2, 1].find(j => st.txt[j] && st.txt[j].trim()); if (i === undefined) return null; const w = DCON[st.ci] ? DCON[st.ci].w : 'My word'; return `${w}, in ${CD[i]} word${CD[i] > 1 ? 's' : ''}: ${st.txt[i].trim()}`; }
+  return null; } catch (e) { return null; } };
+
+/* ---------- the fuse box: Noesis says how each pulled fuse blew for your plan ---------- */
+function drawFuse() {
+  drawFuseOld();
+  const st = S.fu, P = $('fuPanel'); if (!P || st.pulled.length !== 2) return;
+  const plan = st.pi < 0 ? (st.own || '') : PREPLANS[st.pi];
+  if (st.noe && st.noe.key === plan + st.pulled.join()) {
+    P.insertAdjacentHTML('beforeend', `<div class="noe-out">${st.noe.items.map(x => `<p><b>${esc(x.fuse)}.</b> ${esc(x.how)}</p>`).join('')}</div>`);
+  }
+  NOE.box(P, { id: 'fuse', noInput: true, label: 'Noesis can tell the story of how these two fuses blew for this plan, and suggest a first step for each.', button: 'Ask Noesis how it failed',
+    redraw: drawFuse,
+    run: async (_, signal) => {
+      if (!plan.trim()) throw { code: 'empty_completion' };
+      const fuses = st.pulled.map(i => FAILS[i]);
+      const r = await NOE.ask(`Pre-mortem. The plan: "${plan}". Imagine it is six months later and the plan failed. The person thinks these two causes are the most likely:\n1. ${fuses[0]}\n2. ${fuses[1]}\nFor each cause, write how it most plausibly played out for this specific plan (two sentences, past tense, concrete), and one first step they could take this week to prevent it (one sentence, starting with a verb, small enough to do in under an hour).\nReply with only JSON: {"items":[{"fuse":"<short cause name>","how":"...","fix":"..."},{"fuse":"...","how":"...","fix":"..."}]}`, { signal });
+      const items = (r && r.items || []).slice(0, 2).map(x => ({ fuse: NOE.str(x.fuse, 40), how: NOE.str(x.how, 320), fix: NOE.str(x.fix, 120) }));
+      if (items.length < 2) throw { code: 'invalid_json' };
+      st.noe = { key: plan + st.pulled.join(), items };
+      st.pulled.forEach((i, j) => { if (!st.fix[i]) st.fix[i] = items[j].fix; });
+      return 'Noesis filled in a first step for each. Change them to suit you.';
+    } });
+}
+
+/* ---------- two chairs: what they might say that you didn't ---------- */
+function chairNoesis() {
+  const st = S.ch, P = $('chPanel'); if (!P || st.step <= CHQ.length) return;
+  const SIT = ['A coworker keeps interrupting you in meetings.', 'Your sister says you never call.', 'A friend has cancelled on you three times this month.'];
+  const sit = st.si < 3 ? SIT[st.si || 0] : (st.own || 'A situation with someone');
+  if (st.noeLine) P.insertAdjacentHTML('beforeend', `<div class="noe-out"><p class="say">${esc(st.noeLine.line)}</p><p>${esc(st.noeLine.why)}</p></div>`);
+  NOE.box(P, { id: 'chair', noInput: true, label: 'Noesis can sit in their chair too, and say one thing they might feel that your answers didn\'t reach.', button: 'Ask Noesis to sit in their chair', redraw: drawChair,
+    run: async (_, signal) => {
+      const r = await NOE.ask(`Empty-chair exercise. Situation: "${sit}". The person's own side: "${NOE.str(st.a, 400)}". Answering as the other person, they wrote: ${CHQ.map((q, i) => `"${q}" -> "${NOE.str(st.b[i], 300)}"`).join('; ')}.\nWrite one thing the other person might plausibly feel or want that the person's answers did not touch. Be generous to the other person but not saccharine. Then one sentence on why it might matter.\nReply with only JSON: {"line":"<first person, as the other person, under 30 words>","why":"<one sentence>"}`, { signal });
+      if (!r || !r.line) throw { code: 'invalid_json' };
+      st.noeLine = { line: NOE.str(r.line, 220), why: NOE.str(r.why, 220) };
+    } });
+}
+
+
 /* ---------- the wingback armchair, shared with the room ---------- */
 // x0: the back edge; fy: floor; k: pixels per inch; dir: 1 faces right, -1 faces left.
 function wingChair(x0, fy, k, dir, fill, ink = 'var(--ink)') {
@@ -1769,7 +1879,8 @@ function drawChair(anim) {
   const c = $('chC'); if (c) c.oninput = e => { st.c = e.target.value; };
   $('chPanel').querySelectorAll('[data-si]').forEach(x => x.onclick = () => { const ta = $('chA'); if (ta) st.a = ta.value; st.si = +x.dataset.si; drawChair(); });
   const ow = $('chOwn'); if (ow) ow.oninput = e => { st.own = e.target.value; };
-  const a = $('chAgain'); if (a) a.onclick = () => { st.step = 0; st.b = []; st.c = ''; drawChair(); };
+  const a = $('chAgain'); if (a) a.onclick = () => { st.step = 0; st.b = []; st.c = ''; st.noeLine = null; drawChair(); };
+  chairNoesis();
 }
 
 /* ---------- three dice, as in the room ---------- */
@@ -2010,7 +2121,7 @@ function draw() {
     else if (heat === 1) h = head + `<p class="say">What actually holds each one up?</p><p>Only what you've seen or recorded counts. A conviction isn't evidence, however strongly you feel it.</p>`
       + (st.ci >= 0 ? C.as.map((a, i) => st.keep.includes(i) ? `<p class="case">${esc(a[0])}</p><div class="chips"><button class="btn" data-ev="${i}:1" aria-pressed="${st.ev[i] === 1}">I have evidence</button><button class="btn" data-ev="${i}:0" aria-pressed="${st.ev[i] === 0}">I just believe it</button></div>` : '').join('') : `<p class="case">${esc(st.ownA || 'Your assumption')}</p><div class="chips"><button class="btn" data-os="yes" aria-pressed="${st.ownS === 'yes'}">I have evidence</button><button class="btn" data-os="no" aria-pressed="${st.ownS === 'no'}">I just believe it</button></div>`)
       + `<div class="ctrl"><button class="btn go" id="crNext"${st.ci >= 0 ? (st.keep.some(i => st.ev[i] === undefined) ? ' disabled' : '') : (st.ownS ? '' : ' disabled')}>Turn up the heat</button></div>`;
-    else if (heat === 2) h = head + `<p class="say">The strongest case against it.</p>` + (st.ci >= 0 ? `<p class="case">${esc(C.ob)}</p>` : `<textarea class="note" id="crO" rows="3" placeholder="The best version of the objection, not the easiest" aria-label="The strongest objection">${esc(st.ownO)}</textarea><p class="src">In the app, Noesis brings this for your claim, with its source.</p>`)
+    else if (heat === 2) h = head + `<p class="say">The strongest case against it.</p>` + (st.ci >= 0 ? `<p class="case">${esc(C.ob)}</p>${C.srcs && C.srcs.length ? `<p class="src">Sources Noesis found: ${C.srcs.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join('; ')}</p>` : ''}` : `<textarea class="note" id="crO" rows="3" placeholder="The best version of the objection, not the easiest" aria-label="The strongest objection">${esc(st.ownO)}</textarea><p class="src">In the app, Noesis brings this for your claim, with its source.</p>`)
       + `<p>What does it do to the claim?</p><div class="chips">${['It holds', 'It dents it', 'It breaks it'].map((v, i) => `<button class="btn" data-vd="${i}" aria-pressed="${st.verdict === i}">${v}</button>`).join('')}</div><div class="ctrl"><button class="btn go" id="crNext"${st.verdict === null ? ' disabled' : ''}>Turn up the heat</button></div>`;
     else if (heat === 3) h = head + `<p class="say">Does it survive as written?</p><p>${st.verdict === 0 ? 'If the claim came through whole, leave it as it is.' : 'Tap the words the challenge burnt. They melt out of the claim.'}</p><div class="chips">${C.c.split(/\s+/).map((w, i) => `<button class="btn" data-gw="${i}" aria-pressed="${st.gone.includes(i)}">${esc(w)}</button>`).join('')}</div>`
       + (st.ci >= 0 && st.gone.length === 0 && st.verdict !== 0 ? `<p class="src">Look for the words that claim more than the evidence does: "everyone", "always", "makes".</p>` : '') + `<div class="ctrl"><button class="btn go" id="crNext">Turn up the heat</button></div>`;
@@ -2019,6 +2130,16 @@ function draw() {
   }
   el.innerHTML = `<div class="cr-art">${art(W)}</div><div class="cr-panel">${h}</div>`;
   bind();
+  if (st.started && st.ci === -1 && st.heat === 0 && window.NOE) NOE.box(el.querySelector('.cr-panel'), { id: 'crucible', noInput: true, label: 'Or let Noesis do what it does in the app: name what your claim rests on and bring the strongest case against it, with sources.', button: 'Ask Noesis to heat it', redraw: draw,
+    run: async (_, signal) => {
+      const lim = await NOE.limits(), web = !!(lim && lim.webSearch);
+      const r = await NOE.ask(`The Crucible. A person holds this claim: "${st.own}". 1) Name exactly three assumptions it rests on (things that must already be true), each under 14 words. 2) Write the strongest case against the claim: the best version of the objection, not the easiest, in 2-4 sentences, naming a real study, figure or expert where one exists${web ? ' (search for it)' : ''}. Never invent a study. 3) Suggest a narrower version of the claim that survives the objection, one sentence.\nReply with only JSON: {"as":["...","...","..."],"ob":"...","rev":"...","sources":[{"title":"...","url":"https://..."}]}`, { signal, webSearch: web || undefined });
+      const as = (r && r.as || []).map(x => NOE.str(x, 120)).filter(Boolean).slice(0, 3);
+      if (as.length < 2 || !r.ob) throw { code: 'invalid_json' };
+      const srcs = (r.sources || []).filter(s => s && /^https:\/\//.test(String(s.url))).slice(0, 3).map(s => ({ url: String(s.url), title: NOE.str(s.title, 90) }));
+      CLAIMS.push({ c: st.own, as: as.map(x => [x, 0]), ob: NOE.str(r.ob, 700), burn: [], rev: NOE.str(r.rev, 200), srcs });
+      st.ci = CLAIMS.length - 1; draw();
+    } });
 }
 function bind() {
   const q = s => el.querySelectorAll(s), one = id => el.querySelector('#' + id);
@@ -2111,14 +2232,46 @@ function sortPanel(k) {
   sortPanelOld(k);
   const st = S[k], P = $(SORTS[k].panel); if (st.sc === undefined) st.sc = 0;
   const chips = document.createElement('div'); chips.className = 'chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Situation');
-  chips.innerHTML = SORTSETS[k].map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x.tab)}</button>`).join('');
+  const tabs = SORTSETS[k].slice(0, 3).map(x => x.tab).concat(NOE.available() || st.sc === 3 ? ['Mine'] : []);
+  chips.innerHTML = tabs.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x)}</button>`).join('');
   P.prepend(chips);
-  chips.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { const i = +b.dataset.sc, set = SORTSETS[k][i]; st.sc = i; SORTS[k].items = set.items; SORTS[k].ask = set.ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k); });
+  if (st.sc === 3) sortNoesis(k, chips);
+  chips.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { const i = +b.dataset.sc, set = SORTSETS[k][i]; st.sc = i; if (!set) { sortPanel(k); return; } SORTS[k].items = set.items; SORTS[k].ask = set.ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k); });
+}
+/* Your own situation, written into cards by Noesis. You still do the sorting. */
+function sortNoesis(k, after) {
+  const ice = k === 'ice', cats = SORTS[k].cats;
+  const host = document.createElement("div"); after.parentNode.appendChild(host);
+  NOE.box(host, { id: 'sort-' + k, multiline: true, label: ice ? 'What keeps happening to you? Noesis turns it into four thoughts, one per layer, for you to sink.' : 'What happened that bothered you? Noesis turns it into five thoughts, from what you saw to what you did, for you to place.',
+    placeholder: ice ? 'e.g. I keep ending up arguing with my dad at family dinners' : 'e.g. My friend saw my message and didn\'t reply', button: 'Ask Noesis to write the cards', redraw: () => sortPanel(k),
+    run: async (text, signal) => {
+      const spec = ice ? `Use the iceberg model from systems thinking. Write exactly 4 short first-person thoughts, one for each layer: "Event" (what happened this time), "Pattern" (how often or when it repeats), "Structure" (the setup, schedule, rule or environment that produces the pattern), "Belief" (the assumption or mental model that keeps the structure in place).`
+        : `Use Chris Argyris's ladder of inference. Write exactly 5 short first-person thoughts: 2 at "Saw" (only what a camera or a record would show, no interpretation), 1 at "Read into it" (an interpretation of what it means), 1 at "Concluded" (a judgement about the person or situation), 1 at "Acted" (what they will do because of it).`;
+      const r = await NOE.ask(`${spec} Make them specific to this situation, under 14 words each, and plausible things this person might really think. Situation: "${text}".\nAlso write "ask": one sentence restating the situation in second person.\nReply with only JSON: {"ask":"...","items":[["thought","${cats[0]}"], ...]}`, { signal });
+      const items = (r && r.items || []).map(x => [NOE.str(x && x[0], 120), String(x && x[1])]).filter(x => x[0] && cats.includes(x[1]));
+      if (items.length < (ice ? 4 : 5)) throw { code: 'invalid_json' };
+      for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+      SORTSETS[k][3] = { tab: 'Mine', ask: NOE.str(r.ask, 200) + (ice ? ' Sink each thought to the layer where it belongs, then check.' : ' Put each thought on the rung where it belongs, then check.'), items };
+      const st = S[k]; SORTS[k].items = items; SORTS[k].ask = SORTSETS[k][3].ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k);
+      return 'Your cards are in the tray.';
+    } });
 }
 /* ---------- the dice: why a constraint helps ---------- */
 function dicePanel() {
   dicePanelOld();
   const st = S.dc, P = $('dcPanel');
+  if (st.thrown > 0 && P && st.f.every(x => x !== null)) {
+    const sit = st.si < 0 ? (st.own || '') : SITUATIONS[st.si], faces = DK.map((k, i) => `${k}: ${DICE[k][st.f[i]]}`), key = sit + faces.join();
+    if (st.noe && st.noe.key === key) P.insertAdjacentHTML('beforeend', `<div class="noe-out">${st.noe.ideas.map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
+    else NOE.box(P, { id: 'dice', noInput: true, label: 'Noesis can look through all three dice at your situation and name options you might not have.', button: 'Ask Noesis what it sees', redraw: dicePanel,
+      run: async (_, signal) => {
+        if (!sit.trim()) throw { code: 'empty_completion' };
+        const r = await NOE.ask(`Someone is stuck on: "${sit}". They threw three dice: ${faces.join('; ')}. Looking through all three at once, name three specific options or reframes they probably haven't considered. Each one sentence, concrete, different from each other, and genuinely shaped by the dice.\nReply with only JSON: {"ideas":["...","...","..."]}`, { signal });
+        const ideas = (r && r.ideas || []).map(x => NOE.str(x, 220)).filter(Boolean).slice(0, 3);
+        if (!ideas.length) throw { code: 'invalid_json' };
+        st.noe = { key, ideas };
+      } });
+  }
   if (st.thrown > 0 && P && !P.querySelector('.dc-why')) P.insertAdjacentHTML('beforeend', '<p class="src dc-why">Why a limit helps: in Haught-Tromp\'s "Green Eggs and Ham" studies (2017), people wrote more creative rhymes when they were told which word to use than when they were free to pick any.</p>');
 }
 
@@ -2185,6 +2338,16 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 #b-rule .rb-step.on .t { fill: var(--ink); font-weight: 600; }
 #b-rule .rb-step.done { opacity: .55; }
 </style><style>#b-machine #scKnob { cursor: pointer; }</style><style>
+.noe { display: none; margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--c, var(--ink)) 45%, transparent); background: color-mix(in srgb, var(--c, var(--ink)) 6%, transparent); }
+html.has-noesis .noe { display: block; }
+.noe-h { margin: 0 0 8px; font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; }
+.noe-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--ink)); transform: translateY(1px); }
+.noe .ctrl { margin-top: 8px; }
+.noe-msg { margin: 6px 0 0; font-size: 13.5px; color: var(--quiet); }
+.noe-msg:empty { display: none; }
+.noe-out { margin: 10px 0; padding-left: 12px; border-left: 3px solid var(--c, var(--ink)); }
+.noe-out a { color: inherit; }
+</style><style>
 /* The iceberg: a berg in water. The top layer sits above the waterline; the rest are under it. */
 .berg .sea { background: linear-gradient(color-mix(in srgb, #4F86A8 30%, transparent), color-mix(in srgb, #4F86A8 55%, transparent)); border-top: 2px dashed #4F86A8; }
 .berg .row { background: none; border: 0; isolation: isolate; }
@@ -2434,6 +2597,21 @@ html.room-day .flame { opacity: .55; }
 .sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
 .sheet-keep .kept { font-size: 14px; color: var(--quiet); }
 @media (max-width: 560px) { .sheet-head { padding: 14px 16px 10px; } .sheet-head h2 { font-size: 25px; } .sheet-head .tools { grid-row: 1; } .sheet-head .goal, .sheet-head .where { grid-column: 1 / -1; } .sheet-head .goal { font-size: 15px; } }
+
+/* First move: the thing to touch first glows until you touch anything. */
+.nudge { animation: rm-nudge 1.6s ease-in-out 3; }
+@keyframes rm-nudge { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c, var(--ink)) 0%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c, var(--ink)) 28%, transparent); } }
+g.nudge, svg .nudge { animation: rm-nudge-svg 1.6s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes rm-nudge-svg { 0%, 100% { transform: none; } 30% { transform: translateY(-4px); } 60% { transform: translateY(0); } }
+.sheet-keep .keep-open { display: none; }
+@media (max-width: 560px) {
+  .sheet-keep { padding: 10px 14px 12px; }
+  .sheet-keep:not(.open) label, .sheet-keep:not(.open) input, .sheet-keep:not(.open) button[type=submit] { display: none; }
+  .sheet-keep:not(.open) .keep-open { display: inline-block; background: none; color: var(--ink); border: 1.5px solid var(--hair); }
+  .sheet-keep:not(.open) .kept:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nudge, g.nudge, svg .nudge { animation: none; outline: 2px solid var(--c, var(--ink)); outline-offset: 3px; } }
+#keep-text.drafted { border-color: var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 7%, var(--sheet)); }
 #room.drawer-open .sheet-keep, #room.drawer-open .sheet-head .about { display: none; }
 .slips { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 760px; }
 .slips li { padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); border-left: 3px solid var(--sc, var(--accent)); margin: 10px 0; }
@@ -2471,7 +2649,7 @@ html.room-day .flame { opacity: .55; }
       <div class="tools"><button type="button" class="about">What is this?</button><button type="button" class="x" aria-label="Put it back">×</button></div></div>
     <div class="sheet-about"></div>
     <div class="sheet-body"></div>
-    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
+    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="button" class="keep-open" aria-expanded="false">Keep a line from this</button><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
   </section>
   <div id="room-shelf" hidden></div>
 </div>
@@ -2829,11 +3007,20 @@ function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o
   body.innerHTML = list.length ? `<ul class="slips">${list.map(k => `<li style="--sc:var(${I[k.id] ? I[k.id].c : '--accent'})"><b>${I[k.id] ? I[k.id].n : 'A note'}</b><p>${esc2(k.text)}</p><small>${ago(k.at)}</small></li>`).join('')}</ul>` : `<p class="slips-empty">Nothing here yet. Finish an instrument and keep one line from it.</p>`;
   room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--accent)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
 const keepForm = sheet.querySelector('.sheet-keep');
+let lastSug = '', keptSug = '';
+const keepOpen = keepForm.querySelector('.keep-open');
+keepOpen.onclick = () => { keepForm.classList.add('open'); keepOpen.setAttribute('aria-expanded', 'true'); keepForm.querySelector('input').focus(); };
+const keepInp = keepForm.querySelector('input');
+keepForm.addEventListener('submit', () => { keptSug = keepInp.value.trim(); lastSug = ''; keepInp.classList.remove('drafted'); });
+keepInp.addEventListener('input', () => { lastSug = ''; keepInp.classList.remove('drafted'); });
+const sugNow = () => { if (!zoomed || zoomed === 'drawer' || !window.keepSuggest) return; const sgg = window.keepSuggest(zoomed); if (!sgg || sgg.slice(0, 160) === keptSug) return;
+  if (keepInp.value === '' || keepInp.value === lastSug) { if (keepInp.value !== sgg) { keepInp.value = sgg.slice(0, 160); lastSug = keepInp.value; keepInp.classList.add('drafted'); keepForm.classList.add('open'); keepForm.querySelector('.kept').textContent = 'Drafted from what you did. Make it yours.'; } } };
+let sugT; new MutationObserver(() => { clearTimeout(sugT); sugT = setTimeout(sugNow, 200); }).observe(body, { childList: true, subtree: true, characterData: true });
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
   localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
-  keepForm.querySelector('.kept').textContent = '';
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
   const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
   body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
@@ -2841,7 +3028,7 @@ function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb =
 function open(id, o) {
   if (id === 'drawer') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
-  keepForm.querySelector('.kept').textContent = '';
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
   const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   const plate = st.querySelector('.plate'); const intro = plate.querySelector('h2 + p'); const dl = plate.querySelector('dl');
@@ -2852,6 +3039,7 @@ function open(id, o) {
   body.appendChild(st); room.classList.add('open'); room.style.setProperty('--c', `var(${I[id].c})`);
   dispatchEvent(new Event('resize'));
   enhance(id, st);
+  nudge(id);
   setTimeout(() => sheet.querySelector('.x').focus(), 400);
 }
 function close() { if (!zoomed) return; const st0 = document.getElementById(zoomed); if (!st0) { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(st0); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
@@ -2861,6 +3049,10 @@ document.querySelectorAll('section.station').forEach(st => shelf.appendChild(st)
 document.getElementById('room-time').onclick = e => { const night = document.documentElement.classList.toggle('room-night'); document.documentElement.classList.toggle('room-day', !night); e.target.textContent = night ? 'Day' : 'Night'; dispatchEvent(new Event('resize')); };
 
 /* ---------- small UX repairs on the instruments themselves ---------- */
+const FIRST = { veil: '#vlPanel .switch .btn', ship: '#b-ship .pl[data-i="13"]', ice: '#b-ice .tray .tag', ladder: '#b-ladder .tray .tag', dice: '#dcThrow', fuse: '#b-fuse .fuse', tree: '#b-tree .valve', bridge: '#brPanel [data-k]', chair: '#chA', sieve: '#svRun', rule: '#rbPanel .btn.go, #b-rule .btn.go', machine: '#scFocus, #scPanel .btn.go' };
+function nudge(id) { setTimeout(() => { const st = document.getElementById(id); if (!st) return; const el = (FIRST[id] && document.querySelector(FIRST[id])) || st.querySelector('.live .btn.go:not([disabled])'); if (!el) return;
+  el.classList.add('nudge'); const off = () => { el.classList.remove('nudge'); body.removeEventListener('pointerdown', off, true); body.removeEventListener('keydown', off, true); };
+  body.addEventListener('pointerdown', off, true); body.addEventListener('keydown', off, true); }, 650); }
 function enhance(id, st) {
   if (st.dataset.rm) return; st.dataset.rm = 1;
   if (id === 'ladder' || id === 'ice') {

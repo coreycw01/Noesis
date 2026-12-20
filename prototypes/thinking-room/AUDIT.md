@@ -443,3 +443,37 @@ Where an 8 is only just an 8:
 - **Telescope fit:** good, but the link is mood, not mechanism.
 - **Ladder look:** the rows still read partly as boxes.
 - **Phone everywhere:** the sheet is long on a phone, and the keep line covers the bottom of each game until you scroll.
+
+### Round 6 (20 December): pushing toward 10
+What I researched:
+- **Explorable explanations** (Nicky Case's design notes) and **wordless game onboarding** (Super Mario Bros. World 1-1, Portal). Teach the first move by making it obvious, not by explaining it. Text comes last. End in a sandbox where you bring your own material.
+- **What the artifact platform can do.** A page can ask Claude, with web search, on the viewer's own account. So real Noesis can run inside the prototype, not just be described.
+
+What changed, across all instruments:
+- **Real Noesis** in eight instruments, inside a Claude viewer:
+  - The ladder and the iceberg turn your situation into cards for you to sort.
+  - The dominoes turn your rule into effects and second effects.
+  - The fuse box tells the story of how your two fuses blew, and fills in a first step for each.
+  - The dice name three options that the throw opens up for your situation.
+  - The bridge builds planks for your own comparison.
+  - The crucible names what your claim rests on and brings the strongest objection, with sources it searched for.
+  - The two chairs say one thing the other person might feel that your answers missed.
+  - Outside a viewer, or if the person says no, this step stays hidden and the written cases work as before. Claude's answers are always shown as text.
+- **Each game drafts your keep line** from what you did. For example: "It stopped being the same ship for me at 3 of 20 new planks", or the belief at the bottom of your iceberg. You edit it; it's marked as drafted until you do.
+- **A wordless first move.** The thing to touch first glows or lifts briefly when a game opens, and stops as soon as you touch anything.
+- **Phone sheet.** The keep line folds into one button until you finish or tap it, which gives the game about 100px more room.
+
+Scores now. Changes from round 5 are in bold; everything else stays as round 5.
+
+| Category | Was | Now | Why |
+|---|---|---|---|
+| Takeaway | 8–9 | **9** everywhere a game has a clear end | Lines are drafted from your own result |
+| Clarity | 8 | **9** | The first move shows itself; the text is backup |
+| Phone | 8 | **9** | Game first; the keep line folds away |
+| Play: ladder, iceberg, dominoes, fuse, dice, bridge, crucible, chairs | 8 | **9** | Your own situation, written by Noesis, in a Claude viewer |
+| Grounding: crucible | 8 | **9** | The objection comes with sources found for your claim |
+
+What still stands between these and 10. None of it can be fixed with more polish:
+1. **People playing it.** A 10 needs proof that people who've never seen it get it, finish it and come back. The next step is to share the artifact with five people and watch, or record anonymous plays (choices only, never their words) with the platform's shared database, so the results can be read here.
+2. **Real spread of answers** for the ship, the chairs and the dominoes. There's no published data, so that needs the same play records.
+3. **Swappable objects.** The telescope and the hourglass are good metaphors but not the mechanism itself. A 10 there would mean an object nobody would swap out.

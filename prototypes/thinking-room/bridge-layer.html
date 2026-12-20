@@ -127,6 +127,16 @@ function panel() { const P = PAIRS[st.p], el = document.getElementById('brPanel'
     h += `<p class="bv-ai">In the app, Noesis builds a fresh pair every time, often from a comparison in one of your own positions, and says where each fact comes from.</p>`;
     h += `<div class="ctrl"><button class="btn" id="bvAgain">Rebuild this bridge</button><button class="btn go" id="bvNext">Another pair</button></div>`; }
   el.innerHTML = h;
+  if (st.phase === 'build' || st.phase === 'done') NOE.box(el, { id: 'bridge', label: 'What comparison are you leaning on? Noesis builds the bridge between your two ideas, with planks that hold, flex and give.', placeholder: 'e.g. Running a startup is like raising a child', button: 'Ask Noesis to build it', redraw: draw,
+    run: async (text, signal) => {
+      const r = await NOE.ask(`Analogy testing. The comparison: "${text}". Identify the two ideas A and B. Write 8 planks, each a claim "Both ..." about what A and B share: 4 or 5 that HOLD (a real shared mechanism or structure), 2 that FLEX (true but superficial, a shared word or surface feature), and 2 that GIVE (sound true but are false for one of them, and are where the comparison misleads). For each, a one-sentence reason. Then "why": two sentences on where people lean on this comparison, and "src": a real, checkable source for one fact you used, or "" if none.\nReply with only JSON: {"a":"A, capitalised","b":"B, capitalised","planks":[["hold|flex|give","Both ...","reason"], ...],"why":"...","src":"..."}`, { signal });
+      const planks = (r && r.planks || []).map(p => [String(p && p[0]).toLowerCase(), NOE.str(p && p[1], 140), NOE.str(p && p[2], 240)]).filter(p => ['hold', 'flex', 'give'].includes(p[0]) && p[1]);
+      const holds = planks.filter(p => p[0] === 'hold').length;
+      if (planks.length < 6 || holds < 3 || !r.a || !r.b) throw { code: 'invalid_json' };
+      PAIRS.push({ a: NOE.str(r.a, 50), b: NOE.str(r.b, 50), span: holds, why: NOE.str(r.why, 400) || 'Your own comparison.', src: NOE.str(r.src, 240) || 'Written by Noesis from your comparison.', planks });
+      st.p = PAIRS.length - 1; st.laid = []; st.phase = 'build'; st.step = -1; st.res = null; draw();
+      return 'Your bridge is ready to build.';
+    } });
   el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => { const k = +btn.dataset.k, at = st.laid.indexOf(k);
     if (at >= 0) st.laid.splice(at, 1); else if (st.laid.length < MAX) st.laid.push(k); draw(); const q = el.querySelector(`[data-k="${k}"]`); q && q.focus(); });
   const w = document.getElementById('bvWalk'); if (w) w.onclick = walk;

@@ -35,9 +35,20 @@ const draw = function () { const st = S.tr, b = document.getElementById('b-tree'
   document.getElementById('trPanel').innerHTML = `<p>Each domino is a first effect of the rule. Tip one over to see what it knocks down: the effect of the effect.</p>${n ? `<p class="say">${n === 3 ? 'All three have fallen.' : 'Keep tipping.'} ${n === 3 ? 'Which second effect would you not have predicted? That\'s the one to plan for.' : ''}</p>` : ''}${n === 3 ? `<p class="say">Write one rule you're about to set, then ask "and then what?" twice.</p><textarea class="note" rows="3" aria-label="Your rule and its effects" id="trNote">${esc(st.note)}</textarea><p class="src">Howard Marks calls this second-level thinking (The Most Important Thing, 2011). The ecologist Garrett Hardin put it as one question: "And then what?"</p>` : ''}`;
   const t = document.getElementById('trNote'); if (t) t.oninput = e => { st.note = e.target.value; };
   const P = document.getElementById('trPanel'), cur = TREES[st.sc];
-  P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Rule">${TREES.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x.tab)}</button>`).join('')}</div>`);
+  const tabs = TREES.slice(0, 3).map(x => x.tab).concat(NOE.available() || st.sc === 3 ? ['My rule'] : []);
+  P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Rule">${tabs.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x)}</button>`).join('')}</div>`);
+  if (st.sc === 3) { const host = document.createElement('div'); P.querySelector('.chips').after(host);
+    NOE.box(host, { id: 'dominoes', label: 'Write a rule you\'re about to set, at work or at home. Noesis sets up the dominoes: what it knocks over, and what those knock over.', placeholder: 'e.g. No meetings on Fridays', button: 'Ask Noesis to set them up', redraw: () => drawTree(),
+      run: async (text, signal) => {
+        const r = await NOE.ask(`Second-order thinking. The rule someone is about to set: "${text}". Write three different first effects of the rule (things that happen because of it), and for each, two second effects (what that first effect then causes). Make at least one second effect surprising but plausible, and include at least one good effect and one bad one. Each under 12 words.\nReply with only JSON: {"rule":"<the rule, tidied, under 12 words>","first":[["first effect",["second","second"]],["...",["...","..."]],["...",["...","..."]]]}`, { signal });
+        const first = (r && r.first || []).map(f => [NOE.str(f && f[0], 90), ((f && f[1]) || []).map(x => NOE.str(x, 90)).filter(Boolean).slice(0, 2)]).filter(f => f[0] && f[1].length === 2).slice(0, 3);
+        if (first.length < 3) throw { code: 'invalid_json' };
+        TREES[3] = { tab: 'My rule', d: NOE.str(r.rule, 100) || text, first, src: '' };
+        TREE.d = TREES[3].d; TREE.first = first; st.open = {}; drawTree();
+        return 'Your dominoes are standing. Tip them over.';
+      } }); }
   if (n === 3 && cur.src) P.insertAdjacentHTML('beforeend', `<p class="src">${esc(cur.src)}</p>`);
-  P.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { st.sc = +x.dataset.sc; TREE.d = TREES[st.sc].d; TREE.first = TREES[st.sc].first; st.open = {}; drawTree(); }); };
+  P.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { st.sc = +x.dataset.sc; const T = TREES[st.sc]; if (T) { TREE.d = T.d; TREE.first = T.first; st.open = {}; } drawTree(); }); };
 return draw;
 })();
 function drawTree() { DM(); }

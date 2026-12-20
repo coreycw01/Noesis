@@ -76,7 +76,7 @@ function draw() {
     else if (heat === 1) h = head + `<p class="say">What actually holds each one up?</p><p>Only what you've seen or recorded counts. A conviction isn't evidence, however strongly you feel it.</p>`
       + (st.ci >= 0 ? C.as.map((a, i) => st.keep.includes(i) ? `<p class="case">${esc(a[0])}</p><div class="chips"><button class="btn" data-ev="${i}:1" aria-pressed="${st.ev[i] === 1}">I have evidence</button><button class="btn" data-ev="${i}:0" aria-pressed="${st.ev[i] === 0}">I just believe it</button></div>` : '').join('') : `<p class="case">${esc(st.ownA || 'Your assumption')}</p><div class="chips"><button class="btn" data-os="yes" aria-pressed="${st.ownS === 'yes'}">I have evidence</button><button class="btn" data-os="no" aria-pressed="${st.ownS === 'no'}">I just believe it</button></div>`)
       + `<div class="ctrl"><button class="btn go" id="crNext"${st.ci >= 0 ? (st.keep.some(i => st.ev[i] === undefined) ? ' disabled' : '') : (st.ownS ? '' : ' disabled')}>Turn up the heat</button></div>`;
-    else if (heat === 2) h = head + `<p class="say">The strongest case against it.</p>` + (st.ci >= 0 ? `<p class="case">${esc(C.ob)}</p>` : `<textarea class="note" id="crO" rows="3" placeholder="The best version of the objection, not the easiest" aria-label="The strongest objection">${esc(st.ownO)}</textarea><p class="src">In the app, Noesis brings this for your claim, with its source.</p>`)
+    else if (heat === 2) h = head + `<p class="say">The strongest case against it.</p>` + (st.ci >= 0 ? `<p class="case">${esc(C.ob)}</p>${C.srcs && C.srcs.length ? `<p class="src">Sources Noesis found: ${C.srcs.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join('; ')}</p>` : ''}` : `<textarea class="note" id="crO" rows="3" placeholder="The best version of the objection, not the easiest" aria-label="The strongest objection">${esc(st.ownO)}</textarea><p class="src">In the app, Noesis brings this for your claim, with its source.</p>`)
       + `<p>What does it do to the claim?</p><div class="chips">${['It holds', 'It dents it', 'It breaks it'].map((v, i) => `<button class="btn" data-vd="${i}" aria-pressed="${st.verdict === i}">${v}</button>`).join('')}</div><div class="ctrl"><button class="btn go" id="crNext"${st.verdict === null ? ' disabled' : ''}>Turn up the heat</button></div>`;
     else if (heat === 3) h = head + `<p class="say">Does it survive as written?</p><p>${st.verdict === 0 ? 'If the claim came through whole, leave it as it is.' : 'Tap the words the challenge burnt. They melt out of the claim.'}</p><div class="chips">${C.c.split(/\s+/).map((w, i) => `<button class="btn" data-gw="${i}" aria-pressed="${st.gone.includes(i)}">${esc(w)}</button>`).join('')}</div>`
       + (st.ci >= 0 && st.gone.length === 0 && st.verdict !== 0 ? `<p class="src">Look for the words that claim more than the evidence does: "everyone", "always", "makes".</p>` : '') + `<div class="ctrl"><button class="btn go" id="crNext">Turn up the heat</button></div>`;
@@ -85,6 +85,16 @@ function draw() {
   }
   el.innerHTML = `<div class="cr-art">${art(W)}</div><div class="cr-panel">${h}</div>`;
   bind();
+  if (st.started && st.ci === -1 && st.heat === 0 && window.NOE) NOE.box(el.querySelector('.cr-panel'), { id: 'crucible', noInput: true, label: 'Or let Noesis do what it does in the app: name what your claim rests on and bring the strongest case against it, with sources.', button: 'Ask Noesis to heat it', redraw: draw,
+    run: async (_, signal) => {
+      const lim = await NOE.limits(), web = !!(lim && lim.webSearch);
+      const r = await NOE.ask(`The Crucible. A person holds this claim: "${st.own}". 1) Name exactly three assumptions it rests on (things that must already be true), each under 14 words. 2) Write the strongest case against the claim: the best version of the objection, not the easiest, in 2-4 sentences, naming a real study, figure or expert where one exists${web ? ' (search for it)' : ''}. Never invent a study. 3) Suggest a narrower version of the claim that survives the objection, one sentence.\nReply with only JSON: {"as":["...","...","..."],"ob":"...","rev":"...","sources":[{"title":"...","url":"https://..."}]}`, { signal, webSearch: web || undefined });
+      const as = (r && r.as || []).map(x => NOE.str(x, 120)).filter(Boolean).slice(0, 3);
+      if (as.length < 2 || !r.ob) throw { code: 'invalid_json' };
+      const srcs = (r.sources || []).filter(s => s && /^https:\/\//.test(String(s.url))).slice(0, 3).map(s => ({ url: String(s.url), title: NOE.str(s.title, 90) }));
+      CLAIMS.push({ c: st.own, as: as.map(x => [x, 0]), ob: NOE.str(r.ob, 700), burn: [], rev: NOE.str(r.rev, 200), srcs });
+      st.ci = CLAIMS.length - 1; draw();
+    } });
 }
 function bind() {
   const q = s => el.querySelectorAll(s), one = id => el.querySelector('#' + id);

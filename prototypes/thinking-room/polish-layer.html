@@ -118,14 +118,46 @@ function sortPanel(k) {
   sortPanelOld(k);
   const st = S[k], P = $(SORTS[k].panel); if (st.sc === undefined) st.sc = 0;
   const chips = document.createElement('div'); chips.className = 'chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Situation');
-  chips.innerHTML = SORTSETS[k].map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x.tab)}</button>`).join('');
+  const tabs = SORTSETS[k].slice(0, 3).map(x => x.tab).concat(NOE.available() || st.sc === 3 ? ['Mine'] : []);
+  chips.innerHTML = tabs.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x)}</button>`).join('');
   P.prepend(chips);
-  chips.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { const i = +b.dataset.sc, set = SORTSETS[k][i]; st.sc = i; SORTS[k].items = set.items; SORTS[k].ask = set.ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k); });
+  if (st.sc === 3) sortNoesis(k, chips);
+  chips.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { const i = +b.dataset.sc, set = SORTSETS[k][i]; st.sc = i; if (!set) { sortPanel(k); return; } SORTS[k].items = set.items; SORTS[k].ask = set.ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k); });
+}
+/* Your own situation, written into cards by Noesis. You still do the sorting. */
+function sortNoesis(k, after) {
+  const ice = k === 'ice', cats = SORTS[k].cats;
+  const host = document.createElement("div"); after.parentNode.appendChild(host);
+  NOE.box(host, { id: 'sort-' + k, multiline: true, label: ice ? 'What keeps happening to you? Noesis turns it into four thoughts, one per layer, for you to sink.' : 'What happened that bothered you? Noesis turns it into five thoughts, from what you saw to what you did, for you to place.',
+    placeholder: ice ? 'e.g. I keep ending up arguing with my dad at family dinners' : 'e.g. My friend saw my message and didn\'t reply', button: 'Ask Noesis to write the cards', redraw: () => sortPanel(k),
+    run: async (text, signal) => {
+      const spec = ice ? `Use the iceberg model from systems thinking. Write exactly 4 short first-person thoughts, one for each layer: "Event" (what happened this time), "Pattern" (how often or when it repeats), "Structure" (the setup, schedule, rule or environment that produces the pattern), "Belief" (the assumption or mental model that keeps the structure in place).`
+        : `Use Chris Argyris's ladder of inference. Write exactly 5 short first-person thoughts: 2 at "Saw" (only what a camera or a record would show, no interpretation), 1 at "Read into it" (an interpretation of what it means), 1 at "Concluded" (a judgement about the person or situation), 1 at "Acted" (what they will do because of it).`;
+      const r = await NOE.ask(`${spec} Make them specific to this situation, under 14 words each, and plausible things this person might really think. Situation: "${text}".\nAlso write "ask": one sentence restating the situation in second person.\nReply with only JSON: {"ask":"...","items":[["thought","${cats[0]}"], ...]}`, { signal });
+      const items = (r && r.items || []).map(x => [NOE.str(x && x[0], 120), String(x && x[1])]).filter(x => x[0] && cats.includes(x[1]));
+      if (items.length < (ice ? 4 : 5)) throw { code: 'invalid_json' };
+      for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+      SORTSETS[k][3] = { tab: 'Mine', ask: NOE.str(r.ask, 200) + (ice ? ' Sink each thought to the layer where it belongs, then check.' : ' Put each thought on the rung where it belongs, then check.'), items };
+      const st = S[k]; SORTS[k].items = items; SORTS[k].ask = SORTSETS[k][3].ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k);
+      return 'Your cards are in the tray.';
+    } });
 }
 /* ---------- the dice: why a constraint helps ---------- */
 function dicePanel() {
   dicePanelOld();
   const st = S.dc, P = $('dcPanel');
+  if (st.thrown > 0 && P && st.f.every(x => x !== null)) {
+    const sit = st.si < 0 ? (st.own || '') : SITUATIONS[st.si], faces = DK.map((k, i) => `${k}: ${DICE[k][st.f[i]]}`), key = sit + faces.join();
+    if (st.noe && st.noe.key === key) P.insertAdjacentHTML('beforeend', `<div class="noe-out">${st.noe.ideas.map(x => `<p>${esc(x)}</p>`).join('')}</div>`);
+    else NOE.box(P, { id: 'dice', noInput: true, label: 'Noesis can look through all three dice at your situation and name options you might not have.', button: 'Ask Noesis what it sees', redraw: dicePanel,
+      run: async (_, signal) => {
+        if (!sit.trim()) throw { code: 'empty_completion' };
+        const r = await NOE.ask(`Someone is stuck on: "${sit}". They threw three dice: ${faces.join('; ')}. Looking through all three at once, name three specific options or reframes they probably haven't considered. Each one sentence, concrete, different from each other, and genuinely shaped by the dice.\nReply with only JSON: {"ideas":["...","...","..."]}`, { signal });
+        const ideas = (r && r.ideas || []).map(x => NOE.str(x, 220)).filter(Boolean).slice(0, 3);
+        if (!ideas.length) throw { code: 'invalid_json' };
+        st.noe = { key, ideas };
+      } });
+  }
   if (st.thrown > 0 && P && !P.querySelector('.dc-why')) P.insertAdjacentHTML('beforeend', '<p class="src dc-why">Why a limit helps: in Haught-Tromp\'s "Green Eggs and Ham" studies (2017), people wrote more creative rhymes when they were told which word to use than when they were free to pick any.</p>');
 }
 </script>

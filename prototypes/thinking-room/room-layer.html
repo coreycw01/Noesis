@@ -177,6 +177,21 @@ html.room-day .flame { opacity: .55; }
 .sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
 .sheet-keep .kept { font-size: 14px; color: var(--quiet); }
 @media (max-width: 560px) { .sheet-head { padding: 14px 16px 10px; } .sheet-head h2 { font-size: 25px; } .sheet-head .tools { grid-row: 1; } .sheet-head .goal, .sheet-head .where { grid-column: 1 / -1; } .sheet-head .goal { font-size: 15px; } }
+
+/* First move: the thing to touch first glows until you touch anything. */
+.nudge { animation: rm-nudge 1.6s ease-in-out 3; }
+@keyframes rm-nudge { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c, var(--ink)) 0%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c, var(--ink)) 28%, transparent); } }
+g.nudge, svg .nudge { animation: rm-nudge-svg 1.6s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes rm-nudge-svg { 0%, 100% { transform: none; } 30% { transform: translateY(-4px); } 60% { transform: translateY(0); } }
+.sheet-keep .keep-open { display: none; }
+@media (max-width: 560px) {
+  .sheet-keep { padding: 10px 14px 12px; }
+  .sheet-keep:not(.open) label, .sheet-keep:not(.open) input, .sheet-keep:not(.open) button[type=submit] { display: none; }
+  .sheet-keep:not(.open) .keep-open { display: inline-block; background: none; color: var(--ink); border: 1.5px solid var(--hair); }
+  .sheet-keep:not(.open) .kept:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nudge, g.nudge, svg .nudge { animation: none; outline: 2px solid var(--c, var(--ink)); outline-offset: 3px; } }
+#keep-text.drafted { border-color: var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 7%, var(--sheet)); }
 #room.drawer-open .sheet-keep, #room.drawer-open .sheet-head .about { display: none; }
 .slips { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 760px; }
 .slips li { padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); border-left: 3px solid var(--sc, var(--accent)); margin: 10px 0; }
@@ -214,7 +229,7 @@ html.room-day .flame { opacity: .55; }
       <div class="tools"><button type="button" class="about">What is this?</button><button type="button" class="x" aria-label="Put it back">×</button></div></div>
     <div class="sheet-about"></div>
     <div class="sheet-body"></div>
-    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
+    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="button" class="keep-open" aria-expanded="false">Keep a line from this</button><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
   </section>
   <div id="room-shelf" hidden></div>
 </div>
@@ -572,11 +587,20 @@ function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o
   body.innerHTML = list.length ? `<ul class="slips">${list.map(k => `<li style="--sc:var(${I[k.id] ? I[k.id].c : '--accent'})"><b>${I[k.id] ? I[k.id].n : 'A note'}</b><p>${esc2(k.text)}</p><small>${ago(k.at)}</small></li>`).join('')}</ul>` : `<p class="slips-empty">Nothing here yet. Finish an instrument and keep one line from it.</p>`;
   room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--accent)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
 const keepForm = sheet.querySelector('.sheet-keep');
+let lastSug = '', keptSug = '';
+const keepOpen = keepForm.querySelector('.keep-open');
+keepOpen.onclick = () => { keepForm.classList.add('open'); keepOpen.setAttribute('aria-expanded', 'true'); keepForm.querySelector('input').focus(); };
+const keepInp = keepForm.querySelector('input');
+keepForm.addEventListener('submit', () => { keptSug = keepInp.value.trim(); lastSug = ''; keepInp.classList.remove('drafted'); });
+keepInp.addEventListener('input', () => { lastSug = ''; keepInp.classList.remove('drafted'); });
+const sugNow = () => { if (!zoomed || zoomed === 'drawer' || !window.keepSuggest) return; const sgg = window.keepSuggest(zoomed); if (!sgg || sgg.slice(0, 160) === keptSug) return;
+  if (keepInp.value === '' || keepInp.value === lastSug) { if (keepInp.value !== sgg) { keepInp.value = sgg.slice(0, 160); lastSug = keepInp.value; keepInp.classList.add('drafted'); keepForm.classList.add('open'); keepForm.querySelector('.kept').textContent = 'Drafted from what you did. Make it yours.'; } } };
+let sugT; new MutationObserver(() => { clearTimeout(sugT); sugT = setTimeout(sugNow, 200); }).observe(body, { childList: true, subtree: true, characterData: true });
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
   localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
-  keepForm.querySelector('.kept').textContent = '';
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
   const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
   body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
@@ -584,7 +608,7 @@ function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb =
 function open(id, o) {
   if (id === 'drawer') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
-  keepForm.querySelector('.kept').textContent = '';
+  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
   const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   const plate = st.querySelector('.plate'); const intro = plate.querySelector('h2 + p'); const dl = plate.querySelector('dl');
@@ -595,6 +619,7 @@ function open(id, o) {
   body.appendChild(st); room.classList.add('open'); room.style.setProperty('--c', `var(${I[id].c})`);
   dispatchEvent(new Event('resize'));
   enhance(id, st);
+  nudge(id);
   setTimeout(() => sheet.querySelector('.x').focus(), 400);
 }
 function close() { if (!zoomed) return; const st0 = document.getElementById(zoomed); if (!st0) { body.innerHTML = ''; room.classList.remove('drawer-open'); } else shelf.appendChild(st0); room.classList.remove('open'); zoomed = null; go(place); lastFocus && lastFocus.focus(); }
@@ -604,6 +629,10 @@ document.querySelectorAll('section.station').forEach(st => shelf.appendChild(st)
 document.getElementById('room-time').onclick = e => { const night = document.documentElement.classList.toggle('room-night'); document.documentElement.classList.toggle('room-day', !night); e.target.textContent = night ? 'Day' : 'Night'; dispatchEvent(new Event('resize')); };
 
 /* ---------- small UX repairs on the instruments themselves ---------- */
+const FIRST = { veil: '#vlPanel .switch .btn', ship: '#b-ship .pl[data-i="13"]', ice: '#b-ice .tray .tag', ladder: '#b-ladder .tray .tag', dice: '#dcThrow', fuse: '#b-fuse .fuse', tree: '#b-tree .valve', bridge: '#brPanel [data-k]', chair: '#chA', sieve: '#svRun', rule: '#rbPanel .btn.go, #b-rule .btn.go', machine: '#scFocus, #scPanel .btn.go' };
+function nudge(id) { setTimeout(() => { const st = document.getElementById(id); if (!st) return; const el = (FIRST[id] && document.querySelector(FIRST[id])) || st.querySelector('.live .btn.go:not([disabled])'); if (!el) return;
+  el.classList.add('nudge'); const off = () => { el.classList.remove('nudge'); body.removeEventListener('pointerdown', off, true); body.removeEventListener('keydown', off, true); };
+  body.addEventListener('pointerdown', off, true); body.addEventListener('keydown', off, true); }, 650); }
 function enhance(id, st) {
   if (st.dataset.rm) return; st.dataset.rm = 1;
   if (id === 'ladder' || id === 'ice') {

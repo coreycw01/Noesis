@@ -6,11 +6,11 @@ import pathlib, re
 here = pathlib.Path(__file__).parent
 src = (here / 'instruments.source.html').read_text()
 styles, code = '', ''
-for f in ('bridge-layer.html', 'dominoes-layer.html', 'ordertrap-layer.html', 'rulebox-layer.html', 'scope-layer.html', 'match-layer.html', 'crucible-layer.html', 'polish-layer.html'):
+for f in ('bridge-layer.html', 'dominoes-layer.html', 'ordertrap-layer.html', 'rulebox-layer.html', 'scope-layer.html', 'noesis-layer.html', 'match-layer.html', 'crucible-layer.html', 'polish-layer.html'):
     t = (here / f).read_text()
     code += '\n'.join(re.findall(r'<script>(.*?)</script>', t, re.S)) + '\n'
     styles += ''.join(re.findall(r'<style[^>]*>.*?</style>', t, re.S))
-for fn in ('drawBridge', 'drawTree', 'drawOT', 'otPanel', 'drawRB', 'drawMachine', 'drawChair', 'drawDice', 'throwDice', 'drawSieve', 'drawVeil', 'veilPanel', 'drawShip', 'shPanel', 'drawSort', 'sortPanel', 'dicePanel'):
+for fn in ('drawBridge', 'drawTree', 'drawOT', 'otPanel', 'drawRB', 'drawMachine', 'drawChair', 'drawDice', 'throwDice', 'drawSieve', 'drawVeil', 'veilPanel', 'drawShip', 'shPanel', 'drawSort', 'sortPanel', 'dicePanel', 'drawFuse'):
     assert src.count(f'function {fn}(') == 1, fn
     src = src.replace(f'function {fn}(', f'function {fn}Old(')
 # Sources added to two instruments' end text.

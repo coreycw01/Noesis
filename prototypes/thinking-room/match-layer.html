@@ -59,7 +59,8 @@ function drawChair(anim) {
   const c = $('chC'); if (c) c.oninput = e => { st.c = e.target.value; };
   $('chPanel').querySelectorAll('[data-si]').forEach(x => x.onclick = () => { const ta = $('chA'); if (ta) st.a = ta.value; st.si = +x.dataset.si; drawChair(); });
   const ow = $('chOwn'); if (ow) ow.oninput = e => { st.own = e.target.value; };
-  const a = $('chAgain'); if (a) a.onclick = () => { st.step = 0; st.b = []; st.c = ''; drawChair(); };
+  const a = $('chAgain'); if (a) a.onclick = () => { st.step = 0; st.b = []; st.c = ''; st.noeLine = null; drawChair(); };
+  chairNoesis();
 }
 
 /* ---------- three dice, as in the room ---------- */
