@@ -22,14 +22,22 @@ const dom = (down, isFresh, i) => `<svg viewBox="0 0 48 48" width="48" height="4
 const plate = document.querySelector('#tree .plate');
 if (plate) { const h = plate.querySelector('h2'); if (h) h.textContent = 'The dominoes';
   const p = plate.querySelector('h2 + p'); if (p) p.textContent = 'Every rule knocks something over, and that knocks something else. Tip each first effect and watch what falls after it.'; }
-const draw = function () { const st = S.tr, b = document.getElementById('b-tree');
+const TREES = [
+  { tab: 'Instant replies', d: TREE.d, first: TREE.first, src: 'Gloria Mark\'s studies of office workers found it took about 23 minutes, on average, to get back to a task after an interruption.' },
+  { tab: 'No phones at dinner', d: 'Ban phones at the dinner table', first: [['Conversations at dinner get longer', ['Meals start running later', 'Someone who dreads the questions starts skipping dinner']], ['Everyone checks messages right before and after', ['Dinner starts and ends with a scroll', 'An urgent call goes unanswered for an hour']], ['Someone has to enforce the rule', ['One person becomes the phone police', 'Breaking it turns into a small rebellion']]], src: '' },
+  { tab: 'A bonus per sale', d: 'Pay staff a bonus for every sale they close', first: [['People chase more sales', ['Revenue rises this quarter', 'Small, slow customers get ignored']], ['Deals get closed faster', ['Discounts creep in to close by month end', 'Refunds rise the month after']], ['Colleagues compete for the same leads', ['People stop sharing leads', 'Helping a teammate starts to cost you money']]], src: 'In 2016 Wells Fargo admitted that staff, under sales targets, had opened accounts customers never asked for: about two million at first count, later raised to 3.5 million.' } ];
+const draw = function () { const st = S.tr, b = document.getElementById('b-tree'); if (st.sc === undefined) st.sc = 0;
   b.innerHTML = `<div class="tank"><span class="src">The rule you're about to set</span><b>${esc(TREE.d)}</b></div><div class="pipes">${TREE.first.map((f, i) => { const o = !!st.open[i];
     return `<div class="pipe${o ? ' on' : ''}"><button class="valve" data-i="${i}" aria-pressed="${o}" aria-label="Domino: ${esc(f[0])}. ${o ? 'Knocked over' : 'Standing'}">${dom(o, o && fresh === i, i)}</button><p class="first">${esc(f[0])}</p>${o ? `<div class="then">${f[1].map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
   fresh = -1;
   b.querySelectorAll('.valve').forEach(v => v.onclick = () => { const i = +v.dataset.i; st.open[i] = !st.open[i]; fresh = st.open[i] ? i : -1; drawTree(); document.querySelector(`#b-tree .valve[data-i="${i}"]`).focus(); });
   const n = Object.values(st.open).filter(Boolean).length;
   document.getElementById('trPanel').innerHTML = `<p>Each domino is a first effect of the rule. Tip one over to see what it knocks down: the effect of the effect.</p>${n ? `<p class="say">${n === 3 ? 'All three have fallen.' : 'Keep tipping.'} ${n === 3 ? 'Which second effect would you not have predicted? That\'s the one to plan for.' : ''}</p>` : ''}${n === 3 ? `<p class="say">Write one rule you're about to set, then ask "and then what?" twice.</p><textarea class="note" rows="3" aria-label="Your rule and its effects" id="trNote">${esc(st.note)}</textarea><p class="src">Howard Marks calls this second-level thinking (The Most Important Thing, 2011). The ecologist Garrett Hardin put it as one question: "And then what?"</p>` : ''}`;
-  const t = document.getElementById('trNote'); if (t) t.oninput = e => { st.note = e.target.value; }; };
+  const t = document.getElementById('trNote'); if (t) t.oninput = e => { st.note = e.target.value; };
+  const P = document.getElementById('trPanel'), cur = TREES[st.sc];
+  P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Rule">${TREES.map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x.tab)}</button>`).join('')}</div>`);
+  if (n === 3 && cur.src) P.insertAdjacentHTML('beforeend', `<p class="src">${esc(cur.src)}</p>`);
+  P.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { st.sc = +x.dataset.sc; TREE.d = TREES[st.sc].d; TREE.first = TREES[st.sc].first; st.open = {}; drawTree(); }); };
 return draw;
 })();
 function drawTree() { DM(); }

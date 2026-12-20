@@ -1,0 +1,135 @@
+<!-- Polish pass, so each inside matches its object in the room:
+     - The ship: the room's model ship on its stand, with a hull of wooden planks. Old planks are
+       weathered dark; replaced ones are fresh pale wood. The old planks pile up beside it, then are
+       rebuilt into a second hull on the dock. Replaces drawShip().
+     - The fuse box: the room's green steel box with gold cartridge fuses. A pulled fuse comes out of
+       its clips with blackened glass and a broken wire.
+     - The dominoes: ivory tiles with green pips standing on a wooden shelf, like the shelf in the room.
+     - The iceberg: a jagged berg in water instead of stacked trapezoids, under the room's bell jar.
+     - The ladder: round dowel rungs between the rails, like the library ladder. -->
+<script>
+function drawShip() {
+  const st = S.sh, b = $('b-ship'), W = benchW('b-ship'), H = (st.step >= 1 ? 400 : 270) + (W < 520 ? 24 : 0);
+  const N = 20, hx = W < 520 ? W / 2 : W * .46, hw = Math.min(400, W - 70), top = 132, L = hx - hw / 2, R = hx + hw / 2, pw = hw / 10;
+  const OLD = '#8A5A35', NEW = '#E2BC86';
+  const hullPath = (oy) => `M${L} ${top + oy}H${R}Q${R - hw * .05} ${top + oy + 46} ${R - hw * .17} ${top + oy + 50}H${L + hw * .13}Q${L + hw * .03} ${top + oy + 46} ${L} ${top + oy}Z`;
+  const plank = (i, fill, oy) => { const r = Math.floor(i / 10), c = i % 10, y = top + oy + r * 25;
+    return `<rect x="${(L + c * pw).toFixed(1)}" y="${y}" width="${pw.toFixed(1)}" height="25" fill="${fill}" stroke="var(--ink)" stroke-width="1.2"/><path d="M${(L + c * pw + 4).toFixed(1)} ${y + 9}h${(pw * .55).toFixed(1)}M${(L + c * pw + pw * .3).toFixed(1)} ${y + 17}h${(pw * .5).toFixed(1)}" stroke="#2a1a12" stroke-width=".8" opacity="${fill === OLD ? .5 : .22}"/>`; };
+  const stand = (oy) => `<path d="M${hx - hw * .22} ${top + oy + 50}v22M${hx + hw * .22} ${top + oy + 50}v22" stroke="var(--ink)" stroke-width="5"/><rect x="${hx - hw * .32}" y="${top + oy + 70}" width="${hw * .64}" height="9" rx="3" fill="#B07A43" stroke="var(--ink)" stroke-width="1.6"/>`;
+  const rig = `<line x1="${hx}" y1="22" x2="${hx}" y2="${top}" stroke="var(--ink)" stroke-width="3"/><path d="M${hx - 3} 34L${hx - hw * .26} ${top - 10}H${hx - 3}Z" fill="#F7F1E6" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/><path d="M${hx + 3} 40L${hx + hw * .3} ${top - 10}H${hx + 3}Z" fill="#F7F1E6" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/><path d="M${hx} 22l22 6l-22 6z" fill="#C0483A" stroke="var(--ink)" stroke-width="1.2"/><path d="M${L - 10} ${top}H${R + 10}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+  let s = svgOpen(W, H, `Theseus's ship on its stand. ${st.rep.length} of 20 planks replaced.`) + `<rect class="M" x="8" y="8" width="${W - 16}" height="${H - 16}" rx="14"/><defs><clipPath id="shHull"><path d="${hullPath(0)}"/></clipPath><clipPath id="shHull2"><path d="${hullPath(150)}"/></clipPath></defs>` + rig + stand(0);
+  s += `<g clip-path="url(#shHull)">`;
+  for (let i = 0; i < N; i++) { const nw = st.rep.includes(i); s += `<g class="pl" data-i="${i}" tabindex="${st.step === 0 ? 0 : -1}" role="button" aria-label="Plank ${i + 1}, ${nw ? 'new' : 'original'}" style="cursor:${st.step === 0 ? 'pointer' : 'default'}">${plank(i, nw ? NEW : OLD, 0)}</g>`; }
+  s += `</g><path d="${hullPath(0)}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  const legend = (y) => W < 520 ? `<g transform="translate(${hx - 78} ${H - 30})"><rect width="14" height="10" fill="${OLD}" stroke="var(--ink)"/><text class="s" x="20" y="9">Original</text><rect x="92" width="14" height="10" fill="${NEW}" stroke="var(--ink)"/><text class="s" x="112" y="9">New</text></g>` : `<g transform="translate(${W - 158} ${y})"><rect width="14" height="10" fill="${OLD}" stroke="var(--ink)"/><text class="s" x="20" y="9">Original plank</text><rect y="18" width="14" height="10" fill="${NEW}" stroke="var(--ink)"/><text class="s" x="20" y="27">New plank</text></g>`;
+  if (st.step >= 1) {
+    s += `<path d="M20 ${top + 206}H${W - 20}" stroke="#B07A43" stroke-width="6"/><path d="M20 ${top + 206}H${W - 20}" stroke="var(--ink)" stroke-width="1" opacity=".5"/><g id="shOld"><g clip-path="url(#shHull2)">`;
+    for (let i = 0; i < N; i++) s += plank(i, OLD, 150);
+    s += `</g><path d="${hullPath(150)}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><text class="s" x="${hx}" y="${top + 230}" text-anchor="middle">The old planks, rebuilt on the dock</text></g>`;
+  } else {
+    s += `<text class="s" x="${hx}" y="${top + 100}" text-anchor="middle">${st.rep.length} of 20 planks replaced</text>`;
+    const px = W < 520 ? W - 64 : R + 22, py = top + 78;
+    for (let k = 0; k < st.rep.length; k++) s += `<rect x="${px + (k % 4) * 4}" y="${py - Math.floor(k / 4) * 6 - (k % 2) * 2}" width="${Math.min(46, pw)}" height="5" rx="1" fill="${OLD}" stroke="var(--ink)" stroke-width=".8" transform="rotate(${(k * 37) % 9 - 4} ${px} ${py})"/>`;
+  }
+  s += legend(22) + `</svg>`; b.innerHTML = s;
+  if (st.step === 0) b.querySelectorAll('.pl').forEach(g => { const f = () => { const i = +g.dataset.i; if (st.rep.includes(i)) return; st.rep.push(i); drawShip(); const ng = $('b-ship').querySelector(`.pl[data-i="${i}"]`); if (ng && !RM()) tween(320, k => ng.setAttribute('transform', `translate(0 ${((1 - easeIO(k)) * -26).toFixed(1)})`)); const n = $('b-ship').querySelector(`.pl[data-i="${(i + 1) % N}"]`); n && n.focus(); }; g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { f(); e.preventDefault(); } }; });
+  if (st.step === 1 && !st.anim) { st.anim = true; const g = $('shOld'); if (!RM()) tween(600, k => g.setAttribute('transform', `translate(${(1 - easeIO(k)) * -60} 0)`)); }
+  shPanel();
+}
+function shPanel() { shPanelOld();
+  const P = $('shPanel'), src = P.querySelector('.src'), st = S.sh;
+  if (st.step === 0) {
+    P.insertAdjacentHTML('afterbegin', `<div class="chips" role="group" aria-label="Which ship">${['Theseus\'s ship', 'USS Constitution'].map((x, i) => `<button class="btn" data-var="${i}" aria-pressed="${(st.var || 0) === i}">${x}</button>`).join('')}</div>`);
+    if (st.var === 1) { const p1 = P.querySelector('.chips + p'); if (p1) p1.textContent = 'USS Constitution was launched in Boston in 1797 and is still afloat there. Restorations have replaced most of her timbers: by common estimates only 10 to 15 percent of the original wood is left. Seventeen of the twenty planks here are already new. The US Navy still counts her as the ship launched in 1797.';
+      const s2 = P.querySelector('.say'); if (s2) s2.textContent = 'Is she still the 1797 ship? Replace more, or stop here if she isn\'t.'; }
+    P.querySelectorAll('[data-var]').forEach(x => x.onclick = () => { st.var = +x.dataset.var; st.rep = st.var === 1 ? [...Array(17).keys()] : []; drawShip(); });
+  }
+  if (src && /no published survey/.test(src.textContent)) src.textContent = 'Psychologist Lance Rips told 480 people versions of this story (Cognition, 2011). Their "same ship" judgments didn\'t always chain together: a ship could count as the same as each of two others while those two didn\'t count as the same as each other.';
+}
+</script>
+<style>
+/* Fuse box: the room's green steel box with gold cartridge fuses. */
+#fuse .fusebox { background: linear-gradient(#336650, #2B5B47); border: 2.5px solid #1E3F31; border-radius: 10px; padding: 18px; box-shadow: inset 0 0 0 5px #2F5F4A, inset 0 0 0 6.5px #1E3F31; position: relative; }
+#fuse .fusebox::before, #fuse .fusebox::after { content: ""; position: absolute; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: #9FB8A8; }
+#fuse .fusebox::before { left: 9px; } #fuse .fusebox::after { right: 9px; }
+#fuse .fplate { background: #EFE6D2; color: #2a1a12; border: 1.5px solid #1E3F31; border-radius: 4px; padding: 8px 12px; }
+#fuse .fplate .src { color: #6b5d50; }
+#fuse .fuses { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+#fuse .fuse { background: #24493A; border: 1.5px solid #1A3A2D; border-radius: 6px; grid-template-columns: 14px 1fr 14px; padding: 14px 8px 10px; }
+#fuse .fuse .cap { height: 26px; background: linear-gradient(90deg, #B9862A, #F0C760 45%, #B9862A); border: 1.2px solid #1A1410; border-radius: 3px; }
+#fuse .fuse .glass { height: 20px; background: linear-gradient(#FBF6EA, #E5DCC8); border-color: #1A1410; }
+#fuse .fuse .wire { height: 2px; background: #B56A3A; }
+#fuse .fuse .fl { color: #EFE6D2; font-size: 12.5px; }
+#fuse .fuse[aria-pressed=true] { transform: translateY(-10px) rotate(-4deg); border-color: #F4A445; }
+#fuse .fuse[aria-pressed=true] .glass { background: radial-gradient(ellipse at 50% 50%, #5a3a2a, #2a1a12); }
+#fuse .fuse[aria-pressed=true] .wire { left: 0; right: 0; background: linear-gradient(90deg, #B56A3A 0 38%, transparent 38% 62%, #B56A3A 62%); }
+#fuse .fuse:hover { border-color: #F0C760; }
+#fuse .fuse[aria-pressed=true] .glass { animation: fuse-pop .45s ease-out; }
+@keyframes fuse-pop { 0% { box-shadow: 0 0 0 0 rgba(244,164,69,.9); background: #FFE7A8; } 100% { box-shadow: 0 0 0 10px rgba(244,164,69,0); } }
+@media (prefers-reduced-motion: reduce) { #fuse .fuse .glass, .slot .tag.land { animation: none !important; } }
+/* Dominoes: ivory tiles with green pips on a wooden shelf. */
+#tree .valve { margin-left: -8px; } #tree .valve svg { width: 96px; height: 96px; overflow: visible; }
+#tree .valve svg line { stroke: #B07A43; stroke-width: 3.5; opacity: 1; }
+#tree .dmn rect { fill: #FBF6EA; }
+#tree .dmn circle { fill: #2F7A55; }
+#tree .then p { padding-left: 22px; position: relative; }
+#tree .then p::before { content: ""; position: absolute; left: 2px; top: .25em; width: 9px; height: 15px; border: 1.4px solid var(--ink); border-radius: 2px; background: #FBF6EA; transform: rotate(60deg); }
+/* Iceberg: a jagged berg in water. */
+#ice .berg { isolation: isolate; }
+#ice .berg::before { content: ""; position: absolute; inset: 0 2%; z-index: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M45 0L52 4L57 1L65 15L70 24L79 38L84 50L90 63L97 82L95 100H5L2 85L9 68L13 54L19 40L26 28L31 16L38 5Z' fill='%23E7F3F7' stroke='%232a1a12' stroke-width='.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M47 3L44 20M62 12L58 30M30 22L36 40M80 46L72 60M16 60L26 74' stroke='%2393B6C6' stroke-width='.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+#ice .berg .sea { z-index: 0; }
+#ice .berg .row { z-index: 1; }
+#ice .berg .row::before, #ice .berg .row::after { content: none; }
+#ice .berg .row + .row { border-top: 1.5px dashed color-mix(in srgb, #2E4A5C 45%, transparent); border-radius: 0; }
+@media (max-width: 560px) { #ice .berg .row:nth-child(2) { width: 52% !important; } #ice .berg .row:nth-child(3) { width: 68% !important; } #ice .berg .row:nth-child(4) { width: 84% !important; } #ice .berg .row:nth-child(5) { width: 96% !important; } #ice .berg::before { inset: 0; } }
+#ice .berg .row:nth-child(2) { width: 34%; } #ice .berg .row:nth-child(3) { width: 54%; } #ice .berg .row:nth-child(4) { width: 72%; } #ice .berg .row:nth-child(5) { width: 88%; }
+/* Ladder: round dowel rungs between the rails. */
+#ladder .ladder .row { background: color-mix(in srgb, #FBF6EA 55%, transparent); border: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); overflow: visible; }
+#ladder .ladder .row::after { content: ""; position: absolute; left: -22px; right: -22px; bottom: -10px; height: 9px; border-radius: 5px; background: linear-gradient(#C99258, #8F5F33); border: 1.2px solid var(--ink); z-index: -1; }
+#ladder .ladder .row { z-index: auto; } #ladder .ladder { isolation: isolate; }
+#ladder .ladder::before, #ladder .ladder::after { z-index: 0; background: linear-gradient(90deg, #8F5F33, #C99258 50%, #8F5F33); }
+#ladder .ladder .row > * { position: relative; z-index: 1; }
+</style>
+<script>
+/* ---------- the ladder and the iceberg: three situations each, and a card lands when placed ---------- */
+const SORTSETS = {
+  ladder: [
+    { tab: 'An unanswered message', ask: SORTS.ladder.ask, items: LADDER },
+    { tab: 'A moved meeting', ask: 'Your manager moved your one-to-one twice this month. Put each thought on the rung where it belongs, then check.',
+      items: [['The one-to-one was moved on the 4th and the 18th', 'Saw'], ['Both times a client call took its place', 'Saw'], ['Client work matters more to her than I do', 'Read into it'], ['I\'m being sidelined', 'Concluded'], ['I stop raising problems in our meetings', 'Acted']] },
+    { tab: 'An early exit', ask: 'A friend left your party early without saying goodbye. Put each thought on the rung where it belongs, then check.',
+      items: [['They left at 9:40, an hour after arriving', 'Saw'], ['They didn\'t come and find me before leaving', 'Saw'], ['They were bored', 'Read into it'], ['They don\'t really enjoy my company', 'Concluded'], ['I leave them off the next invite', 'Acted']] } ],
+  ice: [
+    { tab: 'The gym', ask: SORTS.ice.ask, items: ICE },
+    { tab: 'A missed deadline', ask: 'Your team missed another deadline. Sink each thought to the layer where it belongs, then check.',
+      items: [['The release slipped again this week', 'Event'], ['Releases slip almost every month', 'Pattern'], ['Dates are set before anyone sizes the work', 'Structure'], ['Saying a date out loud is the same as committing to it', 'Belief']] },
+    { tab: 'Money arguments', ask: 'You and your partner argued about money again. Sink each thought to the layer where it belongs, then check.',
+      items: [['We argued about the card bill last night', 'Event'], ['It flares up after every big purchase', 'Pattern'], ['We have separate accounts and no shared budget', 'Structure'], ['Asking about spending means you don\'t trust me', 'Belief']] } ] };
+SORTS.ladder.after = SORTS.ladder.after.replace('about Sam', 'about the other person');
+SORTS.ice.src = 'The layers come from systems thinking. Peter Senge\'s The Fifth Discipline (1990) separates events, patterns of behaviour and the structure underneath; systems educators later added the mental model, the belief, as the bottom layer.';
+const sortSeen = {};
+function drawSort(k) {
+  const st = S[k], before = sortSeen[k] || {}, now = { ...st.a };
+  drawSortOld(k);
+  const landed = Object.keys(now).find(i => before[i] !== now[i]); sortSeen[k] = now;
+  if (landed !== undefined && !RM()) { const t = $(SORTS[k].box).querySelector(`.slot .tag[data-i="${landed}"]`); t && t.classList.add('land'); }
+}
+function sortPanel(k) {
+  sortPanelOld(k);
+  const st = S[k], P = $(SORTS[k].panel); if (st.sc === undefined) st.sc = 0;
+  const chips = document.createElement('div'); chips.className = 'chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Situation');
+  chips.innerHTML = SORTSETS[k].map((x, i) => `<button class="btn" data-sc="${i}" aria-pressed="${st.sc === i}">${esc(x.tab)}</button>`).join('');
+  P.prepend(chips);
+  chips.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { const i = +b.dataset.sc, set = SORTSETS[k][i]; st.sc = i; SORTS[k].items = set.items; SORTS[k].ask = set.ask; st.a = {}; st.pick = null; st.checked = false; sortSeen[k] = {}; drawSort(k); });
+}
+/* ---------- the dice: why a constraint helps ---------- */
+function dicePanel() {
+  dicePanelOld();
+  const st = S.dc, P = $('dcPanel');
+  if (st.thrown > 0 && P && !P.querySelector('.dc-why')) P.insertAdjacentHTML('beforeend', '<p class="src dc-why">Why a limit helps: in Haught-Tromp\'s "Green Eggs and Ham" studies (2017), people wrote more creative rhymes when they were told which word to use than when they were free to pick any.</p>');
+}
+</script>
+<style>
+.slot .tag.land { animation: tag-land .32s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes tag-land { from { transform: translateY(-14px) scale(.96); opacity: .4; } to { transform: none; opacity: 1; } }
+</style>

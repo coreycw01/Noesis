@@ -6,13 +6,20 @@ import pathlib, re
 here = pathlib.Path(__file__).parent
 src = (here / 'instruments.source.html').read_text()
 styles, code = '', ''
-for f in ('bridge-layer.html', 'dominoes-layer.html', 'ordertrap-layer.html', 'rulebox-layer.html', 'scope-layer.html', 'match-layer.html', 'crucible-layer.html'):
+for f in ('bridge-layer.html', 'dominoes-layer.html', 'ordertrap-layer.html', 'rulebox-layer.html', 'scope-layer.html', 'match-layer.html', 'crucible-layer.html', 'polish-layer.html'):
     t = (here / f).read_text()
     code += '\n'.join(re.findall(r'<script>(.*?)</script>', t, re.S)) + '\n'
     styles += ''.join(re.findall(r'<style[^>]*>.*?</style>', t, re.S))
-for fn in ('drawBridge', 'drawTree', 'drawOT', 'otPanel', 'drawRB', 'drawMachine', 'drawChair', 'drawDice', 'throwDice', 'drawSieve', 'drawVeil', 'veilPanel'):
+for fn in ('drawBridge', 'drawTree', 'drawOT', 'otPanel', 'drawRB', 'drawMachine', 'drawChair', 'drawDice', 'throwDice', 'drawSieve', 'drawVeil', 'veilPanel', 'drawShip', 'shPanel', 'drawSort', 'sortPanel', 'dicePanel'):
     assert src.count(f'function {fn}(') == 1, fn
     src = src.replace(f'function {fn}(', f'function {fn}Old(')
+# Sources added to two instruments' end text.
+for old, new in [
+    ('In the app, your versions and any case that changed sides go into Concept Test Bench as new cases.', 'This is the oldest exercise in philosophy: in Plato\'s Laches, Socrates asks two generals to define courage, and each definition falls to a counterexample. In the app, your versions and any case that changed sides go into Concept Test Bench as new cases.'),
+    ("That's the rule systems thinkers use for causal loops.", "That's the sign rule from system dynamics, the field Jay Forrester started at MIT; John Sterman's Business Dynamics (2000) sets it out."),
+]:
+    assert src.count(old) == 1, old
+    src = src.replace(old, new)
 boot = '/* ================= boot ================= */'
 assert src.count(boot) == 1
 src = src.replace(boot, code + boot)

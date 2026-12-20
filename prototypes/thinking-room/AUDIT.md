@@ -404,3 +404,42 @@ The test: would someone who knows the object guess what the game asks? Does the 
 | Crucible | Pot in the fire | Strong, but no game here | Positions tested by heat. The prototype only describes the app's Crucible; it doesn't play it. |
 | Two chairs | Two armchairs | Exact | The empty-chair practice. The room and the game now use the same wingback chairs. |
 | Drawers | Drawers | Exact | Where what you keep goes. |
+
+### Round 5 (20 December): every instrument scored on eight categories
+Corey's bar: at least 8 out of 10 in every category. These are honest scores after this round's fixes, scored from screenshots at desktop (1440) and phone (390) widths and from playing each one through.
+
+The categories:
+- **Fit:** the object and the game are the same idea.
+- **Play:** there's a real choice, and a reason to come back.
+- **Look:** the inside looks finished and matches the room object.
+- **Motion:** what you do visibly changes something.
+- **Clarity:** you know where to start.
+- **Grounding:** a real source, study or case.
+- **Takeaway:** it ends in something to keep or act on.
+- **Phone:** it works at 390px.
+
+| Instrument | Fit | Play | Look | Motion | Clarity | Grounding | Takeaway | Phone | Fixed this round |
+|---|---|---|---|---|---|---|---|---|---|
+| Veil | 9 | 8 | 8 | 8 | 8 | 9 | 8 | 8 | Two cases (footbridge, town income); a random seat out of seven each time, so you might be on the track or be the stranger; Frohlich, Oppenheimer and Eavey 1987 added |
+| Ship | 10 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Redrawn as the room's model ship, with old dark and new pale planks; planks drop in; a second case, USS Constitution; Rips 2011 replaces "no published survey" |
+| Iceberg | 9 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | A jagged berg in place of stacked trapezoids; three situations; cards land; Senge source; wider layers on phones |
+| Telescope | 8 | 8 | 8 | 8 | 8 | 9 | 9 | 8 | Nothing new needed |
+| Ladder | 10 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Dowel rungs; three situations; cards land |
+| Caliper | 9 | 8 | 9 | 8 | 8 | 8 | 8 | 8 | Plato's Laches added as the source |
+| Three dice | 9 | 8 | 9 | 9 | 8 | 8 | 8 | 8 | Haught-Tromp 2017 on why a limit helps |
+| Belt wheels | 10 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Renamed from "Loop gears" to match the belts; Forrester and Sterman as the source of the sign rule |
+| Fuse box | 9 | 8 | 8 | 8 | 8 | 9 | 9 | 8 | Restyled as the room's green steel box with gold cartridge fuses; a pulled fuse flashes, blackens and breaks its wire |
+| Dominoes | 10 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Bigger ivory tiles on a wooden shelf; three rules; Gloria Mark and Wells Fargo as sources |
+| Rule box | 9 | 9 | 8 | 8 | 8 | 9 | 8 | 8 | Done in round 3 |
+| Bridge | 10 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Done in round 2 |
+| Sieve | 8 | 8 | 9 | 9 | 8 | 9 | 8 | 8 | Done in round 4 |
+| Two thirds | 10 | 8 | 8 | 8 | 8 | 9 | 8 | 8 | Done earlier |
+| Order trap | 8 | 9 | 8 | 9 | 8 | 9 | 8 | 8 | Done in round 3 |
+| Crucible | 9 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | Now playable: five heats, unsupported assumptions burn off, burnt words melt out of the claim, the revision is poured into a mould. On phones the pot stays pinned at the top so you see the melt |
+| Two chairs | 10 | 8 | 9 | 9 | 8 | 8 | 8 | 8 | Three situations plus your own; Grossmann and Kross 2014 on why the other chair helps |
+
+Where an 8 is only just an 8:
+- **Ship play:** two cases, both ending on the same twist. The app could lift it by showing where other people stopped.
+- **Telescope fit:** good, but the link is mood, not mechanism.
+- **Ladder look:** the rows still read partly as boxes.
+- **Phone everywhere:** the sheet is long on a phone, and the keep line covers the bottom of each game until you scroll.

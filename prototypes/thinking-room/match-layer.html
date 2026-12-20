@@ -45,9 +45,11 @@ function drawChair(anim) {
     + `<text class="s" x="${lx + cw / 2}" y="30" text-anchor="middle">Your chair</text><text class="s" x="${rx - cw / 2}" y="30" text-anchor="middle">Their chair</text>`
     + `<g id="chYou">${you ? fig(you.x, you.dir, you.lift) : inTheirs ? fig(rx, -1) : fig(lx, 1)}</g></svg>`;
   let h = '';
-  if (st.step === 0) h = `<p class="say">A coworker keeps interrupting you in meetings.</p><p>Sitting in your own chair, say your side in a sentence or two.</p><textarea class="note" id="chA" rows="3" aria-label="Your side">${esc(st.a)}</textarea><div class="ctrl"><button class="btn go" id="chGo">Switch chairs</button></div>`;
+  const SIT = ['A coworker keeps interrupting you in meetings.', 'Your sister says you never call.', 'A friend has cancelled on you three times this month.'];
+  if (st.si === undefined) st.si = 0;
+  if (st.step === 0) h = `<div class="chips" role="group" aria-label="Situation">${['The interrupting coworker', 'Your sister', 'The cancelling friend', 'My own'].map((x, i) => `<button class="btn" data-si="${i}" aria-pressed="${st.si === i}">${x}</button>`).join('')}</div>${st.si < 3 ? `<p class="say">${SIT[st.si]}</p>` : `<input class="note" id="chOwn" maxlength="100" placeholder="Who's in the other chair, and what happened?" aria-label="Your situation" value="${esc(st.own || '')}">`}<p>Sitting in your own chair, say your side in a sentence or two.</p><textarea class="note" id="chA" rows="3" aria-label="Your side">${esc(st.a)}</textarea><div class="ctrl"><button class="btn go" id="chGo">Switch chairs</button></div>`;
   else if (st.step <= CHQ.length) h = `<p class="src">From their chair, question ${st.step} of ${CHQ.length}</p><p class="say">${esc(CHQ[st.step - 1])}</p><textarea class="note" id="chB" rows="3" aria-label="Answer as they would" placeholder="Answer as they would…">${esc(st.b[st.step - 1] || '')}</textarea><div class="ctrl"><button class="btn go" id="chGo">${st.step < CHQ.length ? 'Next question' : 'Go back to your chair'}</button></div>`;
-  else h = `<p class="say">Back in your own chair: what do you see now that you didn't when you wrote your side?</p><p class="dim">You wrote: "${esc(st.a || 'nothing yet')}"</p><textarea class="note" id="chC" rows="3" aria-label="What changed">${esc(st.c)}</textarea><p class="src">There's no score; it's a practice from Gestalt therapy, adapted here into three questions.</p><div class="ctrl"><button class="btn" id="chAgain">Start again</button></div>`;
+  else h = `<p class="say">Back in your own chair: what do you see now that you didn't when you wrote your side?</p><p class="dim">You wrote: "${esc(st.a || 'nothing yet')}"</p><textarea class="note" id="chC" rows="3" aria-label="What changed">${esc(st.c)}</textarea><p class="src">There's no score. It's adapted from the empty-chair exercise in Gestalt therapy. Why the other chair helps: in Grossmann and Kross's 2014 studies (693 people), people reasoned more wisely about a friend's conflict than their own, and the gap closed when they looked at their own from the outside.</p><div class="ctrl"><button class="btn" id="chAgain">Start again</button></div>`;
   $('chPanel').innerHTML = h;
   const go = $('chGo'); if (go) go.onclick = () => { if (st.step === 0) st.a = $('chA').value; else st.b[st.step - 1] = $('chB').value;
     const wasIn = st.step >= 1 && st.step <= CHQ.length; st.step++; const nowIn = st.step >= 1 && st.step <= CHQ.length;
@@ -55,6 +57,8 @@ function drawChair(anim) {
       tween(620, q => { const e = easeIO(q), X = lerp(fx, tx, e) + (q < .5 ? 0 : 0), dir = (q < .5) === !wasIn ? 1 : -1; g.innerHTML = fig(X + (dir === 1 ? 0 : 0), dir, Math.sin(q * Math.PI) * 30); }, () => drawChair()); }
     else drawChair(); };
   const c = $('chC'); if (c) c.oninput = e => { st.c = e.target.value; };
+  $('chPanel').querySelectorAll('[data-si]').forEach(x => x.onclick = () => { const ta = $('chA'); if (ta) st.a = ta.value; st.si = +x.dataset.si; drawChair(); });
+  const ow = $('chOwn'); if (ow) ow.oninput = e => { st.own = e.target.value; };
   const a = $('chAgain'); if (a) a.onclick = () => { st.step = 0; st.b = []; st.c = ''; drawChair(); };
 }
 
@@ -149,28 +153,79 @@ function drawSieve() {
   svPanel();
 }
 
-/* ---------- the veil: curtains on a rod ---------- */
+/* ---------- the veil: curtains on a rod, two cases, and a random seat each time ---------- */
+const VCASE = [
+  { tab: 'The footbridge', intro: 'A trolley will kill five people on the track unless a large stranger on the footbridge is pushed in front of it by the person beside him. Seven people; you\'ll be one of them, chosen at random.',
+    q: 'Which rule do you want in place before you know who you are?', opts: ['Push: the five live', 'Don\'t push: the stranger lives'],
+    seatOf: s => s < 5 ? 'track' : s === 5 ? 'stranger' : 'pusher',
+    after: { track: ['You\'re one of the five on the track, and the trolley is coming.', 'Should the stranger be pushed?', ['Yes, push him', 'No']],
+      stranger: ['You\'re the large stranger on the footbridge.', 'Should you be pushed to save the five?', ['Yes', 'No']],
+      pusher: ['You\'re on the footbridge beside the stranger. Pushing him would save the five.', 'Do you push him?', ['Yes, push', 'No']] },
+    odds: 'Behind the veil you had a 5 in 7 chance of being on the track.',
+    src: 'In Huang, Greene and Bazerman\'s 2019 studies, people who answered the veil question first said yes to the footbridge 37% of the time, against 21% for people who never saw the veil. The effect came from wanting to stay consistent with the earlier answer.' },
+  { tab: 'The town\'s income', intro: 'A town of seven is choosing how to share what it earns. Rule A gives the highest average income, with no floor: the poorest get very little. Rule B guarantees everyone a decent floor, and the average is a little lower. You\'ll be one of the seven, chosen at random.',
+    q: 'Which rule do you want before you know which earner you are?', opts: ['Rule A: the highest average', 'Rule B: a floor for everyone'],
+    inc: [[8, 16, 28, 40, 58, 84, 150], [30, 32, 36, 44, 54, 70, 110]],
+    odds: 'Rule A averages $55k; rule B averages $54k. Behind the veil, each seat was equally likely.',
+    src: 'Frohlich, Oppenheimer and Eavey ran this choice in the lab with real money (British Journal of Political Science, 1987). Groups deciding behind a veil overwhelmingly chose the highest average with a floor under it, rather than either extreme.' } ];
+const vFig = (x, y, s, you) => `<g><circle class="${you ? 'C' : 'P'}" cx="${x}" cy="${y - 30 * s}" r="${8 * s}"/><path class="${you ? 'C' : 'P'}" d="M${x - 11 * s} ${y}q0 -22 ${11 * s} -22q${11 * s} 0 ${11 * s} 22z"/></g>`;
+const vYou = (x, y) => `<g><text class="s" x="${x}" y="${y - 12}" text-anchor="middle" style="font-weight:600;fill:var(--c,var(--ink))">You</text><path d="M${x} ${y - 8}v10m-4 -4l4 4l4 -4" stroke="var(--ink)" stroke-width="1.6" fill="none"/></g>`;
 function drawVeil() {
-  drawVeilOld();
-  const st = S.vl; if (st.step >= 1) return;
-  const b = $('b-veil'), svg = b.querySelector('svg'), c = $('veilCloth'); if (!svg || !c) return;
-  const W = benchW('b-veil'), H = 300, mid = W / 2, plum = '#7E4E78';
-  const curtain = (x0, x1, dir) => { const w = Math.abs(x1 - x0), n = Math.max(5, Math.round(w / 34)); let top = `M${x0} 30`;
+  const st = S.vl; if (st.ci === undefined) st.ci = 0; if (st.seat === undefined) st.seat = Math.floor(Math.random() * 7);
+  const b = $('b-veil'), W = benchW('b-veil'), H = 300, mid = W / 2, plum = '#7E4E78', C = VCASE[st.ci];
+  if (st.ci === 0) {
+    drawVeilOld();
+    const svg = b.querySelector('svg');
+    if (st.step >= 1 && svg) { const ty = 236, bx = W * .62;
+      if (C.seatOf(st.seat) !== 'pusher') { const y = svg.querySelector('.you'); if (y) { y.querySelectorAll('.C').forEach(e => e.setAttribute('class', 'P')); const t = y.querySelector('text'); t && t.remove(); }
+        const p = st.seat < 5 ? [W * .2 + st.seat * Math.min(34, W * .06) + 40, ty - 4 - 42] : [bx - 22, 118 - 52];
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = (st.seat < 5 ? vFig(p[0], ty - 4, 1, true) : vFig(bx - 22, 118, 1.25, true)) + vYou(p[0], p[1]); svg.appendChild(g); }
+    }
+  } else {
+    const inc = C.inc[st.v === null ? 0 : st.v], gy = 250, gap = Math.min(70, (W - 60) / 7), x0 = mid - gap * 3, max = 150;
+    let s = svgOpen(W, H, st.step >= 1 ? `Seven people standing on stacks of coins, one per income. You are the one earning $${inc[st.seat]}k.` : 'Seven people in a town, each on a stack of coins for their income. You will be one of them.') + `<rect class="M" x="8" y="8" width="${W - 16}" height="${H - 16}" rx="14"/><line class="L" x1="20" y1="${gy}" x2="${W - 20}" y2="${gy}"/>`;
+    inc.forEach((v, i) => { const x = x0 + i * gap, h = 12 + v / max * 130, top = gy - h, you = st.step >= 1 && i === st.seat;
+      for (let y = gy; y > top + 1; y -= 7) s += `<ellipse cx="${x}" cy="${y - 3}" rx="${gap * .3}" ry="3.6" fill="#D9B36A" stroke="var(--ink)" stroke-width="1"/>`;
+      s += vFig(x, top - 4, .9, you) + `<text class="s" x="${x}" y="${gy + 18}" text-anchor="middle">$${v}k</text>` + (you ? vYou(x, top - 40) : ''); });
+    b.innerHTML = s + `<rect id="veilCloth" x="0" y="0" width="0" height="0"/></svg>`;
+  }
+  if (st.step >= 1) { veilPanel(); return; }
+  const svg = b.querySelector('svg'); let c = $('veilCloth');
+  if (!c) { c = document.createElementNS('http://www.w3.org/2000/svg', 'g'); c.id = 'veilCloth'; svg.appendChild(c); }
+  if (c.tagName.toLowerCase() === 'rect') { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'veilCloth'; c.replaceWith(g); c = g; }
+  const curtain = (x0, x1) => { const w = Math.abs(x1 - x0), n = Math.max(5, Math.round(w / 34)); let top = `M${x0} 30`;
     for (let q = 1; q <= n; q++) top += `L${(x0 + (x1 - x0) * (q - .5) / n).toFixed(1)} 37L${(x0 + (x1 - x0) * q / n).toFixed(1)} 30`;
     let folds = ''; for (let q = 1; q < n; q++) { const fx = x0 + (x1 - x0) * q / n; folds += `<path d="M${fx.toFixed(1)} 34C${(fx + 6).toFixed(1)} 120 ${(fx - 5).toFixed(1)} 200 ${(fx + 3).toFixed(1)} ${H - 18}" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`; }
     return `<g class="vc" data-x="${x0}"><path d="${top}L${x1} ${H - 16}Q${(x0 + x1) / 2} ${H - 8} ${x0} ${H - 16}Z" fill="${plum}" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>${folds}</g>`; };
-  c.innerHTML = curtain(14, mid + 4, 1) + curtain(W - 14, mid - 4, -1)
+  c.innerHTML = curtain(14, mid + 4) + curtain(W - 14, mid - 4)
     + `<rect x="8" y="20" width="${W - 16}" height="10" rx="5" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.6"/><circle cx="10" cy="25" r="8" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${W - 10}" cy="25" r="8" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.6"/>`
     + `<line x1="${W - 34}" y1="30" x2="${W - 34}" y2="150" stroke="#B58A3E" stroke-width="2.4"/><path d="M${W - 40} 150h12l3 22h-18z" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.4"/>`
-    + `<g class="vt"><text class="big" x="${mid}" y="${H / 2 - 6}" text-anchor="middle" style="fill:#F3EBDD">Which one are you?</text><text class="s" x="${mid}" y="${H / 2 + 20}" text-anchor="middle" style="fill:#F3EBDD">Behind the veil you could be any of the six.</text></g>`;
+    + `<g class="vt"><text class="big" x="${mid}" y="${H / 2 - 6}" text-anchor="middle" style="fill:#F3EBDD">Which one are you?</text><text class="s" x="${mid}" y="${H / 2 + 20}" text-anchor="middle" style="fill:#F3EBDD">${W < 480 ? 'You could be any of the seven.' : 'Behind the veil you could be any of the seven.'}</text></g>`;
   c.removeAttribute('transform');
+  veilPanel();
 }
 function veilPanel() {
-  veilPanelOld();
-  const l = $('vlLift'); if (!l) return; l.textContent = 'Pull the cord and draw back the veil';
-  l.onclick = () => { const st = S.vl, c = $('veilCloth');
+  const st = S.vl, C = VCASE[st.ci || 0], P = $('vlPanel'); let h = '';
+  const sw = (id, val, o) => `<div class="switch" role="radiogroup" aria-label="Your choice">${o.map((t, i) => `<button class="btn" role="radio" aria-checked="${val === i}" aria-pressed="${val === i}" data-${id}="${i}">${esc(t)}</button>`).join('')}</div>`;
+  let after;
+  if (st.ci === 1) { const inc = C.inc[st.v === null ? 0 : st.v], v = inc[st.seat], rank = st.seat === 0 ? 'the lowest earner' : st.seat === 6 ? 'the highest earner' : st.seat < 3 ? 'below the middle' : st.seat > 3 ? 'above the middle' : 'right in the middle';
+    after = [`You're ${rank}: under the rule you picked, you earn $${v}k a year. Under the other rule you'd earn $${C.inc[1 - (st.v || 0)][st.seat]}k.`, 'Which rule do you want now?', ['Rule A', 'Rule B']]; }
+  else after = C.after[C.seatOf(st.seat)];
+  if (st.step === 0) h = `<div class="chips" role="group" aria-label="Case">${VCASE.map((x, i) => `<button class="btn" data-vc="${i}" aria-pressed="${(st.ci || 0) === i}">${esc(x.tab)}</button>`).join('')}</div><p>${esc(C.intro)}</p><p class="say">${esc(C.q)}</p>${sw('v', st.v, C.opts)}<div class="ctrl"><button class="btn go" id="vlLift"${st.v === null ? ' disabled' : ''}>Pull the cord and draw back the veil</button></div>`;
+  else if (st.step === 1) h = `<p>${esc(after[0])}</p><p class="say">${esc(after[1])}</p>${sw('f', st.f, after[2])}<div class="ctrl"><button class="btn go" id="vlDone"${st.f === null ? ' disabled' : ''}>Compare my two answers</button></div>`;
+  else { const same = st.v === st.f;
+    h = `<p class="say">${same ? 'Your two answers match.' : 'Your two answers differ.'}</p><p>Behind the veil you chose "${esc(C.opts[st.v])}". Once you knew your seat you said "${esc(after[2][st.f])}". ${same ? 'Knowing where you stand didn\'t change what you thought was fair.' : 'Knowing where you stand changed what you thought was fair.'}</p><p class="src">${esc(C.odds)}</p><p class="src">${esc(C.src)}</p><p class="say">Where are you setting a rule right now that you'd judge differently if you didn't know your seat?</p><div class="ctrl"><button class="btn" id="vlAgain">Lower the veil: new seat</button><button class="btn" id="vlOther">Try ${esc(VCASE[1 - (st.ci || 0)].tab.toLowerCase())}</button></div>`; }
+  P.innerHTML = h;
+  P.querySelectorAll('[data-vc]').forEach(x => x.onclick = () => { st.ci = +x.dataset.vc; st.v = null; drawVeil(); });
+  P.querySelectorAll('[data-v]').forEach(x => x.onclick = () => { st.v = +x.dataset.v; veilPanel(); });
+  P.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { st.f = +x.dataset.f; veilPanel(); });
+  const l = $('vlLift'); if (l) l.onclick = () => { const c = $('veilCloth');
     const open = q => { if (!c) return; c.querySelectorAll('.vc').forEach(g => { const x = +g.dataset.x, s = 1 - .82 * easeIO(q); g.setAttribute('transform', `translate(${x} 0) scale(${s.toFixed(3)} 1) translate(${-x} 0)`); }); const t = c.querySelector('.vt'); if (t) t.setAttribute('opacity', (1 - q).toFixed(2)); };
     tween(600, open, () => { st.step = 1; drawVeil(); }); };
+  const d = $('vlDone'); if (d) d.onclick = () => { st.step = 2; veilPanel(); };
+  const reset = ci => { st.ci = ci; st.step = 0; st.v = null; st.f = null; st.seat = Math.floor(Math.random() * 7); drawVeil(); };
+  const a = $('vlAgain'); if (a) a.onclick = () => reset(st.ci || 0);
+  const o = $('vlOther'); if (o) o.onclick = () => reset(1 - (st.ci || 0));
 }
 </script>
 <style>
