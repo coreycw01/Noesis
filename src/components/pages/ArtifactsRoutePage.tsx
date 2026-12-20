@@ -163,6 +163,25 @@ type EditableArtifact = Artifact & { recordRevision?: number };
 type ArtifactSummary = Pick<Artifact, 'id' | 'title' | 'dateUpdated'> & Partial<Pick<Artifact, 'nodes' | 'links'>>;
 type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
 
+/* The last list seen, so a return visit shows the sky at once and refreshes it
+   quietly behind (Atlas feels instant because its data is already loaded).
+   Held in memory for this tab and in session storage for a reload; it is
+   per account and goes when the tab closes. */
+const artifactListCache = new Map<string, ArtifactPage>();
+const artifactCacheKey = (uid: string) => `noesis:artifacts-list:${uid}`;
+function readStoredArtifactCache(uid: string): ArtifactPage | null {
+  try {
+    const stored = window.sessionStorage.getItem(artifactCacheKey(uid));
+    const value: unknown = stored ? JSON.parse(stored) : null;
+    if (value && typeof value === 'object' && Array.isArray((value as ArtifactPage).records)) return value as ArtifactPage;
+  } catch { /* A missing cache only means the first paint waits for the list. */ }
+  return null;
+}
+function writeArtifactCache(uid: string, page: ArtifactPage) {
+  artifactListCache.set(uid, page);
+  try { window.sessionStorage.setItem(artifactCacheKey(uid), JSON.stringify(page)); } catch { /* Storage full or blocked: memory still holds it. */ }
+}
+
 export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: {
   uid: string; offline: boolean; reviewMode: boolean;
 } & Parameters<typeof artifactSources>[0]) {
@@ -174,8 +193,8 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
      pinning, which a figure hanging in a sky has no room for. */
   const [view, setView] = useState<'sky' | 'shelf'>('sky');
   const [line, setLine] = useState<Record<string, boolean>>({});
-  const [page, setPage] = useState<ArtifactPage>(() => ({ records: offline ? readDemoSession(uid).artifacts : [], next: null }));
-  const [loading, setLoading] = useState(!offline);
+  const [page, setPage] = useState<ArtifactPage>(() => offline ? { records: readDemoSession(uid).artifacts, next: null } : artifactListCache.get(uid) || { records: [], next: null });
+  const [loading, setLoading] = useState(() => !offline && !artifactListCache.has(uid));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -205,6 +224,9 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
 
   useEffect(() => {
     if (offline) return;
+    // After a reload, the list kept in session storage paints first (read here, not during render, so the server and first paint match).
+    const stored = artifactListCache.has(uid) ? null : readStoredArtifactCache(uid);
+    if (stored) { setPage(stored); setLoading(false); }
     const controller = new AbortController();
     void requestDemoProduct<ArtifactPage>('artifacts/', { signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) setPage(result);
@@ -214,7 +236,11 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [offline]);
+  }, [offline, uid]);
+
+  useEffect(() => {
+    if (!offline && !loading) writeArtifactCache(uid, page);
+  }, [loading, offline, page, uid]);
 
   async function open(id: string, editing = false) {
     setBusy(true);
