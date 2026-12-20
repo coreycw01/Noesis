@@ -8,7 +8,15 @@
   var root = document.documentElement;
   root.classList.add('room-in-app');
   var style = document.createElement('style');
-  style.textContent = '.room-in-app #room-title, .room-in-app #room-time { display: none !important; }'
+  style.textContent = '.room-in-app #room-time { display: none !important; }'
+    /* The room's name hangs on the wall as a small painted sign. */
+    + '.room-in-app #room-title { left: 50%; top: 14px; transform: translateX(-50%); text-align: center; padding: 10px 22px 9px; border: 1.5px solid var(--il, #3a2e22); border-radius: 4px;'
+    + ' background: color-mix(in srgb, var(--paper, #f4ecdc) 92%, transparent); box-shadow: 0 2px 0 rgba(0,0,0,.12); pointer-events: none; }'
+    + '.room-in-app #room-title::before, .room-in-app #room-title::after { content: ""; position: absolute; top: -14px; width: 1px; height: 14px; background: var(--il, #3a2e22); }'
+    + '.room-in-app #room-title::before { left: 22%; } .room-in-app #room-title::after { right: 22%; }'
+    + '.room-in-app #room-title h1 { font-size: 20px; } .room-in-app #room-title p { margin-top: 3px; font-size: 13px; }'
+    + '@media (max-width: 720px) { .room-in-app #room-title { top: 10px; padding: 6px 14px; } .room-in-app #room-title h1 { font-size: 16px; } }'
+    + '.room-in-app #room-nav { bottom: calc(18px + var(--dock, 0px)); }'
     + '.room-in-app.room-calm *, .room-in-app.room-calm *::before, .room-in-app.room-calm *::after { animation: none !important; transition: none !important; }'
     /* Calm and Hover only: what moves on its own (stars, the fire, the drifting marks) holds still. */
     + '.room-in-app.room-still :is(.mv, .mark circle.pulse, .flame, .fire-pool, .stars circle) { animation: none !important; }';
@@ -20,6 +28,7 @@
     var motion = data.motion || (data.calm ? 'off' : 'full');
     root.classList.toggle('room-calm', motion === 'off');
     root.classList.toggle('room-still', motion === 'calm' || motion === 'hover');
+    root.style.setProperty('--dock', (+data.bottomInset || 0) + 'px');
     var time = document.getElementById('room-time');
     if (time) time.textContent = night ? 'Day' : 'Night';
     window.dispatchEvent(new Event('resize'));

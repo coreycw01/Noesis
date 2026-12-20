@@ -2750,6 +2750,7 @@ const I = {
   order:   { n: 'The order trap', g: 'Judge two cases that differ in one detail. See if the one you met first changed how you judged the second.', t: '4 min', c: '--cla', m: '#D9B36A' },
   crucible:{ n: 'The crucible', g: 'Put one of your positions in the fire. Noesis turns up the heat with the strongest objections, and you see what survives.', t: '5 min', c: '--cla', m: '#3B3534', a: '#F4A445' },
   drawer:  { n: 'Your drawers', g: 'Everything you kept from the instruments.', t: '', c: '--accent', m: '#A27B52' },
+  board:   { n: 'The note board', g: 'The lines you kept, pinned up.', t: '', c: '--accent', m: '#B8915F' },
   chair:   { n: 'Two chairs', g: 'Say your side, then sit in their chair and answer as they would.', t: '5 min', c: '--exp', m: '#B6553A', a: '#3F6A9C' },
 };
 const PLACES = [
@@ -2862,6 +2863,11 @@ s += r(1600, 552, 640, 20, 'W', 3) + r(1616, 572, 20, 68, 'W');
 // The drawers: where everything you keep from an instrument goes.
 let drw = r(2020, 572, 210, 68, 'M'); for (let k = 0; k < 3; k++) drw += `<g class="drk">${r(2026, 575 + k * 21, 198, 18, 'M2', 2)}${r(2111, 581 + k * 21, 28, 5, 'S', 2)}</g>`;
 s += obj('drawer', [2016, 568, 218, 74], drw);
+// The note board: a cork board on the wall by the slate, with the lines you kept pinned to it.
+// The notes are filled in by pinNotes(), so a new line shows up as soon as it is kept.
+s += obj('board', [1960, 176, 236, 196], r(1964, 180, 228, 188, 'W', 4) + `<rect x="1974" y="190" width="208" height="168" rx="2" fill="#b98a58" stroke="var(--il)" stroke-width="1.5"/>`
+  + Array.from({ length: 40 }, (_, k) => `<circle cx="${1980 + (k * 53) % 196}" cy="${196 + (k * 37) % 156}" r=".9" fill="#7a5532" opacity=".5"/>`).join('')
+  + '<g id="board-notes"></g>');
 // Lamp.
 s += shade(2196, 552, 30, 4) + r(2180, 546, 34, 8, 'W', 3) + pth('M2197 548l14-120', 'L')
   + `<path class="lit" d="M2172 472L2250 463L2320 552L2092 556Z" fill="url(#rm-cone)"/><ellipse class="lamp-pool" cx="2206" cy="552" rx="200" ry="44" fill="url(#rm-lamp)"/><ellipse class="lamp-pool" cx="2206" cy="500" rx="380" ry="190" fill="url(#rm-lamp)" opacity=".5"/>`
@@ -3056,7 +3062,7 @@ document.querySelectorAll('.obj').forEach(o => { const id = o.dataset.i;
   if (TODAY[id]) o.classList.add('today');
   const show = () => { const b = o.querySelector('.hit').getBoundingClientRect(); tag.querySelector('b').textContent = I[id].n;
     tag.style.setProperty('--c', `var(${I[id].c})`); tag.querySelector('i').textContent = STAGE[I[id].c] ? `${STAGE[I[id].c]} stage` : '';
-    tag.querySelector('span').textContent = id === 'drawer' ? keptLine() : TODAY[id] || I[id].g; tag.style.left = (b.left + b.width / 2) + 'px'; tag.style.top = b.top + 'px'; tag.classList.add('on'); };
+    tag.querySelector('span').textContent = id === 'drawer' ? (inApp ? 'Your record games: made from what you saved.' : keptLine()) : id === 'board' ? keptLine() : TODAY[id] || I[id].g; tag.style.left = (b.left + b.width / 2) + 'px'; tag.style.top = b.top + 'px'; tag.classList.add('on'); };
   o.addEventListener('pointerenter', show);
   // Tabbing to an object walks you to it, then names it.
   o.addEventListener('focus', () => { if (zoomed) return; const bb = o.querySelector('.hit').getBBox(), i = nearest(bb.x + bb.width / 2); if (i !== place) { go(i); setTimeout(show, 760); } else show(); });
@@ -3069,15 +3075,33 @@ const sheet = document.getElementById('room-sheet'), body = sheet.querySelector(
 let lastFocus = null;
 const KEY = 'noesis-room-drawer';
 const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
-if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify([
+// Sample lines only when the room stands on its own: inside the app they would read as the person's.
+if (window.parent === window && !localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify([
   { id: 'fuse', text: 'Book the call with the landlord by Friday, before the lease question gets bigger.', at: Date.now() - 864e5 * 2 },
   { id: 'distill', text: 'Courage, in one word: anyway.', at: Date.now() - 864e5 * 5 } ]));
 const keptLine = () => { const n = kept().length; return n ? `${n} thing${n > 1 ? 's' : ''} kept. Open to read them.` : 'Nothing kept yet. Each instrument ends with a line to keep.'; };
 const ago = t => { const d = Math.round((Date.now() - t) / 864e5); return d < 1 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`; };
 const esc2 = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/* Up to four of the latest kept lines as paper notes on the board, each a
+   little crooked, with a pin. An empty board says what it is for. */
+function pinNotes() {
+  const g = document.getElementById('board-notes'); if (!g) return;
+  const list = kept().slice(-4).reverse(), spots = [[1984, 200, -3], [2084, 204, 2.5], [1990, 280, 2], [2088, 284, -2]];
+  const words = (t, n) => { const w = t.split(/\s+/), out = []; let line = ''; for (const x of w) { if ((line + ' ' + x).trim().length > 17) { out.push(line.trim()); line = x; if (out.length === n) break; } else line += ' ' + x; } if (out.length < n && line.trim()) out.push(line.trim()); return out.slice(0, n); };
+  g.innerHTML = list.length ? list.map((k, i) => { const [x, y, a] = spots[i]; const tint = ['#fbf3c9', '#f6e1d6', '#e3efd9', '#e2e7f4'][i];
+    return `<g transform="rotate(${a} ${x + 44} ${y + 34})"><rect x="${x}" y="${y}" width="88" height="68" fill="${tint}" stroke="#0002"/>`
+      + words(k.text, 4).map((l, j) => `<text x="${x + 7}" y="${y + 17 + j * 13}" style="font: 10px Georgia, serif; fill: #3a2e22; text-anchor: start; stroke: none">${esc2(l)}</text>`).join('')
+      + `<circle cx="${x + 44}" cy="${y + 4}" r="3.5" fill="#c0392b" stroke="#0004"/></g>`; }).join('')
+    : `<text x="2078" y="268" style="font: italic 13px Georgia, serif; fill: #4a3420; text-anchor: middle; stroke: none">Lines you keep</text><text x="2078" y="286" style="font: italic 13px Georgia, serif; fill: #4a3420; text-anchor: middle; stroke: none">get pinned here</text>`;
+}
+pinNotes();
+/* Inside the app, the drawers hold your record games: pull them out, then hand over to the app. */
+const inApp = window.parent !== window;
+function openRecords(o) { lastFocus = o; tag.classList.remove('on'); const d = o.querySelector('.drk'); if (d) d.style.transform = 'translateY(14px)';
+  setTimeout(() => { if (d) d.style.transform = ''; window.parent.postMessage({ type: 'noesis-room:open-records' }, location.origin); }, 320); }
 function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'drawer'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
-  const list = kept().slice().reverse(); sheet.querySelector('h2').textContent = 'Your drawers';
-  sheet.querySelector('.goal').textContent = 'What you kept from the instruments. In the app, these also show on My Desk.';
+  const list = kept().slice().reverse(); sheet.querySelector('h2').textContent = inApp ? 'Your note board' : 'Your drawers';
+  sheet.querySelector('.goal').textContent = 'What you kept from the instruments.';
   sheet.querySelector('.where').textContent = keptLine().replace(' Open to read them.', '');
   body.innerHTML = list.length ? `<ul class="slips">${list.map(k => `<li style="--sc:var(${I[k.id] ? I[k.id].c : '--accent'})"><b>${I[k.id] ? I[k.id].n : 'A note'}</b><p>${esc2(k.text)}</p><small>${ago(k.at)}</small></li>`).join('')}</ul>` : `<p class="slips-empty">Nothing here yet. Finish an instrument and keep one line from it.</p>`;
   room.classList.add('open', 'drawer-open'); room.style.setProperty('--c', 'var(--accent)'); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
@@ -3097,7 +3121,7 @@ const sugNow = () => { if (!zoomed || zoomed === 'drawer') return; if (!window.k
   if (keepInp.value === '' || keepInp.value === lastSug) { if (keepInp.value !== sgg) { keepInp.value = sgg.slice(0, 160); lastSug = keepInp.value; keepInp.classList.add('drafted'); keepForm.classList.add('open'); keepForm.querySelector('.kept').textContent = 'Drafted from what you did. Make it yours.'; } } };
 let sugT; new MutationObserver(() => { clearTimeout(sugT); sugT = setTimeout(sugNow, 200); }).observe(body, { childList: true, subtree: true, characterData: true });
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
-  localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
+  localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); pinNotes(); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
   keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
@@ -3106,7 +3130,8 @@ function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb =
   body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
   window.CrucibleGame(body.querySelector('.crucible-play')); setTimeout(() => sheet.querySelector('.x').focus(), 400); }
 function open(id, o) {
-  if (id === 'drawer') return openDrawer(o);
+  if (id === 'drawer') return inApp ? openRecords(o) : openDrawer(o);
+  if (id === 'board') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
   keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');

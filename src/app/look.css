@@ -223,9 +223,10 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 .reduce-motion .noesis-desk-drawer { transform: none !important; }
 
 /* ---------- Thinking Room, in the app ---------- */
-.noesis-room-frame { position: relative; border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; background: hsl(var(--card)); }
-.noesis-room-frame__view { display: block; width: 100%; height: clamp(440px, calc(100dvh - 21rem), 760px); border: 0; }
-@media (max-width: 767px) { .noesis-room-frame__view { height: clamp(420px, calc(100dvh - 19rem), 640px); } }
+.noesis-room-spot { min-height: 60vh; }
+/* Full-bleed: the frame is placed by ThinkingRoomFrame over the whole content area. */
+.noesis-room-frame { z-index: 5; overflow: hidden; background: hsl(var(--background)); }
+.noesis-room-frame__view { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Phones: task pages keep their one-line instruction under the title. */
 @media (max-width: 767px) {
