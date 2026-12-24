@@ -515,3 +515,62 @@
   display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: .8125rem; color: hsl(var(--muted-foreground));
 }
+
+/* ---------- My Desk: the loop traces itself ---------- */
+
+/* The dock lists the six stages; it cannot show that they are a cycle you
+   can leave half-finished. So the desk draws the loop as a loop, and the
+   arcs you closed today draw themselves in order when the desk opens. This
+   is the desk's gesture and no other page draws it. */
+.noesis-loop-today__body { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
+.noesis-loop-today__ring { width: 184px; height: 184px; flex: 0 0 auto; }
+.noesis-loop-today__rest {
+  fill: none; stroke: hsl(var(--foreground) / .12); stroke-width: 7; stroke-linecap: round;
+}
+.noesis-loop-today__arc {
+  fill: none; stroke: hsl(var(--stage)); stroke-width: 7; stroke-linecap: round;
+  /* Each arc is a sixth of the ring; this is comfortably longer than one. */
+  stroke-dasharray: 200;
+  animation: noesis-loop-draw var(--motion-draw) var(--ease-noesis) both;
+  animation-delay: calc(var(--arc-order, 0) * 110ms);
+}
+@keyframes noesis-loop-draw {
+  from { stroke-dashoffset: 200; }
+  to   { stroke-dashoffset: 0; }
+}
+.noesis-loop-today__count {
+  text-anchor: middle; fill: hsl(var(--foreground)); font-size: 30px;
+  font-family: var(--font-headline, serif); font-style: italic;
+}
+.noesis-loop-today__of {
+  text-anchor: middle; fill: hsl(var(--muted-foreground)); font-size: 10px;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.noesis-loop-today__legend { display: grid; gap: 2px; flex: 1 1 180px; min-width: 160px; list-style: none; margin: 0; padding: 0; }
+.noesis-loop-today__legend > li { border-left: 3px solid hsl(var(--stage) / .3); padding-left: 10px; }
+.noesis-loop-today__legend > li[data-touched] { border-left-color: hsl(var(--stage)); }
+.noesis-loop-today__legend > li[data-touched] .noesis-eyebrow { color: hsl(var(--stage)); }
+
+/* ---------- Commitments: the thread ---------- */
+
+/* A bar fills; a thread is under tension. A commitment is something you are
+   holding, so the line hangs slack when nothing has been done and pulls
+   straight as it is met. The pull is the motion — it is the only place in
+   the app where a reading is carried by a line changing shape. */
+.noesis-thread { position: relative; }
+.noesis-thread > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.noesis-thread__line {
+  fill: none; stroke: hsl(var(--tone, var(--kind-practice)) / .55); stroke-width: 2; stroke-linecap: round;
+  transition: d var(--motion-draw) var(--ease-settle), stroke var(--motion-calm) var(--ease-noesis);
+}
+.noesis-thread[data-taut] .noesis-thread__line { stroke: hsl(var(--tone, var(--kind-practice))); stroke-width: 2.5; }
+.noesis-thread__post {
+  position: absolute; top: 11px; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid hsl(var(--tone, var(--kind-practice)) / .6); background: hsl(var(--background));
+  transition: border-color var(--motion-calm) var(--ease-noesis), transform var(--motion-calm) var(--ease-settle);
+}
+.noesis-thread__post[data-side="start"] { left: -5px; }
+.noesis-thread__post[data-side="end"] { right: -5px; }
+.noesis-thread[data-taut] .noesis-thread__post {
+  border-color: hsl(var(--tone, var(--kind-practice))); transform: scale(1.15);
+}

@@ -48,7 +48,8 @@ import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import type { HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
 import { motionIsCalm, navigateWithTransition } from '@/lib/motion';
-import { PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { LoopToday, PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { loopToday, LOOP_STAGE_VIEW } from '@/lib/loop-today';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
 
@@ -296,6 +297,11 @@ export function ThinkingDesk({
     }
     return angles[provocationAngle % angles.length];
   }, [attention, provocationAngle]);
+
+  const loopReadings = useMemo(() => loopToday({
+    Notice: media, Outline: concepts, Examine: inquiries,
+    Stand: positions, Implement: practices, Survey: works,
+  }, day), [media, concepts, inquiries, positions, practices, works, day]);
 
   const openThreads = useMemo(() => {
     const latest = <T extends { dateUpdated?: string }>(items: T[]) => items.sort((a, b) => recentDate(b.dateUpdated) - recentDate(a.dateUpdated))[0];
@@ -780,6 +786,9 @@ export function ThinkingDesk({
               </ul>
             ) : <p className="mt-2 text-sm text-muted-foreground">No work in progress yet.</p>}
           </section>
+            {/* How far round the loop today went. The ring is the desk's own
+                instrument; see loop-today.ts for what counts as touched. */}
+            <LoopToday readings={loopReadings} onOpen={(stage) => onNavigate({ view: LOOP_STAGE_VIEW[stage] })} />
             <PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} />
           </div>
           {showCommitments ? <PraxisDeskTabs
