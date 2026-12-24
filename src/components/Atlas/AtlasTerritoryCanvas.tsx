@@ -1,5 +1,6 @@
 "use client";
 
+import { exportCanvas } from '@/lib/map-export';
 import { placeAtlasRegions, seeded } from './atlas-region-placement';
 import { TerritoryMapControls } from './TerritoryMapControls';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -618,6 +619,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
   const world = useMemo(() => buildAtlasWorld({ regions, concepts, positions, inquiries, sources, practices, works, commitments, links }), [regions, concepts, positions, inquiries, sources, practices, works, commitments, links]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const view = useRef({ x: 0, y: 0, k: LEVELS[0][1], tx: 0, ty: 0, tk: LEVELS[0][1] });
+  /** Set by the drawing effect: redraws the whole map, fitted, at export size, and hands back the canvas. */
+  const captureRef = useRef<((draw: (canvas: HTMLCanvasElement) => Promise<void>) => Promise<void>) | null>(null);
   const [level, setLevel] = useState(0);
   const [selection, setSelection] = useState<AtlasCanvasSelection | null>(null);
   /** The map's key, closed by default: one button instead of two legends. */
@@ -1174,7 +1177,31 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       pointers.delete(event.pointerId); if (pointers.size < 2) lastDistance = 0;
     };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    /* Export: for two frames the canvas draws at 2400 x 1600 with every region
+       fitted and no panel reserved, then everything goes back as it was. */
+    captureRef.current = async (take) => {
+      const saved = { width, height, cw: canvas.width, ch: canvas.height, v: { ...view.current } };
+      const W = 2400, H = 1600;
+      width = W; height = H; canvas.width = W; canvas.height = H; ctx.setTransform(1, 0, 0, 1, 0, 0); refreshGround();
+      const bounds = world.regionCenters.flatMap(({ wx, wy }, index) => world.regionMemberships[index].size ? [{ wx, wy, reach: world.regionPlans[index].reach }] : []);
+      if (bounds.length) {
+        const pad = 85;
+        const left = Math.min(...bounds.map(({ wx, reach }) => wx - reach * ISLAND_LAND_REACH)) - pad, right = Math.max(...bounds.map(({ wx, reach }) => wx + reach * ISLAND_LAND_REACH)) + pad;
+        const top = Math.min(...bounds.map(({ wy, reach }) => wy - reach * ISLAND_LAND_RISE)) - pad, bottom = Math.max(...bounds.map(({ wy, reach }) => wy + reach * ISLAND_LAND_RISE)) + pad;
+        const k = Math.min(W / Math.max(1, right - left), H / Math.max(1, bottom - top));
+        Object.assign(view.current, { x: (left + right) / 2, tx: (left + right) / 2, y: (top + bottom) / 2, ty: (top + bottom) / 2, k, tk: k });
+      }
+      try {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await take(canvas);
+      } finally {
+        Object.assign(view.current, saved.v);
+        width = saved.width; height = saved.height; canvas.width = saved.cw; canvas.height = saved.ch;
+        const ratio = window.devicePixelRatio || 1; ctx.setTransform(ratio, 0, 0, ratio, 0, 0); refreshGround();
+      }
+    };
     return () => {
+      captureRef.current = null;
       alive = false; cancelAnimationFrame(raf); observer.disconnect(); themeWatch.disconnect();
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
     };
@@ -1256,7 +1283,11 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
     <div className={cn("noesis-territory", fullScreen && "noesis-territory--fullscreen")}>
       <canvas ref={canvasRef} className="noesis-territory__canvas" aria-label="Atlas map. Scroll or pinch to zoom anywhere, drag to pan, select a region, concept, landmark, or boundary." />
       <TerritoryMapControls names={LEVELS.map(([name]) => name)} level={level} goLevel={goLevel} zoom={zoom}
-        recentre={recentre} recentreLabel="Recentre the map on your islands" fullScreen={fullScreen} onToggleFullScreen={onToggleFullScreen} />
+        recentre={recentre} recentreLabel="Recentre the map on your islands"
+        onExport={async (format) => {
+          if (!captureRef.current) throw new Error('The map is still drawing. Try again in a moment.');
+          await captureRef.current((canvas) => exportCanvas({ canvas, title: 'My Atlas', subtitle: `${world.concepts.length} concepts in ${world.regionCenters.length} regions`, format }));
+        }} exportLabel="Export the Atlas" fullScreen={fullScreen} onToggleFullScreen={onToggleFullScreen} />
       <aside className="noesis-territory__panel" aria-label="Selection" data-open={sheetOpen ? 'true' : 'false'}>
         {/* On a phone the panel is a sheet: it stays out of the map until it is
             asked for, and opens on its own when something is selected. */}

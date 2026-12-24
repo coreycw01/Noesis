@@ -8,6 +8,39 @@ import { Button } from '@/components/ui/button';
 import type { ArtifactSigil as Sigil } from '@/lib/artifact-sigil';
 import { artifactRecordKind, type ArtifactSource } from '@/lib/artifacts';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { escapeXml, exportMap, mapSheet, type MapExportFormat } from '@/lib/map-export';
+
+/* Draw one sigil to SVG markup, off screen, so the export holds the very figure the map shows. */
+function sigilMarkup(sigil: Sigil) {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  flushSync(() => root.render(<svg xmlns="http://www.w3.org/2000/svg"><ArtifactSigilFigure sigil={sigil} /></svg>));
+  const inner = host.querySelector('svg')?.innerHTML || '';
+  root.unmount();
+  return inner;
+}
+
+/** All Artifacts as one sheet: a constellation per Artifact, its title under it, its records named beside their stars. */
+async function exportArtifacts(artifacts: readonly SkyArtifact[], records: ReadonlyMap<string, ArtifactSource>, format: MapExportFormat) {
+  const columns = Math.max(1, Math.min(4, Math.ceil(Math.sqrt(artifacts.length))));
+  const rows = Math.ceil(artifacts.length / columns);
+  const cell = 440, W = Math.max(1200, columns * cell + 96), H = 150 + rows * (cell + 40) + 40;
+  const body = artifacts.map((artifact, index) => {
+    const cx = 48 + (index % columns) * cell + (W - 96 - columns * cell) / 2, cy = 130 + Math.floor(index / columns) * (cell + 40);
+    const size = cell - 90, box = artifact.sigil.box;
+    const labels = artifact.sigil.stars.slice(0, 14).map((star) => {
+      const x = cx + 45 + star.x / box * size, y = cy + 10 + star.y / box * size;
+      const label = records.get(star.key)?.title || '';
+      return label ? `<text x="${x + 7}" y="${y - 6}" font-family="Georgia, serif" font-size="10.5" fill="#cfcad8" opacity=".85">${escapeXml(label.length > 34 ? `${label.slice(0, 33)}…` : label)}</text>` : '';
+    }).join('');
+    return `<g><svg x="${cx + 45}" y="${cy + 10}" width="${size}" height="${size}" viewBox="0 0 ${box} ${box}">${sigilMarkup(artifact.sigil)}</svg>${labels}
+<text x="${cx + cell / 2}" y="${cy + size + 44}" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="20" fill="#f1ece2">${escapeXml(artifact.title || 'Untitled Artifact')}</text>
+<text x="${cx + cell / 2}" y="${cy + size + 66}" text-anchor="middle" font-family="Georgia, serif" font-size="12.5" fill="#9e9aab">${artifact.sigil.stars.length} ${artifact.sigil.stars.length === 1 ? 'record' : 'records'}</text></g>`;
+  }).join('');
+  await exportMap({ svg: mapSheet({ width: W, height: H, title: 'My Artifacts', subtitle: `${artifacts.length} ${artifacts.length === 1 ? 'Artifact' : 'Artifacts'}, each struck from its own records`, body }), width: W, height: H, title: 'My Artifacts', format });
+}
 
 interface SkyArtifact {
   id: string;
@@ -213,7 +246,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen }
         })}
       </div>
       <TerritoryMapControls names={LEVELS} level={level} goLevel={goLevel} zoom={zoomAt} recentre={reset}
-        recentreLabel="Recentre the Artifact map" fullScreen={fullScreen} onToggleFullScreen={() => setFullScreen(!fullScreen)} />
+        recentreLabel="Recentre the Artifact map" onExport={(format) => exportArtifacts(artifacts, records, format)} exportLabel="Export the Artifact map" fullScreen={fullScreen} onToggleFullScreen={() => setFullScreen(!fullScreen)} />
       {focused && level > 0 && (
         <aside className="noesis-artifact-map__selection noesis-territory__card" aria-label="Artifact map selection">
           <div className="flex items-start justify-between gap-2">
