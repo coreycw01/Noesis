@@ -18,6 +18,7 @@ import { SourceLinker } from '@/components/SourceLinker';
 import type { Concept, Draft, InquiryEvidence, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import { allQuestions, conceptKey, today, uid } from '@/lib/readex';
 import { cn } from '@/lib/utils';
+import { InquiryCardScale } from '@/components/Questions/InquiryCardScale';
 import { InquiryLean } from '@/components/Questions/InquiryLean';
 import { InquiryDetail } from '@/components/Questions/InquiryDetail';
 import { NextMove, RecordTools } from '@/components/shared/RecordDetail';
@@ -411,6 +412,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
                 )}
               </div>
 
+              <InquiryCardScale question={question} />
               <div title={nextStep}>
                 <InquiryLean question={question} sources={sources.length} />
               </div>
