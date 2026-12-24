@@ -1,5 +1,6 @@
 'use client';
 
+import { motionIsCalm } from '@/lib/motion';
 import Link from 'next/link';
 import { collection } from 'firebase/firestore';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -80,6 +81,10 @@ function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: s
      ladder and forward again lights the right one, and cleared after the
      glow so a re-render does not replay it. */
   const [justLit, setJustLit] = useState<number | null>(null);
+  /* The hammer. It comes down on the claim when a heat is actually written
+     and you move on — not when you merely click past an empty one. The
+     Crucible is the one page allowed a hard, fast movement. */
+  const [struck, setStruck] = useState(false);
   const [stage, setStage] = useState(() => {
     const next = CRUCIBLE_STAGES.findIndex(item => !(prior?.[item.field] ?? '').trim());
     return next === -1 ? CRUCIBLE_STAGES.length - 1 : next;
@@ -195,7 +200,15 @@ function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: s
 
       <div className="noesis-crucible__stage">
         <span className="noesis-crucible__eyebrow">Under examination</span>
-        <h2 className="noesis-crucible__claim">{session.originalStatement}</h2>
+        <div className="noesis-crucible__anvil" data-struck={struck || undefined}>
+          <h2 className="noesis-crucible__claim">{session.originalStatement}</h2>
+          {struck && <svg className="noesis-crucible__hammer" viewBox="0 0 132 84" aria-hidden="true" focusable="false">
+            {/* The hand is at the right end of the handle; the head comes
+                down on the left, onto the claim. */}
+            <rect x="52" y="48" width="74" height="9" rx="4.5" fill="currentColor" opacity=".5" />
+            <path d="M18 24h30a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H18l-12-11a4 4 0 0 1 0-12Z" fill="currentColor" />
+          </svg>}
+        </div>
         <div className="noesis-crucible__rule">
           <span aria-hidden="true" />
           <span className="noesis-crucible__eyebrow">Step {['one', 'two', 'three', 'four', 'five'][stageIndex]} of five</span>
@@ -215,9 +228,14 @@ function CrucibleSessionEditor({ uid, offline, position, prior, back }: { uid: s
           {!last
             ? <Button type="button" onClick={async () => {
                 if (offline && !closed && session !== saved) await persist(session);
+                const written = Boolean(session[current.field].trim());
                 setStage(stageIndex + 1);
                 setJustLit(stageIndex + 1);
                 window.setTimeout(() => setJustLit(null), 600);
+                if (written && !motionIsCalm()) {
+                  setStruck(true);
+                  window.setTimeout(() => setStruck(false), 520);
+                }
               }} disabled={busy}>Into the next heat</Button>
             : !closed && <Button type="button" disabled={busy || changed || !session.revision.trim() || session.revision.trim() === session.originalStatement.trim()}
                 onClick={async () => { if (offline || await persist(session)) setPreview(true); }}>Choose where it goes</Button>}
