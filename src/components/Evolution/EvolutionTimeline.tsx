@@ -2,6 +2,7 @@
 
 import { aiDepthFor } from '@/lib/ai-depth';
 import { beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
+import { TimelineRail, RAIL_TONE_LABEL, type RailCapsule, type RailEcho, type RailRecord } from '@/components/Evolution/TimelineRail';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
@@ -38,6 +39,9 @@ interface EvolutionTimelineProps {
   thinkingPatterns: ThinkingPattern[];
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions?: import('@/lib/types').VaultEntry[];
+  railEchoes?: RailEcho[];
+  railCapsules?: RailCapsule[];
+  railLoading?: boolean;
   onOpenPosition?: (id: string) => void;
   /* Evolution's other readings — Echoes and Capsules — ride in the same
      strip rather than a second row of tabs above the page title. */
@@ -379,7 +383,7 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView, railEchoes = [], railCapsules = [], railLoading = false }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
   const section = view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
@@ -581,6 +585,19 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
   useEffect(() => {
     setVisibleCount(12);
   }, [filter, periodEnd, periodStart, searchTerm]);
+
+  /* The rail draws the same events the feed below it lists, so a filter set
+     once steers both readings instead of two pictures disagreeing. */
+  const railRecords = useMemo<RailRecord[]>(() => filteredEvents.map((event) => {
+    const tone = recordStageTone(event.targetType);
+    return {
+      id: event.id,
+      title: event.title,
+      date: event.date,
+      tone,
+      kindLabel: RAIL_TONE_LABEL[tone] || 'Change',
+    };
+  }), [filteredEvents]);
 
   const pagedEvents = filteredEvents.slice(0, visibleCount);
   const rangeEnd = Math.min(filteredEvents.length, visibleCount);
@@ -887,6 +904,17 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           </select>
         </label>
       </FilterToolbar>
+
+      <TimelineRail
+        records={railRecords}
+        echoes={railEchoes}
+        capsules={railCapsules}
+        loading={railLoading}
+        onOpenRecord={onOpenPosition ? (record) => {
+          const event = filteredEvents.find(({ id }) => id === record.id);
+          if (event && ['position', 'vault'].includes(String(event.targetType).toLowerCase())) onOpenPosition(event.targetId);
+        } : undefined}
+      />
 
       <div className="mb-4 flex flex-col gap-3 border-b border-border/60 pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
