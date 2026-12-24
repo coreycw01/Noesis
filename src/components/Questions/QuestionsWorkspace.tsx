@@ -61,6 +61,7 @@ import {
 const EMPTY_EVIDENCE: Omit<InquiryEvidence, 'id' | 'date'> = { claim: '', type: 'source excerpt', origin: '', candidateId: '', direction: 'supports', strength: 'moderate', reliability: 'moderate', notes: '' };
 
 interface QuestionsWorkspaceProps {
+  roomFindings?: import('@/lib/room-findings').RoomFinding[];
   aiSettings: import('@/lib/types').AiSettings;
   questions: Question[];
   media: Media[];
@@ -138,7 +139,7 @@ function conceptReferenceLabel(reference: string, concepts: Concept[]) {
 
 const EMPTY_INQUIRY_DRAFT = { text: '', whyItMatters: '', uncertainty: '', sourceIds: [] as string[] };
 
-export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
+export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
   const [search, setSearch] = useState('');
   const [sortOrder, setSortOrder] = usePersistentView<CollectionOrder>('noesis:inquiry-sort', 'newest', ['newest', 'oldest', 'name']);
   const [viewMode, setViewMode] = useEntityViewPreference('inquiries');
@@ -250,6 +251,7 @@ export function QuestionsWorkspace({ aiSettings, questions, media, vault, drafts
     const relatedPractices = practices.filter((practice) => practice.questionIds?.includes(selected.id) || selected.practiceIds?.includes(practice.id));
     return (
         <InquiryDetail
+          roomFindings={roomFindings}
           aiSettings={aiSettings}
           question={selected}
           sources={relatedSources}

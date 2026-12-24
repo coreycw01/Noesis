@@ -10,6 +10,10 @@ import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
 import { FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
 import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
 import { ThinkingRoomFrame } from '@/components/Exercises/ThinkingRoomFrame';
+import { KeepFinding } from '@/components/Exercises/KeepFinding';
+import { KeptFindings } from '@/components/Exercises/KeptFindings';
+import { useRoomFindings, type RoomFindingDraft } from '@/lib/use-room-findings';
+import { thoughtGameFindingSource } from '@/lib/thought-games';
 import type { AnnotationGameApproval } from '@/lib/annotation-game';
 import { Button, IconButton } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
@@ -108,7 +112,9 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ concepts, inquiries, positions, media, practices, links, drafts, saveAnnotationGameApproval, saveFieldGameApproval }: {
+export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, saveAnnotationGameApproval, saveFieldGameApproval }: {
+  uid: string;
+  offline: boolean;
   concepts: Concept[];
   inquiries: Question[];
   positions: VaultEntry[];
@@ -120,6 +126,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   saveFieldGameApproval: (approval: FieldGameApproval) => Promise<void>;
 }) {
   const dayKey = thoughtGameDayKey();
+  const room = useRoomFindings(uid, offline);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
   const completionKey = workspacePreferenceKey(workspaceKey, `thought-games:${dayKey}`);
   const games = useMemo(() => buildThoughtGames({ concepts, inquiries, positions, media, practices, links, dayKey }), [concepts, dayKey, inquiries, links, media, positions, practices]);
@@ -280,7 +287,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
       : open ? <div ref={roundFocus} tabIndex={-1} className="noesis-gtable">
         <p className="mb-2 text-sm text-muted-foreground">Card {roundIndex + 1} of {round.length}</p>
         <ExerciseCard key={open.id} game={open} completed={done.includes(open.id)} onComplete={() => markDone(open.id)}
-          onNext={next} nextLabel={roundIndex + 1 < round.length ? 'Next card' : 'Finish round'} />
+          onKeep={room.keep} onNext={next} nextLabel={roundIndex + 1 < round.length ? 'Next card' : 'Finish round'} />
       </div> : category ? <div className="max-w-2xl">
         <Panel size="lg" title="Round setup" headingLevel="h2">
           <div className="noesis-setup__grid">
@@ -314,6 +321,7 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
         <ThinkingRoomFrame />
       </div> : !subject ? <div className="grid gap-3">
         {placeTabs}
+        <KeptFindings findings={room.findings} loading={room.loading} error={room.error} onLetGo={room.letGo} />
         {(
         /* The subjects were a grid of cards, which made choosing one feel like
            reading a list of settings. They are marks on a dial now: Mixed in
@@ -383,10 +391,11 @@ export function ExercisesTable({ concepts, inquiries, positions, media, practice
   );
 }
 
-function ExerciseCard({ game, completed, onComplete, onNext, nextLabel }: {
+function ExerciseCard({ game, completed, onComplete, onKeep, onNext, nextLabel }: {
   game: ThoughtGame;
   completed: boolean;
   onComplete: () => void;
+  onKeep: (draft: RoomFindingDraft) => Promise<void>;
   onNext: () => void;
   nextLabel: string;
 }) {
@@ -445,11 +454,15 @@ function ExerciseCard({ game, completed, onComplete, onNext, nextLabel }: {
               <ul className="list-disc space-y-1 pl-5">{game.savedNotes.map(note => <li key={note}>{note}</li>)}</ul>
             </div>
           )}
+          {/* An answer used to stop here. Keeping it comes before moving on,
+              because the next card is where it used to be lost. */}
+          {text.trim() && <KeepFinding text={text} prompt={game.prompt} game={game.label}
+            source={thoughtGameFindingSource(game)} onKeep={onKeep} />}
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={onNext}>{nextLabel}</Button>
             <Button type="button" variant="ghost" size="icon" aria-label="Play this card again" title="Play again" onClick={() => { setRevealed(false); setChoice(''); setText(''); }}><RotateCcw className="size-4" /></Button>
           </div>
-          {completed && <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Your answer stays in this round.</p>}
+          {completed && !text.trim() && <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">Your answer stays in this round.</p>}
         </div>
       )}
     </article>

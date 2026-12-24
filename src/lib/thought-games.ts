@@ -543,3 +543,15 @@ export function buildMixedRound(games: ThoughtGame[], seed: string): ThoughtGame
 export function thoughtGameDayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
 }
+
+/* Which record a round card was about, where it had one, so a finding kept
+   from it can point back at the record rather than only at the card. */
+const FINDING_SOURCE_BY_VIEW = {
+  concepts: 'concept', questions: 'inquiry', vault: 'position',
+  labs: 'practice', writing: 'work', library: 'source',
+} as const;
+
+export function thoughtGameFindingSource(game: Pick<ThoughtGame, 'target'>) {
+  const type = FINDING_SOURCE_BY_VIEW[game.target.view as keyof typeof FINDING_SOURCE_BY_VIEW];
+  return type && game.target.targetId ? { type, id: game.target.targetId } : undefined;
+}
