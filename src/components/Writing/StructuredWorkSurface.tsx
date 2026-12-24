@@ -552,37 +552,40 @@ function ArgumentSpine({ current, onChange, parts }: {
   onChange: (next: WorkTemplateData) => void;
   parts: FieldDefinition[];
 }) {
-  const [shut, setShut] = useState<string[]>([]);
+  /* The spine opens on its first part. Seven open boxes do not fit the tool
+     window's default size and the rest were clipped away; a binding you open
+     one leaf at a time is also the truer reading of it. */
+  const [shut, setShut] = useState<string[]>(() => parts.slice(1).map((part) => part.key));
   const written = parts.filter((part) => (current.fields[part.key] || '').trim()).length;
   const grown = parts.length ? written / parts.length : 0;
   return (
-    <div className="noesis-spine p-5 sm:p-8" style={{ ['--spine-grown' as string]: grown }}>
+    <div className="noesis-argument p-4 sm:p-6" style={{ ['--argument-grown' as string]: grown }}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="noesis-eyebrow noesis-eyebrow--sm opacity-65">{written} of {parts.length} parts written</span>
+        <span className="noesis-eyebrow noesis-eyebrow--sm opacity-80">{written} of {parts.length} parts written</span>
         <Button type="button" variant="outline" size="sm"
           onClick={() => setShut(shut.length ? [] : parts.map((part) => part.key))}>
           {shut.length ? 'Open every part' : 'Close every part'}
         </Button>
       </div>
-      <div className="noesis-spine__column">
-        <span className="noesis-spine__line" aria-hidden="true" />
-        <ol className="noesis-spine__parts">
+      <div className="noesis-argument__column">
+        <span className="noesis-argument__line" aria-hidden="true" />
+        <ol className="noesis-argument__parts">
           {parts.map((part) => {
             const value = current.fields[part.key] || '';
             const closed = shut.includes(part.key);
             return (
-              <li key={part.key} className="noesis-spine__part" data-written={value.trim() ? '' : undefined} data-shut={closed || undefined}>
-                <span className="noesis-spine__knuckle" aria-hidden="true" />
-                <div className="noesis-spine__leaf">
-                  <button type="button" className="noesis-spine__head" aria-expanded={!closed}
+              <li key={part.key} className="noesis-argument__part" data-written={value.trim() ? '' : undefined} data-shut={closed || undefined}>
+                <span className="noesis-argument__knuckle" aria-hidden="true" />
+                <div className="noesis-argument__leaf">
+                  <button type="button" className="noesis-argument__head" aria-expanded={!closed}
                     onClick={() => setShut(closed ? shut.filter((key) => key !== part.key) : [...shut, part.key])}>
                     <span className="noesis-eyebrow noesis-eyebrow--sm font-bold opacity-75">{part.label}</span>
-                    {closed && value.trim() ? <span className="noesis-spine__glimpse">{value.trim()}</span> : null}
+                    {closed && value.trim() ? <span className="noesis-argument__glimpse">{value.trim()}</span> : null}
                   </button>
                   {!closed && (
                     <Textarea value={value} aria-label={part.label} placeholder={part.prompt}
                       onChange={(event) => onChange({ ...current, fields: { ...current.fields, [part.key]: event.target.value } })}
-                      className="mt-2 min-h-24 resize-none border-0 bg-transparent px-0 text-sm leading-6 shadow-none focus-visible:ring-1" />
+                      className="mt-1 min-h-20 resize-none border-0 bg-transparent px-0 text-sm leading-6 shadow-none focus-visible:ring-1" />
                   )}
                 </div>
               </li>
