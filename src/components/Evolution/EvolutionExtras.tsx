@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useHistoryRecords, echoes, capsules, type CapsuleSummary, type EchoSummary, type DemoWorkspace } from './use-history-records';
 import { localDateKey } from '@/lib/calendar';
 import type { DemoCapsule, DemoEcho } from '@/lib/demo-product-client';
-import { thinkingHistoryDate } from '@/lib/evolution-history';
+import { recordStageTone, thinkingHistoryDate } from '@/lib/evolution-history';
 import { capsuleInput, capsuleReady, echoInput } from '@/lib/product-records';
 import type { ThinkingEvent } from '@/lib/types';
 import { motionIsCalm } from '@/lib/motion';
@@ -67,7 +67,13 @@ export function EchoesPanel({ uid, offline, events }: DemoWorkspace & { events: 
   const [existing, setExisting] = useState<DemoEcho | null>(null);
   const panel = useRef<HTMLElement>(null);
   const quote = useRef<HTMLQuoteElement>(null);
-  const event = existing ? { id: existing.eventId, summary: existing.summary, at: existing.occurredAt } : candidates.find(({ id }) => id === chosen);
+  const chosenCandidate = candidates.find(({ id }) => id === chosen);
+  const event = existing
+    ? { id: existing.eventId, summary: existing.summary, at: existing.occurredAt, type: chosenCandidate?.type || 'evolution' }
+    : chosenCandidate;
+  /* The raised echo takes the colour of the kind of record it came from, and
+     so does the item you pressed, so one kind is one colour across the page. */
+  const tone = recordStageTone(event?.type || '');
 
   function openEcho(id: string) {
     void history.run(async () => {
@@ -107,7 +113,11 @@ export function EchoesPanel({ uid, offline, events }: DemoWorkspace & { events: 
               <li key={id}>
                 <button type="button" aria-pressed={id === chosen}
                   disabled={history.busy || history.loading}
-                  onClick={() => {
+                  onClick={(press) => {
+                    // It sounds where you pressed first, in this record's own
+                    // colour, and then again across the panel.
+                    const item = press.currentTarget.getBoundingClientRect();
+                    ripple(press.currentTarget, press.clientX - item.left, press.clientY - item.top);
                     // The chosen event comes back across the panel, so the ring
                     // closes on the words rather than on the list.
                     window.requestAnimationFrame(() => {
@@ -120,8 +130,9 @@ export function EchoesPanel({ uid, offline, events }: DemoWorkspace & { events: 
                     if (saved) openEcho(saved.id);
                     else { setChosen(id); setExisting(null); setReflection(''); history.setStatus(''); }
                   }}
-                  className="w-full rounded-xl border border-border bg-card p-3 text-left transition hover:border-foreground/30 aria-pressed:border-[hsl(var(--echo))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-                  <span className="block text-xs uppercase tracking-wide text-muted-foreground">{onDate(at)} · {type}</span>
+                  data-stage-tone={recordStageTone(type)}
+                  className="noesis-echo-kind relative w-full overflow-hidden rounded-xl border border-l-[3px] border-border border-l-[hsl(var(--stage))] bg-card p-3 text-left transition hover:border-foreground/30 hover:border-l-[hsl(var(--stage))] aria-pressed:border-[hsl(var(--stage))] aria-pressed:bg-[hsl(var(--stage)/.08)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                  <span className="relative z-10 block text-xs uppercase tracking-wide text-[hsl(var(--stage))]">{onDate(at)} · {type}</span>
                   <span className="mt-1.5 block text-sm [overflow-wrap:anywhere]">{summary}</span>
                 </button>
               </li>
@@ -130,14 +141,18 @@ export function EchoesPanel({ uid, offline, events }: DemoWorkspace & { events: 
         ) : <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">There are no recorded events to echo yet.</p>}
       </section>
 
-      <section ref={panel} className="noesis-echo-panel min-w-0 space-y-4 rounded-2xl border-l-[3px] bg-card p-6" aria-labelledby="echo-heading"
+      <section ref={panel} className="noesis-echo-panel noesis-echo-kind min-w-0 space-y-4 rounded-2xl border-l-[3px] bg-card p-6" aria-labelledby="echo-heading"
+        data-stage-tone={event ? tone : undefined}
         onPointerDown={(pointer) => {
           if ((pointer.target as HTMLElement).closest('textarea,button,input,a,label')) return;
           const box = pointer.currentTarget.getBoundingClientRect();
           ripple(pointer.currentTarget, pointer.clientX - box.left, pointer.clientY - box.top);
         }}>
         {event ? <>
-          <p className="noesis-echo-label text-xs uppercase tracking-wide">An Echo · {onDate(event.at)}, {howLongAgo(event.at, now)}</p>
+          {/* It does not sound once and stop. While the moment is raised the
+              rings keep going out from it, in this record kind's colour. */}
+          <div className="noesis-echo-rings" aria-hidden="true"><i /><i /><i /></div>
+          <p className="noesis-echo-label text-xs uppercase tracking-wide">An Echo · {onDate(event.at)}, {howLongAgo(event.at, now)} · {String(event.type || 'record').replace(/_/g, ' ')}</p>
           <blockquote ref={quote} key={event.id} id="echo-heading" className="noesis-echo-heard font-serif text-xl italic leading-snug [overflow-wrap:anywhere]">{event.summary}</blockquote>
           <p className="text-sm text-muted-foreground">It comes back with its own date and its own words. Your response is saved separately as a private Echo.</p>
           {existing && <p className="text-xs uppercase tracking-wide text-muted-foreground">Last saved {onDate(existing.dateUpdated)}</p>}

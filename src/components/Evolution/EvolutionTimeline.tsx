@@ -22,7 +22,7 @@ import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { localDateKey } from '@/lib/calendar';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
-import { EVOLUTION_SYNTHESIS_SAMPLE_LIMIT, evolutionActionKey, evolutionDateMatches, evolutionDisplayDate, evolutionSynthesisExcerpt, evolutionSynthesisReviewKey, evolutionSynthesisSourceIds, evolutionValueChange, indexEvolutionSources, isEvolutionDateOnly, isEvolutionSynthesis, isEvolutionTurningPoint, normalizeEvolutionDate, olderEvolutionHistoryMayMatch, readEvolutionSynthesis, unmatchedEvolutionMilestones } from '@/lib/evolution-history';
+import { EVOLUTION_SYNTHESIS_SAMPLE_LIMIT, evolutionActionKey, evolutionDateMatches, evolutionDisplayDate, evolutionSynthesisExcerpt, evolutionSynthesisReviewKey, evolutionSynthesisSourceIds, evolutionValueChange, indexEvolutionSources, isEvolutionDateOnly, isEvolutionSynthesis, isEvolutionTurningPoint, normalizeEvolutionDate, olderEvolutionHistoryMayMatch, readEvolutionSynthesis, recordStageTone, unmatchedEvolutionMilestones } from '@/lib/evolution-history';
 import { withoutDuplicateConfidenceEdits } from '@/lib/evolution-history';
 
 interface EvolutionTimelineProps {
@@ -149,17 +149,8 @@ const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
 ]);
 
 
-/** Each change takes the color of the stage its record belongs to. */
-function eventStageTone(targetType: string) {
-  const type = targetType.toLowerCase();
-  if (type.includes('position') || type.includes('belief')) return 'claim';
-  if (type.includes('concept')) return 'outline';
-  if (type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
-  if (type.includes('source') || type.includes('media') || type.includes('annotation')) return 'encounter';
-  if (type.includes('practice') || type.includes('commitment') || type.includes('goal')) return 'act';
-  if (type.includes('work') || type.includes('draft')) return 'more';
-  return 'integrate';
-}
+/** Each change takes the colour of the stage its record belongs to. */
+const eventStageTone = recordStageTone;
 function isRoutineDeletion(summary?: string, metadata?: Record<string, unknown>) {
   const text = String(summary || '').trim().toLowerCase();
   return text.startsWith('deleted ')

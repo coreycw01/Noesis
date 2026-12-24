@@ -200,3 +200,19 @@ export function evolutionValueChange(event: Pick<ThinkingEvent, 'before' | 'afte
   }
   return null;
 }
+
+/**
+ * Each record takes the colour of the stage it belongs to. Shared so the
+ * Evolution graph, the change band and the Echoes list all read one record
+ * kind as one colour.
+ */
+export function recordStageTone(targetType: string) {
+  const type = String(targetType || '').toLowerCase();
+  if (type.includes('position') || type.includes('belief')) return 'claim';
+  if (type.includes('concept')) return 'outline';
+  if (type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
+  if (type.includes('source') || type.includes('media') || type.includes('annotation')) return 'encounter';
+  if (type.includes('practice') || type.includes('commitment') || type.includes('goal')) return 'act';
+  if (type.includes('work') || type.includes('draft')) return 'more';
+  return 'integrate';
+}
