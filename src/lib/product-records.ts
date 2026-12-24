@@ -5,6 +5,7 @@ import {
 } from './artifacts';
 import { CRUCIBLE_INPUT_LIMIT } from './crucible';
 import { PROTECTED_PROFILE_FIELDS } from './notion/profile-proposal';
+import { ROOM_FINDING_GAME_LIMIT, ROOM_FINDING_KINDS, ROOM_FINDING_PROMPT_LIMIT, ROOM_FINDING_TEXT_LIMIT } from './room-findings';
 
 export const recordId = z.string().min(1).max(200).refine((value) =>
   !/[\/\\\u0000-\u001f]/.test(value) && !['.', '..', '_schema'].includes(value) && !/^__.*__$/.test(value),
@@ -51,10 +52,25 @@ export const crucibleInput = z.object({
   previewedRevision: answer.optional(),
 }).strict();
 
-export const thoughtGameInput = z.object({
+const contextualThoughtGameInput = z.object({
   ...identity, source: z.object({ type: z.enum(['concept', 'inquiry', 'practice']), id: recordId }).strict(),
   answers: z.tuple([answer, answer, answer]), complete: z.boolean(),
 }).strict();
+
+/* A finding kept from a round card. It lives beside the contextual rounds
+   because it is the same thing: an answer the person wrote in the Thinking
+   Room. Keeping it needs no destination; placing it is a separate step. */
+export const roomFindingInput = z.object({
+  ...identity,
+  form: z.literal('finding'),
+  kind: z.enum(ROOM_FINDING_KINDS),
+  text: text(ROOM_FINDING_TEXT_LIMIT),
+  prompt: text(ROOM_FINDING_PROMPT_LIMIT),
+  game: text(ROOM_FINDING_GAME_LIMIT),
+  source: collectionReference.optional(),
+}).strict();
+
+export const thoughtGameInput = z.union([roomFindingInput, contextualThoughtGameInput]);
 
 export const contextualThoughtGamePrompts = {
   concept: ['State the definition in your own words.', 'Give an example and an edge case.', 'What counterexample would make you revise the definition?'],

@@ -5,7 +5,8 @@ import { crucibleMatchesPosition, prepareCrucibleRevision, startCrucible, type C
 import { thinkingHistoryDate } from '../evolution-history';
 import {
   capsuleReady, contextualThoughtGamePrompts, type artifactInput, type capsuleInput, type CollectionReference,
-  type crucibleInput, type echoInput, type reflectionInput, type thoughtGameInput, type worldDecisionInput,
+  type crucibleInput, type echoInput, type reflectionInput, type roomFindingInput, type thoughtGameInput,
+  type worldDecisionInput,
 } from '../product-records';
 import type { VaultEntry } from '../types';
 import { worldScenario } from '../worlds';
@@ -152,10 +153,28 @@ export function saveProductReflection(db: Firestore, uid: string, input: z.infer
   });
 }
 
+/* A finding kept from a round card. The record it was about is checked the
+   same way a contextual round checks its own, and its title is captured so the
+   kept line still reads after the record is renamed. */
+function saveRoomFinding(db: Firestore, uid: string, input: z.infer<typeof roomFindingInput>) {
+  return saveProduct(db, uid, 'thoughtgames', input, async (transaction, current) => {
+    const { form, kind, text, prompt, game, source } = input;
+    if (current && current.form !== 'finding') throw stale();
+    let anchor = typeof current?.anchor === 'string' ? current.anchor : '';
+    if (source) {
+      const [resolved] = await resolveProductRecords(transaction, db, uid, [source]);
+      if (!resolved?.available) throw unavailable();
+      anchor = resolved.title;
+    }
+    return { form, kind, text, prompt, game, ...(source ? { source, anchor } : {}) };
+  });
+}
+
 export function saveContextualThoughtGame(db: Firestore, uid: string, input: z.infer<typeof thoughtGameInput>) {
+  if ('form' in input) return saveRoomFinding(db, uid, input);
   return saveProduct(db, uid, 'thoughtgames', input, async (transaction, current) => {
     const { source, answers, complete } = input;
-    if (current && (artifactRecordKey(current.source) !== artifactRecordKey(source) || current.complete)) throw stale();
+    if (current && (current.form === 'finding' || artifactRecordKey(current.source) !== artifactRecordKey(source) || current.complete)) throw stale();
     const prompts = contextualThoughtGamePrompts[source.type];
     if (current) return { source, anchor: current.anchor, prompts, answers, complete };
     const { collection, title } = recordPaths[source.type];
