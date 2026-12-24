@@ -275,3 +275,24 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-heat-row--flame[data-flare] .text-muted-foreground { color: hsl(14 70% 58%); }
 .noesis-card-flame { display: flex; align-items: flex-end; gap: .6rem; }
 .noesis-card-flame[data-flare] p { color: hsl(14 70% 58%); }
+
+/* ---------- The caliper ---------- */
+.noesis-caliper { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); }
+.noesis-caliper__top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.noesis-caliper__count { font-size: .8rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.noesis-caliper__count b { color: hsl(var(--foreground)); font-size: 1rem; }
+.noesis-caliper__tool { width: 100%; max-width: 30rem; height: auto; overflow: visible; }
+.noesis-caliper__beam { fill: hsl(210 10% 78%); stroke: hsl(210 8% 45%); stroke-width: 1; }
+.noesis-caliper__tool line { stroke: hsl(210 8% 30%); stroke-width: 1; }
+.noesis-caliper__tool text { font-size: 6px; fill: hsl(210 8% 25%); text-anchor: middle; }
+.noesis-caliper__jaw { fill: hsl(210 9% 70%); stroke: hsl(210 8% 40%); stroke-width: 1; }
+.noesis-caliper__slider rect { fill: hsl(43 55% 55%); stroke: hsl(43 40% 32%); stroke-width: 1; }
+.noesis-caliper__slider { transition: transform 420ms var(--ease-spring, ease-out); }
+:root[data-motion="off"] .noesis-caliper__slider { transition: none; }
+.noesis-caliper__words { display: flex; flex-wrap: wrap; gap: .15rem .3rem; font-family: var(--font-headline, Georgia, serif); font-size: 1.02rem; line-height: 1.7; }
+.noesis-caliper__words button { padding: 0 .15rem; border-radius: 3px; color: hsl(var(--foreground)); transition: color 160ms, opacity 160ms; }
+.noesis-caliper__words button:hover { background: hsl(var(--muted)); }
+.noesis-caliper__words button[aria-pressed="true"] { color: hsl(var(--muted-foreground)); opacity: .55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.noesis-caliper__words button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.noesis-caliper__hint { font-size: .78rem; color: hsl(var(--muted-foreground)); }
+.noesis-boundary-hint { font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .4rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
