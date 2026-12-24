@@ -273,3 +273,5 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-flame__body { transform-origin: 50% 94%; transform-box: view-box; }
 .noesis-heat-row--flame { grid-template-columns: 34px minmax(0, 1fr); }
 .noesis-heat-row--flame[data-flare] .text-muted-foreground { color: hsl(14 70% 58%); }
+.noesis-card-flame { display: flex; align-items: flex-end; gap: .6rem; }
+.noesis-card-flame[data-flare] p { color: hsl(14 70% 58%); }

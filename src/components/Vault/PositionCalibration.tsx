@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Concept, Media, Question, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { evidenceBalance, positionReviewCue } from '@/lib/position-grounds';
+import { ConfidenceFlame, flameState } from '@/components/Vault/ConfidenceFlame';
 export { evidenceBalance } from '@/lib/position-grounds';
 
 const ZONES = [
@@ -175,25 +176,13 @@ export function PullEvidenceDialog({ open, onOpenChange, side, media, concepts, 
 }
 
 /** Compact scale for cards: stated (solid tick) against evidence (hollow tick), gap shaded. */
-export function PositionMiniScale({ confidence, supportCount, challengeCount, showCue = true }: { confidence: number; supportCount: number; challengeCount: number; showCue?: boolean }) {
-  const earned = evidenceBalance(supportCount, challengeCount);
-  const cue = showCue ? positionReviewCue(confidence, supportCount, challengeCount) : '';
+/** The card's confidence as the prototype flame, with one line of words. Replaces the two bars. */
+export function PositionMiniScale({ confidence, supportCount, challengeCount }: { confidence: number; supportCount: number; challengeCount: number; showCue?: boolean }) {
+  const flame = flameState(confidence, supportCount, challengeCount);
   return (
-    <div className="grid gap-1.5" data-stage-tone="claim">
-      <div className="grid gap-2">
-        <div className="flex justify-between gap-2 text-sm"><span>Your confidence</span><strong>{confidence}%</strong></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${confidence}%` }} />
-        </div>
-        <div className="flex justify-between gap-2 text-sm">
-          <span>Grounds in support</span><strong>{earned === null ? 'No grounds yet' : `${earned}%`}</strong>
-        </div>
-        {earned !== null && <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div className="h-full rounded-full bg-[hsl(var(--stage-act))]" style={{ width: `${earned}%` }} />
-        </div>}
-      </div>
-      {earned !== null && <p className="text-xs text-muted-foreground">{supportCount} in support · {challengeCount} {challengeCount === 1 ? 'challenge' : 'challenges'}</p>}
-      {cue && <p className="text-xs font-medium text-muted-foreground">{cue}</p>}
+    <div className="noesis-card-flame" data-stage-tone="claim" data-flare={flame.flaring || undefined}>
+      <ConfidenceFlame confidence={confidence} supports={supportCount} challenges={challengeCount} size={40} />
+      <p className="text-sm"><span className="sr-only">Confidence </span>{flame.line}</p>
     </div>
   );
 }
