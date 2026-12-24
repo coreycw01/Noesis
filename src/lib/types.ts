@@ -82,7 +82,8 @@ export type WorkToolKind =
   | 'timeline'
   | 'venn_diagram'
   | 'comparison_matrix'
-  | 'causal_chain';
+  | 'causal_chain'
+  | 'argument_spine';
 
 export interface WorkToolData {
   fields: Record<string, string>;

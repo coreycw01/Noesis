@@ -31,7 +31,7 @@
   /* One small overshoot, for things with mass. */
   --ease-settle: cubic-bezier(.22, 1.1, .36, 1);
   --motion-draw: 520ms;   /* a line drawing itself */
-  --motion-mark: 620ms;   /* a mark being made on something */
+  --motion-mark: 900ms;   /* a mark being made on something: ink, not a flash */
 }
 
 /* ---------- The save settles ---------- */
@@ -107,19 +107,50 @@
   to { opacity: 1; transform: none; }
 }
 
-/* ---------- Position: the ember answers ---------- */
+/* ---------- Position: the fire ---------- */
 
-/* The ember moves to its new size rather than being redrawn at it, and a
-   committed change sends one flare out from the centre: the ember catching.
-   Only on commit — tweening it while the slider is being dragged strobes. */
-.noesis-ember__fill {
-  transition: r 520ms var(--ease-settle), opacity 520ms var(--ease-noesis);
+/* Confidence is drawn as the Thinking Room's crucible fire at .4 scale, so
+   the two are the same fire at two sizes (src/lib/fire.ts holds the rules).
+   The sway and the sparks are the prototype's own keyframes, renamed.
+
+   This is the app's second standing loop, after the Artifact sky, and it is
+   deliberate: a fire that does not move is not a fire, it is a logo. It is
+   rationed instead — only a fire carrying [data-live] burns, which is the
+   one on the Position's calibration bar. The dozen small fires on Today are
+   still, because a dozen flickering fires is a page that will not sit still. */
+.noesis-fire__tongue {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
 }
-.noesis-ember__flare { opacity: 0; }
-.noesis-ember__flare[data-flare] { animation: noesis-ember-flare 700ms var(--ease-noesis) forwards; }
-@keyframes noesis-ember-flare {
-  from { opacity: .8; r: var(--flare-from, 20px); }
-  to { opacity: 0; r: 52px; }
+.noesis-fire[data-live] .noesis-fire__tongue {
+  animation-name: noesis-fire-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes noesis-fire-sway {
+  0%, 100% { transform: scaleY(1) skewX(0); }
+  50% { transform: scaleY(1.14) skewX(3deg); }
+}
+.noesis-fire__spark { opacity: 0; }
+.noesis-fire[data-live] .noesis-fire__spark {
+  animation-name: noesis-fire-spark;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes noesis-fire-spark {
+  from { transform: translate(0, 0); opacity: 1; }
+  to { transform: translate(2px, -34px); opacity: 0; }
+}
+
+/* A committed change makes the whole fire leap once, whether or not it is
+   live — that is the figure catching, and it has to be visible on a fire
+   that is otherwise still. */
+.noesis-fire__burn { transform-box: fill-box; transform-origin: 50% 100%; }
+.noesis-fire__burn[data-leap] { animation: noesis-fire-leap 620ms var(--ease-noesis); }
+@keyframes noesis-fire-leap {
+  0% { transform: scaleY(1); }
+  26% { transform: scaleY(1.34) scaleX(.94); }
+  100% { transform: scaleY(1); }
 }
 
 /* ---------- The Crucible: the furnace heats ---------- */
@@ -164,15 +195,40 @@
 
 /* The disc fills from the centre out, because keeping a day is something you
    did rather than something that was recorded about you. */
+/* Each kind of practice fills its day its own way, because the three kinds
+   are three different things to have done. The shapes already say so in
+   `praxisShapeFor`: a square builds consistency, a triangle tests an idea, a
+   circle upholds a principle. The fill follows the shape's meaning.
+
+   These are transitions, not animations, on purpose: a page that opens on a
+   month of kept days must not play a month of fills. A transition does not
+   run on first paint, so only a day you have just kept moves. */
 .noesis-practice-path__day { position: relative; overflow: hidden; isolation: isolate; }
 .noesis-practice-path__day > * { position: relative; z-index: 1; }
 .noesis-practice-path__day::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 0;
   background: hsl(var(--tone) / .16);
   transform: scale(0);
-  transition: transform 380ms var(--ease-settle);
+  transition: transform 420ms var(--ease-settle);
 }
-.noesis-practice-path__day[data-state="kept"]::after { transform: scale(1); }
+.noesis-practice-path__day[data-state="kept"]::after { transform: none; }
+
+/* Uphold a principle — out from the centre, because a principle is held at
+   the middle and reaches outward. This is the default, and the circle's. */
+.noesis-practice-path[data-praxis="circle"] .noesis-practice-path__day::after { transform: scale(0); }
+
+/* Build consistency — up from the floor, the way anything accumulates. A
+   routine is not a moment, it is a level that rises. */
+.noesis-practice-path[data-praxis="square"] .noesis-practice-path__day::after {
+  transform-origin: bottom; transform: scaleY(0);
+}
+
+/* Test an idea — down from the top, because an experiment starts as a claim
+   at the point and comes down into what actually happened. */
+.noesis-practice-path[data-praxis="triangle"] .noesis-practice-path__day::after {
+  transform-origin: top; transform: scaleY(0);
+}
+.noesis-practice-path[data-praxis] .noesis-practice-path__day[data-state="kept"]::after { transform: none; }
 
 /* ---------- Concepts: the verdict lands ---------- */
 
@@ -292,8 +348,10 @@
 .noesis-cap-stage:is([data-step="2"], [data-step="3"]) .seal { transform: scale(1); }
 .noesis-cap-stage[data-step="3"] .noesis-cap-shell { transition: transform 620ms cubic-bezier(.55, 0, .35, 1); transform: translateY(110px); }
 .noesis-cap-stage[data-step="3"] .noesis-cap-until { opacity: 1; }
-.noesis-capsule-sealed { animation: noesis-rise 420ms var(--ease-spring-soft); }
-@keyframes noesis-rise { from { opacity: 0; transform: translateY(6px); } }
+.noesis-capsule-sealed { animation: noesis-capsule-rise 420ms var(--ease-spring-soft); }
+/* Renamed off noesis-rise: two @keyframes of that name were live in this
+   file, and the second silently overrode the first for every user of it. */
+@keyframes noesis-capsule-rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* A new mark is drawn on like a highlighter: the wash crosses the words once. */
 @property --mark-sweep { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
@@ -320,22 +378,199 @@
 @media (prefers-reduced-motion: reduce) { .noesis-ba__span, .noesis-ba__then, .noesis-ba__now { transition: none; } }
 .reduce-motion :is(.noesis-ba__span, .noesis-ba__then, .noesis-ba__now) { transition: none; }
 
-/* The echo does not stop while the moment is raised: rings keep going out from
-   it, in the colour of the kind of record it is. Evolution's own motion — the
-   rule is that no other page borrows it. */
-/* Where a record kind is named, the echo takes that kind's colour. */
-.noesis-echo-kind[data-stage-tone] { --echo: var(--stage); }
-.noesis-echo-rings { position: absolute; inset: 0; margin: 0 !important; z-index: 0; pointer-events: none; display: grid; place-items: center; }
-.noesis-echo-rings i {
-  position: absolute; width: 170px; height: 170px; border-radius: 50%;
-  border: 1px solid hsl(var(--echo) / .55); opacity: 0;
-  animation: noesis-echo-breathe 4200ms cubic-bezier(.22, .61, .36, 1) infinite;
-}
-.noesis-echo-rings i:nth-child(2) { animation-delay: 1400ms; }
-.noesis-echo-rings i:nth-child(3) { animation-delay: 2800ms; }
-@keyframes noesis-echo-breathe { 0% { opacity: .85; transform: scale(.25); } 70% { opacity: .22; } 100% { opacity: 0; transform: scale(3.2); } }
+/* ---------- The Crucible: the hammer comes down ---------- */
 
-@media (prefers-reduced-motion: reduce) {
-  .noesis-echo-rings { display: none !important; }
+/* Every other motion in the app is something settling. This one is a blow.
+   It is the only hard, fast movement here, and it belongs to the Crucible
+   because the Crucible is the only page where you are trying to break
+   something you believe. It fires when a heat is written, not when you
+   click past an empty one. */
+.noesis-crucible__anvil { position: relative; }
+.noesis-crucible__hammer {
+  position: absolute; left: 10px; top: -6px; width: 148px; height: 94px;
+  color: hsl(var(--stage-claim) / .88); pointer-events: none; z-index: 2;
+  transform-origin: 92% 63%;
+  animation: noesis-forge-swing 420ms var(--ease-noesis) both;
 }
-.reduce-motion .noesis-echo-rings { display: none !important; }
+@keyframes noesis-forge-swing {
+  0%   { transform: rotate(-62deg); opacity: 0; }
+  10%  { opacity: 1; }
+  44%  { transform: rotate(8deg); }
+  58%  { transform: rotate(0deg); }
+  70%  { opacity: 1; }
+  100% { transform: rotate(-50deg); opacity: 0; }
+}
+
+/* The claim takes the blow at the moment of contact, then holds. */
+.noesis-crucible__anvil[data-struck] .noesis-crucible__claim {
+  animation: noesis-forge-blow 320ms 170ms var(--ease-settle) both;
+}
+@keyframes noesis-forge-blow {
+  0%   { transform: none; }
+  18%  { transform: translateY(3px) scaleY(.985); }
+  100% { transform: none; }
+}
+
+/* ---------- The Mirror: you have to wipe it ---------- */
+
+/* A mirror does not fade in, it clears. The surface starts fogged and the
+   wipe passes across it, so what you see about yourself arrives because
+   you cleared it, not because the page loaded. */
+/* Everything on the surface is fogged except the wipe itself — you have to
+   be able to read the thing you press. */
+.noesis-mirror-surface > *:not(.noesis-mirror-wipe) {
+  filter: blur(10px); opacity: .34;
+  transition: filter var(--motion-mark) var(--ease-noesis),
+              opacity var(--motion-mark) var(--ease-noesis);
+}
+.noesis-mirror-surface[data-clear] > *:not(.noesis-mirror-wipe) { filter: none; opacity: 1; }
+/* The wipe reaches the far side last, the way a hand crosses glass. */
+.noesis-mirror-surface > *:nth-child(3) { transition-delay: 90ms; }
+.noesis-mirror-surface > *:nth-child(4) { transition-delay: 180ms; }
+.noesis-mirror-surface > *:nth-child(n+5) { transition-delay: 260ms; }
+
+/* The fog itself, lifted by the same press. */
+.noesis-mirror-surface::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(118deg,
+    hsl(var(--foreground) / .10) 0%, hsl(var(--foreground) / .05) 46%, hsl(var(--foreground) / .10) 100%);
+  opacity: 1;
+  transition: opacity var(--motion-mark) var(--ease-noesis);
+}
+.noesis-mirror-surface[data-clear]::after { opacity: 0; }
+
+/* ---------- The Library: the source opens on its spine ---------- */
+
+/* A source is the one record in the app that is a physical object in the
+   world: a book, a paper, a film. So it opens like one. The cover swings
+   back on a spine down the left edge, once, when you open the source —
+   not on every re-render, because the animation is on the element that
+   mounts when a source is chosen and unmounts when you leave it. */
+.noesis-source-detail {
+  position: relative;
+  perspective: 1400px;
+  transform-origin: left center;
+  animation: noesis-source-open var(--motion-draw) var(--ease-noesis) both;
+}
+@keyframes noesis-source-open {
+  from { transform: perspective(1400px) rotateY(-24deg) translateX(-14px); opacity: 0; }
+  60%  { opacity: 1; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* ---------- Works: the argument spine ---------- */
+
+/* The spine is a binding. The line down the left grows as the parts of the
+   argument get written, and each part turns on it the way a page turns —
+   hinged at the spine, never sliding or fading. This is the Works gesture
+   and it is used nowhere else: a work is the only record you build by
+   assembling parts into one thing. */
+.noesis-spine__column { position: relative; padding-left: 26px; }
+.noesis-spine__column::before {
+  content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px;
+  border-radius: 2px; background: hsl(var(--foreground) / .10);
+}
+.noesis-spine__line {
+  position: absolute; left: 7px; top: 0; width: 2px; border-radius: 2px;
+  height: calc(var(--spine-grown, 0) * 100%);
+  background: linear-gradient(180deg, hsl(var(--kind-work)), hsl(var(--kind-work) / .55));
+  transition: height var(--motion-draw) var(--ease-settle);
+}
+.noesis-spine__parts { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.noesis-spine__part { position: relative; perspective: 1100px; }
+
+/* One knuckle of the binding per part. It fills once the part is written. */
+.noesis-spine__knuckle {
+  position: absolute; left: -23px; top: 14px; width: 9px; height: 9px;
+  border-radius: 50%; border: 1.5px solid hsl(var(--kind-work) / .6);
+  background: hsl(var(--background));
+  transition: background var(--motion-calm) var(--ease-noesis),
+              transform var(--motion-calm) var(--ease-settle);
+}
+.noesis-spine__part[data-written] .noesis-spine__knuckle {
+  background: hsl(var(--kind-work)); transform: scale(1.18);
+}
+
+/* The leaf turns on the spine. Opening and closing are the same hinge run
+   in opposite directions, so the page never jumps between them. */
+.noesis-spine__leaf {
+  border: 1px solid hsl(var(--border)); border-left-width: 3px;
+  border-left-color: hsl(var(--kind-work) / .45);
+  border-radius: var(--radius-panel, 10px);
+  padding: 10px 14px; background: hsl(var(--card));
+  transform-origin: left center;
+  transition: transform var(--motion-calm) var(--ease-noesis),
+              box-shadow var(--motion-calm) var(--ease-noesis);
+}
+.noesis-spine__part[data-shut] .noesis-spine__leaf {
+  transform: perspective(1100px) rotateY(-12deg);
+  box-shadow: -6px 0 14px hsl(0 0% 0% / .18);
+}
+.noesis-spine__head {
+  display: flex; flex-direction: column; gap: 3px; width: 100%;
+  min-height: 2.75rem; text-align: left; border-radius: 4px;
+}
+.noesis-spine__glimpse {
+  display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: .8125rem; color: hsl(var(--muted-foreground));
+}
+
+/* ---------- My Desk: the loop traces itself ---------- */
+
+/* The dock lists the six stages; it cannot show that they are a cycle you
+   can leave half-finished. So the desk draws the loop as a loop, and the
+   arcs you closed today draw themselves in order when the desk opens. This
+   is the desk's gesture and no other page draws it. */
+.noesis-loop-today__body { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
+.noesis-loop-today__ring { width: 184px; height: 184px; flex: 0 0 auto; }
+.noesis-loop-today__rest {
+  fill: none; stroke: hsl(var(--foreground) / .12); stroke-width: 7; stroke-linecap: round;
+}
+.noesis-loop-today__arc {
+  fill: none; stroke: hsl(var(--stage)); stroke-width: 7; stroke-linecap: round;
+  /* Each arc is a sixth of the ring; this is comfortably longer than one. */
+  stroke-dasharray: 200;
+  animation: noesis-loop-draw var(--motion-draw) var(--ease-noesis) both;
+  animation-delay: calc(var(--arc-order, 0) * 110ms);
+}
+@keyframes noesis-loop-draw {
+  from { stroke-dashoffset: 200; }
+  to   { stroke-dashoffset: 0; }
+}
+.noesis-loop-today__count {
+  text-anchor: middle; fill: hsl(var(--foreground)); font-size: 30px;
+  font-family: var(--font-headline, serif); font-style: italic;
+}
+.noesis-loop-today__of {
+  text-anchor: middle; fill: hsl(var(--muted-foreground)); font-size: 10px;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.noesis-loop-today__legend { display: grid; gap: 2px; flex: 1 1 180px; min-width: 160px; list-style: none; margin: 0; padding: 0; }
+.noesis-loop-today__legend > li { border-left: 3px solid hsl(var(--stage) / .3); padding-left: 10px; }
+.noesis-loop-today__legend > li[data-touched] { border-left-color: hsl(var(--stage)); }
+.noesis-loop-today__legend > li[data-touched] .noesis-eyebrow { color: hsl(var(--stage)); }
+
+/* ---------- Commitments: the thread ---------- */
+
+/* A bar fills; a thread is under tension. A commitment is something you are
+   holding, so the line hangs slack when nothing has been done and pulls
+   straight as it is met. The pull is the motion — it is the only place in
+   the app where a reading is carried by a line changing shape. */
+.noesis-thread { position: relative; }
+.noesis-thread > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.noesis-thread__line {
+  fill: none; stroke: hsl(var(--tone, var(--kind-practice)) / .55); stroke-width: 2; stroke-linecap: round;
+  transition: d var(--motion-draw) var(--ease-settle), stroke var(--motion-calm) var(--ease-noesis);
+}
+.noesis-thread[data-taut] .noesis-thread__line { stroke: hsl(var(--tone, var(--kind-practice))); stroke-width: 2.5; }
+.noesis-thread__post {
+  position: absolute; top: 11px; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid hsl(var(--tone, var(--kind-practice)) / .6); background: hsl(var(--background));
+  transition: border-color var(--motion-calm) var(--ease-noesis), transform var(--motion-calm) var(--ease-settle);
+}
+.noesis-thread__post[data-side="start"] { left: -5px; }
+.noesis-thread__post[data-side="end"] { right: -5px; }
+.noesis-thread[data-taut] .noesis-thread__post {
+  border-color: hsl(var(--tone, var(--kind-practice))); transform: scale(1.15);
+}

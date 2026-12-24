@@ -429,6 +429,7 @@ export function FormattingToolbar({ saveStatus, notebookRuling, onOpenDrawing, o
                   <DropdownMenuItem onSelect={() => onInsertTool('timeline')}><Workflow className="mr-2 size-4" /> Timeline</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => onInsertTool('venn_diagram')}><CircleDotDashed className="mr-2 size-4" /> Venn diagram</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => onInsertTool('comparison_matrix')}><Table2 className="mr-2 size-4" /> Comparison matrix</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onInsertTool('argument_spine')}><Workflow className="mr-2 size-4" /> Argument spine</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => onInsertTool('causal_chain')}><Workflow className="mr-2 size-4" /> Causal chain</DropdownMenuItem>
                 </>
               )}

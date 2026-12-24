@@ -37,7 +37,8 @@ export function CalibrationBar({ stated, grounds, supportCount, challengeCount, 
     <div className="noesis-calbar" data-tone="position">
       <div className="noesis-calbar__instrument">
       <div className="noesis-confbox">
-        <ConfidenceEmber confidence={dragged} />
+        {/* The one fire in the app that burns: it is alone on the page. */}
+        <ConfidenceEmber confidence={dragged} live />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1">
             <Eyebrow>{moved ? 'Confidence preview' : 'Stated confidence'}</Eyebrow>
