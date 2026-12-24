@@ -680,78 +680,15 @@ export function ThinkingDesk({
           </div>
         </PageHeader>
 
-        <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
-          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Set out for today</h2>
-          {judgment.length ? (
-            <div className="noesis-today-desk__moves">
-              {judgment.map(item => {
-                const Icon = NOESIS_SOLID_DESK_ICONS[item.kind];
-                return (
-                  <button key={item.id} type="button" className="group noesis-today-desk__slip" onClick={() => onNavigate({ view: item.view, targetId: item.targetId })}>
-                    <span className="flex items-center gap-2 text-tone" data-tone={item.kind}>
-                      <Icon className="size-5 shrink-0" aria-hidden="true" />
-                      <span className="noesis-eyebrow noesis-eyebrow--sm text-inherit">{item.eyebrow}</span>
-                    </span>
-                    <span className="font-headline text-lg font-semibold leading-snug">{item.label}</span>
-                    <span className="text-sm leading-snug text-muted-foreground">{item.reason}</span>
-                    <span className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-accent">{item.action}<ArrowRight className="size-3.5" aria-hidden="true" /></span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : <p className="flex items-center gap-2 text-sm text-muted-foreground"><ClipboardCheck className="size-5 text-accent" aria-hidden="true" />No follow-ups surfaced today.</p>}
-          <section className="border-t border-border pt-4" aria-labelledby="desk-reflection">
-            <div className="flex items-start gap-4">
-              <Lightbulb className="mt-0.5 size-5 shrink-0 text-tone" data-tone="concept" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <h3 id="desk-reflection" className="noesis-eyebrow text-muted-foreground">Think on this</h3>
-                {provocationDismissed ? (
-                  <button type="button" onClick={() => setProvocationDismissed(false)} className="mt-2 text-sm text-accent hover:underline">
-                    Restore today&apos;s reflection prompt
-                  </button>
-                ) : (
-                  <>
-                    <p className="mt-1 font-headline text-xl italic leading-snug text-foreground/85">{provocation.question}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{provocation.evidence}</p>
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-sm font-medium text-accent">Write a response</summary>
-                      <Textarea
-                        value={briefAnswer}
-                        onChange={(event) => setBriefAnswer(event.target.value)}
-                        aria-label="Your reflection"
-                        placeholder="Capture a brief response..."
-                        className="mt-3 min-h-[76px] rounded-md"
-                      />
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button size="sm" onClick={turnProvocationIntoInquiry} disabled={creatingInquiry || !onCreateInquiry}>{creatingInquiry ? 'Saving…' : 'Open as inquiry'}</Button>
-                        <Button size="sm" variant="outline" onClick={() => previewOrNavigate(provocation.target, { label: 'Explore further', description: 'Reflection prompt', reason: provocation.evidence })} className="rounded-md">Explore</Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setProvocationAngle((angle) => angle + 1);
-                            setBriefAnswer('');
-                            setIrrelevantReason('');
-                          }}
-                          className="rounded-md"
-                        >
-                          Replace
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setProvocationDismissed(true)} className="rounded-md">Dismiss</Button>
-                      </div>
-                    </details>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-        </section>
-
-
         {/* Row one: what you are in the middle of, under the desk lamp, and the shelf
             of what you are reading. Row two: the two instruments that ask for you today. */}
-        <div className="noesis-desk-row noesis-desk-row--lit">
+        <div className="noesis-desk-row noesis-desk-row--lit noesis-desk-row--first">
           <section className="noesis-today-desk__notebook noesis-desk-lamp" aria-labelledby="desk-notebook">
+            <svg className="noesis-desk-lamp__lamp" viewBox="0 0 64 56" aria-hidden="true">
+              <path d="M58 54 H40 M49 54 L44 30 L22 14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="44" cy="30" r="2.6" fill="currentColor" />
+              <path d="M10 6 L28 2 L32 16 L12 22 Z" fill="currentColor" />
+            </svg>
             <h2 id="desk-notebook" className="noesis-eyebrow font-bold">In the middle of</h2>
             <ul className="mt-2">
               {openThreads.map(thread => (
@@ -821,6 +758,74 @@ export function ThinkingDesk({
             /> : <PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} />}
           </div>
         </div>
+
+        <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
+          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Set out for today</h2>
+          {judgment.length ? (
+            <div className="noesis-today-desk__moves">
+              {judgment.map(item => {
+                const Icon = NOESIS_SOLID_DESK_ICONS[item.kind];
+                return (
+                  <button key={item.id} type="button" className="group noesis-today-desk__slip" onClick={() => onNavigate({ view: item.view, targetId: item.targetId })}>
+                    <span className="flex items-center gap-2 text-tone" data-tone={item.kind}>
+                      <Icon className="size-5 shrink-0" aria-hidden="true" />
+                      <span className="noesis-eyebrow noesis-eyebrow--sm text-inherit">{item.eyebrow}</span>
+                    </span>
+                    <span className="font-headline text-lg font-semibold leading-snug">{item.label}</span>
+                    <span className="text-sm leading-snug text-muted-foreground">{item.reason}</span>
+                    <span className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-accent">{item.action}<ArrowRight className="size-3.5" aria-hidden="true" /></span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : <p className="flex items-center gap-2 text-sm text-muted-foreground"><ClipboardCheck className="size-5 text-accent" aria-hidden="true" />No follow-ups surfaced today.</p>}
+          <section className="border-t border-border pt-4" aria-labelledby="desk-reflection">
+            <div className="flex items-start gap-4">
+              <Lightbulb className="mt-0.5 size-5 shrink-0 text-tone" data-tone="concept" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <h3 id="desk-reflection" className="noesis-eyebrow text-muted-foreground">Think on this</h3>
+                {provocationDismissed ? (
+                  <button type="button" onClick={() => setProvocationDismissed(false)} className="mt-2 text-sm text-accent hover:underline">
+                    Restore today&apos;s reflection prompt
+                  </button>
+                ) : (
+                  <>
+                    <p className="mt-1 font-headline text-xl italic leading-snug text-foreground/85">{provocation.question}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{provocation.evidence}</p>
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-sm font-medium text-accent">Write a response</summary>
+                      <Textarea
+                        value={briefAnswer}
+                        onChange={(event) => setBriefAnswer(event.target.value)}
+                        aria-label="Your reflection"
+                        placeholder="Capture a brief response..."
+                        className="mt-3 min-h-[76px] rounded-md"
+                      />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button size="sm" onClick={turnProvocationIntoInquiry} disabled={creatingInquiry || !onCreateInquiry}>{creatingInquiry ? 'Saving…' : 'Open as inquiry'}</Button>
+                        <Button size="sm" variant="outline" onClick={() => previewOrNavigate(provocation.target, { label: 'Explore further', description: 'Reflection prompt', reason: provocation.evidence })} className="rounded-md">Explore</Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setProvocationAngle((angle) => angle + 1);
+                            setBriefAnswer('');
+                            setIrrelevantReason('');
+                          }}
+                          className="rounded-md"
+                        >
+                          Replace
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setProvocationDismissed(true)} className="rounded-md">Dismiss</Button>
+                      </div>
+                    </details>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+        </section>
+
 
       </div>
     </div>

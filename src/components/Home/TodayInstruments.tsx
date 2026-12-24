@@ -11,7 +11,7 @@ import { practiceCheckInForDay, recordQuickPracticeCheckIn } from '@/lib/practic
 import { practicePraxisMethod, practiceScheduleState } from '@/lib/practice-state';
 import { practiceRunDates } from '@/lib/practice-runs';
 import { noesisUserError } from '@/lib/user-facing-errors';
-import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
+import { ConfidenceFlame, flameState } from '@/components/Vault/ConfidenceFlame';
 import { NOESIS_SOLID_DESK_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
 import { isRepeatablePractice } from '@/lib/workflow-integrity';
 
@@ -35,22 +35,21 @@ export function PositionsUnderHeat({ rows, onOpen }: { rows: PositionHeat[]; onO
   return (
     <section className="noesis-instrument noesis-today-desk__tape" aria-labelledby="heat-heading">
       <h2 id="heat-heading" className="noesis-eyebrow flex items-center gap-2 font-bold">
-        <span className="relative grid size-8 shrink-0 place-items-center" data-tone="position" aria-hidden="true">
-          <ConfidenceEmber confidence={heat[0]?.confidence ?? 0} size={32} decorative />
-          <NOESIS_SOLID_DESK_ICONS.position className="absolute size-4 text-tone" />
-        </span>
+        <span className="grid size-8 shrink-0 place-items-center text-tone" data-tone="position" aria-hidden="true"><NOESIS_SOLID_DESK_ICONS.position className="size-4" /></span>
         Positions under heat
       </h2>
-      {heat.map(({ position, supports, challenges, confidence }) => (
-        <button key={position.id} type="button" onClick={() => onOpen(position.id)} className="noesis-heat-row w-full min-w-0">
-          <ConfidenceEmber confidence={confidence} size={36} decorative />
-          <span className="min-w-0 break-words font-headline text-base font-semibold italic">{position.title}</span>
-          <span className="grid gap-0.5 text-right font-code text-xs tabular-nums">
-            <span>{confidence}%<span className="sr-only"> confidence</span></span>
-            <span className="text-muted-foreground">{supports} for · {challenges} against</span>
-          </span>
-        </button>
-      ))}
+      {heat.map(({ position, supports, challenges, confidence }) => {
+        const flame = flameState(confidence, supports, challenges);
+        return (
+          <button key={position.id} type="button" onClick={() => onOpen(position.id)} className="noesis-heat-row noesis-heat-row--flame w-full min-w-0" data-flare={flame.flaring || undefined}>
+            <ConfidenceFlame confidence={confidence} supports={supports} challenges={challenges} size={30} />
+            <span className="min-w-0">
+              <span className="block break-words font-headline text-base font-semibold italic">{position.title}</span>
+              <span className="block text-xs text-muted-foreground"><span className="sr-only">Confidence </span>{flame.line}</span>
+            </span>
+          </button>
+        );
+      })}
       {!heat.length && <p className="text-sm text-muted-foreground">No active positions have recorded challenges.</p>}
       {heat.length > 0 && <p className="text-xs text-muted-foreground">Does the strongest challenge change how you see the claim?</p>}
     </section>

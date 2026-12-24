@@ -24,7 +24,7 @@ export function DeskBookshelf({ media, onOpen, onAdd }: { media: Media[]; onOpen
     .sort((a, b) => order === 'marked'
       ? (b.annotations?.length || 0) - (a.annotations?.length || 0) || time(b.dateUpdated || b.dateAdded) - time(a.dateUpdated || a.dateAdded)
       : time(b.dateUpdated || b.dateAdded) - time(a.dateUpdated || a.dateAdded))
-    .slice(0, 9), [media, order]);
+    .slice(0, 12), [media, order]);
 
   return (
     <section className="noesis-shelf" aria-labelledby="desk-shelf">
@@ -44,8 +44,8 @@ export function DeskBookshelf({ media, onOpen, onAdd }: { media: Media[]; onOpen
             <button key={book.id} type="button" className="noesis-shelf__book" onClick={() => onOpen(book.id)}
               style={{ ['--h' as string]: `${78 + (n % 5) * 6}%`, ['--hue' as string]: `${[24, 152, 212, 340, 42, 268][n % 6]}` }}
               aria-label={`${book.title}${book.creator ? `, ${book.creator}` : ''}${marks ? `, ${marks} ${marks === 1 ? 'mark' : 'marks'}` : ''}`}
-              title={book.title}>
-              <span className="noesis-shelf__spine" aria-hidden="true">{book.title}</span>
+              title={book.creator ? `${book.title}, ${book.creator}` : book.title}>
+              <span className="noesis-shelf__spine" aria-hidden="true"><span className="noesis-shelf__title">{book.title}</span>{book.creator && <span className="noesis-shelf__author">{book.creator}</span>}</span>
               {order === 'marked' && marks > 0 && <span className="noesis-shelf__marks" aria-hidden="true">{marks}</span>}
             </button>
           );
