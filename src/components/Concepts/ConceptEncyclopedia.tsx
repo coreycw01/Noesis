@@ -1338,6 +1338,11 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               </p>
 
               <div className="mt-auto border-t border-border/30 pt-3">
+                <svg className="noesis-concept-caliper" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect className="noesis-concept-caliper__beam" x="4" y="3" width="192" height="5" rx="1" />
+                  <path className="noesis-concept-caliper__jaw" d="M4 1 h6 v14 l-3 3 l-3 -3 z" />
+                  <g className="noesis-concept-caliper__slider"><path className="noesis-concept-caliper__jaw" d="M11 1 h6 v14 l-3 3 l-3 -3 z" /></g>
+                </svg>
                 <ConceptConnectionStrip related={related} />
               </div>
             </Card>

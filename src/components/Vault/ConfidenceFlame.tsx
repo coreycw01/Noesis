@@ -33,6 +33,7 @@ export function ConfidenceFlame({ confidence, supports, challenges, size = 40 }:
         {layers.map(([k, sh, sw]) => <path key={k} className={`noesis-flame__${k}`} d={flaring ? tongue(30, base, h * .85 * sh, w * 1.7 * sw) : tongue(30, base, h * sh, w * sw)} />)}
         {value >= 95 && <path className="noesis-flame__hot" d={tongue(30, base, h * .2, w * .18)} />}
       </g>
+      {[[-6, .5], [5, .3], [0, .7]].map(([dx, at], i) => <circle key={i} className="noesis-flame__spark" cx={30 + dx} cy={base - h * at} r="1.4" style={{ ['--s' as string]: i }} />)}
     </svg>
   );
 }

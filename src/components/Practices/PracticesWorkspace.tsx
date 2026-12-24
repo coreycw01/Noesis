@@ -443,7 +443,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
             <h2 className="font-headline text-xl font-bold italic text-primary/80">Other {labTool}</h2>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {otherPractices.map((practice) => (
             <PracticeCard key={practice.id} compact practice={practice} questions={questionList} positions={positions} onEdit={() => openEditor(practice)} onDelete={() => setDeleteTarget(practice)} onUpdatePractice={onUpdatePractice} onCreateLink={onCreateLink} />
           ))}
@@ -761,6 +761,7 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
           </DropdownMenu>
         </div>
 
+      {!compact && <PracticeFortnight logDates={logDates} missedDates={missedDates} todayKey={todayKey} />}
       {!compact && (
         <div className="noesis-praxis-stats" data-stage-tone={method.tone}>
           {logDates.length > 0 && <details className="col-span-full text-sm">
@@ -1400,4 +1401,24 @@ function PraxisCarryCards({ draft, positions, onOpenPosition, onAddQuestion, onO
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <LabeledField label={label.charAt(0) + label.slice(1).toLocaleLowerCase()}>{children}</LabeledField>;
+}
+
+/** The last fourteen days as circles: filled when logged, an empty ring when
+    missed, faint when nothing was due, and today ringed. On hover they fill
+    in again one after another, with a pause on each missed day. */
+function PracticeFortnight({ logDates, missedDates, todayKey }: { logDates: string[]; missedDates: string[]; todayKey: string }) {
+  const kept = new Set(logDates), missed = new Set(missedDates);
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(`${todayKey}T12:00:00`); d.setDate(d.getDate() - 13 + i); return dateKey(d); });
+  const logged = days.filter(day => kept.has(day)).length;
+  let delay = 0;
+  return (
+    <div className="noesis-fortnight" role="img" aria-label={`Last 14 days: ${logged} logged`}>
+      {days.map(day => {
+        const state = kept.has(day) ? 'kept' : missed.has(day) ? 'missed' : 'none';
+        const style = { ['--d' as string]: `${delay}ms` };
+        delay += state === 'missed' ? 140 : 60;
+        return <i key={day} data-state={state} data-today={day === todayKey || undefined} style={style} />;
+      })}
+    </div>
+  );
 }

@@ -20,7 +20,7 @@ export function InquiryCardScale({ question }: { question: Question }) {
     <figure className="noesis-card-scale" data-tie={tie || undefined}>
       <svg viewBox={`0 0 ${W} 66`} role="img" aria-label={tie ? 'The answers weigh the same so far' : `Leaning toward answer ${letter(index)}`}>
         <line className="noesis-card-scale__post" x1={W / 2} y1="4" x2={W / 2} y2="10" />
-        <g className="noesis-card-scale__beam">
+        <g className="noesis-card-scale__beam" style={{ ['--tilt' as string]: `${tie ? 0 : ((20 + index * gap) - W / 2) / (W / 2) * 5}deg` }}>
           <line x1="20" y1="10" x2={W - 20} y2="10" />
           {answers.map((answer, i) => {
             const x = 20 + i * gap, y = 10 + drop(weights[i]);

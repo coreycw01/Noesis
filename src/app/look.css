@@ -309,3 +309,36 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-card-scale__line { font-size: .8rem; color: hsl(var(--muted-foreground)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .noesis-card-scale__line b { color: hsl(var(--kind-inquiry)); }
 .noesis-card-scale__empty { margin-bottom: .75rem; font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .45rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
+
+/* ---------- Card hover motions (Full and Hover only; phones play once in view) ---------- */
+.noesis-fortnight { display: flex; gap: 4px; margin-top: .7rem; }
+.noesis-fortnight i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid hsl(var(--stage, var(--accent)) / .55); }
+.noesis-fortnight i[data-state="kept"] { background: hsl(var(--stage, var(--accent))); border-color: hsl(var(--stage, var(--accent))); }
+.noesis-fortnight i[data-state="none"] { border-color: hsl(var(--foreground) / .15); }
+.noesis-fortnight i[data-today] { outline: 1.5px solid hsl(var(--foreground) / .6); outline-offset: 2px; }
+.noesis-concept-caliper { display: block; width: 100%; height: 14px; margin-bottom: .45rem; }
+.noesis-concept-caliper__beam { fill: hsl(var(--foreground) / .12); }
+.noesis-concept-caliper__jaw { fill: hsl(var(--kind-concept) / .7); }
+.noesis-concept-caliper__slider { transition: transform 520ms var(--ease-spring, ease-out); }
+.noesis-flame__spark { fill: #ffd27a; opacity: 0; }
+.noesis-card-scale__beam { transform-box: view-box; transform-origin: 50% 15%; }
+.noesis-annotation-ruled mark, .noesis-annotation-ruled { --sweep: 0%; }
+
+:root:is([data-motion="full"], [data-motion="hover"]) {
+  & .noesis-inquiry-card:is(:hover, :focus-within, [data-play]) .noesis-card-scale__beam { animation: noesis-scale-swing 1.1s var(--ease-spring, ease-out) forwards; }
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-flame__body { animation: noesis-flame-rise 1.4s ease-in-out forwards; }
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-flame[data-flare] .noesis-flame__body { animation-name: noesis-flame-flare; }
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-flame__spark { animation: noesis-spark 1.1s ease-out calc(var(--s) * 220ms) 2; }
+  & .noesis-annotation-card:is(:hover, :focus-within, [data-play]) .noesis-annotation-ruled > :first-child { animation: noesis-ann-sweep .9s ease-out forwards; }
+  & .noesis-concept-card:is(:hover, :focus-within, [data-play]) .noesis-concept-caliper__slider { transform: translateX(150px); }
+  & .noesis-praxis-card:is(:hover, :focus-within, [data-play]) .noesis-fortnight i { animation: noesis-fort-pop .42s var(--ease-spring, ease-out) var(--d) both; }
+  & .noesis-praxis-card:is(:hover, :focus-within, [data-play]) .noesis-fortnight i[data-today] { animation: noesis-fort-pop .42s var(--ease-spring, ease-out) var(--d) both, noesis-fort-today 1.2s ease-in-out calc(var(--d) + .5s) 2; }
+}
+.noesis-annotation-ruled > :first-child { background-image: linear-gradient(transparent 58%, hsl(var(--kind-annotation) / .32) 58%, hsl(var(--kind-annotation) / .32) 92%, transparent 92%); background-repeat: no-repeat; background-size: 0% 100%; }
+@keyframes noesis-ann-sweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes noesis-scale-swing { 0% { transform: rotate(0); } 30% { transform: rotate(calc(var(--tilt) * -1.6)); } 60% { transform: rotate(calc(var(--tilt) * 1.5)); } 80% { transform: rotate(calc(var(--tilt) * .8)); } 100% { transform: rotate(var(--tilt)); } }
+@keyframes noesis-flame-rise { 0% { transform: scale(1, 1); } 25% { transform: scale(.94, 1.14); } 45% { transform: scale(1.04, 1.06); } 65% { transform: scale(.97, 1.12); } 100% { transform: scale(1, 1.08); } }
+@keyframes noesis-flame-flare { 0% { transform: scale(1, 1); } 25% { transform: scale(1.16, 1.12); } 45% { transform: scale(1.06, 1.02); } 65% { transform: scale(1.2, 1.1); } 100% { transform: scale(1.12, 1.06); } }
+@keyframes noesis-spark { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes noesis-fort-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes noesis-fort-today { 50% { transform: scale(1.3); } }
