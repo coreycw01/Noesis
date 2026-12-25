@@ -13,11 +13,12 @@ working branch and are not live.
 | Sampled groups passed | 4 of 11 | 11 of 11 |
 | Open release blockers | 6 | 0 |
 | Repairs retested by their maker | 11 of 23 | Every blocker |
-| Independent review | Not done | Done for every blocker |
+| Independent review | AI review of WP1 and WP2 done; human review not done | Done for every blocker |
 
 Files: [coverage plan](coverage-plan.md), [coverage matrix](coverage-matrix.csv),
 [findings and backlog](findings.csv), [evidence](evidence/results.md),
-[WP1 and WP2 repair receipts](evidence/repairs-wp1-wp2.md).
+[WP1 and WP2 repair receipts](evidence/repairs-wp1-wp2.md),
+[separate review](evidence/separate-review-wp1-wp2.md).
 
 ## Scorecard
 

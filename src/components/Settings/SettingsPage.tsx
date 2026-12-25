@@ -5,6 +5,7 @@ import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { terminate } from 'firebase/firestore';
 import { signOutOfDevice } from '@/firebase/sign-out';
+import { beginSignOut } from '@/lib/device-records';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
 import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
 import { useAuth, useFirestore } from '@/firebase';
@@ -461,6 +462,7 @@ export function SettingsPage({
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Account deletion failed.');
       setDeleteAccountOpen(false);
+      beginSignOut();
       await signOut(auth).catch(() => undefined);
       toast({ title: 'Account deleted', description: 'Your Noesis workspace and sign-in account were deleted.' });
       // The stopped database can't be reused, so start fresh at the sign-in page.

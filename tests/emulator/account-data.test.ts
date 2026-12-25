@@ -6,7 +6,7 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { aiSlotRef, reserveAiSlot } from '../../src/lib/server/ai-concurrency';
 import { removeAccountRecords } from '../../src/lib/server/remove-account-records';
 import { removeExpiredDeletedText } from '../../src/lib/server/remove-expired-deleted-text';
-import { saveContentReport } from '../../src/lib/server/content-reports';
+import { publicPageExists, saveContentReport } from '../../src/lib/server/content-reports';
 
 const projectId = 'demo-noesis-account-data';
 assert.match(process.env.FIRESTORE_EMULATOR_HOST || '', /^(127\.0\.0\.1|localhost):/);
@@ -61,4 +61,69 @@ test('deleted text is removed after 30 days, while recoverable, restored and liv
   assert.equal(kept?.eventType, 'deleted');
   assert.equal(kept?.createdAt.toMillis(), NOW - 31 * DAY);
   assert.equal(await removeExpiredDeletedText(db, uid, NOW), 0);
+});
+
+test('deleted annotations also leave the source history, but never one that came back', async () => {
+  const uid = `notes-${randomUUID()}`;
+  const at = (path: string) => db.doc(`users/${uid}/${path}`);
+  const note = (id: string) => ({ id, text: `text-${id}` });
+  const event = (id: string, eventType: string, entityType: string, entityId: string, days: number, data = {}) => at(`thinkingEvents/${id}`).set({
+    eventType, entityType, entityId, createdAt: daysAgo(days), before: null, after: null, diff: null, relatedEntityIds: { sourceIds: ['live'] }, ...data,
+  });
+  // One annotation deleted from a source that is still in use.
+  await at('media/live').set({ id: 'live' });
+  await at('annotations/kept').set({ sourceId: 'live', text: 'text-kept' });
+  await event('live-edit', 'updated', 'source', 'live', 90, {
+    before: { id: 'live', title: 'Title', annotations: [note('kept'), note('gone')] }, after: { id: 'live', annotations: [note('kept'), note('gone')] },
+    diff: { annotations: { before: [note('gone')], after: [note('kept'), note('gone')] } },
+  });
+  await event('gone-delete', 'deleted', 'annotation', 'gone', 40, { before: note('gone') });
+  // Deleted, restored, then deleted 5 days ago along with its source: still recoverable.
+  await event('back-delete', 'deleted', 'annotation', 'back', 60, { before: note('back'), relatedEntityIds: { sourceIds: ['recent'] } });
+  await event('back-restore', 'restored', 'annotation', 'back', 50, { relatedEntityIds: { sourceIds: ['recent'] } });
+  await event('recent-delete', 'deleted', 'source', 'recent', 5, { before: { id: 'recent', annotations: [note('back')] } });
+  // The same without a restore event, as an older version may have left it.
+  await event('quiet-delete', 'deleted', 'annotation', 'quiet', 60, { relatedEntityIds: { sourceIds: ['later'] } });
+  await event('later-delete', 'deleted', 'source', 'later', 5, { before: { id: 'later', annotations: [note('quiet')] } });
+  // A whole source past its 30 days takes its annotations' own history with it.
+  await event('old-delete', 'deleted', 'source', 'old', 40, { before: { id: 'old', annotations: [note('inside')] } });
+  await event('inside-edit', 'updated', 'annotation', 'inside', 80, { after: note('inside') });
+
+  assert.equal(await removeExpiredDeletedText(db, uid, NOW), 3);
+  const text = async (path: string) => JSON.stringify((await at(path).get()).data() ?? null);
+  assert.doesNotMatch(await text('thinkingEvents/live-edit'), /text-gone/);
+  assert.match(await text('thinkingEvents/live-edit'), /Title.*text-kept|text-kept.*Title/);
+  assert.match(await text('annotations/kept'), /text-kept/);
+  assert.match(await text('thinkingEvents/recent-delete'), /text-back/);
+  assert.match(await text('thinkingEvents/later-delete'), /text-quiet/);
+  assert.doesNotMatch(await text('thinkingEvents/old-delete'), /text-inside/);
+  assert.doesNotMatch(await text('thinkingEvents/inside-edit'), /text-inside/);
+});
+
+test('one item that fails is left whole, does not stop the others, and is finished next time', async () => {
+  const uid = `retry-${randomUUID()}`;
+  for (const id of ['first', 'second']) {
+    await db.doc(`users/${uid}/thinkingEvents/${id}`).set({ eventType: 'deleted', entityType: 'position', entityId: id, createdAt: daysAgo(40), before: { text: 'secret' } });
+    await db.doc(`users/${uid}/positionVersions/${id}`).set({ positionId: id, text: 'secret' });
+  }
+  let calls = 0;
+  const failing = new Proxy(db, { get(target, key) {
+    if (key === 'runTransaction') return (run: any) => { calls += 1; return calls === 1 ? Promise.reject(new Error('offline')) : target.runTransaction(run); };
+    const value = Reflect.get(target, key, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  } });
+  const versions = async () => (await db.collection(`users/${uid}/positionVersions`).get()).size;
+  await assert.rejects(removeExpiredDeletedText(failing, uid, NOW), /offline/);
+  assert.equal(await versions(), 1);
+  assert.equal(await removeExpiredDeletedText(db, uid, NOW), 1);
+  assert.equal(await versions(), 0);
+});
+
+test('only pages that are public right now can be reported', async () => {
+  const slug = `page-${randomUUID()}`;
+  await db.doc(`publicProfiles/${slug}`).set({ enabled: true });
+  assert.equal(await publicPageExists(db, `/p/${slug}/`), true);
+  await db.doc(`publicProfiles/${slug}`).set({ enabled: false });
+  assert.equal(await publicPageExists(db, `/p/${slug}/`), false);
+  assert.equal(await publicPageExists(db, `/share/${randomUUID()}/`), false);
 });

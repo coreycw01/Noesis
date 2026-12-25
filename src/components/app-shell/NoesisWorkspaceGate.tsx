@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { firebaseConfig } from '@/firebase/config';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
-import { prepareDeviceFor } from '@/lib/device-records';
+import { continueWithoutClearing, prepareDeviceFor } from '@/lib/device-records';
 import { Toaster } from '@/components/ui/toaster';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -85,8 +85,9 @@ export function NoesisWorkspaceGate({
     return (
       <main className="grid min-h-screen place-items-center bg-background p-4">
         <PageErrorState title="Your workspace copy is still on this device"
-          description="Close any other Noesis tabs, then try again. Your account and saved work are not affected."
+          description="Close any other Noesis tabs, then try again. You can continue without removing it, but someone else using this device could find that copy."
           onRetry={() => window.location.reload()}
+          alternateAction={<Button variant="outline" onClick={() => { continueWithoutClearing(currentUid || null); setClearFailed(false); setDeviceReadyFor(currentUid); }}>Continue anyway</Button>}
         />
       </main>
     );

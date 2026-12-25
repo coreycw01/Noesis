@@ -28,7 +28,7 @@ export default function AccountDeletionPage() {
       <section>
         <h2>What is deleted</h2>
         <p>Your sign-in account and everything in your workspace: sources, annotations, concepts, inquiries, positions, works, practices, links, settings and history.</p>
-        <p>Your public pages, uploaded files, usage counts and any reports you sent are deleted too. Backups held by Google expire on its own schedule and cannot be recovered through Noesis.</p>
+        <p>Your public pages, uploaded files, usage counts and any AI reports you sent are deleted too. Reports about public pages are anonymous, so they are kept. Records you synced to Notion stay in Notion. Backups held by Google expire on its own schedule and cannot be recovered through Noesis.</p>
       </section>
       <section>
         <h2>If you cannot sign in</h2>

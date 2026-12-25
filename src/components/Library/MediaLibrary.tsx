@@ -45,6 +45,7 @@ import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import type { ContextualAiAction } from '@/lib/contextual-ai';
 import { sourceReviewTarget, type SourceReviewApproval } from '@/lib/source-ai-review';
+import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { inquirySourceIds } from '@/lib/inquiry-state';
 import { viewToPath } from '@/lib/noesis-routes';
@@ -704,6 +705,7 @@ export function MediaLibrary({
                     : <Badge variant="outline">AI-assisted</Badge>}
                 </div>
                 <ContextualAiDocument content={selected.capture.after.aiSummary} />
+                <ReportAiResponse content={selected.capture.after.aiSummary} />
               </Card>
             )}
             {(selected.description || selected.sourceNotes) && (
@@ -1016,6 +1018,7 @@ export function MediaLibrary({
                       <ContextDeskFiling recordKey={sourceReflectionDeskKey(selected.id)} label="File this reflection in Context Desk" />
                     </div>
                     <ContextualAiDocument content={selected.capture.after.aiReflection} />
+                    <ReportAiResponse content={selected.capture.after.aiReflection} />
                   </div>
                 )}
               </div>

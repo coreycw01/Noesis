@@ -1404,4 +1404,9 @@ test('signing out asks first while changes have not reached the account', async 
   await saving;
   assert.equal(await signOutOfDevice(auth, db, answer(false)), true);
   assert.deepEqual([asked, signedOut], [2, 2]);
+  // A Work draft that could not be saved exists only in this tab.
+  const drafts = new Map([[`noesis:work-recovery:v1:${uid}:w1`, 'text']]);
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { sessionStorage: { get length() { return drafts.size; }, key: (index: number) => [...drafts.keys()][index] ?? null } } });
+  try { assert.equal(await signOutOfDevice(auth, db, answer(false)), false); } finally { delete (globalThis as any).window; }
+  assert.deepEqual([asked, signedOut], [3, 2]);
 });
