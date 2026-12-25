@@ -16,7 +16,7 @@ export default function PrivacyPage() {
     >
       <section>
         <h2>Who runs Noesis</h2>
-        <p>{SUPPORT_CONTACT.name ? `Noesis is run by ${SUPPORT_CONTACT.name}. ` : ''}For privacy questions, <SupportContact />.</p>
+        <p>Noesis is run by {SUPPORT_CONTACT.name}. For privacy questions, <SupportContact />.</p>
       </section>
       <section>
         <h2>What Noesis stores</h2>

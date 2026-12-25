@@ -5,6 +5,7 @@ import { SUPPORT_CONTACT } from '../../src/lib/support-contact';
 
 test('people can reach support privately, without a developer account', () => {
   assert.match(SUPPORT_CONTACT.email, /^[^@\s]+@[^@\s]+\.[a-z]+$/);
+  assert.ok(SUPPORT_CONTACT.name.trim());
   for (const page of ['privacy', 'account-deletion']) {
     const source = readFileSync(`src/app/${page}/page.tsx`, 'utf8');
     assert.match(source, /<SupportContact \/>/, page);

@@ -1,13 +1,13 @@
 # Noesis production readiness
 
-**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired except for the public developer name (D2).**
+**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired except for the age limit on the privacy page (D8).**
 
 The audit covered `cb65d1f`, the live site. The repairs are in `5df1827` on the
 working branch and are not live.
 
 | Measure | Now | Needed |
 | --- | --- | --- |
-| Mandatory tests run | 66 of 80 (12 blocked, 2 unfinished) | 80 of 80 |
+| Mandatory tests run | 65 of 80 (13 blocked, 2 unfinished) | 80 of 80 |
 | Mandatory tests passed | 54 of 80 | 80 of 80, or an exception Corey signs |
 | Sampled groups run | 10 of 11 | 11 of 11 |
 | Sampled groups passed | 4 of 11 | 11 of 11 |
@@ -69,12 +69,13 @@ and learning loop stay as they are.
 | | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Approve WP1 and WP2? | Approved 2026-12-25 |
-| D2 | What public name and support email should Noesis use? | Email supplied 2026-12-25. The public name is still needed |
+| D2 | What public name and support email should Noesis use? | Both supplied 2026-12-25 |
 | D3 | Create a separate staging project, and allow crash reporting? | Yes to both; backups may add a small cost to agree first |
 | D4 | Remove deleted text from history after 30 days? | Approved 2026-12-25. Switched on in the deployment settings; starts when this branch goes live |
 | D5 | Keep manual retry for offline saves? | Yes. It is honest and loses nothing |
 | D6 | Stop giving new accounts three commitments? | Yes, offer them as suggestions |
-| D7 | Is the Play account personal or an organization, and when was it created? | Check first; it may add at least 14 days |
+| D7 | Is the Play account personal or an organization? | Created about mid-2026. If personal, plan for 12 testers over 14 days |
+| D8 | What is the minimum age? | 18. Published versions of the Gemini API terms bar apps likely to be used by people under 18; check the current terms |
 
 ## Limits of this audit
 

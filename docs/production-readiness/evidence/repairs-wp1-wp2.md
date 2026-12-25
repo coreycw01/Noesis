@@ -10,7 +10,7 @@ every repair still needs an independent audit decision.
 | R-03 | F-03 | Sign-in uses the session store chosen at start-up. | unsaved-text-safety | RT-03: TC-DATA-17 pass | Pending |
 | R-04 | F-04 | The Android app holds its own retry page. The web start-up message has a button. | store-readiness | RT-04: TC-ERR-03, TC-AND-05 pass; phone check blocked | Pending |
 | R-05 | F-05 | AI replies and public pages can be reported. | content-report, account-data | RT-05: TC-AI-05, TC-PLAY-07 pass | Pending |
-| R-06 | F-06 | Privacy and deletion pages rewritten, with a support email. The public name is still missing. | support-contact | TC-PLAY-02 still fails; TC-PLAY-04 and TC-OPS-04 wait for deployment | Open |
+| R-06 | F-06 | Privacy and deletion pages rewritten, with a public name and support email. | support-contact | TC-PLAY-02 waits for D8 and deployment; TC-PLAY-04 and TC-OPS-04 wait for deployment | Open |
 | R-10 | F-10 | Account deletion removes usage counters and sent reports. | account-data | RT-10: TC-DEL-02 pass | Pending |
 | R-13 | F-13 | Plain error messages, shown inside the sign-in form. | store-readiness | RT-13: TC-AUTH-12 pass | Pending |
 | R-14 | F-14 | Page-not-found screen, including unknown demo addresses. | store-readiness | RT-14: TC-ERR-01 pass | Pending |
