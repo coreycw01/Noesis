@@ -47,7 +47,7 @@
     const X = say ? say.x : X0 + w + 2;
     g += k.path(P([[50, 50], [160, 50], [160, T], [50, T - J * .27]]), C.steel) + box(50, 0, 900, 100, 16, C.steel);
     if (!o.icon) { g += `<path d="${P([[66, up ? 78 : 22], [934, up ? 78 : 22]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
-      for (let i = 0; i < 12; i++) { const [a, b] = M(206 + i * 62, 100), [c, d] = M(206 + i * 62, i % 3 ? 72 : 50); g += k.line(a, b, c, d, i % 3 ? k.w : 8, INK); } }
+      for (let i = 0; i < 12; i++) { const [a, b] = M(206 + i * 62, 100), [c, d] = M(206 + i * 62, i % 3 ? 72 : 50); g += k.line(a, b, c, d, i % 3 ? k.w : 8, INK); const [e, f] = M(237 + i * 62, 100), [m, n] = M(237 + i * 62, 84); g += fine(`M${e} ${f}L${m} ${n}`, o, .7, 4); } }
     // the words. The jaw presses in, a word is squeezed out, and the rest close up between the jaws.
     if (say) { const a = M(168, V0 - 10), h = say.h || J - 40; g += box(168, V0 - 10, X - 176, h, 14, C.paperDim) + say.lines.map((t, i) => txt((160 + X) / 2, (up ? a[1] - h : a[1]) + h / 2 + (say.size || 36) * .32 + (i - (say.lines.length - 1) / 2) * (say.size || 36) * 1.3, say.size || 36, t)).join(''); }
     else { let u = X0; const still = [], moving = [], slide = i => WORDS[i][2] < 0 ? 0 : seg(gone(i), .46, 1);
@@ -64,7 +64,7 @@
     g += k.path(P([[60, 0], [60, -52], [114, -90], [132, -90], [132, 0]]), C.steel);
     g += k.path(P([[X, 100], [X + 110, 100], [X + 110, T - J * .27], [X, T]]), C.steel) + k.path(P([[X + 28, 0], [X + 28, -90], [X + 46, -90], [X + 100, -52], [X + 100, 0]]), C.steel);
     if (!o.icon) g += `<path d="${P([[76, 136], [76, T - J * .3]]).slice(0, -1)}${P([[X + 88, 186], [X + 88, T - J * .3]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
-    const [wx, wy] = M(X + 146, 160), [nx, ny] = M(X + 84, 56); g += k.circ(wx, wy, 36, C.steelDk) + box(X - 14, -28, 196, 168, 20, C.steelLt);
+    const [wx, wy] = M(X + 146, 160), [nx, ny] = M(X + 84, 56); g += k.circ(wx, wy, 36, C.steelDk) + (o.icon ? '' : [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<path d="M${f1(wx + Math.cos(a) * 22)} ${f1(wy + Math.sin(a) * 22)}L${f1(wx + Math.cos(a) * 33)} ${f1(wy + Math.sin(a) * 33)}" stroke="${INK}" stroke-width="5"/>`; }).join('')) + box(X - 14, -28, 196, 168, 20, C.steelLt);
     if (!o.icon) g += k.rect(nx - (side ? 56 : 70), ny - 54, side ? 112 : 140, 108, 10, C.paper, k.w, INK) + txt(nx, ny + 28, 84, say ? say.count : left);
     return g;
   }
@@ -79,9 +79,11 @@
       + d(`M${P(2, 14.5)}L${P(.4, 40)}Q${P(0, 44.6)} ${P(3.6, 44.6)}Q${P(6.4, 44.4)} ${P(6.6, 41.5)}L${P(6.6, 15)}Z`, mix[0])
       + d(`M${P(24, 15.6)}L${P(30.2, 15.6)}Q${P(32, 15.6)} ${P(32, 17.6)}Q${P(32, 19.8)} ${P(30.2, 19.8)}L${P(24, 19.8)}Z`, mix[1])
       + d(`M${P(5, 43.2)}C${P(10.5, 43.8)} ${P(16, 42.4)} ${P(16, 36.2)}C${P(16, 31.4)} ${P(12.4, 29.6)} ${P(12.8, 25.4)}L${P(6.6, 25.4)}L${P(6.6, 42)}Z`, fill)
+      + fine(`M${P(8, 41)}C${P(12, 41.4)} ${P(13.9, 39.6)} ${P(13.8, 36)}C${P(13.7, 32.4)} ${P(10.8, 30.4)} ${P(10.6, 26.6)}`, o, .5, 4.5) + fine(`M${P(28.6, 11)}C${P(29.4, 9.4)} ${P(28.8, 7.6)} ${P(27.8, 6)}`, o, .55, 5, '#D9A877')
       : d(`M${P(6.6, 25.4)}L${P(26, 25.4)}Q${P(29.8, 25.4)} ${P(29.8, 22.8)}Q${P(29.8, 20.4)} ${P(27.6, 20.6)}L${P(28.2, 15.6)}L${P(6.6, 15.6)}Z`, fill)
       + d(`M${P(1, 15.8)}L${P(30.4, 15.8)}Q${P(31.4, 15.8)} ${P(31.4, 14.2)}Q${P(31.4, 12.2)} ${P(30.2, 12.2)}L${P(1.6, 12.2)}Z`, mix[0])
-      + (o.icon ? '' : `<circle cx="${f1(x0 + dir * 26.8 * s)}" cy="${f1(fy - 22.9 * s)}" r="${f1(s * .75)}" fill="${INK}"/>`);
+      + (o.icon ? '' : fine(`M${P(8.4, 24)}L${P(25, 24)}`, o, .55, 5, '#F2C9B0') + `<circle cx="${f1(x0 + dir * 26.8 * s)}" cy="${f1(fy - 22.9 * s)}" r="${f1(s * 1.25)}" fill="${mix[1]}" stroke="${INK}" stroke-width="4.5"/><circle cx="${f1(x0 + dir * 26.8 * s)}" cy="${f1(fy - 22.9 * s)}" r="${f1(s * .42)}" fill="${INK}"/>`
+        + Array.from({ length: 16 }, (_, i) => `<circle cx="${f1(x0 + dir * (2.8 + i * 1.78) * s)}" cy="${f1(fy - 14 * s)}" r="4" fill="${C.brass}"/>`).join(''));
   }
   function bubble(k, o, cx, cy, dir, fill, s, dots) {
     const a = 118, b = 74, X = v => f1(cx + dir * v * s), Y = v => f1(cy + v * s);
@@ -168,6 +170,8 @@
   const poly = (k, pts, fill, sw, col) => k.path('M' + pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L') + 'Z', fill, sw, col);
   const at = (x, y, h, r = 0, op = 1, s = 1) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(r)}) scale(${s.toFixed(3)})" opacity="${op.toFixed(2)}">${h}</g>`;
   const txt = (x, y, px, t, fam = 's', fill = INK, x2 = '') => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" ${font(px, fam, fill)} ${x2}>${t}</text>`;
+  const fine = (d, o, op = .45, w = 5, c = INK) => o.icon ? '' : `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+  const screw = (x, y, o, R = 13, c = C.brass) => o.icon ? '' : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${R}" fill="${c}" stroke="${INK}" stroke-width="4"/><path d="M${f1(x - R * .5)} ${f1(y + R * .5)}L${f1(x + R * .5)} ${f1(y - R * .5)}" stroke="${INK}" stroke-width="3.5"/>`;
   const gloss = (d, o, w = 12) => o.icon ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" opacity=".5"/>`;
 
   /* ---- the veil: the curtain closes over three different lives. Which one is yours? ---- */
@@ -181,33 +185,30 @@
     const half = d => { const X = u => 500 + d * (u - 500), a = 92, w = inner - a, n = 5; let hemD = '', folds = '';
       for (let i = n; i > 0; i--) hemD += `Q${f1(X(a + w * (i - .5) / n))} ${hem + 34} ${f1(X(a + w * (i - 1) / n))} ${hem}`;
       for (let i = 1; i < n; i++) if (!o.icon || i % 2 === 0) folds += k.path(`M${f1(X(a + w * i / n))} 190C${f1(X(a + w * i / n + 10))} 420 ${f1(X(a + w * i / n - 8))} 620 ${f1(X(a + w * i / n))} ${hem - 4}`, 'none', o.icon ? 14 : 7, C.plumDk);
+      for (let i = 0; i < n; i++) folds += fine(`M${f1(X(a + w * (i + .5) / n))} 240V${hem - 150}`, o, .5, 7, '#8D68A8');
       return k.path(`M${f1(X(a))} 112H${f1(X(inner))}V${hem}${hemD}Z`, C.plum) + folds; };
     g += half(1) + half(-1);
-    const rod = o.ink ? 22 : 40, kn = o.ink ? 20 : 34; g += k.rect(60, 112 - rod / 2, 880, rod, rod / 2, C.brass) + k.circ(62, 112, kn, C.brass) + k.circ(938, 112, kn, C.brass);
+    const rod = o.ink ? 22 : 40, kn = o.ink ? 20 : 34; g += k.rect(60, 112 - rod / 2, 880, rod, rod / 2, C.brass) + k.circ(62, 112, kn, C.brass) + k.circ(938, 112, kn, C.brass) + fine('M110 104H890', o, .6, 6, '#F1DDA2');
+    if (!o.icon) [1, -1].forEach(d => { for (let i = 0; i < 6; i++) { const x = 500 + d * (112 + (inner - 112) * i / 5 - 500); g += `<rect x="${f1(x - 8)}" y="${112 - rod / 2 - 7}" width="16" height="${rod + 14}" rx="7" fill="#8F7030" stroke="${INK}" stroke-width="4"/>`; } });
     return g;
   }
 
-  /* ---- the ship: every plank, then the flag, then the sails, one at a time.
-     boxy (0 to 1) lets the outline drift as well, for the harder question: what if the shape goes too? ---- */
+  /* ---- the ship: every plank, then the flag, then the sails, one at a time. Burgundy is old, tan is new; the shape never changes. ---- */
   function ship(o) {
-    const k = kit(o), n = o.p === undefined ? 1 : o.p * 12.4, cols = o.icon ? 3 : 5, order = [7, 1, 4, 8, 0, 6, 3, 9, 2, 5], z = (o.boxy || 0) * (o.p === undefined ? 1 : ease(o.p)), m = (a, b) => f1(lerp(a, b, z));
-    const hull = `M${m(60, 110)} 610Q500 ${m(730, 612)} ${m(940, 890)} 610L${m(850, 890)} 850H${m(150, 110)}Z`, id = 'hull' + (o.uid || '');
-    // planks go first; flag and sails are the last things left to swap
-    const swap = (d, from, to, t) => k.path(d, from) + (t > 0 && t < 1 ? `<g opacity="${ease(t).toFixed(2)}">${k.path(d, to)}</g>` : t >= 1 ? k.path(d, to) : ''), late = i => o.icon ? 0 : clamp(n - 10 - i);
-    let g = k.shade(500, 904, 330, 16) + k.path('M300 850H700L740 900H260Z', C.wood);
-    g += k.rect(480, 90, 26, 590, 8, C.oak);
-    g += swap(`M526 170C${m(682, 830)} ${m(277, 140)} ${m(773, 830)} ${m(413, 140)} 800 580Q${m(660, 664)} ${m(610, 580)} 526 ${m(588, 580)}Z`, C.paper, C.amber, late(1)) + swap(`M460 ${m(230, 170)}C${m(347, 170)} ${m(330, 140)} ${m(263, 170)} ${m(440, 140)} ${m(210, 200)} ${m(560, 580)}Q${m(340, 330)} ${m(596, 580)} 460 ${m(582, 580)}Z`, C.paperDim, '#E9C08C', late(1));
-    g += swap('M506 92L650 130L506 172Z', C.red, '#5E9C86', late(0));
-    g += `<clipPath id="${id}"><path d="${hull}"/></clipPath><path d="${hull}" fill="${C.oak}"/><g clip-path="url(#${id})">`;
-    if (o.icon) g += `<path d="M400 600H640V750H400Z" fill="${C.pine}"/>`;
-    else order.forEach((c, i) => { const t = clamp(n - i), r = c / 5 | 0, x = 60 + (c % 5) * 176 + (r ? 28 : 0), y = r ? 754 : 600; // the seam covers the join
-      if (t > 0) g += `<rect x="${f1(x)}" y="${y}" width="176" height="${r ? 110 : 154}" fill="${C.pine}" opacity="${ease(t).toFixed(2)}"/>`; });
-    // seams: a plank is a plank, old or new
-    const seam = d => k.path(d, 'none', o.icon ? 14 : 8, INK);
-    g += seam(`M40 742Q500 ${m(768, 742)} 960 742`);
-    if (!o.icon) for (let i = 0; i < 6; i++) g += (i ? seam(`M${60 + i * 176} 600V754`) : '') + seam(`M${88 + i * 176} 758V860`);
-    else g += seam('M400 620V750') + seam('M640 620V750');
-    return g + '</g>' + k.path(hull, 'none');
+    const k = kit(o), N = o.icon ? 4 : 8, n = o.p === undefined ? 1 : o.p * (N + 2.4), OLD = '#7C2D39', NEW = '#E0B983', order = o.icon ? [2, 0, 3, 1] : [5, 1, 3, 6, 0, 4, 7, 2];
+    const hull = 'M46 640Q500 776 954 640L884 842H116Z', id = 'hull' + (o.uid || ''), top = i => 46 + 908 * i / N, bot = i => 116 + 768 * i / N;
+    const swap = (d, from, to, t) => k.path(d, from) + (t > 0 && t < 1 ? `<g opacity="${ease(t).toFixed(2)}">${k.path(d, to)}</g>` : t >= 1 ? k.path(d, to) : ''), late = i => o.icon ? 0 : clamp(n - N - i);
+    let g = k.shade(500, 904, 400, 16) + k.rect(322, 838, 356, 60, 12, C.ivory) + fine('M350 868H650', o, .3);
+    g += k.path('M506 200L800 566H506Z', C.paper) + k.path('M462 262L246 580H462Z', C.paper);
+    if (late(1) > 0) g += `<g opacity="${ease(late(1)).toFixed(2)}">` + k.path('M506 200L800 566H506Z', '#EBCB9C') + k.path('M462 262L246 580H462Z', NEW) + '</g>';
+    // stitched seams and the ropes that hold the sails
+    g += fine('M506 322L604 322M506 444L702 444M462 374L386 374M462 480L314 480', o, .3) + fine('M484 150L62 640M484 150L938 640', o, .5, 4, k.ink);
+    g += k.rect(470, 92, 28, 616, 10, C.oak) + swap('M498 98L640 138L498 182Z', OLD, NEW, late(0));
+    g += `<clipPath id="${id}"><path d="${hull}"/></clipPath><path d="${hull}" fill="${OLD}"/><g clip-path="url(#${id})">`;
+    order.forEach((c, i) => { const t = clamp(n - i); if (t > 0) g += `<path d="M${f1(top(c))} 600H${f1(top(c + 1))}L${f1(bot(c + 1))} 850H${f1(bot(c))}Z" fill="${NEW}" opacity="${ease(t).toFixed(2)}"/>`; });
+    for (let i = 1; i < N; i++) g += k.line(top(i), 640, bot(i), 842, o.icon ? 14 : 7, INK);
+    if (!o.icon) for (let i = 0; i < N; i++) { const a = (top(i) + top(i + 1)) / 2, b = (bot(i) + bot(i + 1)) / 2; g += fine(`M${f1(lerp(a, b, .62))} 762L${f1(lerp(a, b, .86))} 812`, o, .28, 4); }
+    return g + `<path d="M46 666Q500 802 954 666" fill="none" stroke="${INK}" stroke-width="${o.icon ? 0 : 6}" opacity=".55"/></g>` + k.path(hull, 'none');
   }
 
   /* ---- the telescope: the room's weekly slot ---- */
@@ -216,24 +217,30 @@
     let g = k.shade(500, 904, 250, 16);
     [[-190, 900], [190, 900], [10, 900]].forEach(([dx, y]) => g += k.path(`M476 560L${500 + dx - 24} ${y}H${500 + dx + 24}L524 560Z`, C.oak));
     g += `<g transform="rotate(${f1(a)} 500 520)">` + k.rect(60, 474, 90, 92, 14, C.brass) + k.rect(140, 456, 250, 128, 12, C.navy) + k.rect(370, 434, 400, 172, 14, C.navy) + k.rect(760, 408, 150, 224, 20, C.brass) + k.ell(912, 520, 30, 104, C.glass)
-      + k.rect(362, 424, 46, 192, 12, C.brass) + (o.icon ? '' : `<path d="M430 470H730M166 488H340" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".35"/>`) + '</g>';
+      + k.rect(362, 424, 46, 192, 12, C.brass) + (o.icon ? '' : k.rect(640, 428, 40, 184, 12, C.brass) + k.circ(270, 600, 26, C.brass) + fine('M260 590V610M280 590V610', o, .7, 4) + fine('M800 422V618M838 422V618', o, .4) + fine('M902 460Q892 500 900 540', o, .9, 9, '#fff')) + (o.icon ? '' : `<path d="M430 470H730M166 488H340" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".35"/>`) + '</g>';
     if (!o.ink) { const n = o.p === undefined ? 1 : seg(o.p, .6, .95); g += at(880, 170, k.path('M0 -92Q12 -12 92 0Q12 12 0 92Q-12 12 -92 0Q-12 -12 0 -92Z', C.amber), 0, .25 + .75 * n, .55 + .45 * n); }
-    return g + k.circ(500, 530, 44, C.brass);
+    return g + fine('M430 700L390 820M570 700L610 820', o, .35) + k.circ(500, 530, 44, C.brass) + screw(500, 530, o, 18);
   }
 
-  /* ---- the iceberg: one small thing you can see, three bigger ones under it ---- */
+  /* ---- the iceberg in its tank: one small thing you can see, three bigger ones under it ---- */
   const BERG = [[[500, 70], [590, 190], [650, 170], [716, 300], [310, 300], [390, 170]], [[310, 300], [716, 300], [800, 470], [214, 470]], [[214, 470], [800, 470], [780, 660], [250, 660]], [[250, 660], [780, 660], [560, 860], [420, 830]]];
   function iceberg(o) {
-    const k = kit(o), p = o.p ?? 1, cols = ['#F7FBFC', '#B9DDE9', '#7FB5CF', '#46799E'], L = o.labels || [];
-    let g = k.shade(500, 912, 430, 14) + `<path d="M60 300H940V880Q940 900 920 900H80Q60 900 60 880Z" fill="${C.sea}"/>`;
-    BERG.forEach((b, i) => { const t = i ? seg(p, .12 + i * .22, .3 + i * .22) : 1; if (t <= 0) return;
-      const open = i > 1 ? 0 : i ? [b[1], b[2], b[3], b[0]] : [b[4], b[5], ...b.slice(0, 4)], d = open && 'M' + open.map(q => q.join(' ')).join('L');
-      g += `<g opacity="${t.toFixed(2)}">${open ? `<path d="${d}" fill="${cols[i]}"/>` + k.path(d) : poly(k, b, cols[i])}</g>`; });
-    g += gloss('M470 150L420 240', { icon: 1 });
-    // the waterline and the sides of the tank
-    g += k.path('M60 300' + Array.from({ length: 11 }, () => 'q20 -22 40 0t40 0').join(''), 'none') + k.path('M60 250V880Q60 900 80 900H920Q940 900 940 880V250', 'none');
-    L.forEach((t, i) => g += txt(510, [256, 404, 584, 744][i], i ? 48 : 36, t, 's', i === 3 ? C.paper : INK));
-    return g;
+    const k = kit(o), p = o.p ?? 1, cols = ['#F7FBFC', '#CFE8F0', '#86B9D2', '#46799E'], L = o.labels || [], frame = '#7C95A3', lite = '#A9BFCA', thin = o.icon ? 12 : k.w;
+    // a glass box seen a little from the right and above: back edges first, then water, berg, front glass
+    let g = k.shade(500, 912, 440, 14) + `<path d="M86 116L156 66H924V800L854 850H86Z" fill="${C.glass}"/>` + k.path('M156 66V800H924M156 800L86 850', 'none', thin, '#8FA6B2');
+    g += `<path d="M86 350H854V850H86Z" fill="${C.sea}"/><path d="M854 350L924 300V800L854 850Z" fill="#7FB0C6"/>` + k.path('M86 350L156 300H924L854 350Z', '#C6E2EC', thin);
+    if (!o.icon) g += `<path d="M86 850V806Q190 780 300 804T520 800T720 806T854 796V850Z" fill="#E3CFA4"/><path d="M86 806Q190 780 300 804T520 800T720 806T854 796" fill="none" stroke="${INK}" stroke-width="5" opacity=".5"/>` + [[190, 826], [330, 832], [610, 826], [770, 830], [470, 838]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="7" fill="#B99C68"/>`).join('');
+    let b = ''; BERG.forEach((q, i) => { const t = i ? seg(p, .12 + i * .22, .3 + i * .22) : 1; if (t <= 0) return;
+      b += `<g opacity="${t.toFixed(2)}">${poly(k, q, cols[i])}</g>`; });
+    // facets: ice has edges
+    b += fine('M500 70L470 210L520 300M590 190L560 300', o, .35, 6) + (p > .5 ? fine('M400 300L370 470M620 300L650 470M480 470L450 660', o, .28, 6) : '') + (p > .9 ? fine('M520 660L500 846', o, .3, 6) : '') + (o.icon ? '' : `<path d="M470 128L410 214" stroke="#fff" stroke-width="16" stroke-linecap="round"/>`);
+    L.forEach((t, i) => b += txt(510, [256, 404, 584, 744][i], i ? 56 : 44, t, 's', i === 3 ? C.paper : INK));
+    g += `<g transform="translate(110 106) scale(.75)">${b}</g>`;
+    // water in front of the ice, its surface, then the frame and the shine on the glass
+    g += `<path d="M86 350H854V800H86Z" fill="${C.sea}" opacity=".22"/>` + k.path('M86 350' + Array.from({ length: 8 }, () => 'q24 -16 48 0t48 0').join(''), 'none', o.icon ? 16 : k.w * 1.3);
+    if (!o.icon) g += [[800, 590, 15], [822, 530, 10], [796, 470, 7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="5" opacity=".8"/>`).join('') + `<path d="M128 400V700M128 736V760" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".55"/><path d="M176 180L246 134M176 232L300 150" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>`;
+    g += k.path('M854 116V850', 'none') + k.path('M854 104L924 54V94L854 146Z', frame) + k.path('M854 840L924 790V846L854 900Z', frame);
+    return g + k.path('M924 90V800', 'none') + k.path('M86 104H854L924 54H156Z', lite, thin) + k.path('M112 92H846L892 66H160Z', C.glass, thin) + k.rect(66, 104, 800, 42, 8, frame) + k.path('M86 146V840', 'none') + k.rect(56, 840, 820, 62, 12, frame) + fine('M90 860H842', o, .6, 8, '#C9D8DF');
   }
 
   /* ---- the ladder: the bottom rung is what you saw. Every rung above it is a bit more story. ---- */
@@ -244,7 +251,7 @@
     // you only ever start with the first one. The rest you put in yourself.
     ys.forEach((y, i) => { const t = p === undefined || !i ? 1 : seg(p, i * .27 - .14, i * .27 + .1), x = xl(y) + 20 * z, w = 1000 - 2 * x; if (t <= 0) return;
       g += `<g opacity="${clamp(t * 3).toFixed(2)}" transform="translate(0 ${f1((1 - t) * -120)})">` + k.rect(x, y - hh, w, 2 * hh, 10, cols[i]) + (L[i] ? txt(500, y + 14, 42, L[i], 'w', i > 1 ? C.paper : INK) : o.icon || o.ink ? '' : !i ? at(500, y, FACE[0](INK), 0, 1, .52) : i === 3 ? at(500, y - 2, `<path d="M-52 18a24 24 0 0 1 4 -46a32 32 0 0 1 58 -10a26 26 0 0 1 40 30a18 18 0 0 1 -8 26Z" fill="${C.paper}"/>`, 0, 1, .78) : '') + '</g>'; });
-    [1, -1].forEach(d => { const X = v => 500 + d * (v - 500) * z, w = 60 * (z < 1 ? .7 : 1) / z; g += poly(k, [[X(222), 900], [X(222 + w), 900], [X(274 + w), 60], [X(274), 60]], C.oak); });
+    [1, -1].forEach(d => { const X = v => 500 + d * (v - 500) * z, w = 60 * (z < 1 ? .7 : 1) / z; g += (o.icon ? '' : k.circ(X(222 + w / 2), 896, 24 * (z < 1 ? .6 : 1), C.steel)) + poly(k, [[X(222), 880], [X(222 + w), 880], [X(274 + w), 60], [X(274), 60]], C.oak) + fine(`M${f1(X(236 + w * .3))} 780L${f1(X(262 + w * .3))} 330M${f1(X(268 + w * .3))} 260L${f1(X(272 + w * .3))} 130`, o, .35) + ys.map(y => screw(X(222 + w / 2 + (900 - y) * .062), y, o, z < 1 ? 9 : 14)).join(''); });
     return g;
   }
 
@@ -285,12 +292,12 @@
   /* ---- the belt wheels: turn one and it comes back round to itself. A crossed belt reverses the next wheel. ---- */
   function wheels(o) {
     const k = kit(o), R = 142, P = [[196, 196], [804, 196], [804, 804], [196, 804]], cross = [1, 0, 1, 0], th = (o.p ?? 0) * Math.PI * 2; let g = '';
-    const belt = (a, b, c, d) => k.line(a, b, c, d, (o.icon ? 34 : 20) + 2 * (o.icon ? 14 : k.W * .8)) + k.line(a, b, c, d, o.icon ? 34 : 20, C.green);
+    const belt = (a, b, c, d) => k.line(a, b, c, d, (o.icon ? 34 : 20) + 2 * (o.icon ? 14 : k.W * .8)) + k.line(a, b, c, d, o.icon ? 34 : 20, C.green) + (o.icon ? '' : `<path d="M${f1(a)} ${f1(b)}L${f1(c)} ${f1(d)}" stroke="#8CC3A2" stroke-width="8" stroke-dasharray="26 22" stroke-dashoffset="${f1(-(o.p ?? 0) * 480)}"/>`);
     P.forEach((A, i) => { const B = P[(i + 1) % 4], d = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / d, uy = (B[1] - A[1]) / d, nx = -uy, ny = ux, r = R - 14;
       if (!cross[i]) [1, -1].forEach(s => g += belt(A[0] + nx * r * s, A[1] + ny * r * s, B[0] + nx * r * s, B[1] + ny * r * s));
       else { const c = 2 * r / d, s1 = Math.sqrt(1 - c * c); [1, -1].forEach(s => { const X = (ux * c + nx * s1 * s) * r, Y = (uy * c + ny * s1 * s) * r; g += belt(A[0] + X, A[1] + Y, B[0] - X, B[1] - Y); }); } });
     const dir = [1, -1, -1, 1];
-    P.forEach(([x, y], i) => { const a0 = th * dir[i]; g += k.circ(x, y, R, i ? dir[i] > 0 ? '#BFD8C6' : '#E9C08C' : C.green) + k.circ(x, y, 92, C.paper, k.w * 1.2, INK)
+    P.forEach(([x, y], i) => { const a0 = th * dir[i]; g += k.circ(x, y, R, i ? dir[i] > 0 ? '#BFD8C6' : '#E9C08C' : C.green) + (o.icon ? '' : k.circ(x, y, 132, 'none', 4, INK)) + k.circ(x, y, 92, C.paper, k.w * 1.2, INK) + (o.icon ? '' : k.circ(x, y, 78, 'none', 4, '#B9AD96'))
       + [0, 1, 2].map(j => { const a = a0 - Math.PI / 2 + j * 2.0944; return k.line(x, y, x + Math.cos(a) * 88, y + Math.sin(a) * 88, o.icon ? 20 : 12, INK); }).join('') + `<circle cx="${x}" cy="${y}" r="${o.icon ? 26 : 20}" fill="${INK}"/>` + (o.icon ? '' : `<g transform="rotate(${f1(a0 * 57.3)} ${x} ${y}) translate(${x} ${y}) scale(${dir[i]} 1)"><path d="M-62 -98A116 116 0 0 1 58 -100M58 -100L30 -112M58 -100L40 -78" fill="none" stroke="${i ? INK : C.paper}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>`); });
     return g;
   }
@@ -301,6 +308,7 @@
     let burst = '', g = k.shade(520, 904, 420, 16);
     g += k.path('M330 130L90 70V890L330 850Z', C.greenDk) + (o.icon ? '' : k.path('M286 178L134 142V818L286 794Z', 'none', k.w) + k.rect(122, 440, 30, 100, 12, C.brass));
     g += k.rect(330, 90, 600, 800, 22, C.green) + k.rect(370, 130, 520, 720, 12, C.paperDim, k.w * 1.3, INK);
+    g += [[352, 112], [908, 112], [352, 868], [908, 868]].map(([x, y]) => screw(x, y, o, 12, C.steel)).join('') + (o.icon ? '' : k.rect(318, 200, 24, 90, 8, C.steelDk) + k.rect(318, 690, 24, 90, 8, C.steelDk)) + fine('M160 200V780', o, .5, 6, '#4C8B6D') + fine('M400 316H860M400 824H860', o, .3) + fine('M410 220H500M410 246H470M770 220H850M770 246H820', o, .3, 7);
     // the lamp the plan was meant to keep lit
     const on = dead ? 0 : 1; if (on) g += `<circle cx="630" cy="236" r="92" fill="${C.amber}" opacity=".35"/>`;
     g += k.circ(630, 236, 60, on ? '#F8D272' : '#8D8794', undefined, INK) + k.path('M602 246L618 214L642 252L658 220', 'none', o.icon ? 12 : 8, INK);
@@ -314,14 +322,14 @@
 
   /* ---- the dominoes: and then what? Each one leans exactly as far as the next one lets it. ---- */
   function dominoes(o) {
-    const k = kit(o), n = o.icon ? 3 : 4, h = o.icon ? 560 : 400, w = o.icon ? 150 : 108, s = o.icon ? 270 : 152, fy = o.icon ? 840 : 740, x0 = (1000 - (n - 1) * s - w) / 2 + w, rad = Math.PI / 180;
+    const k = kit(o), n = o.icon ? 3 : 5, h = o.icon ? 560 : 370, w = o.icon ? 150 : 108, s = o.icon ? 270 : 144, fy = o.icon ? 840 : 740, x0 = (1000 - (n - 1) * s - w) / 2 + w, rad = Math.PI / 180;
     // biggest lean of a domino before its top corner meets the next one, which leans by b
     const lim = b => { for (let a = 0; a < 90; a += .25) { const x = h * Math.sin(a * rad), y = h * Math.cos(a * rad), bx = s - w * Math.cos(b * rad), by = w * Math.sin(b * rad), along = (x - bx) * Math.sin(b * rad) + (y - by) * Math.cos(b * rad), off = (x - bx) * Math.cos(b * rad) - (y - by) * Math.sin(b * rad); if (along <= h && off >= 0) return a; } return 90; };
     const t = o.p === undefined ? .8 : clamp(o.p / .92) * n, f = Math.min(n - 1, Math.floor(t)), A = Array(n).fill(0);
     for (let i = n - 1; i >= 0; i--) A[i] = i > f ? 0 : i === f ? (i === n - 1 ? 90 : lim(0)) * Math.pow(clamp(t - f), 1.7) : Math.min(90, lim(A[i + 1]));
-    const pan = seg(t, n - 2, n) * -(o.icon ? 0 : 236), pips = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.24, .22], [.5, .5], [.76, .78]] }; let g = `<g transform="translate(${f1(pan)} 0)">` + k.shade(500 + seg(t, n - 1, n) * 190, fy + 4, 300 + seg(t, n - 1, n) * 190, 15);
+    const pan = seg(t, n - 2, n) * -(o.icon ? 0 : 160), pips = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.24, .22], [.5, .5], [.76, .78]] }; let g = `<g transform="translate(${f1(pan)} 0)">` + k.shade(500 + seg(t, n - 1, n) * 190, fy + 4, 300 + seg(t, n - 1, n) * 190, 15);
     for (let i = n - 1; i >= 0; i--) { const last = i === n - 1, pc = last ? C.paper : C.green, x = x0 + i * s;
-      g += `<g transform="rotate(${f1(A[i])} ${f1(x)} ${fy})">` + k.rect(x - w, fy - h, w, h, 14, last ? C.plum : C.paper) + k.line(x - w + 14, fy - h / 2, x - 14, fy - h / 2, o.icon ? 14 : 7, last ? C.paper : INK)
+      g += `<g transform="rotate(${f1(A[i])} ${f1(x)} ${fy})">` + k.rect(x - w, fy - h, w, h, 14, last ? C.plum : C.paper) + (o.icon ? '' : `<rect x="${f1(x - w + 9)}" y="${fy - h + 9}" width="${w - 18}" height="${h - 18}" rx="9" fill="none" stroke="${last ? '#A983B2' : '#CDBF9F'}" stroke-width="5"/>`) + k.line(x - w + 14, fy - h / 2, x - 14, fy - h / 2, o.icon ? 14 : 7, last ? C.paper : INK) + (o.icon ? '' : `<circle cx="${f1(x - w / 2)}" cy="${fy - h / 2}" r="9" fill="${C.brass}" stroke="${INK}" stroke-width="3.5"/>`)
         + [[(i % 3) + 1, 0], [((i + 1) % 3) + 1, 1]].map(([c, b]) => pips[c].map(([u, v]) => `<circle cx="${f1(x - w + u * w)}" cy="${f1(fy - h + (b + v) * h / 2)}" r="${o.icon ? 19 : 12.5}" fill="${pc}"/>`).join('')).join('') + '</g>'; }
     return g + '</g>';
   }
@@ -329,12 +337,12 @@
   /* ---- the rule box: three numbers in, a yes or a no out. Rule in the demo: each bigger than the last. ---- */
   function rulebox(o) {
     const k = kit(o), p = o.p ?? 0, runs = o.runs || [[2, 4, 6], [1, 2, 9], [6, 4, 2]], T = p * (runs.length - 1), i = Math.min(runs.length - 1, Math.floor(T + .5)), f = T % 1, pull = Math.sin(Math.PI * seg(f, .15, .7)), nums = runs[i], yes = nums[0] < nums[1] && nums[1] < nums[2], busy = f > .15 && f < .66;
-    let g = k.shade(500, 884, 440, 16) + k.rect(50, 240, 900, 630, 34, C.navy) + (o.icon ? '' : k.rect(86, 276, 828, 558, 20, 'none', k.w * .8, '#8E99CC'));
+    let g = k.shade(500, 884, 440, 16) + k.rect(50, 240, 900, 630, 34, C.navy) + (o.icon ? '' : k.rect(86, 276, 828, 558, 20, 'none', k.w * .8, '#8E99CC') + k.rect(684, 344, 136, 266, 20, '#A9ABC9', undefined, INK) + k.rect(828, 392, 64, 392, 16, '#A9ABC9', k.w * 1.2, INK) + [[108, 298], [892, 298], [108, 812], [892, 812]].map(([x, y]) => screw(x, y, o, 13, C.steelLt)).join(''));
     nums.forEach((v, j) => { const x = 122 + j * 188, roll = o.icon ? 0 : Math.sin(Math.PI * clamp((f - .3) / .4)) ; g += k.rect(x, 350, 162, 250, 16, C.paper, undefined, INK) + `<g opacity="${(1 - roll * .85).toFixed(2)}">${txt(x + 81, 522, 158, v)}</g>`; });
     [['#4FAE78', yes], [C.red, !yes]].forEach(([c, on], j) => { const lit = on && !busy, y = 412 + j * 128; g += (lit ? `<circle cx="752" cy="${y}" r="72" fill="${c}" opacity=".45"/>` : '') + k.circ(752, y, 48, lit ? c : '#2C3358', undefined, INK) + (lit && !o.icon ? k.path(j ? `M735 ${y - 17}l34 34m0 -34l-34 34` : `M732 ${y + 1}l14 16l26 -32`, 'none', 11, C.paper) : ''); });
     // the slip of tries so far
     if (!o.icon) g += k.rect(122, 664, 538, 120, 14, C.paperDim, undefined, INK) + runs.slice(0, i + 1).map((r, j) => { const ok = r[0] < r[1] && r[1] < r[2], x = 214 + j * 178; return j === i && busy && f >= .5 ? '' : txt(x, 740, 46, r.join(' '), 'w', ok ? '#2F6B52' : C.redDk); }).join('');
-    const ly = lerp(350, 640, pull); g += k.rect(842, 420, 36, 260, 18, '#2C3358', undefined, INK) + k.line(860, 550, 860, ly, o.icon ? 40 : 26, INK) + k.circ(860, ly, 40, C.brass);
+    const ly = lerp(350, 640, pull); g += k.rect(842, 420, 36, 260, 18, '#2C3358', k.w * 1.2, INK) + screw(860, 742, o, 14, C.steelLt) + k.line(860, 550, 860, ly, o.icon ? 40 : 26, INK) + k.circ(860, ly, 40, C.brass);
     return g;
   }
 
@@ -343,43 +351,43 @@
     const k = kit(o), p = o.p, fell = p === undefined ? 1 : seg(p, .6, .85), deck = 520, px = i => 262 + i * 97, n = 5, bad = 3;
     let g = `<path d="M230 780H770V900H230Z" fill="${C.sea}"/>` + k.line(230, 900, 770, 900, k.W, k.ink) + k.path('M240 784q22 -20 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0', 'none', k.w * 1.2);
     g += k.path(`M40 ${deck}H250V860Q250 900 210 900H40Z`, C.red) + k.path(`M960 ${deck}H750V860Q750 900 790 900H960Z`, C.blue) + (o.icon ? '' : txt(142, 740, 120, 'A', 's', C.paper) + txt(858, 740, 120, 'B', 's', C.paper));
+    g += fine('M56 590H104M150 640H226M60 820H128M168 850H214', o, .35, 6) + fine('M944 590H896M850 640H774M940 820H872M832 850H786', o, .35, 6) + fine('M300 838H380M430 866H540M600 834H690', o, .8, 7, '#EAF6FA');
     // rope rails, tied to posts on both banks
     const rail = y => k.path(`M205 ${y}Q500 ${y + 92} 795 ${y}`, 'none', o.icon ? 24 : 12, k.ink);
     g += rail(300) + (o.icon ? '' : [1, 2, 3, 4].map(i => { const u = i / 5, x = 205 + 590 * u, y = 300 + 184 * u * (1 - u); return k.line(x, y, x, deck, k.w * 1.2); }).join(''));
-    [205, 795].forEach(x => g += k.rect(x - 22, 262, 44, 262, 10, C.oak));
-    for (let i = 0; i < n; i++) { const b = i === bad, dy = b ? fell * 232 : 0; if (o.icon && b) continue; g += at(px(i) + 44, deck + 20 + dy, k.rect(-42, -24, 84, 48, 8, b ? C.pine : C.oak), b ? fell * 24 : 0); }
+    [205, 795].forEach(x => g += k.rect(x - 22, 262, 44, 262, 10, C.oak) + (o.icon ? '' : k.rect(x - 28, 290, 56, 30, 8, C.pine, k.w)) + fine(`M${x - 6} 350V480M${x + 8} 390V440`, o, .4));
+    for (let i = 0; i < n; i++) { const b = i === bad, dy = b ? fell * 232 : 0; if (o.icon && b) continue; g += at(px(i) + 44, deck + 20 + dy, k.rect(-42, -24, 84, 48, 8, b ? C.pine : C.oak) + fine('M-26 -6H8M-14 8H26', o, .4, 4.5), b ? fell * 24 : 0); }
     if (p !== undefined && !o.icon) { const w = clamp(p / .55), x = lerp(120, px(bad - 1) + 30, ease(w)); g += person(k, x, deck - 6, 5.6, 1, 0, w < 1 ? Math.sin(w * 26) * 4 : 0, {}); }
     return g;
   }
 
-  /* ---- the sieve: small ones fall through, big ones are caught. 12 caught, 1 of them red: the game's 9 in 108.
-     The red one never fits a hole. Neither do 11 ordinary ones, and that is the lesson. ---- */
+  /* ---- the sieve: twelve flagged go in. Eleven false alarms drop through and one real case stays: the game's 9 in 108. ---- */
   function sieve(o) {
-    const k = kit(o), p = o.p ?? 1, cx = 416, cy = 318, A = 336, B = 124, N = o.icon ? 0 : 33, id = 'sv' + (o.uid || ''), hole = o.icon ? 20 : 13;
-    let g = k.shade(430, 904, 330, 16) + k.path('M744 300L952 238', 'none', o.icon ? 78 : 58) + k.path('M744 300L952 238', 'none', o.icon ? 32 : 36, C.steel);
-    // the bin fills with everything the test let go
-    g += k.path('M236 590H596L564 900H268Z', o.night ? '#C6DCE5' : C.glass);
-    const t = i => clamp((p * 1.2 - i / N * .85) / .3), small = (x, y) => k.circ(x, y, 12, C.paper, 5, INK);
-    if (o.icon) g += [330, 416, 502].map(x => k.circ(x, 846, 26, C.paper, 13, INK)).join('');
-    else for (let i = 0; i < N; i++) { const q = t(i); if (q > .35) { const r = i / 11 | 0; g += small(286 + (i * 4 % 11) * 26 + (r % 2 ? 6 : 0), lerp(560, 880 - r * 23, Math.pow((q - .35) / .65, 2))); } }
-    // looking down into it: the holes run right across, on one grid, the same every time
-    const dots = (y0, y1, step, dx, squash, inside) => { let h = ''; for (let y = y0, r = 0; y <= y1; y += step, r++) for (let i = -8; i <= 8; i++) { const x = cx + (i + (r % 2) / 2) * dx; if (inside(x, y)) h += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${hole}" ry="${f1(hole * squash)}" fill="${INK}"/>`; } return h; };
-    const dx = o.icon ? 96 : 50, bowlY = x => cy + Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / A, 2)));
-    g += k.ell(cx, cy, A, B, C.steelDk) + dots(cy - 86, cy + 86, o.icon ? 58 : 30, dx, .62, (x, y) => Math.pow((x - cx) / (A - 34), 2) + Math.pow((y - cy) / (B - 18), 2) < 1);
-    const at0 = i => { const a = i * 2.4, r = Math.sqrt((i + .5) / N); return [cx + Math.cos(a) * r * 262, cy - 4 + Math.sin(a) * r * 84]; };
-    const big = o.icon ? [[316, 300], [516, 300], [416, 330]] : [0, 1, 2].flatMap(r => [0, 1, 2, 3].map(c => [cx + (c - 1.5) * (78 + r * 3) + (r % 2 ? 14 : -8), cy - 62 + r * 58])), red = o.icon ? 2 : 6;
-    for (let i = 0; i < N; i++) if (t(i) < .18) g += small(...at0(i));
-    big.forEach(([x, y], i) => g += k.circ(x, y, i === red ? (o.icon ? 62 : 43) : o.icon ? 46 : 33, i === red ? C.red : C.paper, o.icon ? 16 : 8, INK));
-    const wall = `M${cx - A} ${cy}A${A} ${B} 0 0 0 ${cx + A} ${cy}C${cx + A - 6} 500 ${cx + 190} 612 ${cx} 612C${cx - 190} 612 ${cx - A + 6} 500 ${cx - A} ${cy}Z`;
-    g += k.path(wall, C.steel) + dots(466, 590, o.icon ? 62 : 32, dx, .8, (x, y) => { const u = (x - cx) / A; return y > cy + B * Math.sqrt(Math.max(0, 1 - u * u)) + hole + 14 && y < 612 - 190 * u * u * 1.25 - hole - 10 && Math.abs(u) < .86; });
-    return g + k.ell(cx, cy, A, B, 'none', o.icon ? 34 : 22) + (o.icon ? '' : `<ellipse cx="${cx}" cy="${cy}" rx="${A}" ry="${B}" fill="none" stroke="${C.steelLt}" stroke-width="8"/>`);
+    const k = kit(o), p = o.p ?? 1, N = o.icon ? 3 : 11, cx = 410, cy = 330, A = 316, B = 78, id = 'sv' + (o.uid || ''), sh = p > 0 && p < .72 ? Math.sin(p * 90) * 9 * (1 - p) : 0;
+    const ball = (x, y, R, c) => k.circ(x, y, R, c, o.icon ? 13 : 6, INK) + (o.icon ? '' : `<path d="M${f1(x - R * .5)} ${f1(y - R * .12)}A${f1(R * .55)} ${f1(R * .55)} 0 0 1 ${f1(x - R * .05)} ${f1(y - R * .54)}" fill="none" stroke="#fff" stroke-width="${f1(R * .16)}" stroke-linecap="round" opacity="${c === C.red ? .7 : 1}"/><path d="M${f1(x + R * .62)} ${f1(y + R * .1)}A${f1(R * .64)} ${f1(R * .64)} 0 0 1 ${f1(x + R * .06)} ${f1(y + R * .64)}" fill="none" stroke="${INK}" stroke-width="${f1(R * .13)}" stroke-linecap="round" opacity=".22"/>`);
+    const R = o.icon ? 34 : 22, end = i => o.icon ? [330 + i * 80, 852] : i < 6 ? [298 + i * 45, 872] : [320 + (i - 6) * 45, 834], from = i => { const a = i * 2.4 + .4; return [cx + 8 + (i % 2 ? 1 : -1) * (134 + (i * 5 % 11) * 11), cy + 4 + Math.sin(a) * 30]; };
+    let white = ''; for (let i = 0; i < N; i++) { const t = clamp((p - .1 - (i * 7 % N) / N * .5) / .26), [x0, y0] = from(i), [x1, y1] = end(i), side = clamp(t / .5); white += ball(t < 1 ? lerp(x0 + sh, lerp(x0, x1, .55), ease(side)) + (t > .5 ? (x1 - lerp(x0, x1, .55)) * ease((t - .5) / .5) : 0) : x1, lerp(y0, y1, t * t), R, C.paper); }
+    let g = k.shade(430, 906, 330, 16) + k.path('M240 604H580L548 896H272Z', o.night ? '#C6DCE5' : C.glass);
+    // handle with a ring to hang it by, and the little hook that rests on a bowl
+    g += `<g transform="translate(${f1(sh)} 0)">` + k.path('M716 318L910 256', 'none', o.icon ? 74 : 52) + k.path('M716 318L910 256', 'none', o.icon ? 30 : 30, C.steelDk) + k.circ(934, 248, 30, 'none', o.icon ? 40 : 30) + k.circ(934, 248, 30, 'none', o.icon ? 14 : 11, C.steelLt) + k.path('M98 326Q52 322 52 372', 'none', o.icon ? 34 : 24) + (o.icon ? '' : k.path('M98 326Q52 322 52 372', 'none', 8, C.steelLt));
+    const rim = (w, c, f) => `<path d="M${cx - A} ${cy}A${A} ${B} 0 0 ${f} ${cx + A} ${cy}" fill="none" stroke="${c}" stroke-width="${w}"/>`, ring = f => rim(o.icon ? 42 : 34, k.ink, f) + rim(o.icon ? 14 : 17, C.steelLt, f);
+    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + ball(cx + 8, cy - 12, o.icon ? 104 : 98, C.red) + '</g>';
+    g += white;
+    const wall = `M${cx - A} ${cy}A${A} ${B} 0 0 0 ${cx + A} ${cy}C${cx + A - 10} 500 ${cx + 190} 612 ${cx} 612C${cx - 190} 612 ${cx - A + 10} 500 ${cx - A} ${cy}Z`;
+    g += `<g transform="translate(${f1(sh)} 0)"><clipPath id="${id}"><path d="${wall}"/></clipPath><path d="${wall}" fill="#D9DDE0" opacity=".34"/><g clip-path="url(#${id})">`;
+    // a woven wire mesh, the same every time
+    const step = o.icon ? 100 : 40; for (let i = -9; i <= 9; i++) g += `<path d="M${cx + i * step} ${cy}Q${cx + i * step * .92} 480 ${f1(cx + i * step * .6)} 620" fill="none" stroke="${INK}" stroke-width="${o.icon ? 12 : 4.5}" opacity=".62"/>`;
+    for (let y = cy + (o.icon ? 60 : 24); y < 612; y += step * .8) g += `<path d="M${cx - A} ${f1(y - 34)}Q${cx} ${f1(y + 80)} ${cx + A} ${f1(y - 34)}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 12 : 4.5}" opacity=".62"/>`;
+    g += '</g>' + k.path(wall, 'none');
+    g += ring(0) + (o.icon ? '' : `<path d="M${cx - A + 6} ${cy + 26}A${A} ${B} 0 0 0 ${cx - 90} ${cy + B - 3}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>`) + '</g>';
+    return g + fine('M262 646L282 850', o, .9, 12, '#fff');
   }
 
   /* ---- the crucible: heat, and what's left ---- */
   function crucible(o) {
     const k = kit(o), p = o.p ?? 1, heat = o.p === undefined ? .8 : seg(p, 0, .4), left = seg(p, .7, .95);
     const flame = (x, h, w, c) => k.path(`M${x - w} 900C${x - w * 1.5} ${900 - h * .5} ${x - w * .1} ${900 - h * .55} ${x - w * .1} ${900 - h}C${x + w * .9} ${900 - h * .7} ${x + w * 1.5} ${900 - h * .3} ${x + w} 900Z`, c);
-    let g = k.shade(500, 906, 380, 14);
+    let g = k.shade(500, 906, 380, 14) + (o.icon ? '' : k.path('M270 876L730 846', 'none', 56) + k.path('M270 876L730 846', 'none', 36, C.wood) + k.path('M270 846L730 876', 'none', 56) + k.path('M270 846L730 876', 'none', 36, C.oak));
     g += flame(500, 150 + 130 * heat, 130, C.ember) + flame(330, 90 + 110 * heat, 76, C.ember) + flame(670, 90 + 120 * heat, 76, C.ember) + (o.icon ? '' : `<path d="M440 896C420 ${f1(850 - 40 * heat)} 500 ${f1(830 - 50 * heat)} 500 ${f1(800 - 60 * heat)}C560 ${f1(840 - 40 * heat)} 580 870 556 896Z" fill="#F8D272"/>`);
     // what goes in: five claims. Four burn off, one doesn't.
     g += k.ell(500, 330, 300, 62, C.ironDk);
@@ -392,7 +400,7 @@
     g += k.path('M200 330C260 392 380 398 500 398C620 398 740 392 800 330L826 330C822 520 770 660 660 742H340C230 660 178 520 174 350L118 306L200 318Z', C.iron);
     if (!o.icon) g += `<path d="M262 452C274 540 304 610 350 666" fill="none" stroke="#8D8794" stroke-width="16" stroke-linecap="round"/>`;
     const post = o.icon ? 56 : 44, bar = d => k.path(d, 'none', post) + k.path(d, 'none', o.icon ? 14 : post - 2 * k.W, C.steelDk);
-    g += bar('M108 520V896') + bar('M892 520V896') + k.rect(86, 484, 828, 58, 26, C.steelDk);
+    g += bar('M108 520V896') + bar('M892 520V896') + k.rect(86, 484, 828, 58, 26, C.steelDk) + [140, 860].map(x => screw(x, 513, o, 14, C.steelLt)).join('') + fine('M200 502H800', o, .5, 7, C.steelLt) + fine('M734 420C726 500 706 570 660 640M640 690L600 716', o, .5, 6) + fine('M214 366C330 424 660 424 786 366', o, .45, 6);
     return g;
   }
 
@@ -408,14 +416,14 @@
       g += k.circ(cx, fy - q(462), f1(q(88)), C.skin, k.w * 1.3, INK) + `<path d="M${P(-86, 482)}C${P(-70, 560)} ${P(70, 560)} ${P(86, 482)}C${P(50, 520)} ${P(20, 528)} ${P(0, 540)}C${P(-20, 528)} ${P(-50, 520)} ${P(-86, 482)}Z" fill="${C.hair}"/>`;
       // everyone but the last is looking at the next one along
       const look = i < n - 1 ? 14 : -12; g += [-30, 30].map(e => `<circle cx="${f1(cx + q(e + look))}" cy="${f1(fy - q(462))}" r="${f1(Math.max(q(12), o.icon ? 11 : 5))}" fill="${INK}"/>`).join('');
-      if (!o.icon) g += `<path d="M${P(-16 + look, 426)}Q${P(look, 412)} ${P(16 + look, 426)}" fill="none" stroke="${INK}" stroke-width="${f1(Math.max(4, q(8)))}" stroke-linecap="round"/>` + k.ell(cx, fy - q(262), f1(q(94)), f1(q(74)), C.paper, k.w * 1.2, INK) + txt(cx, fy - q(262) + q(33), q(98), nums[i]) + (i && !o.ink ? txt(X[i] + 8, fy - H[i] - 26, 62, '× ⅔', 's', k.ink, `opacity="${seg(t, .7, 1).toFixed(2)}"`) : ''); }
+      if (!o.icon) g += `<path d="M${P(-16 + look, 426)}Q${P(look, 412)} ${P(16 + look, 426)}" fill="none" stroke="${INK}" stroke-width="${f1(Math.max(4, q(8)))}" stroke-linecap="round"/>` + [-52, 52].map(e => `<circle cx="${f1(cx + q(e + look * .6))}" cy="${f1(fy - q(436))}" r="${f1(q(15))}" fill="${C.red}" opacity=".45"/>`).join('') + [-112, -72, 72, 112].map(a => `<circle cx="${f1(cx + q(a))}" cy="${f1(fy - q(100 - Math.abs(a) * .12))}" r="${f1(q(13))}" fill="${C.paper}" opacity=".85"/>`).join('') + `<path d="M${P(0, 62)}C${P(-34, 96)} ${P(-26, 130)} ${P(0, 142)}C${P(26, 130)} ${P(34, 96)} ${P(0, 62)}Z" fill="${C.paper}" opacity=".85"/>` + fine(`M${P(-104, 400)}Q${P(0, 340)} ${P(104, 400)}`, o, .5, Math.max(3, q(7))) + k.ell(cx, fy - q(262), f1(q(94)), f1(q(74)), C.paper, k.w * 1.2, INK) + txt(cx, fy - q(262) + q(33), q(98), nums[i]) + (i && !o.ink ? txt(X[i] + 8, fy - H[i] - 26, 62, '× ⅔', 's', k.ink, `opacity="${seg(t, .7, 1).toFixed(2)}"`) : ''); }
     return g;
   }
 
   /* ---- the turntable: same two cases, other order. The colours are not the chairs' red and blue on purpose. ---- */
   function turntable(o) {
     const k = kit(o), a = seg(o.p ?? 0, .15, .85) * Math.PI, y0 = 640;
-    let g = k.shade(500, 905, 330, 16) + k.path('M360 770H640L700 895H300Z', C.wood) + k.path(`M50 ${y0}V${y0 + 70}A450 120 0 0 0 950 ${y0 + 70}V${y0}Z`, C.oak) + k.ell(500, y0, 450, 120, C.ivory) + (o.icon ? '' : k.ell(500, y0, 392, 98, 'none', k.w, INK));
+    let g = k.shade(500, 905, 330, 16) + k.path('M360 770H640L700 895H300Z', C.wood) + k.path(`M50 ${y0}V${y0 + 70}A450 120 0 0 0 950 ${y0 + 70}V${y0}Z`, C.oak) + k.ell(500, y0, 450, 120, C.ivory) + (o.icon ? '' : k.ell(500, y0, 392, 98, '#5F7F6E', k.w, INK) + k.ell(500, y0, 330, 80, 'none', 4, '#86A593')) + fine('M110 742Q200 790 330 806M680 806Q820 786 900 738', o, .35) + fine('M340 852H660', o, .4);
     const mind = o.answer ? seg(o.p ?? 0, .84, .98) : 0; // o.answer: your verdict on the amber case, which can flip once it comes second
     const card = (t, col, mark, own) => { const x = 500 - Math.cos(t) * 238, y = y0 + 16 + Math.sin(t) * 62, s = 1 + Math.sin(t) * .13, w = 300 * s, h = 460 * s, m = o.icon ? 20 : 13;
       return [y, k.rect(x - w / 2, y - h, w, h, 22, col, undefined, INK) + k.rect(x - w / 2 + 28 * s, y - h + 28 * s, w - 56 * s, h * .56, 12, C.paper, k.w * 1.2, INK) + at(x, y - h * .655, `<path d="${mark}" fill="none" stroke="${INK}" stroke-width="${m}" stroke-linecap="round" stroke-linejoin="round"/>`, 0, 1, s)

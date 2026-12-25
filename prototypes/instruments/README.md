@@ -18,11 +18,11 @@ Options for one instrument:
 
 - `caliper`: `way: 'down' | 'up' | 'side'`, `jaw` (length, default 308), `say` (the text being measured).
 - `turntable`: `answer: 1` shows a verdict on the amber case that flips once it comes second.
-- `ship`: `boxy: 1` lets the shape change along with the parts.
-- `sieve`: 12 caught, 1 of them red, matching the game's 9 in 108. Keep that ratio.
+- `ship`: burgundy parts are old, tan parts are new. The outline never changes.
+- `sieve`: 12 go in, 11 white drop through, 1 red stays, matching the game's 9 in 108. Keep that count.
 - `chairs`: `people: 1` for the plain moving figure, `sitter` (markup drawn between chair back and near arm), `spread`, `bubble`, `quiet: 'red' | 'blue' | 'both'`.
 - `bowls`: `hand: 1`, `from: 'hot' | 'cold' | 'both'`.
 
-Rules the masters follow: 1000 x 1000 canvas, longest side about 900, outline 10.5 (1.17% of the longest side), flat fills, seen straight on, one ground line, one moving part that performs the method. The caliper is always silver.
+Rules the masters follow: 1000 x 1000 canvas, longest side about 900, outline 10.5 (1.17% of the longest side), flat fills, seen straight on, one ground line, one moving part that performs the method, thin quiet detail (studs, grain, screws) that disappears in icons. The caliper is always silver.
 
 Change a drawing here, not in a copy.
