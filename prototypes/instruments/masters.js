@@ -91,9 +91,9 @@
     return g + (o.icon ? '' : Array.from({ length: 15 }, (_, i) => `<circle cx="${f1(seatX(dir, -42 + i * 25.6, e))}" cy="${f1(fy - 93 * SIT)}" r="4" fill="${C.brass}"/>`).join(''));
   }
   // The plain figure, sitting. The app and videos pass a drawn character in o.sitter instead.
-  function seated(k, fy, dir) {
-    const P = (x, y) => `${f1(seatX(dir, x))} ${f1(fy - (600 - y) * SIT)}`, limb = (d, w, c) => `<path d="${d}" fill="none" stroke="${k.ink}" stroke-width="${w + 2 * k.W}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const eye = (x, y) => `<ellipse cx="${f1(seatX(dir, x))}" cy="${f1(fy - (600 - y) * SIT)}" rx="5" ry="8" fill="${INK}"/>`;
+  function seated(k, fy, dir, e = 0) {
+    const P = (x, y) => `${f1(seatX(dir, x, e))} ${f1(fy - (600 - y) * SIT)}`, limb = (d, w, c) => `<path d="${d}" fill="none" stroke="${k.ink}" stroke-width="${w + 2 * k.W}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const eye = (x, y) => `<ellipse cx="${f1(seatX(dir, x, e))}" cy="${f1(fy - (600 - y) * SIT)}" rx="5" ry="8" fill="${INK}"/>`;
     return limb(`M${P(92, 582)}L${P(52, 584)}`, 26, C.wood) + limb(`M${P(205, 408)}L${P(92, 412)}L${P(90, 552)}`, 46, C.trousers) + limb(`M${P(200, 586)}L${P(158, 588)}`, 26, C.wood)
       + k.path(`M${P(150, 226)}C${P(128, 280)} ${P(140, 370)} ${P(146, 420)}L${P(278, 420)}C${P(300, 350)} ${P(296, 262)} ${P(262, 226)}Q${P(206, 200)} ${P(150, 226)}Z`, C.sleeve) + limb(`M${P(248, 412)}L${P(200, 416)}L${P(198, 556)}`, 46, C.trousers)
       + k.path(`M${P(182, 170)}L${P(182, 218)}Q${P(204, 232)} ${P(226, 216)}L${P(226, 170)}Z`, C.skin) + k.path(`M${P(120, 128)}C${P(116, 62)} ${P(250, 56)} ${P(252, 130)}C${P(252, 176)} ${P(214, 198)} ${P(178, 196)}C${P(144, 194)} ${P(122, 170)} ${P(120, 128)}Z`, C.skin)
@@ -122,14 +122,15 @@
       + k.circ(foot + dir * (hx + 1.2) * s, fy - (hh + 20.8) * s, f1(4.2 * s), skin) + `<circle cx="${f1(foot + dir * (hx + 3.4) * s)}" cy="${f1(fy - (hh + 20.6) * s)}" r="${f1(.62 * s)}" fill="${INK}"/>` + (look.top ? '' : limb(`M${T(-2.6, 15.6)}Q${T(.4, 14)} ${T(3.2, 15.8)}`, 2, C.scarf))
       + k.path(`M${T(3.4, 23.6)}C${T(4.4, 26.6)} ${T(-1, 27)} ${T(-2.8, 24.6)}C${T(-4.8, 22.2)} ${T(-4, 18)} ${T(-1.6, 17.4)}C${T(-.6, 19)} ${T(-1.2, 20.8)} ${T(.2, 22.4)}Q${T(1.8, 23.5)} ${T(3.4, 23.6)}Z`, look.hair || C.hair);
   }
-  // At rest each side speaks for itself. In play, you stand, turn, sit in the other chair and speak in its colour.
+  // At rest each side speaks for itself. In play, you flip into the other chair and speak in its colour.
   function chairs(o) {
     const k = kit(o), p = o.p ?? 0, fy = 935, e = o.spread || 0, bs = o.bubble || 1, cy = o.icon ? 215 : 205 + (1 - bs) * 120;
     const both = l => chair(k, o, e, fy, 1, C.red, l) + chair(k, o, e, fy, -1, C.blue, l);
     let g = k.shade(240 - e, fy, 214, 16) + k.shade(760 + e, fy, 214, 16) + both(0);
-    if (o.people) { const go = seg(p, .3, .56), up = seg(p, .24, .28), down = seg(p, .6, .64), dir = p < .5 ? 1 : -1, f = (t, v) => v < .02 ? '' : `<g opacity="${v.toFixed(2)}">${t}</g>`;
-      g += f(seated(k, fy, dir), p < .5 ? 1 - up : down) + both(1) + f(person(k, lerp(352, 648, go), fy, 9.7, dir, 0, Math.sin(go * Math.PI) * 3.2), Math.min(up, 1 - down))
-        + bubble(k, o, 262, 165, 1, C.red, 1 - seg(p, .1, .2), C.paper) + bubble(k, o, 738, 165, -1, C.blue, seg(p, .8, .95), C.paper); }
+    // changing seats: the figure turns over like a card, edge-on halfway, and lands facing the other way. Nobody walks.
+    if (o.people || o.flip) { const t = seg(p, .26, .56), dir = t < .5 ? 1 : -1, w = Math.abs(Math.cos(t * Math.PI)), x0 = t < .5 ? 282 - e : 718 + e, x = lerp(282 - e, 718 + e, t), lift = Math.sin(t * Math.PI) * 120, moving = t > 0 && t < 1;
+      const who = `<g transform="translate(${f1(x)} ${f1(-lift)}) scale(${Math.max(w, .02).toFixed(3)} 1) translate(${f1(-x0)} 0)">${o.flip ? o.flip(dir) : seated(k, fy, dir, e)}</g>`;
+      g += (moving ? both(1) + who : who + both(1)) + bubble(k, o, 262 - e, o.flip ? cy : 165, 1, C.red, bs * (1 - seg(p, .1, .2)), C.paper) + bubble(k, o, 738 + e, o.flip ? cy : 165, -1, C.blue, bs * seg(p, .66, .82), C.paper); }
     // o.sitter: whoever is in the chairs, drawn between the chair back and the near arm
     else g += (o.sitter || '') + both(1) + (o.quiet === 'red' || o.quiet === 'both' ? '' : bubble(k, o, 262 - e, cy, 1, C.red, bs, C.paper)) + (o.quiet === 'blue' || o.quiet === 'both' ? '' : bubble(k, o, 738 + e, cy, -1, C.blue, bs, C.paper));
     return g;
@@ -398,25 +399,29 @@
     return g;
   }
 
-  /* ---- the sieve: twelve flagged go in. Eleven false alarms drop through and one real case stays: the game's 9 in 108. ---- */
+  /* ---- the sieve: 36 flagged go in. 33 false alarms drop through and three real cases stay: the game's 9 in 108, a third of the size. ---- */
   function sieve(o) {
-    const k = kit(o), p = o.p ?? 1, N = o.icon ? 3 : 11, cx = 440, cy = 384, A = 166, B = 38, sh = p > .06 && p < .66 ? Math.sin(p * 90) * 7 * (1 - p) : 0, id = 'sv' + (o.uid || '') + '_' + (++cid);
+    const k = kit(o), p = o.p ?? 1, N = o.icon ? 5 : 33, cx = 440, cy = 384, A = 166, B = 38, sh = p > .06 && p < .66 ? Math.sin(p * 90) * 7 * (1 - p) : 0, id = 'sv' + (o.uid || '') + '_' + (++cid);
     const mixC = u => u >= 1 ? C.red : u <= 0 ? C.paper : `color-mix(in srgb,${C.red} ${Math.round(u * 100)}%,${C.paper})`;
     const ball = (x, y, R, c) => k.circ(x, y, R, c, o.icon ? 13 : 6.5, INK) + (o.icon ? '' : shadow(`M${f1(x - R)} ${f1(y)}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`, o, -R * .3, -R * .3, .2) + `<path d="M${f1(x - R * .52)} ${f1(y - R * .12)}A${f1(R * .55)} ${f1(R * .55)} 0 0 1 ${f1(x - R * .06)} ${f1(y - R * .54)}" fill="none" stroke="#fff" stroke-width="${f1(R * .17)}" stroke-linecap="round"/>`);
-    const R = o.icon ? 32 : 23, end = i => o.icon ? [372 + i * 68, 854] : i < 4 ? [365 + i * 50, 866] : i < 7 ? [390 + (i - 4) * 50, 825] : [365 + (i - 7) * 50, 784], from = i => [cx + (i % 2 ? 1 : -1) * (66 + (i >> 1) % 3 * 32), cy + 8 - (i > 5 ? 30 : 0)];
+    const R = o.icon ? 27 : 14.5, step1 = 30.5;
+    // where each lands: rows that nest like real balls in a glass, seven then six
+    const end = i => { if (o.icon) return i < 3 ? [380 + i * 60, 858] : [410 + (i - 3) * 60, 806]; let row = 0, j = i; while (j >= 7 - row % 2) { j -= 7 - row % 2; row++; } return [cx - 3 * step1 + (row % 2) * step1 / 2 + j * step1, 876 - row * 26.5]; };
+    const from = i => { const a = i * 2.4, q = Math.sqrt((i + .6) / N); return [cx + Math.cos(a) * q * 122, cy + 6 + Math.sin(a) * q * 19 - (i % 3) * 13]; };
+    const reds = o.icon ? [[-54, 14], [54, 14]] : [[-62, 6], [62, 8], [0, 20]];
     // everything flagged looks alike until the second check, then the real one shows
     const reveal = o.p === undefined ? 1 : seg(p, .7, .86); let white = '';
-    for (let i = 0; i < N; i++) { const t = clamp((p - .08 - (i * 7 % N) / N * .42) / .24), [x0, y0] = from(i), [x1, y1] = end(i); white += ball(lerp(x0 + sh * (1 - t), x1, ease(t)), lerp(y0, y1, t * t), R, C.paper); }
+    for (let i = 0; i < N; i++) { const t = clamp((p - .08 - (i * (o.icon ? 3 : 7) % N) / N * .42) / .24), [x0, y0] = from(i), [x1, y1] = end(i); white += ball(lerp(x0 + sh * (1 - t), x1, ease(t)), lerp(y0, y1, t * t), R, C.paper); }
     const cup = 'M290 404H590L562 896H318Z'; let g = k.shade(440, 906, 165, 14) + k.path(cup, o.night ? '#C6DCE5' : C.glass) + shadow(cup, o, -28, 0, .09) + (o.icon ? '' : `<path d="M318 872H562L560 893H320Z" fill="${INK}" opacity=".14"/>`);
     g += `<g transform="translate(${f1(sh)} 0)">` + k.path('M606 380L790 338', 'none', o.icon ? 60 : 40) + k.path('M606 380L790 338', 'none', o.icon ? 22 : 20, C.steelDk) + k.circ(813, 332, 25, 'none', o.icon ? 36 : 27) + k.circ(813, 332, 25, 'none', o.icon ? 13 : 9, C.steelLt);
     const rim = (w, c, f) => `<path d="M${cx - A} ${cy}A${A} ${B} 0 0 ${f} ${cx + A} ${cy}" fill="none" stroke="${c}" stroke-width="${w}"/>`, ring = f => rim(o.icon ? 38 : 29, k.ink, f) + rim(o.icon ? 13 : 13, C.steelLt, f);
-    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + ball(cx, cy + 22, o.icon ? 62 : 49, mixC(reveal)) + '</g>' + white;
+    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + reds.map(([x, y]) => ball(cx + x, cy + y, o.icon ? 44 : 27, mixC(reveal))).join('') + '</g>' + white;
     const wall = `M${cx - A} ${cy}A${A} ${B} 0 0 0 ${cx + A} ${cy}C${cx + A - 14} 446 ${cx + 88} 484 ${cx} 484C${cx - 88} 484 ${cx - A + 14} 446 ${cx - A} ${cy}Z`, step = o.icon ? 70 : 26, wire = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 11 : 4}" opacity=".55"/>`;
     g += `<g transform="translate(${f1(sh)} 0)"><clipPath id="${id}"><path d="${wall}"/></clipPath><path d="${wall}" fill="#D9DDE0" opacity=".4"/><g clip-path="url(#${id})">`;
     for (let i = -8; i <= 8; i++) g += wire(`M${cx + i * step} ${cy}Q${f1(cx + i * step * .9)} 446 ${f1(cx + i * step * .5)} 492`);
     for (let y = cy + (o.icon ? 50 : 16); y < 484; y += step * .8) g += wire(`M${cx - A} ${f1(y - 24)}Q${cx} ${f1(y + 44)} ${cx + A} ${f1(y - 24)}`);
     g += '</g>' + shadow(wall, o, -40, -14, .14) + k.path(wall, 'none') + ring(0) + '</g>';
-    return g + fine('M322 540L340 820', o, .9, 13, '#fff') + fine('M350 546L356 640', o, .9, 8, '#fff');
+    return g + fine('M322 530L332 700', o, .9, 13, '#fff') + fine('M350 536L355 620', o, .9, 8, '#fff');
   }
 
   /* ---- the crucible: heat, and what's left ---- */
