@@ -2670,6 +2670,11 @@ html.room-day .flame { opacity: .55; }
 .sheet-keep input { flex: 1 1 260px; min-width: 0; border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: 15px var(--sans); }
 .sheet-keep button { border: 0; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
 .sheet-keep .kept { font-size: 14px; color: var(--quiet); }
+.sheet-keep .keep-kinds { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 6px; }
+.room-in-app .sheet-keep .keep-kinds { display: flex; }
+.sheet-keep .keep-kinds button { background: none; color: var(--ink); border: 1.5px solid var(--hair); padding: 6px 12px; font-size: 13px; }
+.sheet-keep .keep-kinds button[aria-checked="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sheet-keep .keep-kinds button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 560px) { .sheet-head { padding: 14px 16px 10px; } .sheet-head h2 { font-size: 25px; } .sheet-head .tools { grid-row: 1; } .sheet-head .goal, .sheet-head .where { grid-column: 1 / -1; } .sheet-head .goal { font-size: 15px; } }
 
 /* First move: the thing to touch first glows until you touch anything. */
@@ -2680,7 +2685,7 @@ g.nudge, svg .nudge { animation: rm-nudge-svg 1.6s ease-in-out 3; transform-box:
 .sheet-keep .keep-open { display: none; }
 @media (max-width: 560px) {
   .sheet-keep { padding: 10px 14px 12px; }
-  .sheet-keep:not(.open) label, .sheet-keep:not(.open) input, .sheet-keep:not(.open) button[type=submit] { display: none; }
+  .sheet-keep:not(.open) label, .sheet-keep:not(.open) input, .sheet-keep:not(.open) button[type=submit], .sheet-keep:not(.open) .keep-kinds { display: none !important; }
   .sheet-keep:not(.open) .keep-open { display: inline-block; background: none; color: var(--ink); border: 1.5px solid var(--hair); }
   .sheet-keep:not(.open) .kept:empty { display: none; }
 }
@@ -2723,7 +2728,7 @@ g.nudge, svg .nudge { animation: rm-nudge-svg 1.6s ease-in-out 3; transform-box:
       <div class="tools"><button type="button" class="about">What is this?</button><button type="button" class="x" aria-label="Put it back">×</button></div></div>
     <div class="sheet-about"></div>
     <div class="sheet-body"></div>
-    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="button" class="keep-open" aria-expanded="false">Keep a line from this</button><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
+    <form class="sheet-keep"><label for="keep-text">What will you take from this?</label><input id="keep-text" maxlength="160" autocomplete="off" placeholder="One line you'll act on or want to remember"><button type="button" class="keep-open" aria-expanded="false">Keep a line from this</button><span class="keep-kinds" role="radiogroup" aria-label="What kind of finding is it?"></span><button type="submit">Put it in the drawer</button><span class="kept" aria-live="polite"></span></form>
     <details id="room-plays"><summary>Your choices here are recorded anonymously</summary><p>The room keeps a record of play so its maker can see how the instruments work for people: which ones you open, how long they take, and the choices you make. Nothing you type is kept. While few people have played, a record could be matched to you by when you played.</p></details>
   </section>
   <div id="room-shelf" hidden></div>
@@ -3074,7 +3079,25 @@ document.querySelectorAll('.obj').forEach(o => { const id = o.dataset.i;
 const sheet = document.getElementById('room-sheet'), body = sheet.querySelector('.sheet-body'), about = sheet.querySelector('.sheet-about'), shelf = document.getElementById('room-shelf');
 let lastFocus = null;
 const KEY = 'noesis-room-drawer';
-const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const localKept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+/* Inside the app, what you kept is the app's: findings saved to your
+   workspace, which sync, and which appear on the shelf under Your records.
+   The app sends them here; until it does, the board waits rather than show
+   this browser's old lines as though they were the same thing. Lines kept in
+   this browser before then are left where they are; the app offers to move
+   them onto the shelf. */
+let appKept = null, sentLocal = false;
+const NAME_TO_ID = {}; for (const k in I) NAME_TO_ID[I[k].n] = k;
+const kept = () => window.parent !== window ? (appKept || []) : localKept();
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== window.parent) return;
+  const d = e.data;
+  if (d && d.type === 'noesis-room:theme' && !sentLocal) { sentLocal = true;
+    window.parent.postMessage({ type: 'noesis-room:local', lines: localKept().filter(k => k && typeof k.text === 'string' && k.text.trim())
+      .map(k => ({ text: k.text, at: k.at || 0, game: I[k.id] ? I[k.id].n : 'The Thinking Room', prompt: I[k.id] ? I[k.id].g : 'A line kept in the Thinking Room.' })) }, location.origin); }
+  if (d && d.type === 'noesis-room:findings') { appKept = (d.findings || []).map(f => ({ id: NAME_TO_ID[f.game] || '', text: f.text, at: f.at })).sort((a, b) => a.at - b.at); pinNotes(); }
+  if (d && d.type === 'noesis-room:kept') { const k = keepForm.querySelector('.kept'); k.textContent = d.ok ? 'On the board, and on your shelf.' : (d.error || 'It could not be kept. Try again.'); }
+});
 // Sample lines only when the room stands on its own: inside the app they would read as the person's.
 if (window.parent === window && !localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify([
   { id: 'fuse', text: 'Book the call with the landlord by Friday, before the lease question gets bigger.', at: Date.now() - 864e5 * 2 },
@@ -3120,11 +3143,24 @@ const playNow = sgg => { if (!window.PLAY) return; const fin = zoomed === 'cruci
 const sugNow = () => { if (!zoomed || zoomed === 'drawer') return; if (!window.keepSuggest) return; playNow(window.keepSuggest(zoomed)); const sgg = window.keepSuggest(zoomed); if (!sgg || sgg.slice(0, 160) === keptSug) return;
   if (keepInp.value === '' || keepInp.value === lastSug) { if (keepInp.value !== sgg) { keepInp.value = sgg.slice(0, 160); lastSug = keepInp.value; keepInp.classList.add('drafted'); keepForm.classList.add('open'); keepForm.querySelector('.kept').textContent = 'Drafted from what you did. Make it yours.'; } } };
 let sugT; new MutationObserver(() => { clearTimeout(sugT); sugT = setTimeout(sugNow, 200); }).observe(body, { childList: true, subtree: true, characterData: true });
+/* The five kinds a finding can be, as the app names them. Each instrument
+   suggests one; the person can choose another before keeping. */
+const KINDS = [['assumption', 'An assumption'], ['challenge', 'A challenge'], ['boundary', 'A boundary'], ['answer', 'An answer'], ['question', 'A question']];
+const SUGGEST = { veil: 'answer', ship: 'boundary', machine: 'answer', ladder: 'assumption', distill: 'boundary', dice: 'question', ice: 'assumption', fuse: 'answer', loop: 'question', tree: 'challenge', rule: 'assumption', bridge: 'boundary', sieve: 'assumption', thirds: 'assumption', order: 'challenge', crucible: 'challenge', chair: 'challenge' };
+const kindsBox = keepForm.querySelector('.keep-kinds');
+let keepKind = 'answer';
+function setKind(k) { keepKind = k; kindsBox.querySelectorAll('button').forEach(b => { const on = b.dataset.kind === k; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }); }
+kindsBox.innerHTML = KINDS.map(([k, n]) => `<button type="button" role="radio" data-kind="${k}" aria-checked="false">${n}</button>`).join('');
+kindsBox.addEventListener('click', e => { const b = e.target.closest('button[data-kind]'); if (b) setKind(b.dataset.kind); });
+kindsBox.addEventListener('keydown', e => { const i = KINDS.findIndex(([k]) => k === keepKind), d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+  if (!d) return; e.preventDefault(); const n = KINDS[(i + d + KINDS.length) % KINDS.length][0]; setKind(n); kindsBox.querySelector(`[data-kind="${n}"]`).focus(); });
+const suggestKind = id => setKind(SUGGEST[id] || 'answer');
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
-  localStorage.setItem(KEY, JSON.stringify([...kept(), { id: zoomed, text: t, at: Date.now() }])); pinNotes(); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
+  if (inApp) { window.parent.postMessage({ type: 'noesis-room:keep', kind: keepKind, text: t, game: I[zoomed].n, prompt: I[zoomed].g }, location.origin); inp.value = ''; keepForm.querySelector('.kept').textContent = 'Keeping…'; return; }
+  localStorage.setItem(KEY, JSON.stringify([...localKept(), { id: zoomed, text: t, at: Date.now() }])); pinNotes(); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
 function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
-  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
+  keepForm.querySelector('.kept').textContent = ''; suggestKind(zoomed); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
   about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
   const ab = sheet.querySelector('.about'); ab.setAttribute('aria-expanded', 'false'); ab.textContent = 'What is this?';
   body.innerHTML = '<div class="crucible-play"></div>'; room.classList.add('open'); room.style.setProperty('--c', 'var(--cla)');
@@ -3133,7 +3169,7 @@ function open(id, o) {
   if (id === 'drawer') return inApp ? openRecords(o) : openDrawer(o);
   if (id === 'board') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
-  keepForm.querySelector('.kept').textContent = ''; if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
+  keepForm.querySelector('.kept').textContent = ''; suggestKind(id); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
   const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   const plate = st.querySelector('.plate'); const intro = plate.querySelector('h2 + p'); const dl = plate.querySelector('dl');

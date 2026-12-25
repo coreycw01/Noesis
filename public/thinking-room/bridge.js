@@ -1,8 +1,10 @@
 /* The bridge between Noesis and the Thinking Room when the room is shown
    inside the app. The app owns Day and Night and calm motion, so the room's
    own title and time switch are hidden and it follows what the app sends.
-   Only messages from this same origin are read. Kept lines stay where the
-   room already keeps them: in this browser, on this device. */
+   Only messages from this same origin are read. What you keep in the room is
+   saved by the app as a finding in your workspace (see room-layer.html); the
+   room hands the lines this browser kept before that to the app, so it can
+   offer to move them onto the shelf. They are never deleted here. */
 (function () {
   if (window.parent === window) return;
   var root = document.documentElement;

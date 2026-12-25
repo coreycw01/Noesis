@@ -5,15 +5,17 @@ import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { PhilosophicalLink, Practice, VaultEntry } from '@/lib/types';
-import { resolvePositionGrounds } from '@/lib/position-grounds';
+import { flameState, resolvePositionGrounds } from '@/lib/position-grounds';
+import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
 import { PraxisDayStrip, praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
 import { practiceCheckInForDay, recordQuickPracticeCheckIn } from '@/lib/practice-observations';
 import { practicePraxisMethod, practiceScheduleState } from '@/lib/practice-state';
 import { practiceRunDates } from '@/lib/practice-runs';
 import { noesisUserError } from '@/lib/user-facing-errors';
-import { ConfidenceFlame, flameState } from '@/components/Vault/ConfidenceFlame';
 import { NOESIS_SOLID_DESK_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
 import { isRepeatablePractice } from '@/lib/workflow-integrity';
+import { loopArcPath, loopClosed, LOOP_TODAY_TONE, type LoopReading, type LoopStageKey } from '@/lib/loop-today';
+import { NOESIS_LOOP_LABELS } from '@/lib/noesis-page-definitions';
 
 export interface PositionHeat { position: VaultEntry; confidence: number; supports: number; challenges: number }
 
@@ -42,7 +44,7 @@ export function PositionsUnderHeat({ rows, onOpen }: { rows: PositionHeat[]; onO
         const flame = flameState(confidence, supports, challenges);
         return (
           <button key={position.id} type="button" onClick={() => onOpen(position.id)} className="noesis-heat-row noesis-heat-row--flame w-full min-w-0" data-flare={flame.flaring || undefined}>
-            <ConfidenceFlame confidence={confidence} supports={supports} challenges={challenges} size={30} />
+            <ConfidenceEmber confidence={confidence} size={56} decorative flare={flame.flaring} />
             <span className="min-w-0">
               <span className="block break-words font-headline text-base font-semibold italic">{position.title}</span>
               <span className="block text-xs text-muted-foreground"><span className="sr-only">Confidence </span>{flame.line}</span>
@@ -116,6 +118,59 @@ export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = tr
       })}
       </div>
       {!shown.length && <p className="text-sm text-muted-foreground">No practices to check in on today.</p>}
+    </section>
+  );
+}
+
+/**
+ * The loop, read against today. Six arcs, one per stage, drawn in order so
+ * the ring traces itself when the desk opens. A stage you have touched today
+ * is solid in its own colour; one you have not is a faint rest.
+ *
+ * This is the desk's own instrument. Nothing else in the app draws the loop
+ * as a loop — the dock lists it, which is not the same thing as showing that
+ * it is a cycle you can leave half-finished.
+ */
+export function LoopToday({ readings, onOpen }: {
+  readings: LoopReading[];
+  onOpen?: (stage: LoopStageKey) => void;
+}) {
+  const closed = loopClosed(readings);
+  const size = 184;
+  const centre = size / 2;
+  const radius = 72;
+  return (
+    <section className="noesis-instrument noesis-loop-today" aria-labelledby="loop-today-heading">
+      <h2 id="loop-today-heading" className="noesis-eyebrow font-bold">The loop today</h2>
+      <div className="noesis-loop-today__body">
+        <svg viewBox={`0 0 ${size} ${size}`} className="noesis-loop-today__ring" role="img"
+          aria-label={`${closed} of six stages of the loop touched today`}>
+          {readings.map((reading, index) => (
+            <path key={`rest-${reading.stage}`} className="noesis-loop-today__rest"
+              d={loopArcPath(index, radius, centre, centre)} />
+          ))}
+          {readings.map((reading, index) => reading.touched && (
+            <path key={reading.stage} className="noesis-loop-today__arc"
+              data-stage-tone={LOOP_TODAY_TONE[reading.stage]}
+              style={{ ['--arc-order' as string]: index }}
+              d={loopArcPath(index, radius, centre, centre)} />
+          ))}
+          <text x={centre} y={centre - 2} className="noesis-loop-today__count">{closed}</text>
+          <text x={centre} y={centre + 16} className="noesis-loop-today__of">of six</text>
+        </svg>
+        <ul className="noesis-loop-today__legend">
+          {readings.map((reading) => (
+            <li key={reading.stage} data-stage-tone={LOOP_TODAY_TONE[reading.stage]} data-touched={reading.touched || undefined}>
+              <button type="button" className="min-h-11 w-full text-left" onClick={() => onOpen?.(reading.stage)}>
+                <span className="noesis-eyebrow noesis-eyebrow--sm">{NOESIS_LOOP_LABELS[reading.stage]}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {reading.touched ? 'touched today' : reading.total ? `${reading.total} waiting` : 'nothing here yet'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

@@ -5,7 +5,8 @@ import { crucibleMatchesPosition, prepareCrucibleRevision, startCrucible, type C
 import { thinkingHistoryDate } from '../evolution-history';
 import {
   capsuleReady, contextualThoughtGamePrompts, type artifactInput, type capsuleInput, type CollectionReference,
-  type crucibleInput, type echoInput, type reflectionInput, type thoughtGameInput, type worldDecisionInput,
+  type crucibleInput, type echoInput, type reflectionInput, type roomFindingInput, type thoughtGameInput,
+  type worldDecisionInput,
 } from '../product-records';
 import type { VaultEntry } from '../types';
 import { worldScenario } from '../worlds';
@@ -152,10 +153,28 @@ export function saveProductReflection(db: Firestore, uid: string, input: z.infer
   });
 }
 
+/* A finding kept from a round card. The record it was about is checked the
+   same way a contextual round checks its own, and its title is captured so the
+   kept line still reads after the record is renamed. */
+function saveRoomFinding(db: Firestore, uid: string, input: z.infer<typeof roomFindingInput>) {
+  return saveProduct(db, uid, 'thoughtgames', input, async (transaction, current) => {
+    const { form, kind, text, prompt, game, source } = input;
+    if (current && current.form !== 'finding') throw stale();
+    let anchor = typeof current?.anchor === 'string' ? current.anchor : '';
+    if (source) {
+      const [resolved] = await resolveProductRecords(transaction, db, uid, [source]);
+      if (!resolved?.available) throw unavailable();
+      anchor = resolved.title;
+    }
+    return { form, kind, text, prompt, game, ...(source ? { source, anchor } : {}) };
+  });
+}
+
 export function saveContextualThoughtGame(db: Firestore, uid: string, input: z.infer<typeof thoughtGameInput>) {
+  if ('form' in input) return saveRoomFinding(db, uid, input);
   return saveProduct(db, uid, 'thoughtgames', input, async (transaction, current) => {
     const { source, answers, complete } = input;
-    if (current && (artifactRecordKey(current.source) !== artifactRecordKey(source) || current.complete)) throw stale();
+    if (current && (current.form === 'finding' || artifactRecordKey(current.source) !== artifactRecordKey(source) || current.complete)) throw stale();
     const prompts = contextualThoughtGamePrompts[source.type];
     if (current) return { source, anchor: current.anchor, prompts, answers, complete };
     const { collection, title } = recordPaths[source.type];
@@ -221,7 +240,14 @@ export async function listProduct(db: Firestore, uid: string, area: ProductArea,
     const { id, dateCreated, dateUpdated, recordRevision } = data;
     const common = { id, dateCreated, dateUpdated, recordRevision };
     if (area === 'crucible') return { ...common, positionId: data.positionId, outcome: data.outcome };
-    if (area === 'thoughtgames') return { ...common, source: data.source, complete: data.complete };
+    /* A kept finding is its own line, so the shelf and the inquiry's Pull
+       drawer need the line itself, not only that a record exists. Each field
+       is bounded by roomFindingInput, so the page stays small. A contextual
+       round keeps the shape it had. */
+    if (area === 'thoughtgames') return data.form === 'finding'
+      ? { ...common, form: data.form, kind: data.kind, text: data.text, prompt: data.prompt, game: data.game,
+          ...(data.source ? { source: data.source, anchor: data.anchor ?? '' } : {}) }
+      : { ...common, source: data.source, complete: data.complete };
     if (area === 'echoes') return { ...common, eventId: data.eventId, summary: data.summary, occurredAt: data.occurredAt };
     if (area === 'capsules') return { ...common, title: data.title, revisitDate: data.revisitDate, timeZone: data.timeZone, ready: capsuleReady(data.revisitDate, data.timeZone, new Date()) };
     if (area === 'worlds') return { ...common, scenarioId: data.scenarioId, action: data.action };

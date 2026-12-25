@@ -6,6 +6,7 @@ import '../tokens.css';
 import '../record.css';
 import '../motion.css';
 import '../look.css';
+import '../rail.css';
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   return <NoesisPersistentWorkspace>{children}</NoesisPersistentWorkspace>;

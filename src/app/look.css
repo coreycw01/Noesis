@@ -268,13 +268,11 @@ html:not([data-motion="full"]) :is(.noesis-place__daylight span, .noesis-place__
 html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 @media (prefers-reduced-motion: reduce) { :is(.noesis-place__daylight span, .noesis-place__twinkle, .noesis-place__meteor) { animation: none !important; } .noesis-place__meteor { display: none; } }
 
-/* ---------- The confidence flame ---------- */
-.noesis-flame { overflow: visible; }
-.noesis-flame__halo { fill: #ffbe5c; opacity: calc(var(--glow) * .45); filter: blur(7px); }
-.noesis-flame__seg1 { fill: #b8541c; } .noesis-flame__seg2 { fill: #f09a34; } .noesis-flame__seg3 { fill: #ffe4a8; } .noesis-flame__hot { fill: #fffaf0; }
-.noesis-flame[data-flare] .noesis-flame__seg1 { fill: #c8441f; } .noesis-flame__side { fill: #a83a1c; } .noesis-flame[data-flare] .noesis-flame__halo { fill: #ff7a3a; }
-.noesis-flame__body { transform-origin: 50% 94%; transform-box: view-box; }
-.noesis-heat-row--flame { grid-template-columns: 34px minmax(0, 1fr); }
+/* ---------- The confidence fire, flaring ---------- */
+/* The Position fire (ConfidenceEmber, src/lib/fire.ts) is the one drawing for
+   confidence. Here is only what a list adds to it: a flaring row's words turn
+   the fire's colour, and a card's fire answers the hover. */
+.noesis-heat-row--flame { grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
 .noesis-heat-row--flame[data-flare] .text-muted-foreground { color: hsl(14 70% 58%); }
 .noesis-card-flame { display: flex; align-items: flex-end; gap: .6rem; }
 .noesis-card-flame[data-flare] p { color: hsl(14 70% 58%); }
@@ -323,15 +321,13 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-concept-caliper__beam { fill: hsl(var(--foreground) / .12); }
 .noesis-concept-caliper__jaw { fill: hsl(var(--kind-concept) / .7); }
 .noesis-concept-caliper__slider { transition: transform 520ms var(--ease-spring, ease-out); }
-.noesis-flame__spark { fill: #ffd27a; opacity: 0; }
 .noesis-card-scale__beam { transform-box: view-box; transform-origin: 50% 15%; }
 .noesis-annotation-ruled mark, .noesis-annotation-ruled { --sweep: 0%; }
 
 :root:is([data-motion="full"], [data-motion="hover"]) {
   & .noesis-inquiry-card:is(:hover, :focus-within, [data-play]) .noesis-card-scale__beam { animation: noesis-scale-swing 1.1s var(--ease-spring, ease-out) forwards; }
-  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-flame__body { animation: noesis-flame-rise 1.4s ease-in-out forwards; }
-  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-flame[data-flare] .noesis-flame__body { animation-name: noesis-flame-flare; }
-  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-flame__spark { animation: noesis-spark 1.1s ease-out calc(var(--s) * 220ms) 2; }
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-fire__burn { animation: noesis-flame-rise 1.4s ease-in-out forwards; }
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-fire[data-flare] .noesis-fire__burn { animation-name: noesis-flame-flare; }
   & .noesis-annotation-card:is(:hover, :focus-within, [data-play]) .noesis-annotation-ruled > :first-child { animation: noesis-ann-sweep .9s ease-out forwards; }
   & .noesis-concept-card:is(:hover, :focus-within, [data-play]) .noesis-concept-caliper__slider { transform: translateX(150px); }
   & .noesis-praxis-card:is(:hover, :focus-within, [data-play]) .noesis-fortnight i { animation: noesis-fort-pop .42s var(--ease-spring, ease-out) var(--d) both; }
@@ -342,7 +338,6 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 @keyframes noesis-scale-swing { 0% { transform: rotate(0); } 30% { transform: rotate(calc(var(--tilt) * -1.6)); } 60% { transform: rotate(calc(var(--tilt) * 1.5)); } 80% { transform: rotate(calc(var(--tilt) * .8)); } 100% { transform: rotate(var(--tilt)); } }
 @keyframes noesis-flame-rise { 0% { transform: scale(1, 1); } 25% { transform: scale(.94, 1.14); } 45% { transform: scale(1.04, 1.06); } 65% { transform: scale(.97, 1.12); } 100% { transform: scale(1, 1.08); } }
 @keyframes noesis-flame-flare { 0% { transform: scale(1, 1); } 25% { transform: scale(1.16, 1.12); } 45% { transform: scale(1.06, 1.02); } 65% { transform: scale(1.2, 1.1); } 100% { transform: scale(1.12, 1.06); } }
-@keyframes noesis-spark { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
 @keyframes noesis-fort-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes noesis-fort-today { 50% { transform: scale(1.3); } }
 
@@ -461,6 +456,11 @@ button.noesis-artifact-map__figure:focus-visible { outline: 2px solid #e9ddc5; o
 .noesis-table__chip:focus-visible { outline: 2px solid #e7b75f; outline-offset: 2px; }
 .noesis-table__empty { font-size: .85rem; color: #f1e8d8aa; }
 
+/* The workspace gives every field a background of its own (prototype-skin.css);
+   on the table the question is written on the card and the search sits in the
+   shelf's own pill, so both stay clear. */
+.noesis-app-main .noesis-table :is(.noesis-table__question textarea, .noesis-table__search input) { background: transparent !important; border: 0 !important; box-shadow: none !important; } /* !important: the workspace rule is (0,6,1) */
+
 /* A narrower table stacks: the question first, then the cards to pick up, then what is pinned. */
 @container (max-width: 900px) {
   .noesis-table__arena { --threads: off; display: flex; flex-direction: column; gap: .8rem; min-height: 0; padding: 1rem 1rem .4rem; }
@@ -472,3 +472,8 @@ button.noesis-artifact-map__figure:focus-visible { outline: 2px solid #e9ddc5; o
   .noesis-table__pins:empty { display: none; }
   .noesis-table__pin { position: relative; left: auto !important; top: auto !important; width: auto; }
 }
+
+/* Row two holds three instruments: the loop today, positions under heat, and the check-in. */
+.noesis-desk-card > .noesis-loop-today { border: 0; padding: 0; background: none; box-shadow: none; }
+@media (min-width: 1024px) { .noesis-desk-row--three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--three > .noesis-desk-card--loop { grid-column: 1 / -1; } }
+@media (min-width: 1280px) { .noesis-desk-row--three { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--three > .noesis-desk-card--loop { grid-column: auto; } }

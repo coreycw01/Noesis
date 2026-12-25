@@ -6,6 +6,7 @@ import { IconButton } from '@/components/ui/button';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { experimentReadings, practiceRhythm } from '@/lib/instrument-readings';
 import { PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
+import { praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
 import type { Practice } from '@/lib/types';
 
 const dateLabel = (day: string, options: Intl.DateTimeFormatOptions) =>
@@ -62,7 +63,10 @@ export function PracticePath({ practice, today }: { practice: Partial<Practice>;
           <IconButton label="Next practice week" type="button" disabled={index === weekCount - 1} onClick={() => { setOffset(weekCount - index - 2); setPicked(undefined); }}><ArrowRight aria-hidden="true" /></IconButton>
         </div>
       </div>
-      <div className="noesis-practice-path grid grid-cols-7 gap-0.5 sm:gap-2" role="group" aria-label="Practice check-ins for this week">
+      {/* The fill a kept day uses is the shape's own: see motion.css. */}
+      <div className="noesis-practice-path grid grid-cols-7 gap-0.5 sm:gap-2"
+        data-praxis={praxisShapeFor(practice.type || 'habit').shape}
+        role="group" aria-label="Practice check-ins for this week">
         {days.map(day => {
           const Mark = day.state === 'kept' ? Steps : day.state === 'missed' ? X : day.state === 'upcoming' ? Circle : Minus;
           return <button key={day.date} type="button" aria-pressed={reading.date === day.date}

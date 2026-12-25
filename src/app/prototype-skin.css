@@ -513,6 +513,20 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
 .noesis-gopt--right { border-color: hsl(var(--stage-act)) !important; background: hsl(var(--stage-act) / .15) !important; }
 .noesis-gopt--wrong { border-color: hsl(var(--stage-claim)) !important; background: hsl(var(--stage-claim) / .12) !important; }
 .noesis-gcard__reveal { display: grid; gap: var(--space-2); margin-top: 8px; padding: 14px 16px; border-radius: var(--radius-panel); border: 1px dashed hsl(var(--deck) / .6); background: hsl(var(--deck) / .06); }
+/* Keeping an answer: a solid block under the dashed reveal, because what you
+   keep leaves the round and the round's own dashes should not claim it. */
+.noesis-keep { display: grid; gap: var(--space-2); margin-top: 4px; padding: 14px 16px; border-radius: var(--radius-panel); border: 1px solid hsl(var(--deck) / .5); background: hsl(var(--background)); }
+.noesis-keep__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.noesis-keep--kept { display: flex; flex-direction: row; align-items: center; gap: 8px; border-color: hsl(var(--stage-act) / .6); background: hsl(var(--stage-act) / .08); font-size: var(--text-sm); }
+.noesis-keep--kept svg { color: hsl(var(--stage-act)); }
+/* The shelf of kept findings. A kind reads off the stripe before the words. */
+.noesis-kept { display: grid; gap: 8px; }
+.noesis-kept__item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--radius-panel); border: 1px solid hsl(var(--border)); border-left: 3px solid hsl(var(--kept, var(--deck))); background: hsl(var(--card)); }
+.noesis-kept__item[data-kind="assumption"] { --kept: var(--stage-context); }
+.noesis-kept__item[data-kind="challenge"] { --kept: var(--stage-claim); }
+.noesis-kept__item[data-kind="boundary"] { --kept: var(--stage-examine); }
+.noesis-kept__item[data-kind="answer"] { --kept: var(--stage-act); }
+.noesis-kept__item[data-kind="question"] { --kept: var(--stage-encounter); }
 /* Praxis: three ways of acting as distinct cards instead of tabs. */
 .noesis-method-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); width: 100%; }
 .noesis-method-card { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; text-align: left; border-radius: var(--card-radius); border: 1px solid hsl(var(--stage) / .35); background: hsl(var(--stage) / .05); color: hsl(var(--foreground)); transition: background .15s ease, border-color .15s ease; }

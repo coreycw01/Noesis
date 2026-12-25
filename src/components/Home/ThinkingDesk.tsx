@@ -47,7 +47,8 @@ import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import type { HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
 import { DeskBookshelf } from '@/components/Home/DeskBookshelf';
-import { PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { LoopToday, PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { loopToday, LOOP_STAGE_VIEW } from '@/lib/loop-today';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
 
@@ -295,6 +296,11 @@ export function ThinkingDesk({
     }
     return angles[provocationAngle % angles.length];
   }, [attention, provocationAngle]);
+
+  const loopReadings = useMemo(() => loopToday({
+    Notice: media, Outline: concepts, Examine: inquiries,
+    Stand: positions, Implement: practices, Survey: works,
+  }, day), [media, concepts, inquiries, positions, practices, works, day]);
 
   const openThreads = useMemo(() => {
     const latest = <T extends { dateUpdated?: string }>(items: T[]) => items.sort((a, b) => recentDate(b.dateUpdated) - recentDate(a.dateUpdated))[0];
@@ -708,7 +714,10 @@ export function ThinkingDesk({
           </section>
           <DeskBookshelf media={media} onOpen={(id) => onNavigate({ view: 'library', targetId: id })} onAdd={() => onNavigate({ view: 'library' })} />
         </div>
-        <div className="noesis-desk-row">
+        <div className="noesis-desk-row noesis-desk-row--three">
+          {/* How far round the loop today went. The ring is the desk's own
+              instrument; see loop-today.ts for what counts as touched. */}
+          <div className="noesis-desk-card noesis-desk-card--loop"><LoopToday readings={loopReadings} onOpen={(stage) => onNavigate({ view: LOOP_STAGE_VIEW[stage] })} /></div>
           <div className="noesis-desk-card"><PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} /></div>
           <div className="noesis-desk-card">
             {showCommitments ? <PraxisDeskTabs

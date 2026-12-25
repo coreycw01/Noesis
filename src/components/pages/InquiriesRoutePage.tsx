@@ -1,10 +1,13 @@
 "use client";
 
 import { QuestionsWorkspace } from '@/components/Questions/QuestionsWorkspace';
+import { useRoomFindings } from '@/lib/use-room-findings';
 import type { AiSettings, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
 export interface InquiriesRoutePageProps {
+  uid: string;
+  offline: boolean;
   aiSettings: AiSettings;
   questions: Question[];
   media: Media[];
@@ -26,6 +29,8 @@ export interface InquiriesRoutePageProps {
 }
 
 export function InquiriesRoutePage({
+  uid,
+  offline,
   aiSettings,
   questions,
   media,
@@ -45,8 +50,12 @@ export function InquiriesRoutePage({
   onFormPositionFromInquiry,
   onNavigate,
 }: InquiriesRoutePageProps) {
+  /* What the person kept in the Thinking Room, so an inquiry can pull a
+     finding in as evidence beside its annotations and practice results. */
+  const { findings } = useRoomFindings(uid, offline);
   return (
     <QuestionsWorkspace
+      roomFindings={findings}
       aiSettings={aiSettings}
       questions={questions}
       media={media}

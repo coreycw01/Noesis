@@ -2,6 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motionLevel } from '@/lib/motion';
+import { ROOM_FINDING_KINDS, type RoomFinding, type RoomFindingKind } from '@/lib/room-findings';
+import type { RoomFindingDraft } from '@/lib/use-room-findings';
+
+/** A line this browser kept in the room before kept lines were saved to the workspace. */
+export type RoomLocalLine = { text: string; at: number; game: string; prompt: string };
 
 /**
  * The Thinking Room, the walkable room of instruments, shown inside the app.
@@ -11,13 +16,39 @@ import { motionLevel } from '@/lib/motion';
  * or Night, the motion level and how much of its bottom the app's dock covers,
  * so the room lifts its own walking bar above the dock. Pulling the desk
  * drawers asks the app to open your records.
+ *
+ * The note board on the room's wall shows the same findings as the shelf
+ * under Your records: the app sends them in, and a line kept in the room is
+ * saved here, through the same `keep` as the shelf's own. There is one place
+ * a kept line lives.
  */
-export function ThinkingRoomFrame({ onOpenRecords }: { onOpenRecords?: () => void }) {
+export function ThinkingRoomFrame({ onOpenRecords, findings, onKeep, onLocalLines }: {
+  onOpenRecords?: () => void;
+  findings?: RoomFinding[];
+  onKeep?: (draft: RoomFindingDraft) => Promise<void>;
+  onLocalLines?: (lines: RoomLocalLine[]) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const spot = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<CSSProperties | null>(null);
   const openRecords = useRef(onOpenRecords);
   openRecords.current = onOpenRecords;
+  const keep = useRef(onKeep);
+  keep.current = onKeep;
+  const localLines = useRef(onLocalLines);
+  localLines.current = onLocalLines;
+  const latest = useRef(findings);
+  latest.current = findings;
+
+  const sendFindings = () => {
+    const target = frame.current?.contentWindow;
+    if (!target || !latest.current) return;
+    target.postMessage({
+      type: 'noesis-room:findings',
+      findings: latest.current.map((finding) => ({ text: finding.text, game: finding.game, at: Date.parse(finding.dateCreated || '') || 0 })),
+    }, window.location.origin);
+  };
+  useEffect(sendFindings, [findings]);
 
   const dockCover = () => {
     let cover = 0;
@@ -52,8 +83,22 @@ export function ThinkingRoomFrame({ onOpenRecords }: { onOpenRecords?: () => voi
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === 'noesis-room:ready') send();
-      if (event.data?.type === 'noesis-room:open-records') openRecords.current?.();
+      const data = event.data;
+      if (data?.type === 'noesis-room:ready') {
+        send(); sendFindings();
+      }
+      if (data?.type === 'noesis-room:local' && Array.isArray(data.lines)) {
+        localLines.current?.(data.lines.filter((line: unknown): line is RoomLocalLine =>
+          !!line && typeof (line as RoomLocalLine).text === 'string' && (line as RoomLocalLine).text.trim() !== ''
+          && typeof (line as RoomLocalLine).game === 'string' && typeof (line as RoomLocalLine).prompt === 'string'));
+      }
+      if (data?.type === 'noesis-room:open-records') openRecords.current?.();
+      if (data?.type === 'noesis-room:keep' && keep.current && typeof data.text === 'string' && data.text.trim()) {
+        const kind: RoomFindingKind = (ROOM_FINDING_KINDS as readonly string[]).includes(data.kind) ? data.kind : 'answer';
+        const reply = (ok: boolean, error?: string) => frame.current?.contentWindow?.postMessage({ type: 'noesis-room:kept', ok, error }, window.location.origin);
+        keep.current({ kind, text: String(data.text).slice(0, 1000), prompt: String(data.prompt || '').slice(0, 500), game: String(data.game || 'The Thinking Room').slice(0, 120) })
+          .then(() => reply(true), (cause: unknown) => reply(false, cause instanceof Error ? cause.message : undefined));
+      }
     };
     window.addEventListener('message', onMessage);
     window.addEventListener('resize', send);

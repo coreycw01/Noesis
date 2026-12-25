@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Concept, Media, Question, VaultEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { evidenceBalance, positionReviewCue } from '@/lib/position-grounds';
-import { ConfidenceFlame, flameState } from '@/components/Vault/ConfidenceFlame';
+import { evidenceBalance, flameState, positionReviewCue } from '@/lib/position-grounds';
+import { ConfidenceEmber } from '@/components/Vault/ConfidenceEmber';
 export { evidenceBalance } from '@/lib/position-grounds';
 
 const ZONES = [
@@ -175,13 +175,12 @@ export function PullEvidenceDialog({ open, onOpenChange, side, media, concepts, 
   );
 }
 
-/** Compact scale for cards: stated (solid tick) against evidence (hollow tick), gap shaded. */
-/** The card's confidence as the prototype flame, with one line of words. Replaces the two bars. */
+/** The card's confidence as the Position fire, with one line of words. Replaces the two bars. */
 export function PositionMiniScale({ confidence, supportCount, challengeCount }: { confidence: number; supportCount: number; challengeCount: number; showCue?: boolean }) {
   const flame = flameState(confidence, supportCount, challengeCount);
   return (
     <div className="noesis-card-flame" data-stage-tone="claim" data-flare={flame.flaring || undefined}>
-      <ConfidenceFlame confidence={confidence} supports={supportCount} challenges={challengeCount} size={40} />
+      <ConfidenceEmber confidence={confidence} size={56} decorative flare={flame.flaring} />
       <p className="text-sm"><span className="sr-only">Confidence </span>{flame.line}</p>
     </div>
   );

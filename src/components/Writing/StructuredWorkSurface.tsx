@@ -95,6 +95,19 @@ const FORMAT_COPY: Record<StructuredWorkStyle, { title: string; purpose: string;
       { key: 'conclusion', label: 'Working conclusion', prompt: 'What survives the comparison, and why?', multiline: true },
     ],
   },
+  argument_spine: {
+    title: 'Argument Spine',
+    purpose: 'Hold the shape of the argument while you write the prose. Each part hinges on the spine, and the spine grows as the argument is built.',
+    fields: [
+      { key: 'central_claim', label: 'Central claim', prompt: 'What is the one thing this work argues?', multiline: true },
+      { key: 'supporting_claims', label: 'Supporting claims', prompt: 'What has to be true for the central claim to hold?', multiline: true },
+      { key: 'evidence', label: 'Evidence', prompt: 'What are you resting those claims on?', multiline: true },
+      { key: 'objections', label: 'Objections', prompt: 'What would a careful reader say against this?', multiline: true },
+      { key: 'responses', label: 'Responses', prompt: 'What do you answer, and what do you concede?', multiline: true },
+      { key: 'implications', label: 'Implications', prompt: 'If this is right, what follows?', multiline: true },
+      { key: 'conclusion', label: 'Conclusion', prompt: 'Where does the argument leave the reader?', multiline: true },
+    ],
+  },
   causal_chain: {
     title: 'Causal Chain',
     purpose: 'Trace how one condition may lead to another while marking uncertain or disputed links.',
@@ -472,6 +485,14 @@ export function StructuredWorkSurface({
     );
   }
 
+  if (style === 'argument_spine') {
+    return (
+      <TemplateFrame title={FORMAT_COPY[style].title} purpose={FORMAT_COPY[style].purpose} tone={paperTone[paperColor]} patternStyle={paperPatternStyle(paperColor, paperPattern)} widthClass={widthClass} embedded={embedded}>
+        <ArgumentSpine current={current} onChange={onChange} parts={FORMAT_COPY[style].fields} />
+      </TemplateFrame>
+    );
+  }
+
   if (style === 'causal_chain') {
     const legacySteps = (current.fields.steps || '').split('\n').map((step) => step.trim()).filter(Boolean);
     const stepCount = Math.min(5, Math.max(1, Number(current.fields.step_count) || legacySteps.length || 2));
@@ -518,4 +539,60 @@ function WorkField({ field, value, onChange }: { field: FieldDefinition; value: 
 
 function ChainNode({ label, value, onChange, placeholder, tone }: { label: string; value: string; onChange: (value: string) => void; placeholder: string; tone?: 'accent' }) {
   return <section className={cn('w-44 shrink-0 border border-current/20 bg-background/70 p-3 shadow-sm', tone === 'accent' && 'border-accent/45 bg-accent/8')}><label className="noesis-eyebrow noesis-eyebrow--sm font-bold opacity-60">{label}</label><Textarea value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-2 min-h-24 resize-none border-0 bg-transparent px-0 text-sm leading-5 shadow-none focus-visible:ring-1" /></section>;
+}
+
+
+/* The Argument Spine. The seven parts of an argument hang off one vertical
+   line down the left. The line grows as the parts are written, so the spine
+   is a reading of how much of the argument actually stands. Each part turns
+   on the spine the way a page turns on a binding: press its heading and it
+   closes to a title, press again and it opens. */
+function ArgumentSpine({ current, onChange, parts }: {
+  current: WorkTemplateData;
+  onChange: (next: WorkTemplateData) => void;
+  parts: FieldDefinition[];
+}) {
+  /* The spine opens on its first part. Seven open boxes do not fit the tool
+     window's default size and the rest were clipped away; a binding you open
+     one leaf at a time is also the truer reading of it. */
+  const [shut, setShut] = useState<string[]>(() => parts.slice(1).map((part) => part.key));
+  const written = parts.filter((part) => (current.fields[part.key] || '').trim()).length;
+  const grown = parts.length ? written / parts.length : 0;
+  return (
+    <div className="noesis-argument p-4 sm:p-6" style={{ ['--argument-grown' as string]: grown }}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <span className="noesis-eyebrow noesis-eyebrow--sm opacity-80">{written} of {parts.length} parts written</span>
+        <Button type="button" variant="outline" size="sm"
+          onClick={() => setShut(shut.length ? [] : parts.map((part) => part.key))}>
+          {shut.length ? 'Open every part' : 'Close every part'}
+        </Button>
+      </div>
+      <div className="noesis-argument__column">
+        <span className="noesis-argument__line" aria-hidden="true" />
+        <ol className="noesis-argument__parts">
+          {parts.map((part) => {
+            const value = current.fields[part.key] || '';
+            const closed = shut.includes(part.key);
+            return (
+              <li key={part.key} className="noesis-argument__part" data-written={value.trim() ? '' : undefined} data-shut={closed || undefined}>
+                <span className="noesis-argument__knuckle" aria-hidden="true" />
+                <div className="noesis-argument__leaf">
+                  <button type="button" className="noesis-argument__head" aria-expanded={!closed}
+                    onClick={() => setShut(closed ? shut.filter((key) => key !== part.key) : [...shut, part.key])}>
+                    <span className="noesis-eyebrow noesis-eyebrow--sm font-bold opacity-75">{part.label}</span>
+                    {closed && value.trim() ? <span className="noesis-argument__glimpse">{value.trim()}</span> : null}
+                  </button>
+                  {!closed && (
+                    <Textarea value={value} aria-label={part.label} placeholder={part.prompt}
+                      onChange={(event) => onChange({ ...current, fields: { ...current.fields, [part.key]: event.target.value } })}
+                      className="mt-1 min-h-20 resize-none border-0 bg-transparent px-0 text-sm leading-6 shadow-none focus-visible:ring-1" />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
 }

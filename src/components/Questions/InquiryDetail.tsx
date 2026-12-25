@@ -37,6 +37,7 @@ import { NOESIS_ICONS } from '@/lib/noesis-icons';
 import type { AiContextEnvelope } from '@/lib/contextual-ai';
 import type { InquiryAiReview } from '@/lib/inquiry-ai-review';
 import type { AiSettings, Concept, Draft, InquiryEvidence, Media, Practice, Question, VaultEntry } from '@/lib/types';
+import { ROOM_FINDING_KIND_LABELS, roomFindingEvidence, type RoomFinding } from '@/lib/room-findings';
 import { conceptKey, today, uid } from '@/lib/readex';
 import { completedPracticeResult, latestCompletedPracticeResult } from '@/lib/practice-state';
 import { assignInquiryEvidence, INQUIRY_REVIEW_CRITERION_TITLE, INQUIRY_STARTING_OBSERVATION, inquiryAiItemMemory, inquiryAnnotationOrigins, inquiryExperimentSetup, inquiryHasRecordedObjection, inquiryNeedsEvidence, inquiryStartingObservation, isInquiryClosed, isManualInquiryLink, latestInquiryReviewCriterion, MAX_INQUIRY_EVIDENCE, practiceEvidenceDraft, replacedInquiryAnswer } from '@/lib/inquiry-state';
@@ -51,7 +52,7 @@ const RESOLUTION_OPTIONS: Array<{ status: Question['status']; label: string; des
   { status: 'resolved', label: 'Resolved', description: 'A resolution summary exists and the current investigation can close.' },
 ];
 
-type PullSource = 'annotation' | 'practice' | 'position';
+type PullSource = 'annotation' | 'practice' | 'position' | 'room';
 type PullScope = 'same' | 'near';
 interface PullRecord { key: string; text: string; origin: string; source: PullSource; scope: PullScope; conceptName: string; direction: InquiryEvidence['direction']; strength: InquiryEvidence['strength']; type: InquiryEvidence['type'] }
 
@@ -64,6 +65,8 @@ const STOPS = [
 ];
 
 export interface InquiryDetailProps {
+  /** Findings kept in the Thinking Room, available to pull in as evidence. */
+  roomFindings?: RoomFinding[];
   aiSettings: AiSettings;
   question: Question;
   sources: Media[];
@@ -99,7 +102,7 @@ export interface InquiryDetailProps {
  * the section it acts on; suggestions appear only when there is something
  * specific to suggest.
  */
-export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs, drafts, practices, availableDrafts, availablePractices, allMedia, allPositions, allConcepts, onBack, onUpdateQuestion: persistQuestion, onSaveAiReview, onDeleteQuestion, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, onAiFeedback, initialSection = 'investigation' }: InquiryDetailProps) {
+export function InquiryDetail({ roomFindings = [], aiSettings, question, sources, concepts, beliefs, drafts, practices, availableDrafts, availablePractices, allMedia, allPositions, allConcepts, onBack, onUpdateQuestion: persistQuestion, onSaveAiReview, onDeleteQuestion, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, onAiFeedback, initialSection = 'investigation' }: InquiryDetailProps) {
   /* A connection points at the record itself, and stays inside /demo when
      the reader is there. */
   const reviewMode = isReviewModePath(usePathname());
@@ -239,10 +242,20 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
       for (const item of position.evidenceFor || []) out.push({ key: `pf:${position.id}:${item}`, text: item, origin: `Evidence for · ${position.title}`, source: 'position', scope, conceptName: (position.tags || [])[0] || '', direction: 'supports', strength: 'moderate', type: 'source excerpt' });
       for (const item of position.evidenceAgainst || []) out.push({ key: `pa:${position.id}:${item}`, text: item, origin: `Evidence against · ${position.title}`, source: 'position', scope, conceptName: (position.tags || [])[0] || '', direction: 'challenges', strength: 'moderate', type: 'counterexample' });
     }
+    /* A kept finding is in scope wherever it is relevant: the person chose to
+       keep it, so it is not filtered by concept the way a passing annotation
+       is. Its kind sets which way it leans, and that stays editable. */
+    for (const finding of roomFindings) {
+      const draft = roomFindingEvidence(finding);
+      out.push({
+        key: `r:${finding.id}`, text: draft.claim, origin: draft.origin, source: 'room', scope: 'same',
+        conceptName: ROOM_FINDING_KIND_LABELS[finding.kind], direction: draft.direction, strength: draft.strength, type: draft.type,
+      });
+    }
     const already = new Set(evidence.map((item) => item.claim.trim().toLowerCase()));
     return out.filter((record) => record.text.trim() && !already.has(record.text.trim().toLowerCase()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allMedia, availablePractices, allPositions, evidence, conceptNames, nearNames, question.id, question.practiceIds]);
+  }, [allMedia, availablePractices, allPositions, roomFindings, evidence, conceptNames, nearNames, question.id, question.practiceIds]);
   const pullVisible = pullRecords.filter((record) => (pullSource === 'all' || record.source === pullSource) && (pullScope === 'all' || record.scope === pullScope) && (pullDirection === 'all' || record.direction === pullDirection) && (!pullQuery.trim() || `${record.text} ${record.origin} ${record.conceptName}`.toLowerCase().includes(pullQuery.trim().toLowerCase()))).slice(0, 60);
 
   // ----- actions -----
@@ -613,17 +626,17 @@ export function InquiryDetail({ aiSettings, question, sources, concepts, beliefs
             <details className="noesis-fold" open={pullOpen} onToggle={(event) => setPullOpen((event.target as HTMLDetailsElement).open)}>
               <summary><Button asChild variant="secondary" size="sm"><span>⇣ Pull from your workspace · {pullRecords.length}</span></Button></summary>
               <div className="noesis-fold__body">
-                <p className="noesis-fold__hint">Records tagged with this question&apos;s concept come first, then linked concepts. Objections come in as challenges.</p>
+                <p className="noesis-fold__hint">Records tagged with this question&apos;s concept come first, then linked concepts. Objections come in as challenges. What you kept in the Thinking Room is always here.</p>
                 <SearchField value={pullQuery} onChange={setPullQuery} placeholder="Search your records…" label="Search your records" />
                 <div className="noesis-fieldrow">
-                  <label><span>From</span><select value={pullSource} onChange={(event) => setPullSource(event.target.value as PullSource | 'all')}><option value="all">Everything</option><option value="annotation">Annotations</option><option value="practice">Practice results</option><option value="position">Position evidence</option></select></label>
+                  <label><span>From</span><select value={pullSource} onChange={(event) => setPullSource(event.target.value as PullSource | 'all')}><option value="all">Everything</option><option value="annotation">Annotations</option><option value="practice">Practice results</option><option value="position">Position evidence</option><option value="room">Thinking Room</option></select></label>
                   <label><span>Concept</span><select value={pullScope} onChange={(event) => setPullScope(event.target.value as PullScope | 'all')}><option value="all">Same and linked</option><option value="same">Same concept</option><option value="near">Linked concepts</option></select></label>
                   <label><span>Comes in as</span><select value={pullDirection} onChange={(event) => setPullDirection(event.target.value as InquiryEvidence['direction'] | 'all')}><option value="all">Any</option><option value="supports">Supports</option><option value="challenges">Challenges</option><option value="contextualizes">Context</option></select></label>
                 </div>
                 <div className="noesis-pull-list">
                   {pullVisible.map((record) => (
                     <div key={record.key} className={`noesis-pull-item${record.direction === 'challenges' ? ' noesis-pull-item--challenge' : ''}`}>
-                      <span className="noesis-pull-item__text">{record.text}<small className="noesis-row__meta">{record.scope === 'near' && record.conceptName ? `via ${record.conceptName} · ` : ''}{record.origin} · comes in as {record.direction}</small></span>
+                      <span className="noesis-pull-item__text">{record.text}<small className="noesis-row__meta">{record.source === 'room' ? `${record.conceptName} · ` : record.scope === 'near' && record.conceptName ? `via ${record.conceptName} · ` : ''}{record.origin} · comes in as {record.direction}</small></span>
                       {answers.length ? answers.map((answer, index) => <button key={answer.id} type="button" className="noesis-mini" aria-label={`Place on answer ${letter(index)}`} disabled={saving} onClick={() => void pullIn(record, answer.id)}>→{letter(index)}</button>) : <button type="button" className="noesis-mini" disabled={saving} onClick={() => void pullIn(record, '')}>Add</button>}
                     </div>
                   ))}
