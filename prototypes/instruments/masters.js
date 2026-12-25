@@ -44,12 +44,15 @@
     // the jaw presses first: every gap tightens, then the word gives way
     const press = Math.max(...WORDS.map((_, i) => { const q = gone(i); return clamp(q / .1) * (1 - seg(q, .3, .56)); })), gap = GAP - 9 * press;
     let w = 0; WORDS.forEach((_, i) => { const q = gone(i); w += (len(i) + gap) * (1 - seg(q, .16, .56)); if (q < .3) left++; });
-    const X = say ? say.x : X0 + w + 2;
+    // tally: a live count from the app. One blank block per word kept, and the jaws sit on the last one. left may be fractional while the jaw slides.
+    const tl = o.tally, slot = tl ? Math.min(84, 584 / Math.max(1, tl.total)) : 0;
+    const X = say ? say.x : tl ? X0 + slot * tl.left + 2 : X0 + w + 2;
     g += k.path(P([[50, 50], [160, 50], [160, T], [50, T - J * .27]]), C.steel) + shadow(P([[50, 50], [160, 50], [160, T], [50, T - J * .27]]), o, side ? 0 : -30, side ? -30 : 0) + box(50, 0, 900, 100, 16, C.steel) + (o.icon ? '' : `<path d="${P([[62, up ? 8 : 72], [938, up ? 8 : 72], [938, up ? 28 : 94], [62, up ? 28 : 94]])}" fill="${INK}" opacity=".14"/>`);
     if (!o.icon) { g += `<path d="${P([[66, up ? 78 : 22], [934, up ? 78 : 22]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
       for (let i = 0; i < 12; i++) { const [a, b] = M(206 + i * 62, 100), [c, d] = M(206 + i * 62, i % 3 ? 72 : 50); g += k.line(a, b, c, d, i % 3 ? k.w : 8, INK); const [e, f] = M(237 + i * 62, 100), [m, n] = M(237 + i * 62, 84); g += fine(`M${e} ${f}L${m} ${n}`, o, .7, 4); } }
     // the words. The jaw presses in, a word is squeezed out, and the rest close up between the jaws.
     if (say) { const a = M(168, V0 - 10), h = say.h || J - 40; g += box(168, V0 - 10, X - 176, h, 14, C.paperDim) + say.lines.map((t, i) => txt((160 + X) / 2, (up ? a[1] - h : a[1]) + h / 2 + (say.size || 36) * .32 + (i - (say.lines.length - 1) / 2) * (say.size || 36) * 1.3, say.size || 36, t)).join(''); }
+    else if (tl) for (let i = 0; i < Math.ceil(tl.left - .01); i++) { const m = Math.min(5, slot * .12), u = X0 + i * slot + m, a = Math.min(slot, slot * (tl.left - i)) - 2 * m, h = J - 90, [ax, ay] = M(u, V0); if (a > 1) g += k.rect(ax, up ? ay - h : ay, a, h, Math.min(10, a * .3), C.paperDim, Math.min(k.W, slot * .24), INK); }
     else { let u = X0; const still = [], moving = [], slide = i => WORDS[i][2] < 0 ? 0 : seg(gone(i), .46, 1);
       WORDS.forEach(([a, t, c], i) => { const q = gone(i), d = clamp((q - .1) / .36), sl = slide(i), core = c < 0, [ax, ay] = M(u, V0), x = ax, y = up ? ay - H : ay, h = H;
         // cut words line up from the far right, still in sentence order
@@ -65,7 +68,7 @@
     g += k.path(P([[X, 100], [X + 110, 100], [X + 110, T - J * .27], [X, T]]), C.steel) + shadow(P([[X, 100], [X + 110, 100], [X + 110, T - J * .27], [X, T]]), o, side ? 0 : -30, side ? -30 : 0) + k.path(P([[X + 28, 0], [X + 28, -90], [X + 46, -90], [X + 100, -52], [X + 100, 0]]), C.steel);
     if (!o.icon) g += `<path d="${P([[76, 136], [76, T - J * .3]]).slice(0, -1)}${P([[X + 88, 186], [X + 88, T - J * .3]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
     const [wx, wy] = M(X + 146, 160), [nx, ny] = M(X + 84, 56); g += k.circ(wx, wy, 36, C.steelDk) + (o.icon ? '' : [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<path d="M${f1(wx + Math.cos(a) * 22)} ${f1(wy + Math.sin(a) * 22)}L${f1(wx + Math.cos(a) * 33)} ${f1(wy + Math.sin(a) * 33)}" stroke="${INK}" stroke-width="5"/>`; }).join('')) + box(X - 14, -28, 196, 168, 20, C.steelLt);
-    if (!o.icon) g += k.rect(nx - (side ? 56 : 70), ny - 54, side ? 112 : 140, 108, 10, C.paper, k.w, INK) + txt(nx, ny + 28, 84, say ? say.count : left);
+    if (!o.icon) g += k.rect(nx - (side ? 56 : 70), ny - 54, side ? 112 : 140, 108, 10, C.paper, k.w, INK) + txt(nx, ny + 28, 84, say ? say.count : tl ? tl.count ?? Math.round(tl.left) : left);
     return g;
   }
 
