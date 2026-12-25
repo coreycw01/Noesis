@@ -385,7 +385,9 @@ section[aria-label="Page filters and search"] { position: static !important; pad
   .noesis-territory__handle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .noesis-territory__panel[data-open="false"] > *:not(.noesis-territory__handle) { display: none; }
 }
-@media (max-width: 380px) {
+/* On a phone the controls stand in a column at the right edge, clear of the
+   reading-distance list on the left, now that they hold five buttons. */
+@media (max-width: 767px) {
   .noesis-territory__zoom { flex-direction: column; }
 }
 

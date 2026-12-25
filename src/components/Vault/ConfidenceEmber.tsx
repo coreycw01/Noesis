@@ -27,13 +27,20 @@ import { FIRE, fireCoals, fireGlow, fireHeat, fireSparks, fireTonguePath, fireTo
  *
  * A committed change makes the fire leap once — the figure catching — rather
  * than the old ring going out from the centre.
+ *
+ * `flare` is confidence running well past its grounds (see `flameState`).
+ * The fire then spills sideways: two ragged side tongues in the deep colour,
+ * and a wider, redder glow. These are drawn even on the small badge, because
+ * that is the one thing a list of fires has to tell apart.
  */
-export function ConfidenceEmber({ confidence, size = 84, decorative = false, live = false }: {
+export function ConfidenceEmber({ confidence, size = 84, decorative = false, live = false, flare = false }: {
   confidence: number;
   size?: number;
   decorative?: boolean;
   /** Let the tongues sway. Only for a fire that is alone on the page. */
   live?: boolean;
+  /** Confidence is past its grounds: the fire spills over its bed. */
+  flare?: boolean;
 }) {
   const c = Math.max(0, Math.min(100, Math.round(confidence)));
   const heat = fireHeat(c);
@@ -57,6 +64,10 @@ export function ConfidenceEmber({ confidence, size = 84, decorative = false, liv
   const tongues = fireTongues(heat, S);
   const coals = fireCoals(heat, S);
   const sparks = fireSparks(heat, S);
+  /* The flare's side tongues: the outer pair of the fire, pushed wider than
+     the coals and leaning out, at least as tall as heat 1 so a flaring low
+     confidence still shows it. */
+  const spill = flare ? fireTongues(Math.max(heat, 1), S * .8).filter((_, i) => i === 0 || i === 4) : [];
 
   /* A figure that has actually changed makes the fire leap. Not on first
      paint — a fire that flares the moment the page loads is telling you
@@ -76,21 +87,36 @@ export function ConfidenceEmber({ confidence, size = 84, decorative = false, liv
   return (
     <svg className="noesis-fire shrink-0" width={size} height={size} viewBox="0 0 84 84"
       data-live={live && detailed ? '' : undefined}
+      data-flare={flare || undefined}
       aria-hidden={decorative || undefined} role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : `Confidence ${c}%, ${zone}`}>
       <defs>
         <radialGradient id={`${id}-glow`}>
-          <stop offset="0" stopColor={FIRE.tongueHot} stopOpacity=".55" />
-          <stop offset="1" stopColor={FIRE.tongueHot} stopOpacity="0" />
+          <stop offset="0" stopColor={flare ? FIRE.tongueDeep : FIRE.tongueHot} stopOpacity=".55" />
+          <stop offset="1" stopColor={flare ? FIRE.tongueDeep : FIRE.tongueHot} stopOpacity="0" />
         </radialGradient>
       </defs>
       {/* The ring a full 100 would reach. Without it the fire is a size with
           nothing to read it against, and a 40 looks much like a 70. */}
       <circle cx={cx} cy="42" r="40" fill="none" stroke="hsl(var(--kind-position))"
         strokeOpacity=".22" strokeWidth="1" strokeDasharray="3 4" />
-      <ellipse cx={cx} cy={base - 8} rx={glow.rx} ry={glow.ry}
+      <ellipse cx={cx} cy={base - 8} rx={glow.rx * (flare ? 1.35 : 1)} ry={glow.ry}
         fill={`url(#${id}-glow)`} opacity={glow.opacity} />
       <g ref={fire} className="noesis-fire__burn">
+        {spill.map((tongue, i) => {
+          /* Each side tongue stands just outside the fire's own spread and
+             leans away from it. The lean is on a wrapping group, because the
+             tongue's own transform-box (fill-box, for its sway) would move
+             the centre the rotation is measured from. */
+          const side = tongue.dx < 0 ? -1 : 1;
+          const footX = cx + side * 25;
+          return <g key={`spill-${i}`} transform={`rotate(${side * 24} ${footX} ${base})`}>
+            <path className="noesis-fire__tongue noesis-fire__spill"
+              d={fireTonguePath(footX - tongue.dx, base, tongue, S * .8)}
+              fill={FIRE.tongueDeep} opacity=".9"
+              style={{ animationDuration: `${tongue.sway}s` }} />
+          </g>;
+        })}
         {burning && tongues.map((tongue, i) => (
           <path key={i} className="noesis-fire__tongue" d={fireTonguePath(cx, base, tongue, S)}
             fill={tongue.colour} opacity=".9"

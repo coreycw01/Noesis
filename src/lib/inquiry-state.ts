@@ -281,3 +281,59 @@ export function inquiryAiItemMemory(question: Question) {
     question.resolutionSummary?.trim() ? `Resolution context: ${question.resolutionSummary.trim()}` : '',
   ].filter(Boolean);
 }
+
+/* Where an inquiry stands, as one stage. The summary chips used to test each
+   gap on its own, so one inquiry could sit under three chips at once, and an
+   inquiry waiting only for its resolution summary (the thing written when it
+   is resolved) counted as still being framed. The stages are tried in this
+   order and the first that fits wins, so the chips and the Board's columns
+   add up to the number of inquiries. */
+export type InquiryStage = 'framing' | 'assumptions' | 'evidence' | 'weighing' | 'ready' | 'complete';
+
+export const INQUIRY_STAGES: Array<{ id: InquiryStage; label: string; purpose: string }> = [
+  { id: 'framing', label: 'Framing', purpose: 'Still saying why it matters, what you suspect, or what an answer might be.' },
+  { id: 'assumptions', label: 'Needs assumptions', purpose: 'Nothing yet on what the question takes for granted.' },
+  { id: 'evidence', label: 'Needs evidence', purpose: 'No source, observation or counterexample yet.' },
+  { id: 'weighing', label: 'Weighing', purpose: 'Answers and evidence are in; weigh them against each other.' },
+  { id: 'ready', label: 'Ready to resolve', purpose: 'An answer is chosen; write the resolution.' },
+  { id: 'complete', label: 'Complete', purpose: 'Resolved, or closed for good.' },
+];
+
+export function inquiryStage(question: Question): InquiryStage {
+  if (isInquiryClosed(question) || inquiryFormation(question).fullyFormed) return 'complete';
+  if (inquiryReadyToResolve(question)) return 'ready';
+  if (inquiryNeedsAssumptions(question)) return 'assumptions';
+  if (inquiryNeedsEvidence(question)) return 'evidence';
+  if (inquiryFrameGaps(question).some((gap) => gap !== 'resolution summary')) return 'framing';
+  return 'weighing';
+}
+
+/** The one next step a card shows, in the same words as its stage. */
+export function inquiryStageNextStep(question: Question) {
+  const stage = inquiryStage(question);
+  if (stage === 'complete') return isInquiryClosed(question) ? 'Closed. Reopen it if new evidence turns up.' : 'Formed. Set its outcome to close it.';
+  if (stage === 'ready') return 'Write the resolution summary and choose an outcome.';
+  if (stage === 'assumptions') return 'Name one thing this question takes for granted.';
+  if (stage === 'evidence') return 'Add one source, observation, or counterexample.';
+  if (stage === 'framing') {
+    if (!question.whyItMatters?.trim()) return 'Say why this question matters.';
+    if (!question.currentIntuition?.trim() && !question.answer?.trim()) return 'Write down what you suspect the answer is.';
+    return 'Draft a possible answer to examine.';
+  }
+  const answers = inquiryCandidateCount(question);
+  if (answers < 2) return 'Add a second answer to weigh against the first.';
+  if (inquiryWeighedCount(question) === 0) return 'Weigh a piece of evidence for or against an answer.';
+  return 'Compare the leading answers, then choose one.';
+}
+
+/* The card's four-step meter: framed, two answers, weighed, resolved. Each
+   step is read from the record, so it never needs saving. */
+export function inquiryMilestones(question: Question) {
+  const closed = isInquiryClosed(question) || inquiryFormation(question).fullyFormed;
+  return [
+    { label: 'Framed', done: closed || !inquiryFrameGaps(question).some((gap) => gap !== 'resolution summary') },
+    { label: 'Two answers', done: closed || inquiryCandidateCount(question) >= 2 },
+    { label: 'Weighed', done: closed || inquiryWeighedCount(question) > 0 },
+    { label: 'Resolved', done: closed },
+  ];
+}

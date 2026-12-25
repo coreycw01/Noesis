@@ -6,6 +6,7 @@ import { aiDepthFor } from '@/lib/ai-depth';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
 import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
@@ -49,12 +50,15 @@ import { Pill, PillRow } from '@/components/ui/pill';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConceptBoundaryBench } from '@/components/Concepts/ConceptBoundaryBench';
 import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
+import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { DetailLabel } from '@/components/shared/PageHeader';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -343,11 +347,15 @@ function ConceptRelationPicker({ label, choices, onPick }: {
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useEntityViewPreference('concepts');
+  // Cards, Split or Dictionary, and the page's own settings (⋯ beside the title).
+  const collectionView = useCollectionView('concepts');
+  const viewMode = collectionView.view === 'list' ? 'table' : 'cards';
   // The prototype's list-and-detail split is the default way to browse concepts.
-  const [cardLayout, setCardLayout] = usePersistentView<'split' | 'cards'>('noesis:concepts-card-layout', 'split', ['split', 'cards']);
   const [conceptOrder, setConceptOrder] = usePersistentView('noesis:concept-sort', 'auto', ['auto', 'name', 'newest', 'connected'] as const);
-  const splitView = cardLayout === 'split';
+  const splitView = collectionView.view === 'split';
+  // The drag hint on the boundary map shows until the first concept is dropped on it.
+  const [draggedOnce, setDraggedOnce] = useState(() => readBrowserPreference('noesis:concepts-boundary-dragged') === '1');
+  const markDragged = () => { if (!draggedOnce) { setDraggedOnce(true); writeBrowserPreference('noesis:concepts-boundary-dragged', '1'); } };
   const [previewName, setPreviewName] = useState<string | null>(null);
   const [listView, setListView] = useState<ConceptListView>('all');
   const [localSelectedName, setSelectedName] = useState<string | null>(null);
@@ -1101,6 +1109,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         actions={
           <CreateButton label="New concept" onClick={() => openEditor()} />
         }
+        collection={COLLECTIONS.concepts}
+        menu={<CollectionMenu state={collectionView} />}
+        showRecent={collectionView.showRecent}
       />
 
       <FilterToolbar
@@ -1119,16 +1130,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         onClear={clearConceptFilters}
         clearDisabled={!conceptFiltersActive}
         viewControlMobileRow
-        viewControl={<ViewModeToggle
-          label="Concept layout"
-          showLabels
-          value={viewMode === 'table' ? 'list' : splitView ? 'split' : 'grid'}
-          modes={['grid', 'split', 'list']}
-          onChange={value => {
-            if (value !== 'list') setCardLayout(value === 'split' ? 'split' : 'cards');
-            setViewMode(value === 'list' ? 'table' : 'cards');
-          }}
-        />}
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-6"
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -1240,9 +1242,11 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 <div className="mt-3"><ConceptConnectionStrip related={current.related} /></div>
                 <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
               </article>
+              {target.description?.trim() && <ConceptCaliper key={`${target.id}:${target.description}`} definition={target.description} onSave={(description) => save({ description })} />}
               <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
                 <div className="grid min-w-0 gap-2">
-                  <ConceptBoundaryMap concept={target} onDropConcept={addExample} />
+                  {!draggedOnce && candidates.length > 0 && <p className="noesis-boundary-hint">Drag a concept from the list onto the map to set it inside or outside.</p>}
+                  <ConceptBoundaryMap concept={target} onDropConcept={(zone, id) => { markDragged(); addExample(zone, id); }} />
                   {candidates.length > 0 && <select aria-label="Add a boundary example without dragging" className="noesis-relations__pick w-full min-w-0" value="" onChange={(event) => {
                     const [zone, ...id] = event.target.value.split(':');
                     if (CONCEPT_BOUNDARY_ZONES.some(entry => entry.id === zone)) addExample(zone as BoundaryZone, id.join(':'));
@@ -1331,6 +1335,11 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               </p>
 
               <div className="mt-auto border-t border-border/30 pt-3">
+                <svg className="noesis-concept-caliper" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect className="noesis-concept-caliper__beam" x="4" y="3" width="192" height="5" rx="1" />
+                  <path className="noesis-concept-caliper__jaw" d="M4 1 h6 v14 l-3 3 l-3 -3 z" />
+                  <g className="noesis-concept-caliper__slider"><path className="noesis-concept-caliper__jaw" d="M11 1 h6 v14 l-3 3 l-3 -3 z" /></g>
+                </svg>
                 <ConceptConnectionStrip related={related} />
               </div>
             </Card>

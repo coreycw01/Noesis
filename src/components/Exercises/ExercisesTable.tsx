@@ -9,7 +9,8 @@ import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/component
 import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
 import { FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
 import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
-import { ThinkingRoomFrame } from '@/components/Exercises/ThinkingRoomFrame';
+import { ThinkingRoomFrame, type RoomLocalLine } from '@/components/Exercises/ThinkingRoomFrame';
+import { RoomLinesToMove } from '@/components/Exercises/RoomLinesToMove';
 import { KeepFinding } from '@/components/Exercises/KeepFinding';
 import { KeptFindings } from '@/components/Exercises/KeptFindings';
 import { useRoomFindings, type RoomFindingDraft } from '@/lib/use-room-findings';
@@ -127,6 +128,8 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
 }) {
   const dayKey = thoughtGameDayKey();
   const room = useRoomFindings(uid, offline);
+  // Lines this browser kept in the room before kept lines were saved to the workspace.
+  const [localLines, setLocalLines] = useState<RoomLocalLine[]>([]);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
   const completionKey = workspacePreferenceKey(workspaceKey, `thought-games:${dayKey}`);
   const games = useMemo(() => buildThoughtGames({ concepts, inquiries, positions, media, practices, links, dayKey }), [concepts, dayKey, inquiries, links, media, positions, practices]);
@@ -135,15 +138,9 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   const [annotationOpen, setAnnotationOpen] = useState(false);
   const [fieldGame, setFieldGame] = useState<FieldGame | null>(null);
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
-  // The room is the way in; your records are the games made from what you saved.
-  const [place, setPlace] = useState<'room' | 'records'>(() => readBrowserPreference('noesis:exercises-place') === 'records' ? 'records' : 'room');
-  const choosePlace = (value: string) => {
-    const next = value === 'records' ? 'records' : 'room';
-    setPlace(next);
-    writeBrowserPreference('noesis:exercises-place', next);
-  };
-  const placeTabs = <WorkspaceTabs value={place} onChange={choosePlace} label="Thinking Room places" variant="segmented"
-    items={[{ id: 'room', label: 'The room' }, { id: 'records', label: 'Your records' }]} />;
+  // The room is the way in. Its desk drawers hold your records: the games made from what you saved.
+  const [place, setPlace] = useState<'room' | 'records'>('room');
+  const backToRoom = <div><Button variant="outline" className="min-h-11" onClick={() => setPlace('room')}><ArrowLeft className="size-4" aria-hidden="true" /> Back to the room</Button></div>;
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
   const [inquiryId, setInquiryId] = useState('');
@@ -275,12 +272,14 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   const leaveRound = () => { setRound([]); setRoundIndex(0); };
   const next = () => { if (roundIndex + 1 < round.length) setRoundIndex(roundIndex + 1); else leaveRound(); };
 
+  // In the room, the page title is the sign on the room's wall; the heading stays for screen readers.
+  const inRoom = !fieldGame && !annotationOpen && !quick && !open && !category && !subject && place === 'room';
   return (
     <div className="noesis-page noesis-exercises-page" data-noesis-identity="exercises">
       {subject && <Button ref={backButton} type="button" variant="ghost" className="mb-2 min-h-11" onClick={open ? leaveRound : (quick || category || annotationOpen || fieldGame) ? backToSubject : backToForge}>
         <ArrowLeft className="size-4" aria-hidden="true" />{open ? category ? 'Round setup' : 'Back to Mixed' : (quick || category || annotationOpen || fieldGame) ? subject.title : 'All subjects'}
       </Button>}
-      <PageHeader mobileDescription={Boolean(subject)} title={fieldGame ? FIELD_GAMES[fieldGame].title : annotationOpen ? ANNOTATION_GAME_TITLE : open && !category ? 'Mixed round' : quick?.title || category?.label || (subject && subject.title) || NOESIS_PAGE_BY_VIEW.exercises.title} description={fieldGame ? FIELD_GAMES[fieldGame].hint : annotationOpen ? 'Find one useful connection for an annotation you saved.' : open && !category ? 'One card from each available subject.' : quick?.hint || category?.hint || (subject && subject.hint) || 'Short games about what you believe, ask, and do.'} />
+      <div className={inRoom ? 'sr-only' : undefined}><PageHeader mobileDescription={Boolean(subject)} title={fieldGame ? FIELD_GAMES[fieldGame].title : annotationOpen ? ANNOTATION_GAME_TITLE : open && !category ? 'Mixed round' : quick?.title || category?.label || (subject && subject.title) || NOESIS_PAGE_BY_VIEW.exercises.title} description={fieldGame ? FIELD_GAMES[fieldGame].hint : annotationOpen ? 'Find one useful connection for an annotation you saved.' : open && !category ? 'One card from each available subject.' : quick?.hint || category?.hint || (subject && subject.hint) || 'Short games about what you believe, ask, and do.'} /></div>
       {fieldGame ? <div className="max-w-2xl"><FieldGameRound key={fieldGame} game={fieldGame} workspace={{ concepts, positions, media, drafts, practices }} onApprove={saveFieldGameApproval} /></div>
       : annotationOpen ? <div className="max-w-2xl"><AnnotationGame media={media} concepts={concepts} positions={positions} links={links} onApprove={saveAnnotationGameApproval} /></div>
       : quick ? <ExerciseGame key={quick.id} game={quick.id} concepts={concepts} inquiries={inquiries} positions={positions} practices={practices} media={media} drafts={drafts} seed={dayKey} />
@@ -317,10 +316,10 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : !subject && place === 'room' ? <div className="grid gap-3">
-        {placeTabs}
-        <ThinkingRoomFrame />
+        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
       </div> : !subject ? <div className="grid gap-3">
-        {placeTabs}
+        {backToRoom}
+        <RoomLinesToMove lines={localLines} findings={room.findings} onKeep={room.keep} />
         <KeptFindings findings={room.findings} loading={room.loading} error={room.error} onLetGo={room.letGo} />
         {(
         /* The subjects were a grid of cards, which made choosing one feel like

@@ -3,11 +3,14 @@
 import { CreateButton } from '@/components/shared/CreateButton';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
+import type { CollectionDef } from '@/lib/collection-pages';
 import { Badge } from '@/components/ui/badge';
 import { PraxisMethodTabs, type PraxisMethod } from './PraxisMethodPicker';
 
-export function PraxisIndexHeader({ method, description, createLabel, onPick, onCreate, tabs, secondary }: {
+export function PraxisIndexHeader({ method, description, createLabel, onPick, onCreate, tabs, secondary, collection, menu }: {
   method: PraxisMethod;
+  collection?: CollectionDef;
+  menu?: ReactNode;
   description: string;
   createLabel: string;
   onPick: (method: PraxisMethod) => void;
@@ -16,7 +19,7 @@ export function PraxisIndexHeader({ method, description, createLabel, onPick, on
   secondary?: ReactNode;
 }) {
   // On phones the create action moves to the list (a round + by search or sort), as on every index page.
-  return <PageHeader title="Practices" mobileActionsInToolbar description={description} tabs={
+  return <PageHeader title="Practices" mobileActionsInToolbar description={description} collection={collection} menu={menu} tabs={
     <div className="flex w-full min-w-0 flex-col items-center gap-2">
       <PraxisMethodTabs method={method} onChange={onPick} />
       {tabs}

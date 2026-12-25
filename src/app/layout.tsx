@@ -52,7 +52,9 @@ try {
   var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
   document.documentElement.classList.toggle('high-contrast', Boolean(saved.highContrastMode));
-  document.documentElement.classList.toggle('reduce-motion', Boolean(saved.reducedMotion));
+  var motion = ['full', 'calm', 'hover', 'off'].indexOf(saved.motionLevel) >= 0 ? saved.motionLevel : (saved.reducedMotion ? 'off' : 'full');
+  document.documentElement.classList.toggle('reduce-motion', motion === 'off');
+  document.documentElement.setAttribute('data-motion', motion);
   document.documentElement.setAttribute('data-theme', accent);
   document.documentElement.setAttribute('data-header-font', headerFont);
   document.documentElement.setAttribute('data-font-size', fontSize);

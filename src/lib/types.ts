@@ -153,6 +153,8 @@ export type HeaderFont = 'editorial' | 'literary' | 'classic' | 'modern' | 'mono
 /** Noesis: ink plates, ruled leaves, sky behind the page. Study: plain paper, square corners, a thin coloured line. */
 export type AppearanceLook = 'noesis' | 'study';
 /** How far the chosen accent reaches. Charts and record kinds always keep the page's own colour. */
+/** How much moves: everything; nothing on its own; only under the pointer; nothing. */
+export type MotionLevel = 'full' | 'calm' | 'hover' | 'off';
 export type AccentStrength = 'default' | 'minor' | 'moderate' | 'intense';
 export type WritingStyle = 'blank_paper' | 'ruled_notebook' | 'manuscript' | 'cornell_notes' | 'two_column_debate' | 'dialectic' | 'belief_audit' | 'source_analysis' | 'mind_map' | 'timeline';
 export type ExternalDocProvider = 'google_docs' | 'notion' | 'dropbox_paper' | 'microsoft_word' | 'markdown' | 'other';
@@ -1131,6 +1133,8 @@ export interface AppearanceSettings {
   accentStrength?: AccentStrength;
   defaultCollectionView: 'cards' | 'table';
   reducedMotion: boolean;
+  /** Missing on older saved settings; read from reducedMotion ('off' or 'full'). */
+  motionLevel?: MotionLevel;
   highContrastMode: boolean;
   /** Optional colour per loop stage (hex), overriding the theme's stage colour on its pages. */
   stageColors?: Partial<Record<StageColorKey, string>>;

@@ -183,51 +183,385 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 /* The collections as a cabinet of drawer fronts. The frame is the cabinet;
    each front slides out a little under the hand, and the dark wedge on its
    left is the side of the drawer showing as it comes out. */
-.noesis-desk-drawers { margin-top: 1.5rem; display: grid; gap: .6rem; }
-.noesis-desk-drawers__cabinet {
-  display: grid; gap: 6px; padding: 8px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  border: 1.5px solid hsl(var(--border)); border-radius: 10px;
-  background: hsl(var(--foreground) / .035);
-  box-shadow: inset 0 1px 0 hsl(var(--foreground) / .05);
-}
-.noesis-desk-drawer {
-  --tone: var(--muted-foreground);
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 3.5rem; padding: 8px 64px 8px 14px; text-align: left;
-  border: 1.2px solid hsl(var(--border)); border-radius: 4px;
-  background: linear-gradient(hsl(var(--card)), hsl(var(--card) / .86)), hsl(var(--card));
-  color: hsl(var(--foreground));
-  transition: transform 420ms var(--ease-spring, ease), box-shadow 260ms, border-color 180ms !important;
-}
-.noesis-desk-drawer[data-tone="source"] { --tone: var(--kind-source); }
-.noesis-desk-drawer[data-tone="annotation"] { --tone: var(--kind-annotation); }
-.noesis-desk-drawer[data-tone="concept"] { --tone: var(--kind-concept); }
-.noesis-desk-drawer[data-tone="inquiry"] { --tone: var(--kind-inquiry); }
-.noesis-desk-drawer[data-tone="position"] { --tone: var(--kind-position); }
-.noesis-desk-drawer[data-tone="practice"] { --tone: var(--kind-practice); }
-.noesis-desk-drawer[data-tone="work"] { --tone: var(--kind-work); }
-.noesis-desk-drawer__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: hsl(var(--tone)); }
-.noesis-desk-drawer__count { position: absolute; right: 14px; top: 9px; font-size: 13px; font-weight: 600; color: hsl(var(--foreground) / .8); }
-.noesis-desk-drawer__pull { position: absolute; right: 14px; bottom: 11px; width: 26px; height: 6px; border: 1.4px solid hsl(var(--foreground) / .35); border-radius: 4px; transition: border-color 180ms; }
-.noesis-desk-drawer:hover, .noesis-desk-drawer:focus-visible {
-  transform: translateX(6px); border-color: hsl(var(--tone) / .7); z-index: 1;
-  box-shadow: inset 6px 0 0 -2px hsl(var(--foreground) / .12), 0 8px 14px -12px hsl(var(--foreground) / .6);
-}
-.noesis-desk-drawer:hover .noesis-desk-drawer__pull { border-color: hsl(var(--tone)); }
-.noesis-desk-drawer:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-/* Opening: pulled the rest of the way, then the page turns. */
-.noesis-desk-drawer[data-pulled] { transform: translateX(16px); transition-duration: 160ms !important; box-shadow: inset 14px 0 0 -4px hsl(var(--foreground) / .16), 0 10px 18px -12px hsl(var(--foreground) / .7); }
-:root[data-look="study"]:not(.high-contrast) .noesis-desk-drawer { border-radius: 2px; box-shadow: inset 0 2px 0 hsl(var(--tone) / .5); }
-:root[data-look="study"]:not(.high-contrast) .noesis-desk-drawers__cabinet { border-radius: 4px; }
-@media (prefers-reduced-motion: reduce) { .noesis-desk-drawer { transform: none !important; } }
-.reduce-motion .noesis-desk-drawer { transform: none !important; }
+.noesis-desk-row { display: grid; gap: 1rem; margin-top: 1rem; align-items: stretch; }
+@media (min-width: 1024px) { .noesis-desk-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--lit { grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 1fr); } }
+.noesis-desk-card { padding: .9rem 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); min-width: 0; }
+.noesis-desk-card > .noesis-today-desk__tape, .noesis-desk-card > .noesis-today-desk__notebook { border: 0; padding: 0; background: none; }
+.noesis-desk-row--first { margin-top: 0; margin-bottom: 1rem; }
+.noesis-today-desk__thread[data-empty] { opacity: .85; }
+/* The desk lamp: a warm pool of light over what you are in the middle of, with the lamp's head in the corner. */
+.noesis-desk-lamp { position: relative; overflow: hidden; isolation: isolate; }
+.noesis-desk-lamp::before { content: ""; position: absolute; inset: -30% -10% auto 35%; height: 140%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 70% 0%, hsl(42 95% 62% / .2), transparent 62%); }
+.noesis-desk-lamp__lamp { position: absolute; top: .35rem; right: .9rem; width: 3.6rem; height: auto; color: hsl(var(--foreground) / .5); transform: scaleX(-1); pointer-events: none; }
+.noesis-desk-lamp__lamp path:last-child { filter: drop-shadow(-4px 8px 7px hsl(42 95% 62% / .55)); }
+:root.dark .noesis-desk-lamp::before { background: radial-gradient(ellipse at 70% 0%, hsl(42 95% 62% / .16), transparent 60%); }
+/* The shelf: book spines standing on a plank. */
+.noesis-shelf { display: grid; align-content: end; gap: .5rem; padding: .9rem 1rem .6rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); min-width: 0; }
+.noesis-shelf__top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.noesis-shelf__select { min-height: 30px; max-width: 12rem; padding: 0 .5rem; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: .78rem; color: hsl(var(--foreground)); }
+.noesis-shelf__edit { min-height: 30px; padding: 0 .6rem; border-radius: 999px; font-size: .78rem; color: hsl(var(--accent)); }
+.noesis-shelf__edit:hover { text-decoration: underline; }
+.noesis-shelf__picker { display: grid; gap: .15rem; max-height: 10.5rem; overflow-y: auto; padding: .25rem; font-size: .85rem; }
+.noesis-shelf__picker label { display: flex; gap: .5rem; align-items: center; min-height: 32px; cursor: pointer; }
+.noesis-shelf__empty { align-self: center; padding: 0 .5rem; font-size: .8rem; color: hsl(var(--muted-foreground)); }
+.noesis-shelf__books { display: flex; align-items: flex-end; gap: 4px; height: 10.5rem; padding: .9rem .25rem 0; overflow-x: auto; overflow-y: visible; scrollbar-width: thin; }
+.noesis-shelf__book { position: relative; flex: none; width: 2.7rem; height: var(--h, 85%); border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(90deg, hsl(var(--hue) 38% 34%) 0 12%, hsl(var(--hue) 42% 42%) 12% 88%, hsl(var(--hue) 38% 32%) 88%);
+  box-shadow: inset 0 6px 0 -3px hsl(var(--hue) 50% 70% / .35), inset 0 -8px 0 -5px hsl(var(--hue) 50% 70% / .35);
+  color: hsl(var(--hue) 30% 94%); transition: transform 260ms var(--ease-spring, ease-out), box-shadow 200ms; }
+.noesis-shelf__book:hover, .noesis-shelf__book:focus-visible { transform: translateY(-.7rem) rotate(-2deg); box-shadow: 0 10px 16px -10px hsl(var(--foreground) / .7); z-index: 1; }
+.noesis-shelf__book:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-shelf__spine { position: absolute; inset: .55rem 0; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px; padding-inline: 2px; text-align: start; }
+.noesis-shelf__title, .noesis-shelf__author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.noesis-shelf__title { font: italic 600 .74rem/1.15 var(--font-headline, Georgia, serif); }
+.noesis-shelf__author { font-size: .58rem; line-height: 1.1; opacity: .78; letter-spacing: .02em; }
+.noesis-shelf__marks { position: absolute; top: -.5rem; left: 50%; transform: translateX(-50%); min-width: 1.1rem; padding: 0 .2rem; border-radius: 999px; font-size: .62rem; line-height: 1.1rem; background: hsl(var(--kind-annotation)); color: hsl(var(--background)); }
+.noesis-shelf__book--ghost { display: grid; place-items: center; width: 2.1rem; height: 72%; background: none; box-shadow: none; border: 1.5px dashed hsl(var(--foreground) / .3); color: hsl(var(--muted-foreground)); }
+.noesis-shelf__book--ghost:has(.noesis-shelf__spine) { width: 2.6rem; height: 90%; }
+.noesis-shelf__book--ghost .noesis-shelf__spine { color: hsl(var(--muted-foreground)); inset-block: 2rem .5rem; }
+.noesis-shelf__plank { height: 9px; margin-inline: -.4rem; border-radius: 2px; background: linear-gradient(hsl(30 30% 45%), hsl(30 30% 32%)); box-shadow: 0 4px 8px -4px hsl(var(--foreground) / .5); }
+:root[data-motion="off"] .noesis-shelf__book { transition: none; transform: none !important; }
+:root[data-look="study"]:not(.high-contrast) .noesis-shelf__book { border-radius: 1px; }
 
 /* ---------- Thinking Room, in the app ---------- */
-.noesis-room-frame { position: relative; border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; background: hsl(var(--card)); }
-.noesis-room-frame__view { display: block; width: 100%; height: clamp(440px, calc(100dvh - 21rem), 760px); border: 0; }
-@media (max-width: 767px) { .noesis-room-frame__view { height: clamp(420px, calc(100dvh - 19rem), 640px); } }
+.noesis-room-spot { min-height: 60vh; }
+/* Full-bleed: the frame is placed by ThinkingRoomFrame over the whole content area. */
+.noesis-room-frame { z-index: 5; overflow: hidden; background: hsl(var(--background)); }
+.noesis-room-frame__view { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Phones: task pages keep their one-line instruction under the title. */
 @media (max-width: 767px) {
   .noesis-app-main .noesis-page-header--mobile-compact.noesis-page-header--mobile-describe .noesis-page-description { display: block; margin-top: .35rem; font-size: .875rem; line-height: 1.45; }
+}
+
+/* ---------- The place: daylight, night sky, paper ---------- */
+/* Noesis by day: warm light from the top right, like a window, and two soft
+   shafts that drift very slowly across it. */
+.noesis-place__daylight { position: absolute; inset: 0; display: none; overflow: hidden;
+  background: radial-gradient(70vw 55vh at 92% -8%, hsl(42 95% 78% / .32), transparent 70%), radial-gradient(40vw 30vh at 8% 0%, hsl(205 70% 85% / .14), transparent 70%); }
+:root[data-look="noesis"]:not(.dark):not(.high-contrast) .noesis-place__daylight { display: block; }
+.noesis-place__daylight span { position: absolute; top: -20vh; width: 22vw; height: 140vh; right: 18vw; transform: rotate(28deg);
+  background: linear-gradient(90deg, transparent, hsl(45 100% 88% / .16), transparent); filter: blur(10px); animation: noesis-shaft 46s ease-in-out infinite alternate; }
+.noesis-place__daylight span + span { right: 38vw; width: 12vw; opacity: .7; animation-duration: 63s; animation-delay: -20s; }
+@keyframes noesis-shaft { from { translate: -3vw 0; opacity: .6; } to { translate: 4vw 0; opacity: 1; } }
+
+/* Noesis by night: a few stars breathe, and now and then one falls. */
+.noesis-place__twinkles { position: absolute; inset: 0 0 auto 0; height: 60vh; display: none; }
+:root[data-look="noesis"].dark:not(.high-contrast) .noesis-place__twinkles { display: block; }
+.noesis-place__twinkle { position: absolute; border-radius: 50%; background: #efe7ff; box-shadow: 0 0 6px 1px rgb(226 214 255 / .6);
+  opacity: .25; animation: noesis-twinkle ease-in-out infinite; }
+@keyframes noesis-twinkle { 0%, 100% { opacity: .2; scale: .8; } 50% { opacity: .95; scale: 1.15; } }
+.noesis-place__meteor { position: absolute; top: 8vh; left: 70vw; width: 90px; height: 1px; opacity: 0; rotate: -24deg;
+  background: linear-gradient(90deg, transparent, rgb(239 231 255 / .9)); animation: noesis-meteor 38s linear infinite 9s; }
+@keyframes noesis-meteor { 0%, 96% { opacity: 0; translate: 0 0; } 97% { opacity: 1; } 100% { opacity: 0; translate: -240px 110px; } }
+
+/* Study: lightly crumpled paper, darker creases multiplied into the day page
+   and lifted into the night one. */
+.noesis-place__paper { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+:root[data-look="study"]:not(.high-contrast) .noesis-place__paper { display: block; opacity: .2; mix-blend-mode: multiply; }
+:root[data-look="study"].dark:not(.high-contrast) .noesis-place__paper { opacity: .07; mix-blend-mode: screen; }
+
+/* Only Full motion lets the place move on its own. */
+html:not([data-motion="full"]) :is(.noesis-place__daylight span, .noesis-place__twinkle, .noesis-place__meteor) { animation: none !important; }
+html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
+@media (prefers-reduced-motion: reduce) { :is(.noesis-place__daylight span, .noesis-place__twinkle, .noesis-place__meteor) { animation: none !important; } .noesis-place__meteor { display: none; } }
+
+/* ---------- The confidence fire, flaring ---------- */
+/* The Position fire (ConfidenceEmber, src/lib/fire.ts) is the one drawing for
+   confidence. Here is only what a list adds to it: a flaring row's words turn
+   the fire's colour, and a card's fire answers the hover. */
+.noesis-heat-row--flame { grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
+.noesis-heat-row--flame[data-flare] .text-muted-foreground { color: hsl(14 70% 58%); }
+.noesis-card-flame { display: flex; align-items: flex-end; gap: .6rem; }
+.noesis-card-flame[data-flare] p { color: hsl(14 70% 58%); }
+
+/* ---------- The caliper ---------- */
+.noesis-caliper { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); }
+.noesis-caliper__top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.noesis-caliper__count { font-size: .8rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.noesis-caliper__count b { color: hsl(var(--foreground)); font-size: 1rem; }
+.noesis-caliper__tool { width: 100%; max-width: 30rem; height: auto; overflow: visible; }
+.noesis-caliper__beam { fill: hsl(210 10% 78%); stroke: hsl(210 8% 45%); stroke-width: 1; }
+.noesis-caliper__tool line { stroke: hsl(210 8% 30%); stroke-width: 1; }
+.noesis-caliper__tool text { font-size: 6px; fill: hsl(210 8% 25%); text-anchor: middle; }
+.noesis-caliper__jaw { fill: hsl(210 9% 70%); stroke: hsl(210 8% 40%); stroke-width: 1; }
+.noesis-caliper__slider rect { fill: hsl(43 55% 55%); stroke: hsl(43 40% 32%); stroke-width: 1; }
+.noesis-caliper__slider { transition: transform 420ms var(--ease-spring, ease-out); }
+:root[data-motion="off"] .noesis-caliper__slider { transition: none; }
+.noesis-caliper__words { display: flex; flex-wrap: wrap; gap: .15rem .3rem; font-family: var(--font-headline, Georgia, serif); font-size: 1.02rem; line-height: 1.7; }
+.noesis-caliper__words button { padding: 0 .15rem; border-radius: 3px; color: hsl(var(--foreground)); transition: color 160ms, opacity 160ms; }
+.noesis-caliper__words button:hover { background: hsl(var(--muted)); }
+.noesis-caliper__words button[aria-pressed="true"] { color: hsl(var(--muted-foreground)); opacity: .55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.noesis-caliper__words button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.noesis-caliper__hint { font-size: .78rem; color: hsl(var(--muted-foreground)); }
+.noesis-boundary-hint { font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .4rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
+
+/* ---------- Inquiry card scale ---------- */
+.noesis-card-scale { margin: 0 0 .75rem; }
+.noesis-card-scale__line { font-size: .8rem; color: hsl(var(--muted-foreground)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.noesis-card-scale__line b { color: hsl(var(--kind-inquiry)); }
+.noesis-card-scale__empty { margin-bottom: .75rem; font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .45rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
+
+/* ---------- Card hover motions (Full and Hover only; phones play once in view) ---------- */
+.noesis-fortnight { display: flex; gap: 4px; margin-top: .7rem; }
+.noesis-fortnight i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid hsl(var(--stage, var(--accent)) / .55); }
+.noesis-fortnight i[data-state="kept"] { background: hsl(var(--stage, var(--accent))); border-color: hsl(var(--stage, var(--accent))); }
+.noesis-fortnight i[data-state="none"] { border-color: hsl(var(--foreground) / .15); }
+.noesis-fortnight i[data-today] { outline: 1.5px solid hsl(var(--foreground) / .6); outline-offset: 2px; }
+.noesis-concept-caliper { display: block; width: 100%; height: 14px; margin-bottom: .45rem; }
+.noesis-concept-caliper__beam { fill: hsl(var(--foreground) / .12); }
+.noesis-concept-caliper__jaw { fill: hsl(var(--kind-concept) / .7); }
+.noesis-concept-caliper__slider { transition: transform 520ms var(--ease-spring, ease-out); }
+.noesis-annotation-ruled mark, .noesis-annotation-ruled { --sweep: 0%; }
+
+:root:is([data-motion="full"], [data-motion="hover"]) {
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-fire__burn { animation: noesis-flame-rise 1.4s ease-in-out forwards; }
+  & .noesis-position-card:is(:hover, :focus-within, [data-play]) .noesis-fire[data-flare] .noesis-fire__burn { animation-name: noesis-flame-flare; }
+  & .noesis-annotation-card:is(:hover, :focus-within, [data-play]) .noesis-annotation-ruled > :first-child { animation: noesis-ann-sweep .9s ease-out forwards; }
+  & .noesis-concept-card:is(:hover, :focus-within, [data-play]) .noesis-concept-caliper__slider { transform: translateX(150px); }
+  & .noesis-praxis-card:is(:hover, :focus-within, [data-play]) .noesis-fortnight i { animation: noesis-fort-pop .42s var(--ease-spring, ease-out) var(--d) both; }
+  & .noesis-praxis-card:is(:hover, :focus-within, [data-play]) .noesis-fortnight i[data-today] { animation: noesis-fort-pop .42s var(--ease-spring, ease-out) var(--d) both, noesis-fort-today 1.2s ease-in-out calc(var(--d) + .5s) 2; }
+}
+.noesis-annotation-ruled > :first-child { background-image: linear-gradient(transparent 58%, hsl(var(--kind-annotation) / .32) 58%, hsl(var(--kind-annotation) / .32) 92%, transparent 92%); background-repeat: no-repeat; background-size: 0% 100%; }
+@keyframes noesis-ann-sweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes noesis-flame-rise { 0% { transform: scale(1, 1); } 25% { transform: scale(.94, 1.14); } 45% { transform: scale(1.04, 1.06); } 65% { transform: scale(.97, 1.12); } 100% { transform: scale(1, 1.08); } }
+@keyframes noesis-flame-flare { 0% { transform: scale(1, 1); } 25% { transform: scale(1.16, 1.12); } 45% { transform: scale(1.06, 1.02); } 65% { transform: scale(1.2, 1.1); } 100% { transform: scale(1.12, 1.06); } }
+@keyframes noesis-fort-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes noesis-fort-today { 50% { transform: scale(1.3); } }
+
+/* ── Artifact constellations: the Artifacts' twin of the Atlas regions ── */
+.noesis-artifact-map__lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; transition: opacity .3s ease; }
+.noesis-artifact-map__lines line { stroke: #cdd6f4; stroke-opacity: .55; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-opacity .3s ease, stroke-width .3s ease; }
+.noesis-artifact-map__lines line[data-lit] { stroke: #f3e3bd; stroke-opacity: .95; stroke-width: 1.8; }
+.noesis-artifact-map__constellation {
+  position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: baseline; gap: .4rem;
+  padding: .2rem .6rem; border-radius: 999px; font-family: var(--font-display, Georgia, serif); font-style: italic; font-weight: 700;
+  font-size: 1.05rem; letter-spacing: .02em; color: #e9ddc5; text-shadow: 0 1px 10px #0a0e17; white-space: nowrap; transition: opacity .3s ease, color .2s ease;
+}
+.noesis-artifact-map__constellation small { font: 600 .7rem/1 var(--font-sans, system-ui); font-style: normal; color: #9aa3bd; }
+.noesis-artifact-map__constellation:hover, .noesis-artifact-map__constellation[aria-pressed='true'] { color: #fff3d6; background: #ffffff10; }
+.noesis-artifact-map__constellation:focus-visible { outline: 2px solid #e9ddc5; outline-offset: 2px; }
+.noesis-artifact-map__sigil { position: absolute; left: 50%; top: 50%; pointer-events: none; transition: opacity .25s ease; }
+.noesis-artifact-map__star {
+  position: relative; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff9ec 0 22%, color-mix(in srgb, var(--tone, #e9ddc5) 85%, white) 34%, transparent 72%);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--tone, #e9ddc5) 45%, transparent);
+}
+.noesis-artifact-map__figure[data-focused] .noesis-artifact-map__star { box-shadow: 0 0 0 1.5px #f3e3bd, 0 0 20px 5px color-mix(in srgb, var(--tone, #e9ddc5) 60%, transparent); }
+button.noesis-artifact-map__figure { transition: filter .2s ease; }
+button.noesis-artifact-map__figure:focus-visible { outline: 2px solid #e9ddc5; outline-offset: 2px; }
+
+/* Arrival: stars light one after another, then each constellation's lines draw themselves in. */
+:root:is([data-motion="full"], [data-motion="calm"]) .noesis-artifact-map__star-wrap { animation: noesis-star-arrive .7s cubic-bezier(.2,.9,.25,1.2) both; animation-delay: var(--d, 0s); }
+:root:is([data-motion="full"], [data-motion="calm"]) .noesis-artifact-map__lines line { stroke-dashoffset: 1; animation: noesis-line-draw 1s cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, .4s); }
+:root[data-motion="full"] .noesis-artifact-map__star { animation: noesis-star-twinkle var(--tw, 3.4s) ease-in-out infinite; }
+@keyframes noesis-star-arrive { from { opacity: 0; transform: scale(.4); filter: brightness(2.2); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes noesis-line-draw { to { stroke-dashoffset: 0; } }
+@keyframes noesis-star-twinkle { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45) drop-shadow(0 0 3px #fff4d8); } }
+
+/* ── Ask Noesis: the reading table ── */
+.noesis-table {
+  --wood-1: #3a2d22; --wood-2: #241b15; --card-paper: #efe6d2; --card-ink: #2b2520; --pin-paper: #fffdf5; --thread: #c9463f;
+  container-type: inline-size; position: relative; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, var(--wood-1), var(--wood-2) 72%);
+  box-shadow: inset 0 0 120px #0008, 0 30px 60px -32px #000c;
+}
+:root:not(.dark) .noesis-table { --wood-1: #b78c5e; --wood-2: #7c5838; box-shadow: inset 0 0 120px #0005, 0 30px 60px -32px #0007; }
+.noesis-table::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .28;
+  background: repeating-linear-gradient(92deg, #0000 0 22px, #ffffff07 22px 24px), repeating-linear-gradient(88deg, #0000 0 60px, #00000016 60px 63px); }
+.noesis-table__arena { position: relative; min-height: 560px; }
+.noesis-table__lamp { position: absolute; inset: -30% -10% auto; height: 120%; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at 50% 34%, #ffd9902e, #0000 55%); }
+.noesis-table__threads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.noesis-table__threads path { fill: none; stroke: var(--thread); stroke-width: 1.3; opacity: .8; stroke-dasharray: 1; stroke-dashoffset: 0; }
+:root:is([data-motion="full"], [data-motion="calm"]) .noesis-table__threads path { stroke-dashoffset: 1; animation: noesis-thread .7s .12s ease forwards; }
+@keyframes noesis-thread { to { stroke-dashoffset: 0; } }
+
+.noesis-table__question {
+  position: absolute; left: 50%; top: 50%; z-index: 3; width: min(430px, 44%); transform: translate(-50%, -50%);
+  background: var(--card-paper); color: var(--card-ink); border-radius: 6px; padding: 1.3rem 1.4rem 1rem;
+  box-shadow: 0 18px 40px -12px #000c, inset 0 2px 0 #fff6;
+  background-image: repeating-linear-gradient(#0000 0 1.75rem, #a8302c24 1.75rem calc(1.75rem + 1px)); background-position: 0 3.05rem;
+}
+.noesis-table__question::before { content: ""; position: absolute; left: 2.3rem; top: 0; bottom: 0; width: 1px; background: #c9463f55; }
+.noesis-table__eyebrow { font: 600 .66rem/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8a5a3a; }
+.noesis-table__question textarea { display: block; width: 100%; min-height: 5.25rem; margin-top: .35rem; border: 0; background: none; resize: vertical; outline: none;
+  padding: 0 0 0 1.3rem; color: var(--card-ink); font: italic 600 1.3rem/1.75rem "Playfair Display", Georgia, serif; }
+.noesis-table__question textarea::placeholder { color: #8a7b6b; }
+.noesis-table__question:focus-within { box-shadow: 0 18px 40px -12px #000c, 0 0 0 2px #e7b75f; }
+.noesis-table__question-foot { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; font: 500 .7rem "JetBrains Mono", ui-monospace, monospace; color: #7a6a5a; }
+.noesis-table__stamp { margin-left: auto; }
+.noesis-table__stamp .noesis-ai-trigger {
+  border: 2px solid #9b2f2a !important; color: #9b2f2a !important; background: transparent !important; box-shadow: none !important;
+  border-radius: 4px; min-height: 2.2rem; padding: 0 1rem; font: 700 .8rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase;
+  transform: rotate(-3deg); transition: transform .2s cubic-bezier(.2,.9,.25,1.2), background-color .2s;
+}
+.noesis-table__stamp .noesis-ai-trigger svg { display: none; }
+.noesis-table__stamp .noesis-ai-trigger:hover:not(:disabled) { transform: rotate(-1deg) scale(1.06); background: #9b2f2a14 !important; }
+.noesis-table__stamp .noesis-ai-trigger:active:not(:disabled) { transform: rotate(-6deg) scale(.93); }
+.noesis-table__stamp .noesis-ai-trigger:disabled { opacity: .45; cursor: not-allowed; }
+.noesis-table__stamp .noesis-ai-trigger:focus-visible { outline: 2px solid #9b2f2a; outline-offset: 3px; }
+
+.noesis-table__card {
+  position: absolute; z-index: 2; width: 13rem; text-align: left; border: 0; border-top: 6px solid var(--tab); border-radius: 3px;
+  padding: .7rem .8rem .85rem; background: #fbf6ea; color: #3a3029; font: italic 400 .95rem/1.35 Spectral, Georgia, serif;
+  box-shadow: 0 10px 20px -10px #000b; transform: rotate(var(--r)); transition: transform .35s cubic-bezier(.2,.9,.25,1.2), box-shadow .3s;
+}
+.noesis-table__card span { display: block; margin-bottom: .3rem; font: 500 .6rem "JetBrains Mono", ui-monospace, monospace; font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: #9a8a7a; }
+.noesis-table__card:hover { transform: rotate(0deg) translateY(-6px) scale(1.04); box-shadow: 0 22px 30px -14px #000c; z-index: 4; }
+.noesis-table__card[aria-pressed="true"] { box-shadow: 0 0 0 2px #e7b75f, 0 10px 20px -10px #000b; }
+.noesis-table__card:focus-visible { outline: 2px solid #e7b75f; outline-offset: 3px; }
+
+.noesis-table__pins { margin: 0; padding: 0; list-style: none; }
+.noesis-table__pin {
+  position: absolute; z-index: 3; width: 11rem; padding: .6rem 1.6rem .7rem .7rem; border-radius: 2px; background: var(--pin-paper); color: #2b2520;
+  font: 400 .84rem/1.3 Spectral, Georgia, serif; box-shadow: 0 10px 18px -8px #000c; transform: rotate(var(--r));
+}
+:root:is([data-motion="full"], [data-motion="calm"]) .noesis-table__pin { animation: noesis-pin-in .55s cubic-bezier(.2,.9,.25,1.2) both; }
+@keyframes noesis-pin-in { from { transform: translateY(40px) rotate(0deg) scale(.7); opacity: 0; } }
+.noesis-table__pin::before { content: ""; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8f7a, #a8302c); box-shadow: 0 2px 3px #0008; }
+.noesis-table__pin small { display: flex; align-items: center; gap: .4rem; margin-bottom: .25rem; font: 500 .58rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #8a7a6a; }
+.noesis-table__pin small i, .noesis-table__chip i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--k); flex: none; }
+.noesis-table__pin > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.noesis-table__pin > button { position: absolute; right: .2rem; top: .2rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; color: #9a8a8a; }
+.noesis-table__pin > button:hover { background: #0000000f; color: #2b2520; }
+.noesis-table__pin--more { padding: .55rem .8rem; width: auto; }
+.noesis-table__pin--more button { font: 500 .78rem Spectral, Georgia, serif; text-decoration: underline; text-underline-offset: 3px; }
+
+.noesis-table__shelf { position: relative; z-index: 3; display: grid; gap: .55rem; padding: .9rem 1.1rem 1.1rem; background: linear-gradient(#0000, #00000080 30%); }
+.noesis-table__search { display: flex; align-items: center; gap: .5rem; max-width: 26rem; min-height: 2.5rem; padding: 0 .85rem; border-radius: 999px; background: #00000055; border: 1px solid #ffffff22; color: #f1e8d8; }
+.noesis-table__search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: inherit; font-size: .9rem; }
+.noesis-table__search input::placeholder { color: #f1e8d899; }
+.noesis-table__search:focus-within { border-color: #e7b75f; }
+.noesis-table__row { display: flex; align-items: center; gap: .5rem; overflow-x: auto; padding: .15rem 0 .25rem; scrollbar-width: thin; }
+.noesis-table__row-label { flex: none; font: 500 .62rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #f1e8d8aa; }
+.noesis-table__chip { flex: none; display: inline-flex; align-items: center; gap: .45rem; max-width: 18rem; min-height: 2.25rem; padding: 0 .8rem; border-radius: 999px;
+  border: 1px solid #ffffff26; background: #00000059; color: #f1e8d8; font-size: .85rem; transition: transform .2s cubic-bezier(.2,.9,.25,1.2), border-color .2s, background-color .2s; }
+.noesis-table__chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.noesis-table__chip:hover { transform: translateY(-2px); border-color: #ffffff55; }
+.noesis-table__chip--on { border-color: var(--k); background: #ffffff14; }
+.noesis-table__chip--suggested { border-style: dashed; border-color: #e7b75f99; background: #e7b75f14; }
+.noesis-table__chip--all { color: #ffe2a8; border-color: #e7b75f66; }
+.noesis-table__chip:focus-visible { outline: 2px solid #e7b75f; outline-offset: 2px; }
+.noesis-table__empty { font-size: .85rem; color: #f1e8d8aa; }
+
+/* The workspace gives every field a background of its own (prototype-skin.css);
+   on the table the question is written on the card and the search sits in the
+   shelf's own pill, so both stay clear. */
+.noesis-app-main .noesis-table :is(.noesis-table__question textarea, .noesis-table__search input) { background: transparent !important; border: 0 !important; box-shadow: none !important; } /* !important: the workspace rule is (0,6,1) */
+
+/* A narrower table stacks: the question first, then the cards to pick up, then what is pinned. */
+@container (max-width: 900px) {
+  .noesis-table__arena { --threads: off; display: flex; flex-direction: column; gap: .8rem; min-height: 0; padding: 1rem 1rem .4rem; }
+  .noesis-table__threads { display: none; }
+  .noesis-table__question { position: relative; left: auto; top: auto; transform: none; width: 100%; }
+  .noesis-table__cards { display: flex; gap: .6rem; overflow-x: auto; margin: 0 -1rem; padding: .4rem 1rem .8rem; }
+  .noesis-table__card { position: relative; left: auto !important; top: auto !important; flex: none; width: 11.5rem; }
+  .noesis-table__pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem .7rem; padding-top: .4rem; }
+  .noesis-table__pins:empty { display: none; }
+  .noesis-table__pin { position: relative; left: auto !important; top: auto !important; width: auto; }
+}
+
+/* Row two holds three instruments: the loop today, positions under heat, and the check-in. */
+.noesis-desk-card > .noesis-loop-today { border: 0; padding: 0; background: none; box-shadow: none; }
+@media (min-width: 1024px) { .noesis-desk-row--three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--three > .noesis-desk-card--loop { grid-column: 1 / -1; } }
+@media (min-width: 1280px) { .noesis-desk-row--three { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--three > .noesis-desk-card--loop { grid-column: auto; } }
+
+/* Annotations, By source: each source a heading over its own notebook pages. */
+.noesis-annotation-sources { display: grid; gap: var(--space-6, 1.5rem); }
+.noesis-annotation-source__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-bottom: var(--space-3, .75rem); padding-bottom: .4rem; border-bottom: 1px solid hsl(var(--border)); }
+.noesis-annotation-source__head h2 { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 1.2rem; font-weight: 600; font-style: italic; }
+.noesis-annotation-source__head span { color: hsl(var(--muted-foreground)); font-size: .875rem; }
+
+/* The inquiry card's scale: the record page's drawing at card size. */
+.noesis-scale--card svg { display: block; width: 100%; height: auto; max-width: none; overflow: visible; }
+.noesis-scale--beam svg { max-height: 8.5rem; }
+.noesis-scale--card .noesis-springs { gap: .25rem; }
+.noesis-scale--card .noesis-spring svg { max-height: 7.5rem; }
+.noesis-scale--card .noesis-spring__cap { grid-auto-flow: column; align-items: center; gap: .35rem; }
+.noesis-scale--card .noesis-letter { width: 20px; height: 20px; background: hsl(var(--kind-inquiry)); }
+.noesis-scale--card .noesis-meter { gap: .3rem; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.noesis-scale--card .noesis-row { min-width: 0; margin: 0; padding: .3rem .45rem; gap: .5rem; font-size: .8rem; }
+.noesis-scale--card .noesis-row__text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.noesis-scale--card .noesis-meter__bar { width: 64px; }
+/* The card's lean says which steps of the inquiry are behind it. */
+.noesis-inquiry-steps { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; font-size: .8rem; color: hsl(var(--muted-foreground)); }
+.noesis-inquiry-steps ol { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.noesis-inquiry-steps li { width: 1.6rem; height: 5px; border-radius: 3px; background: hsl(var(--foreground) / .14); }
+.noesis-inquiry-steps li[data-done] { background: hsl(var(--kind-inquiry)); }
+.noesis-inquiry-next { margin-top: .4rem; font-size: .85rem; line-height: 1.4; }
+.noesis-inquiry-next b { font-weight: 600; color: hsl(var(--kind-inquiry)); margin-right: .35rem; }
+/* Inquiries, Board: one column per stage, each inquiry in exactly one. */
+.noesis-inquiry-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: .75rem; overflow-x: auto; padding-bottom: .5rem; scroll-snap-type: x proximity; }
+.noesis-inquiry-board > section { display: grid; align-content: start; gap: .5rem; min-width: 0; scroll-snap-align: start; padding: .6rem; border: 1px solid hsl(var(--border) / .7); border-radius: var(--radius-panel); background: hsl(var(--card) / .45); }
+.noesis-inquiry-board h2 { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 0 0 .15rem; font-size: .9rem; font-weight: 600; }
+.noesis-inquiry-board h2 span { font-weight: 400; color: hsl(var(--muted-foreground)); }
+.noesis-inquiry-board > section > p { margin: 0 0 .25rem; font-size: .75rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.noesis-inquiry-board__card { position: relative; display: grid; gap: .3rem; padding: .6rem .7rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); text-align: left; }
+.noesis-inquiry-board__card:hover { border-color: hsl(var(--kind-inquiry) / .6); }
+.noesis-inquiry-board__card h3 { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 1rem; font-weight: 600; font-style: italic; line-height: 1.3; }
+.noesis-inquiry-board__card p { margin: 0; font-size: .8rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+@media (max-width: 640px) { .noesis-inquiry-board { grid-auto-columns: 82%; scroll-snap-type: x mandatory; } }
+
+/* Positions, Calibration: stated confidence against the grounds recorded. */
+.noesis-calibration-map { display: grid; gap: .75rem; }
+.noesis-calibration-map__lede { margin: 0; font-size: .9rem; color: hsl(var(--muted-foreground)); }
+.noesis-calibration-map__lede b { color: hsl(var(--foreground)); font-weight: 600; }
+.noesis-calibration-map__plot { position: relative; max-width: 52rem; padding: .75rem; border: 1px solid hsl(var(--border) / .7); border-radius: var(--radius-panel); background: hsl(var(--card) / .6); }
+.noesis-calibration-map__plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.noesis-calibration-map__zone { fill: hsl(var(--kind-position) / .08); }
+.noesis-calibration-map__grid line { stroke: hsl(var(--foreground) / .08); stroke-width: 1; }
+.noesis-calibration-map__grid text, .noesis-calibration-map__axis { fill: hsl(var(--muted-foreground)); font-size: 11px; }
+.noesis-calibration-map__axis { font-size: 12px; }
+.noesis-calibration-map__diagonal { stroke: hsl(var(--foreground) / .35); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.noesis-calibration-map__note { fill: hsl(var(--muted-foreground)); font-size: 11px; font-style: italic; }
+.noesis-calibration-map__dot { cursor: pointer; outline: none; }
+.noesis-calibration-map__hit { fill: transparent; }
+.noesis-calibration-map__mark { fill: hsl(var(--kind-position) / .55); stroke: hsl(var(--card)); stroke-width: 2; transition: r 160ms ease; }
+.noesis-calibration-map__dot[data-flaring] .noesis-calibration-map__mark { fill: hsl(var(--kind-position)); }
+.noesis-calibration-map__dot:is([data-active], :focus-visible) .noesis-calibration-map__mark { stroke: hsl(var(--foreground)); r: 8; }
+.noesis-calibration-map__label { fill: hsl(var(--foreground)); font-size: 11.5px; paint-order: stroke; stroke: hsl(var(--card)); stroke-width: 3px; }
+.noesis-calibration-map__tip { position: absolute; z-index: 2; display: grid; gap: .15rem; max-width: 17rem; padding: .5rem .65rem; transform: translate(14px, -50%); border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); font-size: .8rem; line-height: 1.35; pointer-events: none; box-shadow: 0 6px 20px hsl(0 0% 0% / .25); }
+.noesis-calibration-map__tip[data-flip] { transform: translate(calc(-100% - 14px), -50%); }
+.noesis-calibration-map__tip span { color: hsl(var(--muted-foreground)); }
+.noesis-calibration-map__unplaced h2 { display: flex; gap: .5rem; align-items: baseline; margin: 0; font-size: .95rem; font-weight: 600; }
+.noesis-calibration-map__unplaced h2 span, .noesis-calibration-map__unplaced p { color: hsl(var(--muted-foreground)); font-weight: 400; }
+.noesis-calibration-map__unplaced p { margin: .1rem 0 .5rem; font-size: .85rem; }
+.noesis-calibration-map__unplaced ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.noesis-calibration-map__unplaced button { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .3rem .8rem; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--card)); font-size: .85rem; text-align: left; }
+.noesis-calibration-map__unplaced button:hover { border-color: hsl(var(--kind-position) / .6); }
+.noesis-calibration-map__unplaced button span { color: hsl(var(--muted-foreground)); font-size: .8rem; }
+/* Positions card: the grounds behind the flame, and a way to test a flaring one. */
+.noesis-position-grounds { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-top: .6rem; font-size: .8rem; color: hsl(var(--muted-foreground)); }
+.noesis-position-grounds button { position: relative; z-index: 1; margin-left: auto; }
+
+/* Practices, Fortnight: one line per routine, the last fourteen days across. */
+.noesis-ledger { display: grid; gap: 2px; padding: .5rem; border: 1px solid hsl(var(--border) / .7); border-radius: var(--radius-panel); background: hsl(var(--card) / .6); overflow-x: auto; }
+.noesis-ledger__row { display: grid; grid-template-columns: minmax(10rem, 1.2fr) auto 7.5rem; align-items: center; gap: .75rem; min-width: 38rem; padding: .45rem .5rem; border-radius: calc(var(--radius-panel) - 2px); }
+.noesis-ledger__row:not(.noesis-ledger__head):hover { background: hsl(var(--foreground) / .04); }
+.noesis-ledger__row[data-status]:not([data-status="active"]) { opacity: .7; }
+.noesis-ledger__head { font-size: .75rem; color: hsl(var(--muted-foreground)); padding-block: .2rem; }
+.noesis-ledger__name { display: grid; min-width: 0; }
+.noesis-ledger__name button { min-height: 2.25rem; text-align: left; font-family: "Playfair Display", Georgia, serif; font-size: 1rem; font-weight: 600; font-style: italic; overflow-wrap: anywhere; }
+.noesis-ledger__name button:hover { text-decoration: underline; }
+.noesis-ledger__name small { font-size: .75rem; color: hsl(var(--muted-foreground)); }
+.noesis-ledger__days { display: grid; grid-template-columns: repeat(14, 1.35rem); gap: 4px; justify-content: start; }
+.noesis-ledger__head .noesis-ledger__days span { display: grid; justify-items: center; font-size: .7rem; line-height: 1.1; }
+.noesis-ledger__head .noesis-ledger__days b { font-weight: 400; opacity: .7; }
+.noesis-ledger__head .noesis-ledger__days span[data-today] { color: hsl(var(--foreground)); font-weight: 600; }
+.noesis-ledger__days i { width: 1.35rem; height: 1.35rem; border-radius: 4px; border: 1.5px solid hsl(var(--foreground) / .15); }
+.noesis-ledger__days i[data-state="kept"] { background: hsl(var(--kind-practice)); border-color: hsl(var(--kind-practice)); }
+.noesis-ledger__days i[data-state="missed"] { border-style: dashed; border-color: hsl(var(--foreground) / .45); }
+.noesis-ledger__days i[data-today] { outline: 1.5px solid hsl(var(--foreground) / .6); outline-offset: 2px; }
+.noesis-ledger__today { display: flex; justify-content: flex-end; }
+.noesis-ledger__done { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; color: hsl(var(--muted-foreground)); }
+@media (max-width: 640px) {
+  .noesis-ledger { padding: .35rem; }
+  .noesis-ledger__row { grid-template-columns: minmax(0, 1fr) 6.25rem; min-width: 0; gap: .35rem .5rem; }
+  .noesis-ledger__name { grid-column: 1 / -1; }
+  .noesis-ledger__head > span:first-child, .noesis-ledger__head > span:last-child { display: none; }
+  .noesis-ledger__days { grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+  .noesis-ledger__days i { width: 100%; height: auto; aspect-ratio: 1; }
+  .noesis-ledger__head .noesis-ledger__days span { font-size: .6rem; }
 }

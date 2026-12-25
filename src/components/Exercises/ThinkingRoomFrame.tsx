@@ -1,38 +1,119 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { motionIsCalm } from '@/lib/motion';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { motionLevel } from '@/lib/motion';
+import { ROOM_FINDING_KINDS, type RoomFinding, type RoomFindingKind } from '@/lib/room-findings';
+import type { RoomFindingDraft } from '@/lib/use-room-findings';
+
+/** A line this browser kept in the room before kept lines were saved to the workspace. */
+export type RoomLocalLine = { text: string; at: number; game: string; prompt: string };
 
 /**
  * The Thinking Room, the walkable room of instruments, shown inside the app.
- * It is a static page served from /thinking-room/index.html on this origin. The app
- * sends it Day or Night and calm motion; the room keeps its own lines in this
- * browser, as it does on its own.
+ * It is a static page served from /thinking-room/index.html on this origin. It
+ * fills the whole content area: from where the page starts down to the bottom
+ * of the window, between the sidebar and the right edge. The app sends it Day
+ * or Night, the motion level and how much of its bottom the app's dock covers,
+ * so the room lifts its own walking bar above the dock. Pulling the desk
+ * drawers asks the app to open your records.
+ *
+ * The note board on the room's wall shows the same findings as the shelf
+ * under Your records: the app sends them in, and a line kept in the room is
+ * saved here, through the same `keep` as the shelf's own. There is one place
+ * a kept line lives.
  */
-export function ThinkingRoomFrame() {
+export function ThinkingRoomFrame({ onOpenRecords, findings, onKeep, onLocalLines }: {
+  onOpenRecords?: () => void;
+  findings?: RoomFinding[];
+  onKeep?: (draft: RoomFindingDraft) => Promise<void>;
+  onLocalLines?: (lines: RoomLocalLine[]) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const spot = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<CSSProperties | null>(null);
+  const openRecords = useRef(onOpenRecords);
+  openRecords.current = onOpenRecords;
+  const keep = useRef(onKeep);
+  keep.current = onKeep;
+  const localLines = useRef(onLocalLines);
+  localLines.current = onLocalLines;
+  const latest = useRef(findings);
+  latest.current = findings;
+
+  const sendFindings = () => {
+    const target = frame.current?.contentWindow;
+    if (!target || !latest.current) return;
+    target.postMessage({
+      type: 'noesis-room:findings',
+      findings: latest.current.map((finding) => ({ text: finding.text, game: finding.game, at: Date.parse(finding.dateCreated || '') || 0 })),
+    }, window.location.origin);
+  };
+  useEffect(sendFindings, [findings]);
+
+  const dockCover = () => {
+    let cover = 0;
+    for (const dock of document.querySelectorAll<HTMLElement>('.noesis-loop, .noesis-mobile-nav')) {
+      const rect = dock.getBoundingClientRect();
+      if (rect.height && getComputedStyle(dock).display !== 'none') cover = Math.max(cover, window.innerHeight - rect.top);
+    }
+    return Math.max(0, Math.round(cover));
+  };
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const marker = spot.current; if (!marker) return;
+      const main = marker.closest('.noesis-app-main') as HTMLElement | null;
+      const area = (main || marker).getBoundingClientRect();
+      const top = Math.max(area.top, marker.getBoundingClientRect().top + window.scrollY - window.scrollY);
+      setBox({ position: 'fixed', top, left: area.left, width: area.width, bottom: 0 });
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    if (spot.current?.parentElement) watch.observe(spot.current.parentElement);
+    window.addEventListener('resize', place);
+    return () => { watch.disconnect(); window.removeEventListener('resize', place); };
+  }, []);
 
   useEffect(() => {
     const send = () => {
       const target = frame.current?.contentWindow;
       if (!target) return;
       const root = document.documentElement;
-      target.postMessage({ type: 'noesis-room:theme', night: root.classList.contains('dark'), calm: motionIsCalm() }, window.location.origin);
+      target.postMessage({ type: 'noesis-room:theme', night: root.classList.contains('dark'), motion: motionLevel(), bottomInset: dockCover() }, window.location.origin);
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === 'noesis-room:ready') send();
+      const data = event.data;
+      if (data?.type === 'noesis-room:ready') {
+        send(); sendFindings();
+      }
+      if (data?.type === 'noesis-room:local' && Array.isArray(data.lines)) {
+        localLines.current?.(data.lines.filter((line: unknown): line is RoomLocalLine =>
+          !!line && typeof (line as RoomLocalLine).text === 'string' && (line as RoomLocalLine).text.trim() !== ''
+          && typeof (line as RoomLocalLine).game === 'string' && typeof (line as RoomLocalLine).prompt === 'string'));
+      }
+      if (data?.type === 'noesis-room:open-records') openRecords.current?.();
+      if (data?.type === 'noesis-room:keep' && keep.current && typeof data.text === 'string' && data.text.trim()) {
+        const kind: RoomFindingKind = (ROOM_FINDING_KINDS as readonly string[]).includes(data.kind) ? data.kind : 'answer';
+        const reply = (ok: boolean, error?: string) => frame.current?.contentWindow?.postMessage({ type: 'noesis-room:kept', ok, error }, window.location.origin);
+        keep.current({ kind, text: String(data.text).slice(0, 1000), prompt: String(data.prompt || '').slice(0, 500), game: String(data.game || 'The Thinking Room').slice(0, 120) })
+          .then(() => reply(true), (cause: unknown) => reply(false, cause instanceof Error ? cause.message : undefined));
+      }
     };
     window.addEventListener('message', onMessage);
+    window.addEventListener('resize', send);
     const watch = new MutationObserver(send);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look'] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look', 'data-motion'] });
+    const late = window.setTimeout(send, 600);
     send();
-    return () => { window.removeEventListener('message', onMessage); watch.disconnect(); };
+    return () => { window.removeEventListener('message', onMessage); window.removeEventListener('resize', send); watch.disconnect(); window.clearTimeout(late); };
   }, []);
 
   return (
-    <div className="noesis-room-frame">
-      <iframe ref={frame} src="/thinking-room/index.html" title="The Thinking Room" className="noesis-room-frame__view" />
+    <div ref={spot} className="noesis-room-spot">
+      <div className="noesis-room-frame" style={box || undefined}>
+        <iframe ref={frame} src="/thinking-room/index.html" title="The Thinking Room" className="noesis-room-frame__view" />
+      </div>
     </div>
   );
 }

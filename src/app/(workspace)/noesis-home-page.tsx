@@ -749,6 +749,7 @@ export function ReadexWorkspace({
         interfaceShape: appearanceSettings.interfaceShape,
         look: appearanceSettings.look,
         accentStrength: appearanceSettings.accentStrength,
+        motionLevel: appearanceSettings.motionLevel,
         defaultCollectionView: appearanceSettings.defaultCollectionView,
         highContrastMode: appearanceSettings.highContrastMode,
         reducedMotion: appearanceSettings.reducedMotion,
@@ -760,7 +761,7 @@ export function ReadexWorkspace({
     applyTheme();
     mediaQuery.addEventListener('change', applyTheme);
     return () => mediaQuery.removeEventListener('change', applyTheme);
-  }, [appearanceSettings.defaultCollectionView, appearanceSettings.fontSize, appearanceSettings.headerFont, appearanceSettings.highContrastMode, appearanceSettings.interfaceShape, appearanceSettings.look, appearanceSettings.accentStrength, appearanceSettings.reducedMotion, appearanceSettings.stageColors, loading.requirements.appearance, loading.requirements.preferences, preferences.themeMode, preferences.accentTheme]);
+  }, [appearanceSettings.defaultCollectionView, appearanceSettings.fontSize, appearanceSettings.headerFont, appearanceSettings.highContrastMode, appearanceSettings.interfaceShape, appearanceSettings.look, appearanceSettings.accentStrength, appearanceSettings.reducedMotion, appearanceSettings.motionLevel, appearanceSettings.stageColors, loading.requirements.appearance, loading.requirements.preferences, preferences.themeMode, preferences.accentTheme]);
 
   useEffect(() => {
     lastReadyRouteContentRef.current = null;

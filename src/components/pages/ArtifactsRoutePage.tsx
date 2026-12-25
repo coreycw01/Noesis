@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { History, Plus } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
 import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
@@ -30,7 +30,9 @@ import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
-import { allQuestions } from '@/lib/readex';
+import { allQuestions, conceptKey } from '@/lib/readex';
+import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas-diagnostics';
+import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
 import { normalizeSearchText, searchMatches } from '@/lib/search';
 import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
@@ -163,10 +165,39 @@ type EditableArtifact = Artifact & { recordRevision?: number };
 type ArtifactSummary = Pick<Artifact, 'id' | 'title' | 'dateUpdated'> & Partial<Pick<Artifact, 'nodes' | 'links'>>;
 type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
 
+/* The last list seen, so a return visit shows the sky at once and refreshes it
+   quietly behind (Atlas feels instant because its data is already loaded).
+   Held in memory for this tab and in session storage for a reload; it is
+   per account and goes when the tab closes. */
+const artifactListCache = new Map<string, ArtifactPage>();
+const CONSTELLATION_KEY = 'noesis:artifact-constellations';
+const artifactCacheKey = (uid: string) => `noesis:artifacts-list:${uid}`;
+function readStoredArtifactCache(uid: string): ArtifactPage | null {
+  try {
+    const stored = window.sessionStorage.getItem(artifactCacheKey(uid));
+    const value: unknown = stored ? JSON.parse(stored) : null;
+    if (value && typeof value === 'object' && Array.isArray((value as ArtifactPage).records)) return value as ArtifactPage;
+  } catch { /* A missing cache only means the first paint waits for the list. */ }
+  return null;
+}
+function writeArtifactCache(uid: string, page: ArtifactPage) {
+  artifactListCache.set(uid, page);
+  try { window.sessionStorage.setItem(artifactCacheKey(uid), JSON.stringify(page)); } catch { /* Storage full or blocked: memory still holds it. */ }
+}
+
 export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: {
   uid: string; offline: boolean; reviewMode: boolean;
 } & Parameters<typeof artifactSources>[0]) {
-  const records = new Map(artifactSources(collection).map((record) => [artifactRecordKey(record), record]));
+  const sources = artifactSources(collection);
+  const records = new Map(sources.map((record) => [artifactRecordKey(record), record]));
+  /* Each record's Atlas regions, through its concepts, with its own words as a weaker hint. */
+  const { concepts, vault, practices, questions } = collection;
+  const regionsByConcept = useMemo(() => conceptRegionNames({ concepts, vault, practices, questions }), [concepts, vault, practices, questions]);
+  const recordRegions = new Map(sources.map((record) => [artifactRecordKey(record), {
+    regions: [...new Set(record.concepts.flatMap((name) => regionsByConcept.get(conceptKey(name)) || []))],
+    textRegions: regionNamesForText(record.title),
+  }]));
+  const [constellations, setConstellations] = useState<ConstellationChoices>(emptyConstellationChoices);
   const [opened, setOpened] = useState<{ artifact: EditableArtifact; editing: boolean } | null>(null);
   const [pins, setPins] = useState<readonly string[]>([]);
   /* The sky is what Artifacts opens on: the whole night at once, each artifact
@@ -174,8 +205,8 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
      pinning, which a figure hanging in a sky has no room for. */
   const [view, setView] = useState<'sky' | 'shelf'>('sky');
   const [line, setLine] = useState<Record<string, boolean>>({});
-  const [page, setPage] = useState<ArtifactPage>(() => ({ records: offline ? readDemoSession(uid).artifacts : [], next: null }));
-  const [loading, setLoading] = useState(!offline);
+  const [page, setPage] = useState<ArtifactPage>(() => offline ? { records: readDemoSession(uid).artifacts, next: null } : artifactListCache.get(uid) || { records: [], next: null });
+  const [loading, setLoading] = useState(() => !offline && !artifactListCache.has(uid));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -183,6 +214,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     try {
       setPins(readArtifactPins(window.localStorage.getItem(ARTIFACT_PIN_KEY)));
       setLine(readArtifactLines(window.localStorage.getItem(ARTIFACT_LINE_KEY)));
+      setConstellations(parseConstellationChoices(window.localStorage.getItem(CONSTELLATION_KEY)));
     } catch { /* Optional per-device preferences. */ }
   }, []);
 
@@ -193,6 +225,16 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       return next;
     });
   }
+
+  function chooseConstellations(update: (current: ConstellationChoices) => ConstellationChoices) {
+    setConstellations((current) => {
+      const next = update(current);
+      try { window.localStorage.setItem(CONSTELLATION_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
+      return next;
+    });
+  }
+  const suggestedFor = (artifact: { nodes?: { record: Parameters<typeof artifactRecordKey>[0] }[] }) =>
+    suggestConstellation((artifact.nodes || []).map(({ record }) => recordRegions.get(artifactRecordKey(record)) || { regions: [], textRegions: [] }));
 
   function chooseLine(id: string, organic: boolean | undefined) {
     setLine((current) => {
@@ -205,6 +247,9 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
 
   useEffect(() => {
     if (offline) return;
+    // After a reload, the list kept in session storage paints first (read here, not during render, so the server and first paint match).
+    const stored = artifactListCache.has(uid) ? null : readStoredArtifactCache(uid);
+    if (stored) { setPage(stored); setLoading(false); }
     const controller = new AbortController();
     void requestDemoProduct<ArtifactPage>('artifacts/', { signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) setPage(result);
@@ -214,7 +259,11 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [offline]);
+  }, [offline, uid]);
+
+  useEffect(() => {
+    if (!offline && !loading) writeArtifactCache(uid, page);
+  }, [loading, offline, page, uid]);
 
   async function open(id: string, editing = false) {
     setBusy(true);
@@ -298,7 +347,10 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
             view === 'sky' ? (
               <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} onOpen={(id) => void open(id)}
+                onMove={(id, name) => { const artifact = page.records.find((item) => item.id === id); if (artifact) chooseConstellations((current) => moveToConstellation(current, id, name, suggestedFor(artifact))); }}
+                onRename={(from, to) => chooseConstellations((current) => renameConstellation(current, from, to, [...new Set(page.records.map(suggestedFor))]))}
                 artifacts={sortArtifactsByPin(page.records, pins).map((artifact) => ({
+                  constellation: constellationOf(artifact.id, suggestedFor(artifact), constellations),
                   id: artifact.id,
                   title: artifact.title,
                   pinned: pins.includes(artifact.id),

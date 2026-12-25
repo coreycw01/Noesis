@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CardMotionObserver } from '@/components/shared/CardMotionObserver';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
@@ -925,6 +926,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
               </SheetContent>
         )}
 
+        <CardMotionObserver />
         <main
           id="noesis-main-content"
           tabIndex={-1}
