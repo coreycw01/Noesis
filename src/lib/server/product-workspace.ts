@@ -240,7 +240,14 @@ export async function listProduct(db: Firestore, uid: string, area: ProductArea,
     const { id, dateCreated, dateUpdated, recordRevision } = data;
     const common = { id, dateCreated, dateUpdated, recordRevision };
     if (area === 'crucible') return { ...common, positionId: data.positionId, outcome: data.outcome };
-    if (area === 'thoughtgames') return { ...common, source: data.source, complete: data.complete };
+    /* A kept finding is its own line, so the shelf and the inquiry's Pull
+       drawer need the line itself, not only that a record exists. Each field
+       is bounded by roomFindingInput, so the page stays small. A contextual
+       round keeps the shape it had. */
+    if (area === 'thoughtgames') return data.form === 'finding'
+      ? { ...common, form: data.form, kind: data.kind, text: data.text, prompt: data.prompt, game: data.game,
+          ...(data.source ? { source: data.source, anchor: data.anchor ?? '' } : {}) }
+      : { ...common, source: data.source, complete: data.complete };
     if (area === 'echoes') return { ...common, eventId: data.eventId, summary: data.summary, occurredAt: data.occurredAt };
     if (area === 'capsules') return { ...common, title: data.title, revisitDate: data.revisitDate, timeZone: data.timeZone, ready: capsuleReady(data.revisitDate, data.timeZone, new Date()) };
     if (area === 'worlds') return { ...common, scenarioId: data.scenarioId, action: data.action };
