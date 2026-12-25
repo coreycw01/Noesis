@@ -259,8 +259,9 @@
     g += `<g transform="translate(934 640) rotate(${f1(lerp(0, 104, q))})">` + k.rect(-4, -262, 178, 262, 12, C.brass) + k.rect(16, -242, 138, 222, 6, '#2B3163', k.w, INK) + (o.icon ? '' : [[42, -212], [128, -70], [40, -58], [122, -216]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#fff" opacity=".8"/>`).join('')) + at(85, -131, k.path(star, '#FFC845', k.w, INK), 0, 1, .68) + k.circ(0, 0, 22, C.steel) + '</g></g>';
     g += fine('M424 690L356 820M578 700L646 822', o, .35) + k.circ(460, 530, 44, C.brass) + screw(460, 530, o, 18) + '</g>';
     // the real star was there all along
-    const see = seg(q, .45, .9); g = (o.night ? `<path d="M632 360L833 207L947 407L715 504Z" fill="#F8E7B4" opacity="${(.16 * see).toFixed(2)}"/>` : `<path d="M632 360L833 207L947 407L715 504Z" fill="${C.amber}" opacity="${(.2 * see).toFixed(2)}"/>`) + g;
-    return g + at(872, 317, k.path(star, '#F6E3B0', o.icon ? 12 : k.w * 2.2), 0, see, o.icon ? .42 : .34) + (o.icon ? '' : [[836, 262, 6], [905, 388, 5], [800, 372, 5]].map(([x, y, R]) => `<circle cx="${x}" cy="${y}" r="${R}" fill="${o.night ? PALE : '#B08A3A'}" opacity="${(.7 * see).toFixed(2)}"/>`).join(''));
+    // and what you see through it now: a plainer sky, one small star, really there
+    const see = seg(q, .45, .9), sky = k.circ(0, 0, 118, '#3B4270', undefined, k.ink) + (o.icon ? '' : `<path d="M-92 40A100 100 0 0 0 92 40" fill="none" stroke="#fff" stroke-width="7" opacity=".14"/>`) + [[-58, -34, 5], [52, 44, 5], [-26, 62, 4], [60, -46, 4]].map(([x, y, R]) => o.icon ? '' : `<circle cx="${x}" cy="${y}" r="${R}" fill="#fff" opacity=".6"/>`).join('') + at(0, 0, `<path d="${star}" fill="#F6E3B0"/>`, 0, 1, o.icon ? .52 : .36);
+    return g + (see ? (o.icon ? '' : `<g opacity="${see.toFixed(2)}">${fine('M640 350L742 160M702 444L914 296', o, .5, 6, k.ink)}</g>`) + at(846, 200, sky, 0, see, .8 + .2 * see) : '');
   }
 
   /* ---- the iceberg in its tank: one small thing you can see, three bigger ones under it ---- */
@@ -422,7 +423,7 @@
     g += rail(300) + (o.icon ? '' : [1, 2, 3, 4].map(i => { const u = i / 5, x = 205 + 590 * u, y = 300 + 184 * u * (1 - u); return k.line(x, y, x, deck, k.w * 1.2); }).join(''));
     [205, 795].forEach(x => g += k.rect(x - 22, 262, 44, 262, 10, C.oak) + (o.icon ? '' : k.rect(x - 28, 290, 56, 30, 8, C.pine, k.w)) + fine(`M${x - 6} 350V480M${x + 8} 390V440`, o, .4));
     for (let i = 0; i < n; i++) { const b = i === bad, dy = b ? fell * 232 : 0; g += at(px(i) + 44, deck + 30 + (o.icon && b ? 150 : dy), k.rect(-44, -36, 88, 72, 8, b ? C.pine : C.oak) + (o.icon && !b ? '' : k.path('M-25 -12H25M-25 12H25' + (b ? 'M15 -28L-15 28' : ''), 'none', 13, b ? C.redDk : C.paper)), b ? fell * 24 : 0, 1, o.icon && b ? 1.6 : 1); }
-    if (p !== undefined && !o.icon) { const w = clamp(p / .55), x = lerp(120, px(bad - 1) + 30, ease(w)); g += person(k, x, deck - 6, 5.6, 1, 0, w < 1 ? Math.sin(w * 26) * 4 : 0, {}); }
+    if (p !== undefined && !o.icon) { const w = clamp(p / .55), x = lerp(120, px(bad - 1) + 30, ease(w)); g += `<g transform="rotate(${f1(-9 * seg(p, .6, .72) + 3 * seg(p, .8, 1))} ${f1(x)} ${deck - 6})">` + person(k, x, deck - 6, 5.6, 1, 0, w < 1 ? Math.sin(w * 26) * 4 : 0, {}) + '</g>'; }
     return g;
   }
 
