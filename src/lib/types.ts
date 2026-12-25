@@ -445,7 +445,10 @@ export interface Concept extends NoesisStageState {
   boundaryProvenance?: import('./ai-provenance').ProvenanceRef;
   id: string;
   name: string;
+  /** The working definition: the short one everything else in the app reads. */
   description: string;
+  /** The longer version, in the person's own words. Optional; never stands in for the working definition. */
+  broaderDefinition?: string;
   aliases?: string[];
   notSameAs?: string[];
   /** Concepts this one stands against: opposites and rivals. */

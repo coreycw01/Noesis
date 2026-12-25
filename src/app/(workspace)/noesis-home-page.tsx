@@ -1530,6 +1530,7 @@ export function ReadexWorkspace({
     const previous = concepts.find((item) => item.id === concept.id);
     const nextConcept = { ...concept, createdFrom: concept.createdFrom === 'tag' && concept.description?.trim() ? 'manual' as const : concept.createdFrom, dateUpdated: today() };
     const definitionChanged = (previous?.description || '') !== (nextConcept.description || '');
+    const broaderChanged = (previous?.broaderDefinition || '') !== (nextConcept.broaderDefinition || '');
     const conceptStatusChanged = previous?.philosophyStatus !== nextConcept.philosophyStatus;
     const conceptSourcesChanged = JSON.stringify(previous?.sourceIds || []) !== JSON.stringify(nextConcept.sourceIds || []);
     return commitAndReport({
@@ -1538,7 +1539,7 @@ export function ReadexWorkspace({
       operation: 'update',
       data: nextConcept,
       thinkingEvents: acceptedAiEvents('concept', concept.id, previous?.aiReviewHistory, nextConcept.aiReviewHistory),
-      thinkingEvent: (definitionChanged || conceptStatusChanged || conceptSourcesChanged) ? {
+      thinkingEvent: (definitionChanged || broaderChanged || conceptStatusChanged || conceptSourcesChanged) ? {
         collection: refs.thinkingEvents as any,
         userId: effectiveUid,
         eventType: definitionChanged ? 'concept_redefined' : 'edited',
@@ -1546,7 +1547,7 @@ export function ReadexWorkspace({
         entityId: concept.id,
         before: previous || null,
         after: nextConcept,
-        summary: definitionChanged ? `Redefined concept: ${concept.name}` : `Updated concept structure: ${concept.name}`,
+        summary: definitionChanged ? `Redefined concept: ${concept.name}` : broaderChanged ? `Updated the broader meaning of: ${concept.name}` : `Updated concept structure: ${concept.name}`,
         origin: 'user',
         importance: definitionChanged ? 'medium' : 'low',
         sourceActionId: makeActionId(),

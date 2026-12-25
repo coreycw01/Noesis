@@ -50,6 +50,7 @@ import { Pill, PillRow } from '@/components/ui/pill';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConceptBoundaryBench } from '@/components/Concepts/ConceptBoundaryBench';
 import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
+import { BroaderDefinition } from '@/components/Concepts/BroaderDefinition';
 import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
@@ -409,7 +410,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       const repairFlags = conceptRepairFlags({ concept: conceptDoc, related, diagnosis, connectionCount, lastActiveAt, possibleDuplicates });
       const maturity = conceptMaturityScore({ concept: conceptDoc, related, repairFlags });
       const attentionReason = conceptAttentionReason(conceptDoc, related.beliefs.length);
-      const searchText = `${name} ${conceptDoc.description || ''} ${(conceptDoc.aliases || []).join(' ')} ${(conceptDoc.notSameAs || []).join(' ')} ${(conceptDoc.examples || []).join(' ')} ${(conceptDoc.counterexamples || []).join(' ')} ${JSON.stringify(related)}`.toLowerCase();
+      const searchText = `${name} ${conceptDoc.description || ''} ${conceptDoc.broaderDefinition || ''} ${(conceptDoc.aliases || []).join(' ')} ${(conceptDoc.notSameAs || []).join(' ')} ${(conceptDoc.examples || []).join(' ')} ${(conceptDoc.counterexamples || []).join(' ')} ${JSON.stringify(related)}`.toLowerCase();
       const matchesSearch = !search || searchText.includes(search.toLowerCase());
       const matchesView =
         listView === 'all' ||
@@ -836,6 +837,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 itemMemory: [
                   `Concept: ${concept.name}`,
                   `Working definition: ${concept.description || 'Not defined.'}`,
+                  ...(concept.broaderDefinition ? [`Broader definition: ${concept.broaderDefinition}`] : []),
                   `Aliases: ${(concept.aliases || []).join('; ') || 'None recorded.'}`,
                   `Not the same as: ${(concept.notSameAs || []).join('; ') || 'None recorded.'}`,
                   `Examples: ${(concept.examples || []).join('; ') || 'None recorded.'}`,
@@ -888,6 +890,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <p className="whitespace-pre-wrap break-words font-body text-lg leading-relaxed">{concept?.description || 'No definition yet.'}</p>
             )}
             {concept?.definitionProvenance && <AiProvenanceBadge provenance={concept.definitionProvenance} target={conceptReviewTarget(concept.id, 'description', concept.definitionProvenance.provenanceId)} title="Concept definition" />}
+            {concept && <div className="mt-4"><BroaderDefinition key={concept.id} value={concept.broaderDefinition} onSave={(broaderDefinition) => onUpdateConcept({ ...concept, broaderDefinition })} /></div>}
             </RecordSection>
             </>),
             'con-tools': (<>
@@ -1199,9 +1202,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         const candidates = conceptRows.filter(row => conceptKey(row.name) !== conceptKey(target.name));
         const candidateFor = (id: string) => candidates.find(row => row.concept.id === id);
         const save = async (patch: Partial<Concept>) => {
-          if (savingSplitConcepts.current.has(target.id)) return;
+          if (savingSplitConcepts.current.has(target.id)) return false;
           savingSplitConcepts.current.add(target.id);
-          try { await onUpdateConcept({ ...target, ...patch, dateUpdated: new Date().toISOString() }); }
+          try { return await onUpdateConcept({ ...target, ...patch, dateUpdated: new Date().toISOString() }); }
           finally { savingSplitConcepts.current.delete(target.id); }
         };
         const addRelation = (field: typeof SPLIT_RELATION_ZONES[number]['field'], id: string) => {
@@ -1242,7 +1245,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 <div className="mt-3"><ConceptConnectionStrip related={current.related} /></div>
                 <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
               </article>
-              {target.description?.trim() && <ConceptCaliper key={`${target.id}:${target.description}`} definition={target.description} onSave={(description) => save({ description })} />}
+              {target.description?.trim() && <ConceptCaliper key={`${target.id}:${target.description}`} definition={target.description} onSave={async (description) => { await save({ description }); }} />}
+              <BroaderDefinition key={target.id} value={target.broaderDefinition} onSave={(broaderDefinition) => save({ broaderDefinition })} />
               <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
                 <div className="grid min-w-0 gap-2">
                   {!draggedOnce && candidates.length > 0 && <p className="noesis-boundary-hint">Drag a concept from the list onto the map to set it inside or outside.</p>}

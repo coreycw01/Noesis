@@ -295,6 +295,8 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-caliper__words button:hover { background: hsl(var(--muted)); }
 .noesis-caliper__words button[aria-pressed="true"] { color: hsl(var(--muted-foreground)); opacity: .55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .noesis-caliper__words button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.noesis-broader__tool { width: 100%; max-width: 30rem; aspect-ratio: 910 / 380; }
+.noesis-broader__tool svg { display: block; width: 100%; height: auto; overflow: visible; }
 .noesis-caliper__hint { font-size: .78rem; color: hsl(var(--muted-foreground)); }
 .noesis-boundary-hint { font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .4rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
 
