@@ -43,3 +43,6 @@ All on 2026-12-25. No test was removed and no pass criterion was changed.
    is therefore not verified.
 4. **Two tests added** after an unexpected result: TC-DATA-16 and TC-DATA-17.
    The mandatory total is now 80.
+5. **WP1 and WP2 retested on `5df1827`.** Eleven rows were updated. TC-PLAY-06
+   moved from fail to blocked, because it now needs a phone. Results for areas
+   the repairs did not touch still refer to `cb65d1f`.

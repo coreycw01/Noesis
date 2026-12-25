@@ -1,24 +1,27 @@
 # Noesis production readiness
 
-**Status on 2026-12-25: not ready for release. The roadmap is waiting for Corey's approval.**
+**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired except for two decisions: D2 and D4.**
 
-Audited version `cb65d1f`, which is `main` and the live site. No app code has
-been changed by this initiative.
+The audit covered `cb65d1f`, the live site. The repairs are in `5df1827` on the
+working branch and are not live.
 
 | Measure | Now | Needed |
 | --- | --- | --- |
-| Mandatory tests run | 69 of 80 (9 blocked, 2 unfinished) | 80 of 80 |
-| Mandatory tests passed | 44 of 80 | 80 of 80, or an exception Corey signs |
+| Mandatory tests run | 68 of 80 (10 blocked, 2 unfinished) | 80 of 80 |
+| Mandatory tests passed | 54 of 80 | 80 of 80, or an exception Corey signs |
 | Sampled groups run | 10 of 11 | 11 of 11 |
 | Sampled groups passed | 4 of 11 | 11 of 11 |
-| Open release blockers | 13 of 23 findings | 0 |
-| Repairs verified | 0 of 23 | Every blocker |
+| Open release blockers | 7 | 0 |
+| Repairs retested by their maker | 10 of 23 | Every blocker |
 | Independent review | Not done | Done for every blocker |
 
 Files: [coverage plan](coverage-plan.md), [coverage matrix](coverage-matrix.csv),
-[findings and backlog](findings.csv), [evidence](evidence/results.md).
+[findings and backlog](findings.csv), [evidence](evidence/results.md),
+[WP1 and WP2 repair receipts](evidence/repairs-wp1-wp2.md).
 
 ## Scorecard
+
+These are the audit scores. They will be set again by an independent review.
 
 Scores are provisional judgements by the same reviewer who ran the tests. No
 category passes, because each one has a failed or unfinished mandatory check.
@@ -65,10 +68,10 @@ and learning loop stay as they are.
 
 | | Question | Recommendation |
 | --- | --- | --- |
-| D1 | Approve WP1 and WP2? | Yes |
+| D1 | Approve WP1 and WP2? | Approved 2026-12-25 |
 | D2 | What public name and support email should Noesis use? | A dedicated address, not a personal one |
 | D3 | Create a separate staging project, and allow crash reporting? | Yes to both; backups may add a small cost to agree first |
-| D4 | Remove deleted text from history after 30 days? | Yes, to match the recovery period |
+| D4 | Remove deleted text from history after 30 days? | Yes, to match the recovery period. It is built and switched off, because it permanently removes text already stored |
 | D5 | Keep manual retry for offline saves? | Yes. It is honest and loses nothing |
 | D6 | Stop giving new accounts three commitments? | Yes, offer them as suggestions |
 | D7 | Is the Play account personal or an organization, and when was it created? | Check first; it may add at least 14 days |
