@@ -4,7 +4,7 @@
 
     Noesis.svg('caliper', { p: 0.34 })   // p runs 0..1: rest, act, settle. Leave it out for the resting pose.
 
-Names: `turntable` (the order trap), `veil`, `ship`, `telescope`, `iceberg`, `ladder`, `caliper`, `dice`, `wheels` (the loop), `fuses`, `dominoes`, `rulebox`, `bridge`, `sieve`, `crucible`, `chairs`, `dolls` (two thirds of the average). `bowls` is for video only.
+Names: `turntable` (the order trap), `veil`, `ship`, `telescope`, `iceberg`, `ladder`, `caliper`, `dice`, `loop`, `fuses`, `dominoes`, `rulebox`, `bridge`, `sieve`, `crucible`, `chairs`, `dolls` (two thirds of the average). `wheels` (the earlier belt loop) and `bowls` are for video only.
 
 Options for every instrument:
 
@@ -19,7 +19,7 @@ Options for one instrument:
 - `caliper`: `way: 'down' | 'up' | 'side'`, `jaw` (length, default 308), `say` (the text being measured).
 - `turntable`: `answer: 1` shows a verdict on the amber case that flips once it comes second.
 - `ship`: every part changes to its own colour: burgundy planks become twice as many narrow tan ones, the flag goes red to blue, the sails white to black. The outline and size never change.
-- `wheels` `hang: 1`: leaves the feet off, for hanging it on a wall.
+- `loop` and `wheels` `hang: 1`: leaves the feet off, for hanging it on a wall.
 - `caliper` `term`: the word being defined, engraved on the fixed jaw. Default `Courage`; pass `''` to leave it blank.
 - `caliper` `tally: { left, total, count }`: for the Concepts page. One blank block per word kept, jaws closed on the last. Slide `left` for motion and pass the true number as `count`. Use with `way: 'up'` and a short `jaw`.
 - `sieve`: 36 go in, 33 white drop through, 3 red stay. The red ones are red all along, buried under the white pile until it sifts away. That is the game's 9 in 108 at a third of the size. Keep the 1 in 12 ratio.
@@ -30,6 +30,8 @@ What a few of them mean, so they don't drift:
 
 - `telescope` is the experience machine. A painted slide with a perfect star covers the lens. It swings off, and the real star is smaller.
 - `wheels` is a feedback loop. `+` is an open belt and keeps the direction, `−` is a crossed belt and flips it. Two flips cancel, so the push comes back the same way and each lap is stronger.
+- `loop` is what comes out going back in: one ball, one belt, bigger after every pass through the gate. Loops that settle, and loops with several causes, belong in the game.
+- `dolls` open. The next one rises with the lid on its head, steps out, and the lid drops back.
 - `veil` is a toy theatre: three different people, a curtain, and a rule pinned up once you can't see who is who. It is not a window curtain.
 - `sieve` is the second check. All 36 were flagged by the first test; 3 are real and 33 are false alarms. The reds are red all along, buried at first.
 - `turntable` holds the same trolley case twice: switch it to a side track, or push one person in its way. `answer: 1` shows your verdict on the first, which can flip once it comes second. With no `p` it rests on the second order. The small amber card beside the first plate is your earlier answer.

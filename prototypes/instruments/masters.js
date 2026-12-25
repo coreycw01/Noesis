@@ -501,21 +501,54 @@
     return g;
   }
 
+  /* ---- a loop: what comes out goes back in. One ball rides a belt; every time it passes the gate it comes out bigger ---- */
+  function loop(o) {
+    const k = kit(o), y0 = 520, R = 210, B = o.icon ? 78 : 82, L = 300, len = 2 * L + 2 * Math.PI * R, q = o.p === undefined ? 1 : seg2(o.p, .04, .94), T = 3.13 * (q * .72 + q * q * .28), SZ = o.icon ? [30, 44, 58, 70] : [28, 42, 56, 70];
+    // a point on the belt, a share of the way round, starting at the gate and going clockwise
+    const pt = f => { let d = ((f % 1) + 1) % 1 * len; const arc = Math.PI * R; if (d < L / 2) return [500 + d, y0 - R, 0]; d -= L / 2; if (d < arc) { const a = d / R - Math.PI / 2; return [650 + Math.cos(a) * R, y0 + Math.sin(a) * R, a + Math.PI / 2]; } d -= arc; if (d < L) return [650 - d, y0 + R, Math.PI]; d -= L; if (d < arc) { const a = d / R + Math.PI / 2; return [350 + Math.cos(a) * R, y0 + Math.sin(a) * R, a + Math.PI / 2]; } return [350 + d - arc, y0 - R, 0]; };
+    const oval = r => `M350 ${y0 - r}H650A${r} ${r} 0 0 1 650 ${y0 + r}H350A${r} ${r} 0 0 1 350 ${y0 - r}Z`, ring = (a, b) => oval(a) + oval(b);
+    let g = o.hang ? [300, 700].map(x => k.path(`M${x} ${y0 - R - 158}V${y0 - R - 70}`, 'none', 20, C.steelDk) + k.circ(x, y0 - R - 158, 26, C.brass, k.w, INK)).join('') : k.shade(500, 930, 330, 15) + (o.icon ? '' : k.path(`M300 ${y0 + R + 70}L262 924H372L392 ${y0 + R + 70}ZM700 ${y0 + R + 70}L738 924H628L608 ${y0 + R + 70}Z`, C.wood));
+    // wooden rail, belt, inner rail
+    g += `<g fill-rule="evenodd">` + k.path(ring(R + B + 24, R - B - 18), C.oak) + k.path(ring(R + B, R - B), '#5E5568', k.w * 1.3, INK) + '</g>' + (o.icon ? '' : `<path d="${oval(R + B - 9)}" fill="none" stroke="${INK}" stroke-width="16" opacity=".16"/>`);
+    const m = o.icon ? 5 : 14; for (let i = 0; i < m; i++) { const [x, y, a] = pt((i + .5) / m + T), [hx, hy] = pt(T); if (Math.hypot(x - hx, y - hy) > SZ[Math.min(3, Math.floor(T))] + 34) g += `<path transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a * 57.296)})" d="${o.icon ? 'M-20 -34L20 0L-20 34' : 'M-13 -30L13 0L-13 30'}" fill="none" stroke="#A79DB4" stroke-width="${o.icon ? 20 : 11}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+    if (!o.icon) g += k.rect(300, y0 + 62, 376, 15, 5, C.oak, k.w, INK);
+    const ball = (x, y, r) => k.circ(x, y, f1(r), C.scarf, undefined, INK) + (o.icon ? '' : `<path d="M${f1(x - r * .55)} ${f1(y - r * .1)}A${f1(r * .56)} ${f1(r * .56)} 0 0 1 ${f1(x - r * .05)} ${f1(y - r * .56)}" fill="none" stroke="#fff" stroke-width="${f1(r * .15)}" stroke-linecap="round"/>`);
+    const lap = Math.min(3, Math.floor(T)), [bx, by] = pt(T); g += (o.icon ? ball(...pt(.73).slice(0, 2), 40) : '') + ball(bx, by, SZ[lap]);
+    // the middle keeps count: how big it was on each lap
+    if (!o.icon) g += [[352, 0], [458, 1], [592, 2]].map(([x, i]) => { const c = clamp((T - i) * 6), z = SZ[i]; return `<circle cx="${x}" cy="${y0 + 62 - z}" r="${z}" fill="none" stroke="${o.night ? PALE : INK}" stroke-width="5" stroke-dasharray="4 13" stroke-linecap="round" opacity=".4"/>` + (T - i < .04 && o.p !== undefined ? '' : `<g opacity="${c.toFixed(2)}">${ball(x, y0 + 62 - z, z)}</g>`); }).join('');
+    // the gate. It pulses as the ball goes through.
+    const near = Math.abs(T - Math.round(T)), kick = T > .5 && near < .05 ? 1 + .07 * (1 - near / .05) : 1;
+    return g + at(500, y0 - R, k.rect(-84, -124, 168, 248, 22, C.plum) + (o.icon ? '' : dim(48, -114, 28, 228, o, .2) + screw(-58, -98, o, 9) + screw(58, -98, o, 9) + screw(-58, 98, o, 9) + screw(58, 98, o, 9)) + k.path('M0 -42V42M-42 0H42', 'none', o.icon ? 34 : 27, C.paper), 0, 1, kick);
+  }
+
   /* ---- two thirds: each doll is two thirds the size of the one before, and so is its number ---- */
   function dolls(o) {
-    const k = kit(o), n = o.icon ? 3 : 4, H = [600, 400, 266.7, 177.8], cs = [C.red, C.blue, C.scarf, C.plum], nums = [50, 33, 22, 15], fy = o.icon || o.ink ? 830 : 760, wd = .55, gap = o.icon ? 14 : 24;
+    const k = kit(o), n = o.icon ? 3 : 4, H = [600, 400, 266.7, 177.8], cs = [C.red, C.blue, C.scarf, C.plum], nums = [50, 33, 22, 15], fy = 830, wd = .55, gap = o.icon ? 14 : 24, p = o.p ?? 1;
     const tot = H.slice(0, n).reduce((s, h) => s + h * wd, 0) + gap * (n - 1); let x = (1000 - tot) / 2, g = k.shade(500, fy + 4, tot / 2, 15); const X = H.map(h => { const c = x + h * wd / 2; x += h * wd + gap; return c; });
-    for (let i = n - 1; i >= 0; i--) { const t = i ? seg(o.p ?? 1, .1 + (i - 1) * .27, .1 + (i - 1) * .27 + .28) : 1, h = H[i], cx = i ? lerp(X[i - 1], X[i], t) : X[0], s = h / 600, q = v => v * s;
-      if (i && t <= 0) continue;
-      const P = (a, b) => `${f1(cx + q(a))} ${f1(fy - q(b))}`, c = cs[i], W = Math.max(k.W * (o.icon ? .9 : 1), 0);
-      g += k.path(`M${P(-108, 0)}C${P(-190, 90)} ${P(-168, 270)} ${P(-118, 356)}C${P(-150, 520)} ${P(-80, 598)} ${P(0, 598)}C${P(80, 598)} ${P(150, 520)} ${P(118, 356)}C${P(168, 270)} ${P(190, 90)} ${P(108, 0)}Z`, c, W) + shadow(`M${P(-108, 0)}C${P(-190, 90)} ${P(-168, 270)} ${P(-118, 356)}C${P(-150, 520)} ${P(-80, 598)} ${P(0, 598)}C${P(80, 598)} ${P(150, 520)} ${P(118, 356)}C${P(168, 270)} ${P(190, 90)} ${P(108, 0)}Z`, o, q(-34), q(-18), .2);
-      g += k.path(`M${P(-160, 206)}Q${P(0, 160)} ${P(160, 206)}`, 'none', k.w * 1.2, INK);
-      g += k.circ(cx, fy - q(462), f1(q(88)), C.skin, k.w * 1.3, INK) + `<path d="M${P(-86, 482)}C${P(-70, 560)} ${P(70, 560)} ${P(86, 482)}C${P(50, 520)} ${P(20, 528)} ${P(0, 540)}C${P(-20, 528)} ${P(-50, 520)} ${P(-86, 482)}Z" fill="${C.hair}"/>`;
-      if (o.icon) g += txt(cx, fy - q(38), q(i > 1 ? 200 : 180), nums[i], 'w', C.paper);
+    // step i: doll i opens, the next one rises with the lid on its head, steps out to the right, and the lid drops back
+    const u = i => clamp((p - .04 - i * .31) / .3), rise = i => ease(u(i) / .4), out = i => ease((u(i) - .4) / .35), shut = i => ease((u(i) - .72) / .28);
+    const one = (i, cx, by) => { const h = H[i], s = h / 600, q = v => v * s, P = (a, b) => `${f1(cx + q(a))} ${f1(by - q(b))}`, W = k.W * (o.icon ? .9 : 1), body = `M${P(-108, 0)}C${P(-190, 90)} ${P(-168, 270)} ${P(-118, 356)}C${P(-150, 520)} ${P(-80, 598)} ${P(0, 598)}C${P(80, 598)} ${P(150, 520)} ${P(118, 356)}C${P(168, 270)} ${P(190, 90)} ${P(108, 0)}Z`;
+      let d = k.path(body, cs[i], W) + shadow(body, o, q(-34), q(-18), .2) + k.circ(cx, by - q(462), f1(q(88)), C.skin, k.w * 1.3, INK) + `<path d="M${P(-86, 482)}C${P(-70, 560)} ${P(70, 560)} ${P(86, 482)}C${P(50, 520)} ${P(20, 528)} ${P(0, 540)}C${P(-20, 528)} ${P(-50, 520)} ${P(-86, 482)}Z" fill="${C.hair}"/>`;
       // everyone but the last is looking at the next one along
-      const look = i < n - 1 ? 14 : -12; g += [-30, 30].map(e => `<circle cx="${f1(cx + q(e + look))}" cy="${f1(fy - q(462))}" r="${f1(Math.max(q(12), o.icon ? 11 : 5))}" fill="${INK}"/>`).join('');
-      if (!o.icon) g += `<path d="M${P(-16 + look, 426)}Q${P(look, 412)} ${P(16 + look, 426)}" fill="none" stroke="${INK}" stroke-width="${f1(Math.max(4, q(8)))}" stroke-linecap="round"/>` + [-52, 52].map(e => `<circle cx="${f1(cx + q(e + look * .6))}" cy="${f1(fy - q(436))}" r="${f1(q(15))}" fill="${C.red}" opacity=".45"/>`).join('') + [-112, -72, 72, 112].map(a => `<circle cx="${f1(cx + q(a))}" cy="${f1(fy - q(100 - Math.abs(a) * .12))}" r="${f1(q(13))}" fill="${C.paper}" opacity=".85"/>`).join('') + `<path d="M${P(0, 62)}C${P(-34, 96)} ${P(-26, 130)} ${P(0, 142)}C${P(26, 130)} ${P(34, 96)} ${P(0, 62)}Z" fill="${C.paper}" opacity=".85"/>` + fine(`M${P(-104, 400)}Q${P(0, 340)} ${P(104, 400)}`, o, .5, Math.max(3, q(7))) + (o.ink ? k.ell(cx, fy - q(262), f1(q(94)), f1(q(74)), C.paper, k.w * 1.2, INK) + txt(cx, fy - q(262) + q(33), q(98), nums[i]) : k.ell(cx, fy - q(262), f1(q(60)), f1(q(60)), C.paper, k.w, INK) + `<circle cx="${f1(cx)}" cy="${f1(fy - q(262))}" r="${f1(q(26))}" fill="${cs[(i + 1) % 4]}"/>` + txt(cx, fy + 100, 92, nums[i], 's', k.ink, `opacity="${i ? seg(t, .7, 1).toFixed(2) : 1}"`)) + (i && !o.ink ? txt(X[i] + (i > 2 ? 14 : 4), fy - H[i] - 26, 84, '× ⅔', 's', k.ink, `opacity="${seg(t, .7, 1).toFixed(2)}"`) : ''); }
-    return g;
+      const look = i < n - 1 ? 14 : -12; d += [-30, 30].map(e => `<circle cx="${f1(cx + q(e + look))}" cy="${f1(by - q(462))}" r="${f1(Math.max(q(12), o.icon ? 11 : 5))}" fill="${INK}"/>`).join('');
+      if (o.icon) d += i > 1 ? '' : txt(cx, by - q(38), q(180), nums[i], 'w', C.paper);
+      else d += `<path d="M${P(-16 + look, 426)}Q${P(look, 412)} ${P(16 + look, 426)}" fill="none" stroke="${INK}" stroke-width="${f1(Math.max(4, q(8)))}" stroke-linecap="round"/>` + [-52, 52].map(e => `<circle cx="${f1(cx + q(e + look * .6))}" cy="${f1(by - q(436))}" r="${f1(q(15))}" fill="${C.red}" opacity=".45"/>`).join('') + [-112, -72, 72, 112].map(a => `<circle cx="${f1(cx + q(a))}" cy="${f1(by - q(100 - Math.abs(a) * .12))}" r="${f1(q(13))}" fill="${C.paper}" opacity=".85"/>`).join('') + `<path d="M${P(0, 62)}C${P(-34, 96)} ${P(-26, 130)} ${P(0, 142)}C${P(26, 130)} ${P(34, 96)} ${P(0, 62)}Z" fill="${C.paper}" opacity=".85"/>` + fine(`M${P(-104, 400)}Q${P(0, 340)} ${P(104, 400)}`, o, .5, Math.max(3, q(7)))
+        + (z => k.ell(cx, by - q(272), f1(q(94 * z)), f1(q(70 * z)), C.paper, k.w * 1.2, INK) + txt(cx, by - q(272) + q(33 * z), q(98 * z), nums[i]))(o.ink && i > 1 ? 1.3 : 1);
+      return { d, P, q, W }; };
+    const seam = P => `M${P(-160, 206)}Q${P(0, 160)} ${P(160, 206)}`;
+    const back = [], front = [];
+    for (let i = 0; i < n; i++) {
+      if (i && u(i - 1) <= 0) break;
+      const r = i ? rise(i - 1) : 1, t = i ? out(i - 1) : 1, from = i ? X[i - 1] : X[0], up = i ? H[i - 1] * .352 * r * (1 - ease((t - .72) / .28)) : 0, cx = lerp(from, X[i], t), by = fy - up, D = one(i, cx, by), opened = i < n - 1 ? rise(i) * (1 - shut(i)) : 0;
+      if (opened < .004) { const whole = D.d + k.path(seam(D.P), 'none', k.w * 1.2, INK); if (i && t < .02) back.push([i, whole]); else front.push(whole); continue; }
+      // open: the cup, whatever is rising out of it, the front of the cup, then the lid
+      const id = 'dl' + (o.uid || '') + '_' + (++cid), P = D.P, lift = H[i] * .352 * opened, cut = `L${P(260, 206)}L${P(260, -40)}L${P(-260, -40)}L${P(-260, 206)}Z`, lid = `L${P(260, 206)}V${f1(by - D.q(720))}H${f1(cx - D.q(260))}L${P(-260, 206)}Z`;
+      const rim = `M${P(-160, 206)}Q${P(0, 252)} ${P(160, 206)}Q${P(0, 160)} ${P(-160, 206)}Z`;
+      front.push({ i, cup: k.path(rim, '#4A2F22', k.w * 1.2, INK), wall: `<clipPath id="${id}a"><path d="${seam(P)}${cut}"/></clipPath><g clip-path="url(#${id}a)">${D.d}</g>` + k.path(seam(P), 'none', D.W * .8), lid: `<clipPath id="${id}b"><path d="${seam(P)}${lid}"/></clipPath><g transform="translate(0 ${f1(-lift)})"><g clip-path="url(#${id}b)">${D.d}</g>${k.path(seam(P), 'none', D.W * .8)}</g>` });
+    }
+    // a doll still inside its parent is drawn between the cup's back and front
+    const inside = Object.fromEntries(back), last = front.length - 1;
+    return g + front.map((f, m) => typeof f === 'string' ? (m === last ? '' : f) : f.cup + (inside[f.i + 1] || '') + f.wall + f.lid).join('') + (typeof front[last] === 'string' ? front[last] : '');
   }
 
   /* ---- the turntable: same two cases, other order. The colours are not the chairs' red and blue on purpose. ---- */
@@ -550,7 +583,7 @@
     return g;
   }
 
-  const ALL = { turntable, veil, ship, telescope, iceberg, ladder, caliper, dice, wheels, fuses, dominoes, rulebox, bridge, sieve, crucible, bowls, chairs, dolls };
+  const ALL = { turntable, veil, ship, telescope, iceberg, ladder, caliper, dice, loop, wheels, fuses, dominoes, rulebox, bridge, sieve, crucible, bowls, chairs, dolls };
   root.Noesis = { draw: (n, o = {}) => ALL[n](o), names: Object.keys(ALL), svg: (n, o = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"${o.title ? ` role="img" aria-label="${o.title}"` : ''}>${ALL[n](o)}</svg>`, colours: C };
   if (typeof module !== 'undefined') module.exports = root.Noesis;
 })(typeof window !== 'undefined' ? window : globalThis);
