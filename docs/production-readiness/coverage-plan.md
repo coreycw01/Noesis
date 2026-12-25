@@ -46,3 +46,5 @@ All on 2026-12-25. No test was removed and no pass criterion was changed.
 5. **WP1 and WP2 retested on `5df1827`.** Eleven rows were updated. TC-PLAY-06
    moved from fail to blocked, because it now needs a phone. Results for areas
    the repairs did not touch still refer to `cb65d1f`.
+6. **TC-PLAY-04 and TC-OPS-04 moved from fail to blocked.** The support email is
+   added, but these tests check the live site, which does not have it yet.

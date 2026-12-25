@@ -10,11 +10,11 @@ every repair still needs an independent audit decision.
 | R-03 | F-03 | Sign-in uses the session store chosen at start-up. | unsaved-text-safety | RT-03: TC-DATA-17 pass | Pending |
 | R-04 | F-04 | The Android app holds its own retry page. The web start-up message has a button. | store-readiness | RT-04: TC-ERR-03, TC-AND-05 pass; phone check blocked | Pending |
 | R-05 | F-05 | AI replies and public pages can be reported. | content-report, account-data | RT-05: TC-AI-05, TC-PLAY-07 pass | Pending |
-| R-06 | F-06 | Privacy and deletion pages rewritten. Name and email still missing. | None yet | TC-PLAY-02, TC-PLAY-04, TC-OPS-04 still fail | Open |
+| R-06 | F-06 | Privacy and deletion pages rewritten, with a support email. The public name is still missing. | support-contact | TC-PLAY-02 still fails; TC-PLAY-04 and TC-OPS-04 wait for deployment | Open |
 | R-10 | F-10 | Account deletion removes usage counters and sent reports. | account-data | RT-10: TC-DEL-02 pass | Pending |
 | R-13 | F-13 | Plain error messages, shown inside the sign-in form. | store-readiness | RT-13: TC-AUTH-12 pass | Pending |
 | R-14 | F-14 | Page-not-found screen, including unknown demo addresses. | store-readiness | RT-14: TC-ERR-01 pass | Pending |
-| R-19 | F-19 | Deleted text can be removed after 30 days. Off until D4 is decided. | account-data | Works on test data; not switched on | Open |
+| R-19 | F-19 | Deleted text is removed after 30 days. Switched on after Corey approved D4 on 2026-12-25. | account-data | Works on test data; not yet run on live data | Pending |
 | R-21 | F-21 | The demo shows a placeholder address. | store-readiness | Mailbox not found in the demo | Pending |
 | R-22 | F-22 | Unreadable links return their own message and a 400 or 422 status. | public-link-errors | Three blocked links checked | Pending |
 

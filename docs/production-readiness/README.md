@@ -1,18 +1,18 @@
 # Noesis production readiness
 
-**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired except for two decisions: D2 and D4.**
+**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired except for the public developer name (D2).**
 
 The audit covered `cb65d1f`, the live site. The repairs are in `5df1827` on the
 working branch and are not live.
 
 | Measure | Now | Needed |
 | --- | --- | --- |
-| Mandatory tests run | 68 of 80 (10 blocked, 2 unfinished) | 80 of 80 |
+| Mandatory tests run | 66 of 80 (12 blocked, 2 unfinished) | 80 of 80 |
 | Mandatory tests passed | 54 of 80 | 80 of 80, or an exception Corey signs |
 | Sampled groups run | 10 of 11 | 11 of 11 |
 | Sampled groups passed | 4 of 11 | 11 of 11 |
-| Open release blockers | 7 | 0 |
-| Repairs retested by their maker | 10 of 23 | Every blocker |
+| Open release blockers | 6 | 0 |
+| Repairs retested by their maker | 11 of 23 | Every blocker |
 | Independent review | Not done | Done for every blocker |
 
 Files: [coverage plan](coverage-plan.md), [coverage matrix](coverage-matrix.csv),
@@ -69,9 +69,9 @@ and learning loop stay as they are.
 | | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Approve WP1 and WP2? | Approved 2026-12-25 |
-| D2 | What public name and support email should Noesis use? | A dedicated address, not a personal one |
+| D2 | What public name and support email should Noesis use? | Email supplied 2026-12-25. The public name is still needed |
 | D3 | Create a separate staging project, and allow crash reporting? | Yes to both; backups may add a small cost to agree first |
-| D4 | Remove deleted text from history after 30 days? | Yes, to match the recovery period. It is built and switched off, because it permanently removes text already stored |
+| D4 | Remove deleted text from history after 30 days? | Approved 2026-12-25. Switched on in the deployment settings; starts when this branch goes live |
 | D5 | Keep manual retry for offline saves? | Yes. It is honest and loses nothing |
 | D6 | Stop giving new accounts three commitments? | Yes, offer them as suggestions |
 | D7 | Is the Play account personal or an organization, and when was it created? | Check first; it may add at least 14 days |

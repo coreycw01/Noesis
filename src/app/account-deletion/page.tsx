@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
 import { SupportContact } from '@/components/SupportContact';
-import { SUPPORT_CONTACT } from '@/lib/support-contact';
 import '../public.css';
 
 export const metadata = { title: 'Delete Your Account | Noesis' };
@@ -33,7 +32,7 @@ export default function AccountDeletionPage() {
       </section>
       <section>
         <h2>If you cannot sign in</h2>
-        <p>To ask for deletion, <SupportContact />. {SUPPORT_CONTACT ? 'Write from the email address the account uses. Do not' : 'Do not post your email address,'}{SUPPORT_CONTACT ? ' send' : ''} passwords, sign-in codes or private workspace content.</p>
+        <p>To ask for deletion, <SupportContact />. Write from the email address the account uses. Do not send passwords, sign-in codes or private workspace content.</p>
       </section>
     </LegalPage>
   );

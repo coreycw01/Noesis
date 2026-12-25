@@ -41,11 +41,12 @@ env:
     availability:
       - BUILD
       - RUNTIME
-  # Set to "true" to remove the text of deleted items from a person's history
-  # once their 30 days to restore it have passed. This cannot be undone, and it
-  # applies to text already stored. The privacy page follows the same setting.
+  # Removes the text of deleted items from a person's history once their 30 days
+  # to restore it have passed. This cannot be undone, and it applies to text
+  # already stored. Corey approved it on 2026-12-25. The privacy page follows
+  # the same setting.
   - variable: NOESIS_REMOVE_EXPIRED_DELETED_TEXT
-    value: "false"
+    value: "true"
     availability:
       - BUILD
       - RUNTIME
