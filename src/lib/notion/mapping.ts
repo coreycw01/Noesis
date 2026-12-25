@@ -124,7 +124,8 @@ export function mapConcept(concept: Concept, context: MappingContext): NotionRec
     alreadyReviewed: concept.atlasReviewStatus === 'confirmed',
   });
   const { extraOverflow, ...fields } = common;
-  return { ...fields, specific, overflow: [...overflow, ...extraOverflow] };
+  const broader = text(concept.broaderDefinition);
+  return { ...fields, specific, overflow: [...overflow, ...(broader ? [{ heading: 'Broader definition', body: broader }] : []), ...extraOverflow] };
 }
 
 export function mapInquiry(question: Question, context: MappingContext): NotionRecordFields {
