@@ -402,20 +402,21 @@
   /* ---- the sieve: 36 flagged go in. 33 false alarms drop through and three real cases stay: the game's 9 in 108, a third of the size. ---- */
   function sieve(o) {
     const k = kit(o), p = o.p ?? 1, N = o.icon ? 5 : 33, cx = 440, cy = 384, A = 166, B = 38, sh = p > .06 && p < .66 ? Math.sin(p * 90) * 7 * (1 - p) : 0, id = 'sv' + (o.uid || '') + '_' + (++cid);
-    const mixC = u => u >= 1 ? C.red : u <= 0 ? C.paper : `color-mix(in srgb,${C.red} ${Math.round(u * 100)}%,${C.paper})`;
     const ball = (x, y, R, c) => k.circ(x, y, R, c, o.icon ? 13 : 6.5, INK) + (o.icon ? '' : shadow(`M${f1(x - R)} ${f1(y)}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`, o, -R * .3, -R * .3, .2) + `<path d="M${f1(x - R * .52)} ${f1(y - R * .12)}A${f1(R * .55)} ${f1(R * .55)} 0 0 1 ${f1(x - R * .06)} ${f1(y - R * .54)}" fill="none" stroke="#fff" stroke-width="${f1(R * .17)}" stroke-linecap="round"/>`);
     const R = o.icon ? 27 : 14.5, step1 = 30.5;
     // where each lands: rows that nest like real balls in a glass, seven then six
     const end = i => { if (o.icon) return i < 3 ? [380 + i * 60, 858] : [410 + (i - 3) * 60, 806]; let row = 0, j = i; while (j >= 7 - row % 2) { j -= 7 - row % 2; row++; } return [cx - 3 * step1 + (row % 2) * step1 / 2 + j * step1, 876 - row * 26.5]; };
-    const from = i => { const a = i * 2.4, q = Math.sqrt((i + .6) / N); return [cx + Math.cos(a) * q * 122, cy + 6 + Math.sin(a) * q * 19 - (i % 3) * 13]; };
+    // the pile starts heaped over the reds: nine balls on each of the three, six filling the gaps between
+    const HEAP = [[0, 0], [-19, -9], [19, -9], [0, -20], [-20, 10], [20, 10], [0, 19], [-10, -16], [11, -15]];
+    const from = i => { if (o.icon) return [cx + (i - 2) * 40, cy]; if (i > 26) return [cx + [-108, -31, 31, 108, -34, 34][i - 27], cy + [4, -8, -8, 4, 20, 20][i - 27]]; const [x, y] = reds[i % 3], [u, v] = HEAP[i / 3 | 0]; return [cx + x + u, cy + y + v]; };
     const reds = o.icon ? [[-54, 14], [54, 14]] : [[-62, 6], [62, 8], [0, 20]];
-    // everything flagged looks alike until the second check, then the real one shows
-    const reveal = o.p === undefined ? 1 : seg(p, .7, .86); let white = '';
+    // the real ones are red all along: buried at first, uncovered as the rest drops through
+    let white = '';
     for (let i = 0; i < N; i++) { const t = clamp((p - .08 - (i * (o.icon ? 3 : 7) % N) / N * .42) / .24), [x0, y0] = from(i), [x1, y1] = end(i); white += ball(lerp(x0 + sh * (1 - t), x1, ease(t)), lerp(y0, y1, t * t), R, C.paper); }
     const cup = 'M290 404H590L562 896H318Z'; let g = k.shade(440, 906, 165, 14) + k.path(cup, o.night ? '#C6DCE5' : C.glass) + shadow(cup, o, -28, 0, .09) + (o.icon ? '' : `<path d="M318 872H562L560 893H320Z" fill="${INK}" opacity=".14"/>`);
     g += `<g transform="translate(${f1(sh)} 0)">` + k.path('M606 380L790 338', 'none', o.icon ? 60 : 40) + k.path('M606 380L790 338', 'none', o.icon ? 22 : 20, C.steelDk) + k.circ(813, 332, 25, 'none', o.icon ? 36 : 27) + k.circ(813, 332, 25, 'none', o.icon ? 13 : 9, C.steelLt);
     const rim = (w, c, f) => `<path d="M${cx - A} ${cy}A${A} ${B} 0 0 ${f} ${cx + A} ${cy}" fill="none" stroke="${c}" stroke-width="${w}"/>`, ring = f => rim(o.icon ? 38 : 29, k.ink, f) + rim(o.icon ? 13 : 13, C.steelLt, f);
-    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + reds.map(([x, y]) => ball(cx + x, cy + y, o.icon ? 44 : 27, mixC(reveal))).join('') + '</g>' + white;
+    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + reds.map(([x, y]) => ball(cx + x, cy + y, o.icon ? 44 : 27, C.red)).join('') + '</g>' + white;
     const wall = `M${cx - A} ${cy}A${A} ${B} 0 0 0 ${cx + A} ${cy}C${cx + A - 14} 446 ${cx + 88} 484 ${cx} 484C${cx - 88} 484 ${cx - A + 14} 446 ${cx - A} ${cy}Z`, step = o.icon ? 70 : 26, wire = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 11 : 4}" opacity=".55"/>`;
     g += `<g transform="translate(${f1(sh)} 0)"><clipPath id="${id}"><path d="${wall}"/></clipPath><path d="${wall}" fill="#D9DDE0" opacity=".4"/><g clip-path="url(#${id})">`;
     for (let i = -8; i <= 8; i++) g += wire(`M${cx + i * step} ${cy}Q${f1(cx + i * step * .9)} 446 ${f1(cx + i * step * .5)} 492`);
