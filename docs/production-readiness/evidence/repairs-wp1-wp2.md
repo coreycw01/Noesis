@@ -14,7 +14,7 @@ every repair still needs an independent audit decision.
 | R-10 | F-10 | Account deletion removes usage counters and sent reports. | account-data | RT-10: TC-DEL-02 pass | Pending |
 | R-13 | F-13 | Plain error messages, shown inside the sign-in form. | store-readiness | RT-13: TC-AUTH-12 pass | Pending |
 | R-14 | F-14 | Page-not-found screen, including unknown demo addresses. | store-readiness | RT-14: TC-ERR-01 pass | Pending |
-| R-19 | F-19 | Deleted text is removed after 30 days. Switched on after Corey approved D4 on 2026-12-25. | account-data | Works on test data; not yet run on live data | Pending |
+| R-19 | F-19 | Deleted text is removed after 30 days. Corey approved D4 on 2026-12-25, then paused it until a finished backup exists. | account-data | Works on test data; not yet run on live data | Pending |
 | R-21 | F-21 | The demo shows a placeholder address. | store-readiness | Mailbox not found in the demo | Pending |
 | R-22 | F-22 | Unreadable links return their own message and a 400 or 422 status. | public-link-errors | Three blocked links checked | Pending |
 

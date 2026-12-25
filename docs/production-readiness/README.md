@@ -72,7 +72,7 @@ and learning loop stay as they are.
 | D1 | Approve WP1 and WP2? | Approved 2026-12-25 |
 | D2 | What public name and support email should Noesis use? | Both supplied 2026-12-25 |
 | D3 | Create a separate staging project, and allow crash reporting? | Yes to both; backups may add a small cost to agree first |
-| D4 | Remove deleted text from history after 30 days? | Approved 2026-12-25. Switched on in the deployment settings; starts when this branch goes live |
+| D4 | Remove deleted text from history after 30 days? | Approved 2026-12-25. Paused the same day until a finished database backup exists |
 | D5 | Keep manual retry for offline saves? | Yes. It is honest and loses nothing |
 | D6 | Stop giving new accounts three commitments? | Yes, offer them as suggestions |
 | D7 | Is the Play account personal or an organization? | Created about mid-2026. If personal, plan for 12 testers over 14 days |
