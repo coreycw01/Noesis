@@ -3,7 +3,7 @@
 import { aiDepthFor } from '@/lib/ai-depth';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { signOut } from 'firebase/auth';
+import { signOutOfDevice } from '@/firebase/sign-out';
 import { Brain, ChevronDown, ExternalLink, Globe, ImagePlus, LogOut, Save, UserCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,7 +33,7 @@ import { thinkingHistoryDate } from '@/lib/evolution-history';
 import { isInquiryActive } from '@/lib/inquiry-state';
 import { isLivePosition } from '@/lib/position-state';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { profileStatementFromSynthesis, resolvedAiHistory, type AiReviewResult, type ContextualAiAction } from '@/lib/contextual-ai';
 import { cn } from '@/lib/utils';
@@ -71,6 +71,7 @@ type ReflectionView = 'patterns' | 'open-edges';
 export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, concepts: workspaceConcepts, inquiries, positions, sources, works, practices, thinkingEvents, beliefProfiles, unknowns, thinkingPatterns, thinkingMetrics: _thinkingMetrics, onSaveProfile, onSavePrivacy, onUpdateUnknown, onUpdateThinkingPattern, onNavigate }: ProfilePageProps) {
   const concepts = useMemo(() => persistedConceptRecords(workspaceConcepts), [workspaceConcepts]);
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [profileDraft, setProfileDraft] = useState<UserProfile>(profile);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -226,7 +227,7 @@ export function ProfilePage({ user, reviewMode, profile, aiSettings, privacy, co
   };
 
   const handleSignOut = async () => {
-    try { await signOut(auth); }
+    try { await signOutOfDevice(auth, firestore); }
     catch { toast({ variant: 'destructive', title: 'Sign out failed', description: 'Noesis could not sign you out right now.' }); }
   };
 

@@ -887,7 +887,7 @@ export function ReadexWorkspace({
       console.error('[DemoSeed] Failed', error);
       toast({
         title: 'Demo workspace refresh failed',
-        description: 'Firestore rejected the workspace seed. Deploy the latest firestore.rules and confirm this account can write to its own /users/{uid} path.',
+        description: 'The sample workspace could not be saved to this account. Try again later.',
         variant: 'destructive',
       });
       throw error;
@@ -3627,7 +3627,7 @@ export function ReadexWorkspace({
             title={`Could not load ${failedArea}`}
             description={`Noesis could not read this account's ${failedArea.toLowerCase()}. No demo or cached records were substituted.`}
             savedState="Nothing was changed. The current account remains selected and no fallback workspace was opened."
-            nextStep="Retry the request. If it fails again, verify the connection and this account's Firestore permissions."
+            nextStep="Check your connection and try again. If it keeps failing, sign out and back in."
             onRetry={retryWorkspaceReads}
             retryLabel="Retry"
           />

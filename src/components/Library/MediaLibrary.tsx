@@ -56,7 +56,10 @@ import { sourceConnections, type SourceConnection } from '@/lib/source-connectio
 import { recentSourceSessionExcerpts, SOURCE_SESSION_REFLECTION_PROMPTS, sourceSessionDate, sourceSessionReflectionEntries, sourceSessionSeconds, stopSourceSession } from '@/lib/source-session';
 
 const MarkupIcon = iconForNoesisView('annotations');
-const SourcePagePhotos = dynamic(() => import('./SourcePagePhotos').then(m => m.SourcePagePhotos));
+const SourcePagePhotos = dynamic(() => import('./SourcePagePhotos').then(m => m.SourcePagePhotos), {
+  // Without its own placeholder, loading this part replaces the whole page and drops unsaved text.
+  loading: () => <p role="status" className="text-sm text-muted-foreground">Loading page photos</p>,
+});
 const MediaEditor = dynamic(() => import('./MediaEditor').then((module) => module.MediaEditor), {
   loading: () => <p role="status" className="sr-only">Opening source editor</p>,
 });

@@ -13,6 +13,7 @@ import { appearanceSettingsWrites, type AppearanceSnapshot } from '../../src/lib
 import { workDefaultPreferencePatch } from '../../src/lib/settings-drafts';
 import type { WorksSettings } from '../../src/lib/types';
 import { annotationRecord, inquiryAnnotationUpdates } from '../../src/lib/collection-integrity';
+import { signOutOfDevice } from '../../src/firebase/sign-out';
 import { exportSavedWorkspace } from '../../src/lib/workspace-export';
 import { loadWorkspaceFindData } from '../../src/lib/workspace-find-data';
 import { writeInquiryAiReview, type InquiryAiReview } from '../../src/lib/inquiry-ai-review';
@@ -1378,4 +1379,29 @@ test('period synthesis keeps approved text in its private origin rather than cal
   assert.deepEqual((await getDocFromServer(eventRef)).data(), history.docs[0].data());
   await writePeriodSynthesis(input, provenance);
   assert.equal((await getDocFromServer(origin)).data()?.precursor, null);
+});
+
+test('people cannot read or write the report queue directly', async () => {
+  const report = doc(context('reporting-user').firestore(), 'contentReports/any');
+  await assertFails(getDocFromServer(report));
+  await assertFails(setDoc(report, { kind: 'ai' }));
+});
+
+test('signing out asks first while changes have not reached the account', async () => {
+  const uid = 'unsent-user';
+  const db = context(uid).firestore();
+  let signedOut = 0;
+  const auth = { signOut: async () => { signedOut += 1; } } as unknown as Parameters<typeof signOutOfDevice>[0];
+  let asked = 0;
+  const answer = (value: boolean) => () => { asked += 1; return value; };
+  await disableNetwork(db);
+  const saving = setDoc(doc(db, `users/${uid}/concepts/unsent`), { id: 'unsent', name: 'Unsent' });
+  assert.equal(await signOutOfDevice(auth, db, answer(false)), false);
+  assert.deepEqual([asked, signedOut], [1, 0]);
+  assert.equal(await signOutOfDevice(auth, db, answer(true)), true);
+  assert.deepEqual([asked, signedOut], [2, 1]);
+  await enableNetwork(db);
+  await saving;
+  assert.equal(await signOutOfDevice(auth, db, answer(false)), true);
+  assert.deepEqual([asked, signedOut], [2, 2]);
 });

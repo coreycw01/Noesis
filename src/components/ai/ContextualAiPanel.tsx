@@ -13,6 +13,7 @@ import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { useToast } from '@/hooks/use-toast';
 import { requestContextualAi } from '@/lib/contextual-ai-client';
 import { AI_USER_PROMPT_LIMIT, boundedAiContext, CONTEXTUAL_AI_LABELS, NOESIS_THINKING_KIND, CONTEXTUAL_AI_REVIEW, CONTEXTUAL_AI_SUGGESTED_PROMPTS, CONTEXTUAL_AI_STYLES, parseAiReviewItems, serializeAiReviewItems, type AiContextEnvelope, type AiReviewResult, type ContextualAiAction, type ContextualAiStyle } from '@/lib/contextual-ai';
+import { ReportAiResponse } from './ReportAiResponse';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
 import { AssistanceHistory, useSaveExchange } from './AssistanceHistory';
@@ -437,6 +438,7 @@ export function ContextualAiPanel({
             <div className="text-xs font-medium text-foreground">Save destination</div>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">The {reviewItemLabel} will be saved to the {CONTEXTUAL_AI_REVIEW[result.action].destination} only after final approval.</p>
           </div>
+          <div className="mt-4"><ReportAiResponse content={result.content} /></div>
         </div>
         <div className="border-t border-border bg-background px-4 py-3 sm:px-6">
           <div className="grid grid-cols-3 gap-2">
@@ -579,6 +581,7 @@ export function ContextualAiPanel({
               </section>
             ) : clarification ? <section className="space-y-3 overflow-y-auto p-5"><h3 className="font-semibold">One question before suggesting challenges</h3>
               <ContextualAiDocument content={clarification} />
+              <ReportAiResponse content={clarification} />
               <Button onClick={() => { setResult(null); setReviewItems([]); setUserPrompt((userPrompt.trim() + '\n' + clarification + '\nMy response: ').trimStart().slice(0, AI_USER_PROMPT_LIMIT)); requestAnimationFrame(() => document.getElementById(promptId)?.focus()); }}>Add my answer</Button>
             </section> : !result ? (
               <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-8">
@@ -803,6 +806,7 @@ export function ContextualAiPanel({
                   ) : (
                     <ContextualAiDocument content={editedContent} />
                   )}
+                  <ReportAiResponse content={result.content} />
                   {destinationControl}
                   <div className="sticky bottom-0 flex flex-col-reverse gap-2 bg-background py-3 sm:flex-row sm:justify-end">
                     <Button variant="ghost" disabled={accepting} onClick={() => { setResult(null); setEditedContent(''); setEditingResult(false); }} className="min-h-11"><X className="mr-2 size-4" />Dismiss review</Button>

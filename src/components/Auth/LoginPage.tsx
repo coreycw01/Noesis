@@ -7,22 +7,19 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Capacitor } from '@capacitor/core';
 import {
-  browserLocalPersistence,
   browserPopupRedirectResolver,
-  indexedDBLocalPersistence,
   createUserWithEmailAndPassword,
   getRedirectResult,
   GoogleAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
-  setPersistence,
   signInWithEmailAndPassword,
   signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   updateProfile,
 } from 'firebase/auth';
-import { Loader2, Eye, EyeOff, AlertCircle, ShieldAlert } from 'lucide-react';
+import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/firebase/provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,26 +36,25 @@ interface LoginPageProps {
 
 function authMessage(error: unknown) {
   const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: string }).code) : '';
-  const hostname = typeof window !== 'undefined' ? window.location.hostname : 'your current domain';
 
   if (code.includes('auth/invalid-credential')) return 'Email or password was not recognized.';
   if (code.includes('auth/email-already-in-use')) return 'That email already has a Noesis account.';
   if (code.includes('auth/weak-password')) return 'Use at least 6 characters for your password.';
   if (code.includes('auth/invalid-email')) return 'Enter a valid email address.';
   if (code.includes('auth/missing-password')) return 'Enter your password before continuing.';
-  if (code.includes('auth/too-many-requests')) return 'Firebase temporarily blocked this sign-in attempt after too many tries. Wait a bit, then try again.';
-  if (code.includes('auth/network-request-failed')) return 'Noesis could not reach Firebase Auth. Check your connection and try again.';
+  if (code.includes('auth/too-many-requests')) return 'Too many sign-in attempts. Wait a few minutes, then try again.';
+  if (code.includes('auth/network-request-failed')) return 'Noesis could not connect. Check your internet connection and try again.';
   if (code.includes('auth/popup-closed-by-user')) return 'Google sign-in was closed before it finished.';
   if (code.includes('auth/account-exists-with-different-credential')) {
     return 'An account already exists for this email with another sign-in method. Sign in that way first, then connect Google from your account.';
   }
-  if (code.includes('auth/operation-not-allowed')) return 'This sign-in method is not enabled in Firebase Auth. Please enable it in your Firebase Console.';
-  if (code.includes('auth/user-not-found')) return 'No account found with this email.';
-  if (code.includes('auth/wrong-password')) return 'Incorrect password.';
+  if (code.includes('auth/operation-not-allowed')) return 'This way of signing in is not available. Use another one.';
+  if (code.includes('auth/user-not-found')) return 'Email or password was not recognized.';
+  if (code.includes('auth/wrong-password')) return 'Email or password was not recognized.';
   if (code.includes('auth/unauthorized-domain')) {
-    return `DOMAIN_ERROR: ${hostname}`;
+    return 'Google sign-in is not available at this address. Sign in with your email instead.';
   }
-  return noesisUserError(error, 'Authentication failed. Check your details or Firebase configuration and try again.');
+  return noesisUserError(error, 'Sign-in did not work. Check your details and try again.');
 }
 
 export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
@@ -85,30 +81,19 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
     redirectChecked.current = true;
 
     void getRedirectResult(auth, browserPopupRedirectResolver).catch((error) => {
-      const msg = authMessage(error);
-      setErrorStatus(msg);
-      if (!msg.startsWith('DOMAIN_ERROR')) {
-        toast({
-          variant: 'destructive',
-          title: 'Google sign in failed',
-          description: msg,
-        });
-      }
+      setErrorStatus(authMessage(error));
     });
-  }, [auth, toast]);
-
-  const preparePersistentSession = () => setPersistence(auth, Capacitor.isNativePlatform() ? indexedDBLocalPersistence : browserLocalPersistence);
+  }, [auth]);
 
   const submitEmail = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorStatus(null);
     if (!email.trim() || !password.trim()) {
-      toast({ title: 'Input Required', description: 'Please enter both your email and password.' });
+      setErrorStatus('Enter both your email and password.');
       return;
     }
     setBusy('email');
     try {
-      await preparePersistentSession();
       if (mode === 'signup') {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (displayName.trim()) await updateProfile(credential.user, { displayName: displayName.trim() });
@@ -119,15 +104,7 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
         await signInWithEmailAndPassword(auth, email.trim(), password);
       }
     } catch (error: any) {
-      const msg = authMessage(error);
-      setErrorStatus(msg);
-      if (!msg.startsWith('DOMAIN_ERROR')) {
-        toast({ 
-          variant: 'destructive',
-          title: mode === 'signup' ? 'Account not created' : 'Sign in failed', 
-          description: msg
-        });
-      }
+      setErrorStatus(authMessage(error));
     } finally {
       setBusy(null);
     }
@@ -137,7 +114,6 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
     setErrorStatus(null);
     setBusy('google');
     try {
-      await preparePersistentSession();
       if (Capacitor.isNativePlatform()) {
         const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
         const result = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
@@ -168,15 +144,7 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
         }
       }
 
-      const msg = authMessage(error);
-      setErrorStatus(msg);
-      if (!msg.startsWith('DOMAIN_ERROR')) {
-        toast({ 
-          variant: 'destructive',
-          title: 'Google sign in failed', 
-          description: msg
-        });
-      }
+      setErrorStatus(authMessage(error));
     } finally {
       setBusy(null);
     }
@@ -185,31 +153,19 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
   const resetPassword = async () => {
     setErrorStatus(null);
     if (!email.trim()) {
-      toast({ title: 'Email required', description: 'Enter your email first, then request a password reset.' });
+      setErrorStatus('Enter your email first, then choose Forgot Password.');
       return;
     }
     setBusy('reset');
     try {
-      await preparePersistentSession();
       await sendPasswordResetEmail(auth, email.trim());
       toast({ title: 'Reset email sent', description: 'Check your inbox for a password reset link.' });
     } catch (error) {
-      const msg = authMessage(error);
-      setErrorStatus(msg);
-      if (!msg.startsWith('DOMAIN_ERROR')) {
-        toast({ 
-          variant: 'destructive',
-          title: 'Reset failed', 
-          description: msg
-        });
-      }
+      setErrorStatus(authMessage(error));
     } finally {
       setBusy(null);
     }
   };
-
-  const isDomainError = errorStatus?.startsWith('DOMAIN_ERROR');
-  const unauthorizedHostname = isDomainError ? errorStatus?.split(': ')[1] : '';
 
   return (
     <div className="min-h-screen bg-background text-foreground grid lg:grid-cols-[1.05fr_.95fr] overflow-hidden">
@@ -279,23 +235,6 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
               </p>
             </div>
 
-            {isDomainError && (
-              <div className="mb-8 rounded-xl border border-border bg-muted/60 p-5 text-sm text-foreground font-body shadow-sm">
-                <div className="mb-3 flex items-center gap-2 noesis-eyebrow font-bold text-accent">
-                  <ShieldAlert className="size-4" /> Action Required
-                </div>
-                <p className="italic leading-relaxed">
-                  Firebase is blocking authentication from this domain. To fix this:
-                </p>
-                <ol className="mt-3 space-y-2 list-decimal list-inside opacity-90">
-                  <li>Go to your <strong>Firebase Console</strong>.</li>
-                  <li>Navigate to <strong>Authentication &gt; Settings</strong>.</li>
-                  <li>Click <strong>Authorized Domains</strong>.</li>
-                  <li>Add this domain: <code className="bg-white/50 px-1.5 py-0.5 rounded noesis-figure select-all">{unauthorizedHostname}</code></li>
-                </ol>
-              </div>
-            )}
-
             <form onSubmit={submitEmail} className="space-y-5">
               {mode === 'signup' && (
                 <div className="space-y-2">
@@ -336,6 +275,12 @@ export function LoginPage({ allowDemo, onDemo }: LoginPageProps) {
                   </button>
                 </div>
               </div>
+
+              {errorStatus && (
+                <p role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-6 text-foreground">
+                  <AlertCircle className="mt-1 size-4 shrink-0 text-destructive" aria-hidden="true" />{errorStatus}
+                </p>
+              )}
 
               <Button type="submit" className="w-full" disabled={busy !== null}>
                 {busy === 'email' && <Loader2 className="mr-2 size-4 animate-spin" />}

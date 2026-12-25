@@ -1,9 +1,12 @@
 "use client";
 
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { usePathname } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
+import { firebaseConfig } from '@/firebase/config';
+import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
+import { prepareDeviceFor } from '@/lib/device-records';
 import { Toaster } from '@/components/ui/toaster';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,6 +35,35 @@ export function NoesisWorkspaceGate({
   const pathname = usePathname();
   const { user, loading, unavailable, retry } = useUser();
   const [demoMode, setDemoMode] = useState(false);
+  // Who this device is ready for: a uid, '' for nobody signed in, or null while checking.
+  const [deviceReadyFor, setDeviceReadyFor] = useState<string | null>(null);
+  const [clearFailed, setClearFailed] = useState(false);
+  const currentUid = user?.uid ?? '';
+  useEffect(() => {
+    if (loading || unavailable) return;
+    let active = true;
+    setClearFailed(false);
+    void prepareDeviceFor(currentUid || null, firebaseConfig.projectId).then((ready) => {
+      if (!active) return;
+      if (ready) setDeviceReadyFor(currentUid);
+      else setClearFailed(true);
+    });
+    return () => { active = false; };
+  }, [currentUid, loading, unavailable]);
+  useEffect(() => {
+    if (!currentUid || deviceReadyFor !== currentUid) return;
+    const key = 'noesis:deleted-text-checked';
+    const today = new Date().toISOString().slice(0, 10);
+    if (readBrowserPreference(key) === today) return;
+    // Upkeep, so it waits until the workspace has had time to open.
+    const timer = window.setTimeout(() => {
+      void import('@/lib/authenticated-fetch')
+        .then(({ authenticatedFetch }) => authenticatedFetch('/api/account/expired-deletions', { method: 'POST' }))
+        .then((response) => { if (response.ok) writeBrowserPreference(key, today); })
+        .catch(() => undefined);
+    }, 20_000);
+    return () => window.clearTimeout(timer);
+  }, [currentUid, deviceReadyFor]);
   const routeDemoMode = pathname === '/demo' || pathname.startsWith('/demo/');
   const allowDemo = reviewMode || process.env.NEXT_PUBLIC_ALLOW_PROTOTYPE_MODE === 'true';
   const isReviewIdentity = (user?.email || '').toLowerCase() === REVIEW_ACCOUNT_EMAIL.toLowerCase();
@@ -49,7 +81,18 @@ export function NoesisWorkspaceGate({
     );
   }
 
-  if (loading) {
+  if (clearFailed) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-background p-4">
+        <PageErrorState title="Your workspace copy is still on this device"
+          description="Close any other Noesis tabs, then try again. Your account and saved work are not affected."
+          onRetry={() => window.location.reload()}
+        />
+      </main>
+    );
+  }
+
+  if (loading || deviceReadyFor !== currentUid) {
     return (
       <div className="grid min-h-screen place-items-center bg-background text-foreground">
         <div className="flex flex-col items-center gap-4">

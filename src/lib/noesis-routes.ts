@@ -72,6 +72,16 @@ function decodeRouteId(value: string | undefined) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
 
+const NOESIS_SECTIONS = new Set(['home', 'atlas', 'artifacts', 'worlds', 'concepts', 'inquiries', 'library', 'sources', 'annotations',
+  'positions', 'works', 'context-desk', 'labs', 'practices', 'evolution', 'profile', 'goals', 'exercises', 'settings']);
+
+/** False for addresses that name no part of Noesis, so they can say so instead of opening My Desk. */
+export function isKnownNoesisPath(pathname: string) {
+  const [first, second] = normalizePathname(pathname).split('/').filter(Boolean);
+  const section = first === 'demo' || first === 'review' ? second : first;
+  return !section || NOESIS_SECTIONS.has(section);
+}
+
 export function parseNoesisRoute(pathname: string): NoesisRouteState {
   const clean = normalizePathname(pathname);
   const parts = clean.split('/').filter(Boolean);

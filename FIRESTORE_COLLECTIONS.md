@@ -26,6 +26,15 @@ Prototype mode uses:
 /users/{uid}/insights/{insightId}
 ```
 
+## Server-only collections
+
+```txt
+/apiUsage/{counterId}          Usage limits
+/contentReports/{reportId}     Reports about AI responses and public pages; review them in the Firebase console
+```
+
+Deleting an account also deletes its usage counters and the reports it sent.
+
 ## Settings Documents
 
 ```txt
