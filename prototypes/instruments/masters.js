@@ -220,22 +220,24 @@
     return g;
   }
 
-  /* ---- the ship: every plank, then the flag, then the sails, one at a time. Burgundy is old, tan is new; the shape never changes. ---- */
+  /* ---- the ship: every plank, then the flag, then the sails, one at a time. Each part changes to its own colour: burgundy planks to narrower tan ones, the flag red to blue, the sails white to black. The shape never changes. ---- */
   function ship(o) {
     const k = kit(o), N = o.icon ? 4 : 8, n = o.p === undefined ? 1 : o.p * (N + 2.4), OLD = '#7C2D39', NEW = '#E0B983', order = o.icon ? [2, 0, 3, 1] : [5, 1, 3, 6, 0, 4, 7, 2];
     const hull = 'M46 640Q500 776 954 640L884 842H116Z', id = 'hull' + (o.uid || ''), top = i => 46 + 908 * i / N, bot = i => 116 + 768 * i / N;
     const swap = (d, from, to, t) => k.path(d, from) + (t > 0 && t < 1 ? `<g opacity="${ease(t).toFixed(2)}">${k.path(d, to)}</g>` : t >= 1 ? k.path(d, to) : ''), late = i => o.icon ? 0 : clamp(n - N - i);
     let g = k.shade(500, 904, 400, 16) + k.rect(322, 838, 356, 60, 12, C.ivory) + fine('M350 868H650', o, .3);
     g += k.path('M506 200L800 566H506Z', C.paper) + k.path('M462 262L246 580H462Z', C.paper);
-    if (late(1) > 0) g += `<g opacity="${ease(late(1)).toFixed(2)}">` + k.path('M506 200L800 566H506Z', '#EBCB9C') + k.path('M462 262L246 580H462Z', NEW) + '</g>';
+    if (late(1) > 0) g += `<g opacity="${ease(late(1)).toFixed(2)}">` + k.path('M506 200L800 566H506Z', '#3A3144') + k.path('M462 262L246 580H462Z', '#2B2333') + `<path d="M506 322L604 322M506 444L702 444M462 374L386 374M462 480L314 480" fill="none" stroke="#fff" stroke-width="5" opacity=".28"/></g>`;
     g += shadow('M506 200L800 566H506Z', o, 34, -18, .1) + shadow('M462 262L246 580H462Z', o, -34, -14, .14);
     // stitched seams and the ropes that hold the sails
     g += fine('M506 322L604 322M506 444L702 444M462 374L386 374M462 480L314 480', o, .3) + fine('M484 150L62 640M484 150L938 640', o, .5, 4, k.ink);
-    g += k.rect(470, 92, 28, 616, 10, C.oak) + (late(1) > 0 ? `<g opacity="${ease(late(1)).toFixed(2)}">${k.rect(470, 92, 28, 616, 10, '#D9A66C')}</g>` : '') + swap('M498 98L640 138L498 182Z', OLD, NEW, late(0));
+    g += k.rect(470, 92, 28, 616, 10, C.oak) + (late(1) > 0 ? `<g opacity="${ease(late(1)).toFixed(2)}">${k.rect(470, 92, 28, 616, 10, '#D9A66C')}</g>` : '') + swap('M498 98L640 138L498 182Z', OLD, C.blue, late(0));
     g += `<clipPath id="${id}"><path d="${hull}"/></clipPath><path d="${hull}" fill="${OLD}"/><g clip-path="url(#${id})">`;
-    order.forEach((c, i) => { const t = clamp(n - i); if (t > 0) g += `<path d="M${f1(top(c))} 600H${f1(top(c + 1))}L${f1(bot(c + 1))} 850H${f1(bot(c))}Z" fill="${NEW}" opacity="${ease(t).toFixed(2)}"/>`; });
+    order.forEach((c, i) => { const t = clamp(n - i), L = c ? 0 : 40, Q = c < N - 1 ? 0 : 40; if (t > 0) g += `<path d="M${f1(top(c) - L)} 600H${f1(top(c + 1) + Q)}L${f1(bot(c + 1) + Q)} 850H${f1(bot(c) - L)}Z" fill="${NEW}" opacity="${ease(t).toFixed(2)}"/>`;
+      // each old plank is replaced by two narrower ones
+      if (t > 0 && !o.icon) g += `<path d="M${f1((top(c) + top(c + 1)) / 2)} 640L${f1((bot(c) + bot(c + 1)) / 2)} 842" stroke="${INK}" stroke-width="7" opacity="${ease(t).toFixed(2)}"/>`; });
     for (let i = 1; i < N; i++) g += k.line(top(i), 640, bot(i), 842, o.icon ? 14 : 7, INK);
-    if (!o.icon) for (let i = 0; i < N; i++) { const a = (top(i) + top(i + 1)) / 2, b = (bot(i) + bot(i + 1)) / 2; g += fine(`M${f1(lerp(a, b, .62))} 762L${f1(lerp(a, b, .86))} 812`, o, .28, 4); }
+    if (!o.icon) for (let i = 0; i < N; i++) if (n - order.indexOf(i) < .5) { const a = (top(i) + top(i + 1)) / 2, b = (bot(i) + bot(i + 1)) / 2; g += fine(`M${f1(lerp(a, b, .62))} 762L${f1(lerp(a, b, .86))} 812`, o, .28, 4); }
     g += shadow(hull, o, 0, -74, .16);
     return g + `<path d="M46 666Q500 802 954 666" fill="none" stroke="${INK}" stroke-width="${o.icon ? 0 : 6}" opacity=".55"/></g>` + k.path(hull, 'none');
   }
