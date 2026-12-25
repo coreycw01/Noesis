@@ -10,6 +10,7 @@ import { parseNoesisRoute, type NoesisRouteTargetType, type NoesisView } from '@
 import { RecentlyOpenedStrip } from '@/components/shared/RecentlyOpenedStrip';
 import { IconButton } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import type { CollectionDef } from '@/lib/collection-pages';
 
 interface PageHeaderProps {
   title: string;
@@ -23,9 +24,15 @@ interface PageHeaderProps {
   children?: React.ReactNode;
   /** Sub-view navigation. Sits on the header's closing rule on every page. */
   tabs?: React.ReactNode;
+  /** A collection page: its information panel says what lives here, how a record moves, and what each view is for. */
+  collection?: CollectionDef;
+  /** The page's own settings (⋯), beside the information button. */
+  menu?: React.ReactNode;
+  /** The "Recently opened" strip, where the page has one. Off when the page's settings say so. */
+  showRecent?: boolean;
 }
 
-export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, mobileDescription = false, meta, className, children, tabs }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, mobileDescription = false, meta, className, children, tabs, collection, menu, showRecent = true }: PageHeaderProps) {
   const pathname = usePathname();
   const { view } = parseNoesisRoute(pathname);
   const PageIcon = iconForNoesisView(view);
@@ -37,7 +44,7 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
   } satisfies Record<NoesisView, string>)[view];
   const pageSection = NOESIS_PAGE_BY_VIEW[view].section;
   // Index pages for records get a strip of the ones last opened on this device.
-  const recentType = ({ concepts: 'concept', questions: 'inquiry', vault: 'position', library: 'source' } as Partial<Record<NoesisView, NoesisRouteTargetType>>)[view];
+  const recentType = showRecent ? ({ concepts: 'concept', questions: 'inquiry', vault: 'position', library: 'source' } as Partial<Record<NoesisView, NoesisRouteTargetType>>)[view] : undefined;
   const reviewMode = /^\/(demo|review)(\/|$)/.test(pathname || '');
   // Name where the page sits in the thinking flow, matching the sidebar groups
   // and the dock. The section keys are internal — Notice, Outline, Examine,
@@ -71,12 +78,15 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
               <Info className="size-4" />
             </IconButton>
           </PopoverTrigger>
+          {collection ? <CollectionAbout collection={collection} title={NOESIS_PAGE_BY_VIEW[view].title} purpose={NOESIS_PAGE_BY_VIEW[view].purpose} hasMenu={Boolean(menu)} /> : (
           <PopoverContent align="start" className="w-80 space-y-2 text-sm leading-6">
             <p className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{NOESIS_PAGE_BY_VIEW[view].title}</p>
             <p>{NOESIS_PAGE_BY_VIEW[view].purpose}</p>
             <p className="text-muted-foreground">{NOESIS_PAGE_BY_VIEW[view].signatureExperience}</p>
           </PopoverContent>
+          )}
         </Popover>
+        {menu}
       </div>
       <p className="noesis-page-description mt-2 max-w-3xl text-sm leading-6 md:text-base md:leading-7">{description}</p>
       {meta && <div className="noesis-page-header__meta">{meta}</div>}
@@ -91,6 +101,36 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
       {children && <div className="mt-4 md:mt-5">{children}</div>}
       {tabs && <div className="noesis-page-header__tabs">{tabs}</div>}
     </header>
+  );
+}
+
+/* The longer answer to "what is this page?": the one line under the title
+   says what to do here; this says what a record is, how one moves from a
+   first note to something finished, what each view shows, and where the
+   records go next. */
+function CollectionAbout({ collection, title, purpose, hasMenu }: { collection: CollectionDef; title: string; purpose: string; hasMenu: boolean }) {
+  return (
+    <PopoverContent align="start" className="noesis-collection-about max-h-[min(34rem,calc(100dvh-8rem))] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto text-sm leading-6">
+      <p className="font-headline text-lg font-semibold italic leading-tight">{title}</p>
+      <p className="mt-1 text-muted-foreground">{purpose}</p>
+      <h3 className="mt-3 font-semibold">What one is</h3>
+      <p>{collection.about.record}</p>
+      <h3 className="mt-3 font-semibold">How one moves</h3>
+      <ol className="list-decimal space-y-0.5 pl-5">{collection.about.moves.map((move) => <li key={move}>{move}</li>)}</ol>
+      <h3 className="mt-3 font-semibold">The views</h3>
+      <dl className="grid gap-1.5">
+        {collection.views.map((entry) => (
+          <div key={entry.id}>
+            <dt className="inline font-medium">{entry.label}{entry.id === collection.defaultView ? ' (suggested default)' : ''}: </dt>
+            <dd className="inline text-muted-foreground">{entry.purpose}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-1.5 text-muted-foreground">Why it opens on {collection.views.find((entry) => entry.id === collection.defaultView)?.label}: {collection.defaultReason}</p>
+      <h3 className="mt-3 font-semibold">Where it leads</h3>
+      <p>{collection.about.leads}</p>
+      {hasMenu && <p className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">Change the view this page opens on, or hide a view you don&apos;t use, from ⋯ beside the title.</p>}
+    </PopoverContent>
   );
 }
 

@@ -28,10 +28,12 @@ import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import { DetailLabel, PageHeader } from '@/components/shared/PageHeader';
 import { ToolOption, ToolOptions, WorkbenchPanel } from '@/components/shared/WorkbenchPanel';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { RECENCY_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { ContextRail, EntityMeta, IntellectualRoleLabel } from '@/components/shared/IntellectualStructures';
@@ -57,6 +59,11 @@ import {
   inquirySourceIds,
   isInquiryActive,
   isInquiryClosed,
+  inquiryMilestones,
+  inquiryStage,
+  inquiryStageNextStep,
+  INQUIRY_STAGES,
+  type InquiryStage,
 } from '@/lib/inquiry-state';
 
 const EMPTY_EVIDENCE: Omit<InquiryEvidence, 'id' | 'date'> = { claim: '', type: 'source excerpt', origin: '', candidateId: '', direction: 'supports', strength: 'moderate', reliability: 'moderate', notes: '' };
@@ -88,17 +95,18 @@ interface QuestionsWorkspaceProps {
   onOpenQuestionRoute?: (id: string | null) => void;
 }
 
-type FilterType = 'all' | 'active' | 'complete' | 'needs_frame' | 'awaiting_evidence' | 'needs_assumptions' | 'needs_candidates' | 'ready_to_resolve' | 'comparing_answers' | 'enduring' | 'partially_answered' | 'suspended' | 'resolved' | 'annotations';
+type FilterType = 'all' | 'active' | 'complete' | 'needs_frame' | 'awaiting_evidence' | 'needs_assumptions' | 'needs_candidates' | 'weighing' | 'ready_to_resolve' | 'comparing_answers' | 'enduring' | 'partially_answered' | 'suspended' | 'resolved' | 'annotations';
 
 const INQUIRY_FILTER_LABELS: Record<FilterType, string> = {
   all: 'All',
   active: 'Active Investigations',
   complete: 'Complete',
   needs_frame: 'Framing',
-  awaiting_evidence: 'Awaiting Evidence',
-  needs_assumptions: 'Needs Assumptions',
+  awaiting_evidence: 'Needs evidence',
+  needs_assumptions: 'Needs assumptions',
+  weighing: 'Weighing',
   needs_candidates: 'Needs Candidate Answers',
-  ready_to_resolve: 'Ready To Resolve',
+  ready_to_resolve: 'Ready to resolve',
   comparing_answers: 'Comparing Answers',
   enduring: 'Enduring Questions',
   partially_answered: 'Partially Answered',
@@ -110,12 +118,21 @@ const INQUIRY_FILTER_LABELS: Record<FilterType, string> = {
 const PRIMARY_INQUIRY_FILTERS: FilterType[] = [
   'all',
   'active',
-  'complete',
   'needs_frame',
   'needs_assumptions',
   'awaiting_evidence',
+  'weighing',
   'ready_to_resolve',
+  'complete',
 ];
+
+/* The stage chips and the Board read one stage per inquiry; these are the
+   filters that stand for each stage. */
+const STAGE_FILTER: Record<InquiryStage, FilterType> = {
+  framing: 'needs_frame', assumptions: 'needs_assumptions', evidence: 'awaiting_evidence',
+  weighing: 'weighing', ready: 'ready_to_resolve', complete: 'complete',
+};
+const FILTER_STAGE = Object.fromEntries(Object.entries(STAGE_FILTER).map(([stage, filter]) => [filter, stage])) as Partial<Record<FilterType, InquiryStage>>;
 
 const RESOLUTION_OPTIONS: Array<{ status: Question['status']; label: string; description: string }> = [
   { status: 'provisionally_answered', label: 'Provisionally Answered', description: 'The answer is useful, but still open to revision.' },
@@ -126,7 +143,22 @@ const RESOLUTION_OPTIONS: Array<{ status: Question['status']; label: string; des
 ];
 
 function inquiryCardNextStep(question: Question) {
-  return inquiryNextMove(question);
+  return inquiryStageNextStep(question);
+}
+
+/* Four steps every inquiry passes through. It replaces a ring that read 0/4
+   with no key, so a card said nothing about how far along the inquiry was. */
+function InquirySteps({ question }: { question: Question }) {
+  const steps = inquiryMilestones(question);
+  const reached = steps.filter((step) => step.done).pop()?.label;
+  return (
+    <div className="noesis-inquiry-steps">
+      <ol aria-label={`Steps reached: ${steps.filter((step) => step.done).map((step) => step.label).join(', ') || 'none yet'}`}>
+        {steps.map((step) => <li key={step.label} data-done={step.done || undefined} title={step.label} />)}
+      </ol>
+      <span>{reached || 'Just asked'}</span>
+    </div>
+  );
 }
 
 function conceptReferenceLabel(reference: string, concepts: Concept[]) {
@@ -143,7 +175,9 @@ const EMPTY_INQUIRY_DRAFT = { text: '', whyItMatters: '', uncertainty: '', sourc
 export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
   const [search, setSearch] = useState('');
   const [sortOrder, setSortOrder] = usePersistentView<CollectionOrder>('noesis:inquiry-sort', 'newest', ['newest', 'oldest', 'name']);
-  const [viewMode, setViewMode] = useEntityViewPreference('inquiries');
+  // Cards, Board or Table, and the page's own settings (⋯ beside the title).
+  const collectionView = useCollectionView('inquiries');
+  const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [filter, setFilter] = usePersistentView<FilterType>('noesis:inquiries-filter', 'all', Object.keys(INQUIRY_FILTER_LABELS) as FilterType[]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -164,13 +198,10 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
   }, [focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute]);
   const filtered = sortCollection(all.filter((question) => {
     let typeOk = true;
+    const stageFilter = FILTER_STAGE[filter];
+    if (stageFilter) typeOk = inquiryStage(question) === stageFilter;
     if (filter === 'active') typeOk = isInquiryActive(question);
-    if (filter === 'complete') typeOk = inquiryFormation(question).fullyFormed;
-    if (filter === 'needs_frame') typeOk = inquiryFrameGaps(question).length > 0 && !isInquiryClosed(question);
-    if (filter === 'awaiting_evidence') typeOk = question.status === 'gathering_evidence' || inquiryNeedsEvidence(question);
-    if (filter === 'needs_assumptions') typeOk = inquiryNeedsAssumptions(question);
     if (filter === 'needs_candidates') typeOk = inquiryNeedsCandidateAnswers(question);
-    if (filter === 'ready_to_resolve') typeOk = inquiryReadyToResolve(question);
     if (filter === 'comparing_answers') typeOk = question.status === 'comparing_answers' || inquiryCandidateCount(question) > 1;
     if (filter === 'enduring') typeOk = question.status === 'enduring';
     if (filter === 'partially_answered') typeOk = question.status === 'partially_answered' || question.status === 'provisionally_answered';
@@ -285,11 +316,12 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
     );
   }
 
-  const needsFrameCount = all.filter((q) => inquiryFrameGaps(q).length > 0 && !isInquiryClosed(q)).length;
-  const needsAssumptionsCount = all.filter(inquiryNeedsAssumptions).length;
-  const needsEvidenceCount = all.filter(inquiryNeedsEvidence).length;
-  const readyToResolveCount = all.filter(inquiryReadyToResolve).length;
-  const completeCount = all.filter((question) => inquiryFormation(question).fullyFormed).length;
+  // One stage per inquiry, so the chips add up to the whole collection.
+  const stageCounts = all.reduce((counts, question) => {
+    const stage = inquiryStage(question);
+    counts[stage] = (counts[stage] || 0) + 1;
+    return counts;
+  }, {} as Partial<Record<InquiryStage, number>>);
   const linkedDraftCount = drafts.filter(d => (d.questionIds || []).length > 0).length;
   const clearInquiryFilters = () => {
     setSearch('');
@@ -312,22 +344,15 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
             <CreateButton label="New inquiry" onClick={() => setIsAddOpen(true)} />
           </>
         }
+        collection={COLLECTIONS.inquiries}
+        menu={<CollectionMenu state={collectionView} />}
+        showRecent={collectionView.showRecent}
       />
 
       <FilterToolbar
         search={search}
         mobileAction={<CreateButton compact label="New inquiry" onClick={() => setIsAddOpen(true)} />}
         onSearchChange={setSearch}
-        mobileFilters={
-          <Select value={filter} onValueChange={(value) => setFilter(value as FilterType)}>
-            <SelectTrigger aria-label="Inquiry status"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Array.from(new Set([...PRIMARY_INQUIRY_FILTERS, filter])).map(value => (
-                <SelectItem key={value} value={value}>{INQUIRY_FILTER_LABELS[value]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
         searchPlaceholder="Search inquiries, answers, evidence..."
         resultCount={filtered.length}
         sortControl={<SortPill label="Sort inquiries" value={sortOrder} onChange={setSortOrder} options={RECENCY_SORT_OPTIONS} />}
@@ -335,23 +360,33 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
         activeFilterLabels={activeFilterLabels}
         onClear={clearInquiryFilters}
         clearDisabled={!inquiryFiltersActive}
-        viewControl={<ViewModeToggle value={viewMode === 'table' ? 'table' : 'grid'} modes={['grid', 'table']} onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')} label="Inquiry view" />}
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-3"
-      />
+      >
+        {/* Every way to narrow the list, where the other pages keep theirs: the
+            stages first, then the states that are not stages. */}
+        <Select value={filter} onValueChange={(value) => setFilter(value as FilterType)}>
+          <SelectTrigger aria-label="Show inquiries" className="h-10 w-56 rounded-full bg-card"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Object.keys(INQUIRY_FILTER_LABELS) as FilterType[]).filter((value) => PRIMARY_INQUIRY_FILTERS.includes(value)).sort((a, b) => PRIMARY_INQUIRY_FILTERS.indexOf(a) - PRIMARY_INQUIRY_FILTERS.indexOf(b)).map((value) => (
+              <SelectItem key={value} value={value}>{INQUIRY_FILTER_LABELS[value]}</SelectItem>
+            ))}
+            {(Object.keys(INQUIRY_FILTER_LABELS) as FilterType[]).filter((value) => !PRIMARY_INQUIRY_FILTERS.includes(value)).map((value) => (
+              <SelectItem key={value} value={value}>{INQUIRY_FILTER_LABELS[value]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FilterToolbar>
 
       <section className="mb-5 hidden flex-wrap gap-2 md:flex" aria-label="Inquiry summary filters">
-        {[
-          { label: 'Framing', value: needsFrameCount, filter: 'needs_frame' as FilterType },
-          { label: 'Needs assumptions', value: needsAssumptionsCount, filter: 'needs_assumptions' as FilterType },
-          { label: 'Needs evidence', value: needsEvidenceCount, filter: 'awaiting_evidence' as FilterType },
-          { label: 'Ready to resolve', value: readyToResolveCount, filter: 'ready_to_resolve' as FilterType },
-          { label: 'Complete', value: completeCount, filter: 'complete' as FilterType },
-        ].filter((item) => item.value > 0).map((item) => (
+        {INQUIRY_STAGES.map((stage) => ({ label: stage.label, value: stageCounts[stage.id] || 0, filter: STAGE_FILTER[stage.id], purpose: stage.purpose }))
+          .filter((item) => item.value > 0).map((item) => (
           <button
             key={item.filter}
             type="button"
             onClick={() => setFilter(filter === item.filter ? 'all' : item.filter)}
             aria-pressed={filter === item.filter}
+            title={item.purpose}
             className={cn(
               'shrink-0 rounded-full border px-3 py-1.5 noesis-eyebrow noesis-eyebrow--sm transition-colors',
               filter === item.filter
@@ -390,8 +425,30 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
         </section>
       )}
 
-      <div className={COLLECTION_GRID} ref={settleGrid}>
-        {viewMode !== 'table' && filtered.map((question) => {
+      {collectionView.view === 'board' && filtered.length > 0 && (
+        <div className="noesis-inquiry-board" role="list" aria-label="Inquiries by stage">
+          {INQUIRY_STAGES.map((stage) => {
+            const inStage = filtered.filter((question) => inquiryStage(question) === stage.id);
+            if (!inStage.length) return null;
+            return (
+              <section key={stage.id} role="listitem" aria-labelledby={`inquiry-stage-${stage.id}`}>
+                <h2 id={`inquiry-stage-${stage.id}`}>{stage.label}<span>{inStage.length}</span></h2>
+                <p>{stage.purpose}</p>
+                {inStage.map((question) => (
+                  <article key={question.id} className="noesis-inquiry-board__card">
+                    <h3><button type="button" className="text-left [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring" onClick={() => openQuestion(question.id)}>{question.text}</button></h3>
+                    <InquirySteps question={question} />
+                    <p>{inquiryCardNextStep(question)}</p>
+                  </article>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      )}
+
+      <div className={cn(COLLECTION_GRID, collectionView.view === 'board' && filtered.length > 0 && 'hidden')} ref={settleGrid}>
+        {viewMode !== 'table' && collectionView.view !== 'board' && filtered.map((question) => {
           const sources = media.filter(m => inquirySourceIds(question).includes(m.id));
           const nextStep = inquiryCardNextStep(question);
 
@@ -415,9 +472,8 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
               </div>
 
               <InquiryCardScale question={question} />
-              <div title={nextStep}>
-                <InquiryLean question={question} sources={sources.length} />
-              </div>
+              <InquirySteps question={question} />
+              <p className="noesis-inquiry-next"><b>Next</b>{nextStep}</p>
             </Card>
           );
         })}

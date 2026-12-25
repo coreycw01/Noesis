@@ -54,9 +54,11 @@ import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { DetailLabel } from '@/components/shared/PageHeader';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -345,11 +347,12 @@ function ConceptRelationPicker({ label, choices, onPick }: {
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useEntityViewPreference('concepts');
+  // Cards, Split or Dictionary, and the page's own settings (⋯ beside the title).
+  const collectionView = useCollectionView('concepts');
+  const viewMode = collectionView.view === 'list' ? 'table' : 'cards';
   // The prototype's list-and-detail split is the default way to browse concepts.
-  const [cardLayout, setCardLayout] = usePersistentView<'split' | 'cards'>('noesis:concepts-card-layout', 'split', ['split', 'cards']);
   const [conceptOrder, setConceptOrder] = usePersistentView('noesis:concept-sort', 'auto', ['auto', 'name', 'newest', 'connected'] as const);
-  const splitView = cardLayout === 'split';
+  const splitView = collectionView.view === 'split';
   // The drag hint on the boundary map shows until the first concept is dropped on it.
   const [draggedOnce, setDraggedOnce] = useState(() => readBrowserPreference('noesis:concepts-boundary-dragged') === '1');
   const markDragged = () => { if (!draggedOnce) { setDraggedOnce(true); writeBrowserPreference('noesis:concepts-boundary-dragged', '1'); } };
@@ -1106,6 +1109,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         actions={
           <CreateButton label="New concept" onClick={() => openEditor()} />
         }
+        collection={COLLECTIONS.concepts}
+        menu={<CollectionMenu state={collectionView} />}
+        showRecent={collectionView.showRecent}
       />
 
       <FilterToolbar
@@ -1124,16 +1130,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         onClear={clearConceptFilters}
         clearDisabled={!conceptFiltersActive}
         viewControlMobileRow
-        viewControl={<ViewModeToggle
-          label="Concept layout"
-          showLabels
-          value={viewMode === 'table' ? 'list' : splitView ? 'split' : 'grid'}
-          modes={['grid', 'split', 'list']}
-          onChange={value => {
-            if (value !== 'list') setCardLayout(value === 'split' ? 'split' : 'cards');
-            setViewMode(value === 'list' ? 'table' : 'cards');
-          }}
-        />}
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-6"
       >
         <div className="flex flex-wrap items-center gap-2">

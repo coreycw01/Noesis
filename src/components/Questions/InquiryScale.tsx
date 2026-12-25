@@ -1,6 +1,7 @@
 "use client";
 
 import type { InquiryEvidence } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export const EVIDENCE_WEIGHT: Record<InquiryEvidence['strength'], number> = { weak: 1, moderate: 2, strong: 3 };
 export const letter = (index: number) => String.fromCharCode(65 + index);
@@ -41,10 +42,16 @@ function PanContents({ x, panY, evidence, candidateId, perRow = 4 }: { x: number
  *   3–4        → one hanging spring scale per answer, side by side
  *   5 or more  → a meter per answer
  * Below two answers, an empty beam with what to do.
+ *
+ * `compact` is the same drawing at card size: no legend, each spring captioned
+ * by its letter and net weight only (the answer is in its tooltip), and a lean
+ * line that names the leading answer. Cards and the record page so share one
+ * scale, so a card with three answers shows three springs, as its page does.
  */
-export function InquiryScale({ answers, evidence }: { answers: Array<{ id: string; statement: string }>; evidence: InquiryEvidence[] }) {
+export function InquiryScale({ answers, evidence, compact = false }: { answers: Array<{ id: string; statement: string }>; evidence: InquiryEvidence[]; compact?: boolean }) {
   const n = answers.length;
   const weights = answers.map((answer) => answerWeight(evidence, answer.id));
+  if (n < 2 && compact) return <p className="noesis-card-scale__empty">Add {n ? 'a second answer' : 'two possible answers'} to weigh them.</p>;
   if (n < 2) {
     return (
       <div className="noesis-section-empty" style={{ textAlign: 'center' }}>
@@ -81,7 +88,7 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
       </g>
     );
     drawing = (
-      <svg viewBox="0 -10 400 220" width="100%" role="img" aria-label={`Evidence scale: A net ${weights[0]}, B net ${weights[1]}`}>
+      <svg viewBox={compact ? '0 20 400 180' : '0 -10 400 220'} width="100%" role="img" aria-label={`Evidence scale: A net ${weights[0]}, B net ${weights[1]}`}>
         <path d="M178 205 L200 76 L222 205Z" fill="hsl(var(--muted))" stroke="hsl(var(--border))" />
         <g className="noesis-scale__arm" style={{ transform: `rotate(${deg}deg)`, transformOrigin: '200px 70px' }}>
           <line x1={200 - L} y1={70} x2={200 + L} y2={70} stroke={ARM} strokeWidth="5" strokeLinecap="round" />
@@ -93,7 +100,7 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
             tilt your head to read. */}
         {answers.map((answer, index) => (
           <text key={answer.id} x={index === 0 ? 200 - L : 200 + L} y={186} textAnchor="middle"
-            fill="hsl(var(--foreground))" fontSize="13">
+            fill="hsl(var(--foreground))" fontSize={compact ? 18 : 13}>
             {letter(index)}  net {weights[index] > 0 ? '+' : ''}{weights[index]}
           </text>
         ))}
@@ -108,7 +115,7 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
           for (let k = 0; k < seg; k++) { const y = top + ((bot - top) * (k + 1)) / seg; zig += ` L${x + (k % 2 ? -9 : 9)} ${y - (bot - top) / seg / 2}`; }
           zig += ` L${x} ${bot}`;
           return (
-            <div key={answer.id} className="noesis-spring">
+            <div key={answer.id} className="noesis-spring" title={compact ? `${letter(index)}: ${answer.statement}` : undefined}>
               <svg viewBox="0 0 150 215" width="100%" role="img" aria-label={`Answer ${letter(index)}: net ${weights[index]}`}>
                 <line x1="20" y1="18" x2="130" y2="18" stroke={ARM} strokeWidth="5" strokeLinecap="round" />
                 <path d={zig} fill="none" stroke={ARM} strokeWidth="1.6" />
@@ -119,7 +126,7 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
               </svg>
               <div className="noesis-spring__cap">
                 <span className="noesis-letter">{letter(index)}</span>
-                <span className="noesis-spring__name">{answer.statement}</span>
+                {!compact && <span className="noesis-spring__name">{answer.statement}</span>}
                 <span className="noesis-eyebrow noesis-eyebrow--sm">net {weights[index] > 0 ? '+' : ''}{weights[index]}</span>
               </div>
             </div>
@@ -131,7 +138,7 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
     const max = Math.max(1, ...weights.map(Math.abs));
     drawing = (
       <div className="noesis-meter" role="group" aria-label="Answers as a meter">
-        <span className="noesis-eyebrow noesis-eyebrow--sm">Five or more answers: shown as a meter</span>
+        {!compact && <span className="noesis-eyebrow noesis-eyebrow--sm">Five or more answers: shown as a meter</span>}
         {answers.map((answer, index) => (
           <div key={answer.id} className="noesis-row">
             <span className="noesis-letter">{letter(index)}</span>
@@ -145,6 +152,14 @@ export function InquiryScale({ answers, evidence }: { answers: Array<{ id: strin
   }
   const lead = weights.indexOf(Math.max(...weights));
   const margin = Math.max(...weights) - Math.max(...weights.filter((_, index) => index !== lead));
+  if (compact) {
+    return (
+      <div className={cn('noesis-scale--card grid gap-1', `noesis-scale--${n === 2 ? 'beam' : n <= 4 ? 'springs' : 'meter'}`)}>
+        {drawing}
+        <p className="noesis-card-scale__line">{margin >= 2 ? <>Leaning <b>{letter(lead)}</b> by {margin}: <span className="italic">{answers[lead].statement}</span></> : 'No clear lean yet.'}</p>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-1">
       {drawing}

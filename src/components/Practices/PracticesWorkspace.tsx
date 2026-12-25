@@ -32,10 +32,13 @@ import { NOESIS_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
 
 const PracticeIcon = NOESIS_ICONS.practice;
 import { StageBadge } from '@/components/shared/StageBadge';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
+import { PracticeLedger } from '@/components/Practices/PracticeLedger';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
@@ -47,7 +50,8 @@ import { resolvedAiHistory, type AiReviewResult } from '@/lib/contextual-ai';
 import { practiceReviewTarget, type PracticeReviewApproval } from '@/lib/practice-ai-review';
 import { FooterSection, OptionalRecordActions, RecordFooter, RecordHeader, RecordPage, RecordSection, SuggestionCards, type Suggestion } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
-import { WorkbenchRegion } from '@/components/shared/record/WorkbenchMarker';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
 import { RecordLinkPicker, type LinkableRecord } from '@/components/shared/record/RecordLinkPicker';
 import { ForgeLaunchLink } from '@/components/Exercises/ForgeLaunchLink';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -170,7 +174,13 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
   const [savingPractice, setSavingPractice] = useState(false);
   const [statusFilter, setStatusFilter] = useState<PracticeStatus | 'all'>('all');
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useEntityViewPreference('practices');
+  // Cards, Fortnight or Table, and the page's own settings (⋯ beside the
+  // title), kept apart for routines and experiments: a routine is read by the
+  // day, an experiment by its result.
+  const routineView = useCollectionView('routines');
+  const experimentView = useCollectionView('experiments');
+  const collectionView = labTool === 'experiments' ? experimentView : routineView;
+  const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [editorOpen, setEditorOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Practice | null>(null);
   const [draft, setDraft] = useState<Partial<Practice>>({ title: '', description: '', type: 'experiment', status: 'planned', durationDays: 0, durationMode: 'repeated', conceptTags: [] });
@@ -349,6 +359,8 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         createLabel={`New ${noun}`}
         onPick={method => { clearPracticeFilters(); onPickMethod(method); }}
         onCreate={() => openEditor()}
+        collection={COLLECTIONS[isExperiment ? 'experiments' : 'routines']}
+        menu={<CollectionMenu state={collectionView} />}
       />
 
       <FilterToolbar
@@ -363,7 +375,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         activeFilterLabels={activePracticeFilterLabels}
         onClear={clearPracticeFilters}
         clearDisabled={!practiceFiltersActive}
-        viewControl={<ViewModeToggle value={viewMode === 'table' ? 'table' : 'grid'} modes={['grid', 'table']} onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')} label={`${plural} view`} />}
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-3"
       >
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as PracticeStatus | 'all')}>
@@ -418,7 +430,24 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         </section>
       )}
 
-      {viewMode !== 'table' && visibleActiveLoops.length > 0 && <section className="mb-6 rounded-2xl border border-border/50 bg-card/70 p-4 shadow-sm">
+      {collectionView.view === 'fortnight' && filtered.length > 0 && (
+        <PracticeLedger practices={[...visibleActiveLoops, ...otherPractices]} todayKey={localDay} experiment={isExperiment}
+          statusOf={(practice) => normalizePracticeStatus(practice.status)}
+          onOpen={openEditor}
+          onCheckIn={async (next) => {
+            try {
+              const saved = practices.find((item) => item.id === next.id);
+              await onUpdatePractice(next, undefined, saved?.dateUpdated ? { expectedUpdatedAt: saved.dateUpdated } : undefined);
+              toast({ title: `${next.title}: kept today` });
+              return true;
+            } catch {
+              toast({ title: 'Check-in not saved', description: 'Please try again.', variant: 'destructive' });
+              return false;
+            }
+          }} />
+      )}
+
+      {viewMode !== 'table' && collectionView.view !== 'fortnight' && visibleActiveLoops.length > 0 && <section className="mb-6 rounded-2xl border border-border/50 bg-card/70 p-4 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {labTool === 'experiments' ? <NOESIS_ICONS.lab className="size-4 text-accent" /> : <PracticeIcon className="size-4 text-accent" />}
@@ -429,15 +458,15 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
           </p>
         </div>
         <div className="space-y-4">
-          <ActiveLoopGroup title="Ready to review" practices={needsAttentionLoops} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
-          <ActiveLoopGroup title="Today" practices={todayLoops.filter((practice) => !needsAttentionLoops.some((item) => item.id === practice.id))} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
-          <ActiveLoopGroup title="Ongoing" practices={ongoingLoops} questions={questionList} positions={positions} onEdit={openEditor} onDelete={setDeleteTarget} onUpdatePractice={onUpdatePractice} />
+          <ActiveLoopGroup title="Ready to review" practices={needsAttentionLoops} questions={questionList} positions={positions} onEdit={openEditor} onUpdatePractice={onUpdatePractice} />
+          <ActiveLoopGroup title="Today" practices={todayLoops.filter((practice) => !needsAttentionLoops.some((item) => item.id === practice.id))} questions={questionList} positions={positions} onEdit={openEditor} onUpdatePractice={onUpdatePractice} />
+          <ActiveLoopGroup title="Ongoing" practices={ongoingLoops} questions={questionList} positions={positions} onEdit={openEditor} onUpdatePractice={onUpdatePractice} />
         </div>
       </section>}
 
 
 
-      {viewMode !== 'table' && otherPractices.length > 0 && <section className="rounded-2xl border border-border/50 bg-card/60 p-4 shadow-sm">
+      {viewMode !== 'table' && collectionView.view !== 'fortnight' && otherPractices.length > 0 && <section className="rounded-2xl border border-border/50 bg-card/60 p-4 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-headline text-xl font-bold italic text-primary/80">Other {labTool}</h2>
@@ -445,7 +474,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {otherPractices.map((practice) => (
-            <PracticeCard key={practice.id} compact practice={practice} questions={questionList} positions={positions} onEdit={() => openEditor(practice)} onDelete={() => setDeleteTarget(practice)} onUpdatePractice={onUpdatePractice} onCreateLink={onCreateLink} />
+            <PracticeCard key={practice.id} compact practice={practice} questions={questionList} positions={positions} onEdit={() => openEditor(practice)} onUpdatePractice={onUpdatePractice} onCreateLink={onCreateLink} />
           ))}
         </div>
       </section>}
@@ -529,6 +558,20 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
         }}
         onSave={() => void handleSave()}
         onConclude={() => void handleSave(true)}
+        onDelete={() => {
+          const saved = practices.find(item => item.id === draft.id);
+          if (saved) setDeleteTarget(saved);
+        }}
+        onSetStatus={async (status) => {
+          const saved = practices.find(item => item.id === draft.id);
+          if (!saved) return;
+          try {
+            await persistEditedPractice({ ...saved, status, dateUpdated: today() }, { status, dateUpdated: today() }, { expectedUpdatedAt: saved.dateUpdated });
+            toast({ title: status === 'paused' ? `${saved.title} paused` : `${saved.title} resumed` });
+          } catch {
+            toast({ title: 'Not saved', description: 'Please try again.', variant: 'destructive' });
+          }
+        }}
         onEndRun={async () => {
           const saved = practices.find(item => item.id === draft.id);
           if (!saved) throw new Error('Save the setup before ending this run.');
@@ -568,13 +611,12 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
   );
 }
 
-function ActiveLoopGroup({ title, practices, questions, positions, onEdit, onDelete, onUpdatePractice }: {
+function ActiveLoopGroup({ title, practices, questions, positions, onEdit, onUpdatePractice }: {
   title: string;
   practices: Practice[];
   questions: Question[];
   positions: VaultEntry[];
   onEdit: (practice?: Practice) => void;
-  onDelete: (practice: Practice) => void;
   onUpdatePractice: (practice: Practice) => void;
 }) {
   if (!practices.length) return null;
@@ -587,7 +629,6 @@ function ActiveLoopGroup({ title, practices, questions, positions, onEdit, onDel
             questions={questions}
             positions={positions}
             onEdit={() => onEdit(practice)}
-            onDelete={() => onDelete(practice)}
             onUpdatePractice={onUpdatePractice}
             onCreateLink={() => {}}
           />
@@ -596,12 +637,11 @@ function ActiveLoopGroup({ title, practices, questions, positions, onEdit, onDel
   );
 }
 
-function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpdatePractice: persistPractice, onCreateLink, compact = false }: {
+function PracticeCard({ practice, questions, positions, onEdit, onUpdatePractice: persistPractice, onCreateLink, compact = false }: {
   practice: Practice;
   questions: Question[];
   positions: VaultEntry[];
   onEdit: () => void;
-  onDelete: () => void;
   onUpdatePractice: (practice: Practice) => void;
   onCreateLink: (data: Partial<PhilosophicalLink>) => void;
   compact?: boolean;
@@ -751,14 +791,6 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
           <Button size="sm" variant={nextAction.tone === 'open' ? 'outline' : 'secondary'} onClick={(event) => { event.stopPropagation(); void nextAction.handler(); }} className="h-10 rounded-full px-4">
             {nextAction.tone === 'log' ? <CheckCircle2 className="size-4" /> : nextAction.tone === 'start' ? <Play className="size-4" /> : nextAction.tone === 'review' ? <ClipboardList className="size-4" /> : nextAction.tone === 'open' ? <Eye className="size-4" /> : <Edit className="size-4" />} {nextAction.label}
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${practice.title}`} className="size-10"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onEdit}><Edit className="mr-2 size-4" /> Edit practice</DropdownMenuItem>
-              {visibleStatus === 'active' && <DropdownMenuItem onSelect={() => setStatus('paused')}><PauseCircle className="mr-2 size-4" /> Pause</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete practice</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
 
       {!compact && <PracticeFortnight logDates={logDates} missedDates={missedDates} todayKey={todayKey} />}
@@ -879,8 +911,11 @@ function PracticeCard({ practice, questions, positions, onEdit, onDelete, onUpda
   );
 }
 
-function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord }: {
+function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord, onDelete, onSetStatus }: {
   onConclude: () => void;
+  /** Delete, or abandon, this record: the confirmation lives with the index. */
+  onDelete?: () => void;
+  onSetStatus?: (status: PracticeStatus) => Promise<void>;
   onEndRun: () => Promise<void>;
   onStartRun: (start: string, end: string) => Promise<void>;
   onOpenPosition?: (id: string) => void;
@@ -1051,6 +1086,8 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
   const [selectedStep, setSelectedStep] = useState<{ id?: string; step: string }>();
   const step = selectedStep?.id === draft.id ? selectedStep?.step : undefined;
   const selectStep = (next: string) => setSelectedStep({ id: draft.id, step: next });
+  // Which panel a phone shows; on a wide screen every panel is on the board.
+  const [praxisStop, setPraxisStop] = useState('prx-steps');
   const linkableRecords: LinkableRecord<PraxisLinkKind>[] = [
     ...media.map(item => ({ type: 'source' as const, label: 'Source', id: item.id, title: item.title })),
     ...questions.map(item => ({ type: 'inquiry' as const, label: 'Inquiry', id: item.id, title: item.text })),
@@ -1180,7 +1217,21 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           status={<Badge tone={schedule === 'review' ? 'caution' : schedule === 'running' ? 'practice' : 'neutral'}>{schedule === 'review' ? 'Ready to review' : schedule === 'running' ? 'Active' : schedule === 'scheduled' ? 'Scheduled' : (draft.status || 'planned').replaceAll('_', ' ')}</Badge>}
           title={draft.title?.trim() || `Untitled ${noun}`}
           subtitle={experiment ? 'Test a prediction.' : 'Build a routine.'}
-          trailing={aiPanel}
+          trailing={<>
+            {aiPanel}
+            {/* Edit, pause and delete belong to the record, so they sit on its
+                page beside Edit layout, not on every card of the index. */}
+            <RecordMenu label={`${experiment ? 'Experiment' : 'Routine'} actions`}>
+              <DropdownMenuItem onSelect={() => { selectStep('setup'); goToWorkbenchPanel('prx-steps', setPraxisStop); }}><Edit className="mr-2 size-4" /> Edit {noun}</DropdownMenuItem>
+              {savedRecord && onSetStatus && normalizePracticeStatus(savedRecord.status) === 'active' && (
+                <DropdownMenuItem onSelect={() => void onSetStatus('paused')}><PauseCircle className="mr-2 size-4" /> Pause</DropdownMenuItem>
+              )}
+              {savedRecord && onSetStatus && normalizePracticeStatus(savedRecord.status) === 'paused' && (
+                <DropdownMenuItem onSelect={() => void onSetStatus('active')}><Play className="mr-2 size-4" /> Resume</DropdownMenuItem>
+              )}
+              {savedRecord && onDelete && <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete {noun}</DropdownMenuItem>}
+            </RecordMenu>
+          </>}
         />
         <ItemWorkspace key={draft.id} history={<ItemHistoryTimeline
           title={experiment ? 'Experiment history' : 'Practice history'}
@@ -1194,7 +1245,18 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
           background={creationOrigin && draft.id && <AiCreationHistory provenance={creationOrigin}
             target={{ type: 'practice', id: draft.id, fieldPath: 'contextDeskFindings.content', subrecordId: creationOrigin.provenanceId }}
             description="You saved this experiment draft from a Noesis AI review in Context Desk." />} />}>
-        <WorkbenchRegion note={experiment ? 'The prediction beside the observation, and what the result bears on.' : 'The action first, then the run of days behind it.'}>
+        <InstrumentWorkbench label={`${experiment ? 'Experiment' : 'Routine'} workbench`} layout="rows" layoutId="practice"
+          note={experiment ? 'The prediction beside the observation, and what the result bears on.' : 'The action first, then the run of days behind it.'}
+          stops={[
+            { id: 'prx-steps', label: experiment ? 'The test' : 'The routine' },
+            { id: 'prx-instrument', label: experiment ? 'Observations' : 'Practice path' },
+            ...(savedRecord ? [{ id: 'prx-schedule', label: 'Schedule' }] : []),
+            { id: 'prx-tools', label: 'Thinking tools', expandable: false },
+          ]}
+          value={praxisStop} onValueChange={setPraxisStop}
+          primary={['prx-steps', 'prx-instrument']} secondary={['prx-schedule', 'prx-tools']}
+          panels={{
+            'prx-steps': (
         <Tabs value={step || (reviewing ? 'review' : needsSetup ? 'setup' : 'log')} onValueChange={selectStep} className="min-w-0">
           <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2">
             <TabsList aria-label={`${noun} workflow`} className="flex h-auto w-fit max-w-full flex-wrap">
@@ -1205,24 +1267,27 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             <RecordLinkPicker records={linkableRecords} disabled={busy || !savedRecord} onLink={onLinkRecord}
               description={`Connect a source, inquiry, position, or work to this ${noun}.`} />
           </div>
-          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
               <TabsContent value="setup" forceMount className="mt-0 data-[state=inactive]:hidden">{setupPanel}</TabsContent>
               <TabsContent value="log" forceMount className="mt-0 data-[state=inactive]:hidden">{logPanel}</TabsContent>
               <TabsContent value="review" forceMount className="mt-0 data-[state=inactive]:hidden">{reviewPanel}</TabsContent>
             </fieldset>
-            <div className="grid min-w-0 gap-4">
+        </Tabs>
+            ),
+            'prx-instrument': (
               <PraxisInstrument practice={savedRecord || draft} kind={kind} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} />
+            ),
+            'prx-schedule': (<>
               {savedRecord && <PracticeRunHistory key={savedRecord.id} practice={savedRecord} experiment={experiment} busy={busy || logging}
                 onEnd={async () => { await onEndRun(); selectStep('review'); }}
                 onStart={async (start, end) => { await onStartRun(start, end); selectStep('setup'); }} />}
-            </div>
-          </div>
-        </Tabs>
-        </WorkbenchRegion>
+            </>),
+            'prx-tools': (<>
         {/* Praxis is the last record without a tools band. It gets the same
             one as the rest: the Forge opened on this record, and a way to
-            carry what the run raised into an inquiry. */}
+            carry what the run raised into an inquiry. As one panel of the
+            board it takes a column, not the whole width: it is a row of
+            buttons. */}
         <ToolsBand
           note={`For you, not for Noesis. These tools do not use AI.`}
           about={[
@@ -1256,6 +1321,9 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
         >
           <ForgeLaunchLink type="practice" id={savedRecord?.id ?? ''} />
         </ToolsBand>
+            </>),
+          }}
+        />
         <RecordFooter>
           <FooterSection title="Connections" count={(draft.sourceIds?.length || 0) + (draft.questionIds?.length || 0) + (draft.positionIds?.length || 0) + (draft.draftIds?.length || 0)}>
             <Connections groups={[

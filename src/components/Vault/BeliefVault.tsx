@@ -24,7 +24,10 @@ import { PositionScopeTool } from '@/components/Vault/PositionScopeTool';
 import { PositionHandoffs } from '@/components/Vault/PositionHandoffs';
 import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, Hammer, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
+import { PositionCalibrationMap } from '@/components/Vault/PositionCalibrationMap';
 import { Button, IconButton } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from '@/components/ui/popover';
@@ -49,7 +52,7 @@ import { StageBadge } from '@/components/shared/StageBadge';
 import { ConceptDetailDialog } from '@/components/Concepts/ConceptDetailDialog';
 import { useToast } from '@/hooks/use-toast';
 import { DetailLabel, PageHeader } from '@/components/shared/PageHeader';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { RECENCY_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
@@ -64,7 +67,7 @@ import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { itemAiHistory } from '@/lib/item-ai-history';
 import { PositionMiniScale, PullEvidenceDialog, zoneLabel } from '@/components/Vault/PositionCalibration';
-import { distinctPositionStatement, evidenceBalance, hasConfidenceGap, resolvePositionGrounds } from '@/lib/position-grounds';
+import { distinctPositionStatement, evidenceBalance, flameState, hasConfidenceGap, resolvePositionGrounds } from '@/lib/position-grounds';
 import { positionReviewInputs } from '@/lib/position-review-inputs';
 import { positionConfidenceTrace, positionHistoryDateMatches, type PositionHistoryRange } from '@/lib/position-revisions';
 import { formatPositionScopeCheck, scopeCheckIsCurrent } from '@/lib/position-scope-check';
@@ -151,6 +154,16 @@ function splitLines(value?: string) {
 
 function joinLines(value?: string[]) {
   return (value || []).join('\n');
+}
+
+/** "today", "yesterday", "5 days ago", "3 weeks ago": how long since a record changed. */
+function daysAgoLabel(date: string) {
+  const days = Math.floor((Date.now() - Date.parse(date)) / 86400000);
+  if (!Number.isFinite(days) || days < 1) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.round(days / 7)} weeks ago`;
+  return `${Math.round(days / 30)} months ago`;
 }
 
 function confidencePercent(confidence?: number) {
@@ -411,7 +424,9 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
   const [typeFilter, setTypeFilter] = usePersistentView<'all' | VaultType>('noesis:positions-type', 'all', ['all', ...vaultTypes]);
   const [conceptFilter, setConceptFilter] = useState('all');
   const [viewFilter, setViewFilter] = usePersistentView<PositionViewFilter>('noesis:positions-filter', 'all', Object.keys(POSITION_VIEW_LABELS) as PositionViewFilter[]);
-  const [viewMode, setViewMode] = useEntityViewPreference('positions');
+  // Cards, Calibration or Table, and the page's own settings (⋯ beside the title).
+  const collectionView = useCollectionView('positions');
+  const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [draftEntry, setDraftEntry] = useState<Partial<VaultEntry>>({ type: 'belief', title: '', statement: '', description: '', rationale: '', confidence: 60, status: 'active', tags: [] });
   const [conceptPopupName, setConceptPopupName] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VaultEntry | null>(null);
@@ -1419,6 +1434,9 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
             <CreateButton label="New position" onClick={() => openEditor()} />
           </>
         }
+        collection={COLLECTIONS.positions}
+        menu={<CollectionMenu state={collectionView} />}
+        showRecent={collectionView.showRecent}
       />
 
       <FilterToolbar
@@ -1447,13 +1465,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
         activeFilterLabels={activeFilterLabels}
         onClear={clearPositionFilters}
         clearDisabled={!positionFiltersActive}
-        viewControl={
-          <ViewModeToggle
-            value={viewMode === 'table' ? 'table' : 'grid'}
-            modes={['grid', 'table']}
-            onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')}
-          />
-        }
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-3"
       >
         <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as VaultType | 'all')}>
@@ -1502,6 +1514,12 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
 
       {viewMode === 'table' ? (
         <PositionsTable entries={filteredEntries} diagnostics={positionDiagnostics} links={links} practices={practices} onOpen={openEntry} />
+      ) : collectionView.view === 'calibration' ? (
+        <PositionCalibrationMap entries={filteredEntries} onOpen={openEntry} confidenceOf={(entry) => confidencePercent(entry.confidence)}
+          grounds={(entry) => {
+            const diagnostic = positionDiagnostics.get(entry.id) || diagnosePosition(entry, links, practices);
+            return { support: diagnostic.supportCount, challenge: diagnostic.challengeCount };
+          }} />
       ) : (
       <div className={COLLECTION_GRID} ref={settleGrid}>
         {filteredEntries.map((entry) => {
@@ -1530,6 +1548,16 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
             {statement && <p className="mb-4 break-words text-xs italic leading-relaxed text-muted-foreground">{statement}</p>}
 
             <PositionMiniScale confidence={confidencePercent(entry.confidence)} supportCount={diagnostic.supportCount} challengeCount={diagnostic.challengeCount} showCue={derivePositionLifecycleStage(entry.status) !== 'retired'} />
+            {/* The flame says how hot; this says what it burns on, and offers a
+                test where confidence has run past its grounds. */}
+            <div className="noesis-position-grounds">
+              <span>{diagnostic.supportCount} for · {diagnostic.challengeCount} against{entry.dateUpdated ? ` · updated ${daysAgoLabel(entry.dateUpdated)}` : ''}</span>
+              {showCrucible && flameState(confidencePercent(entry.confidence), diagnostic.supportCount, diagnostic.challengeCount).flaring && derivePositionLifecycleStage(entry.status) !== 'retired' && (
+                <Button type="button" variant="outline" size="sm" onClick={() => router.push(cruciblePath(entry.id, reviewMode))}>
+                  <Hammer className="size-4" aria-hidden="true" /> Test it
+                </Button>
+              )}
+            </div>
             {(entry.tags || []).length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <Pill look="mono" tone="concept" onClick={() => setConceptPopupName((entry.tags || [])[0])}>{(entry.tags || [])[0]}</Pill>

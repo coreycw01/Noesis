@@ -24,7 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import type { AiSettings, Annotation, AnnotationPhilosophyStatus, AnnotationType, Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
@@ -44,7 +44,9 @@ import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activati
 import { StageBadge } from '@/components/shared/StageBadge';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
 import { searchMatches } from '@/lib/search';
@@ -175,7 +177,9 @@ export function AnnotationsIndex({
   const [filterConcept, setFilterConcept] = useState<string>('all');
   const [filterSource, setFilterSource] = useState<string>('all');
   const [sortBy, setSortBy] = usePersistentView<AnnotationSort>('noesis:annotations-sort', 'newest', ['newest', 'oldest', 'source', 'type', 'status']);
-  const [viewMode, setViewMode] = useEntityViewPreference('annotations');
+  // Cards, By source or Table, and the page's own settings (⋯ beside the title).
+  const collectionView = useCollectionView('annotations');
+  const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [editing, setEditing] = useState<FlatAnnotation | null>(null);
   const savedReviews = resolvedAiHistory(editing?.aiReviewHistory, editing ? {
     id: 'legacy-effect-review', action: 'suggest_annotation_effect', title: 'Effect review',
@@ -678,6 +682,21 @@ export function AnnotationsIndex({
     setEditing(annotation);
   };
 
+  /* Show the opened annotation in the same render the address changes, not
+     after an effect: waiting for the effect painted one empty frame between
+     the list and the annotation, which read as a page load. */
+  const focusKey = isFullPageDetail && focusedAnnotation ? annotationKey(focusedAnnotation) : null;
+  const [shownFocusKey, setShownFocusKey] = useState<string | null>(null);
+  if (focusKey !== shownFocusKey) {
+    setShownFocusKey(focusKey);
+    if (focusKey && focusedAnnotation) {
+      setPracticeAction('');
+      setDetailEffect(selectedEffectForAnnotation(focusedAnnotation));
+      setEditDraft(null);
+      setEditing(focusedAnnotation);
+    }
+  }
+
   useEffect(() => {
     if (!isFullPageDetail) {
       if (usesDetailRoute) setEditing(null);
@@ -1027,6 +1046,117 @@ export function AnnotationsIndex({
   /* The grid settles again whenever the filters change what is in it. */
   const settleGrid = useSettleAgain(settleSignature(filtered.map((item) => item.id)));
 
+  /* One notebook page per annotation. The By source view lays the same pages
+     out under each source, so the two views never drift apart. */
+  const renderAnnotationCard = (annotation: (typeof filtered)[number]) => {
+          const selectedEffect = selectedEffectForAnnotation(annotation);
+          const relatedInquiry = linkedInquiriesFor(annotation)[0];
+          // What the annotation turned into. A linked inquiry is not listed
+          // here: the footer button already reads "Open inquiry", so saying it
+          // twice only made the card taller.
+          const relationLabels: Array<{ label: string; tone: BadgeTone }> = [
+            ...(annotation.createdPositionId ? [{ label: 'Formed position', tone: 'position' as const }] : []),
+            ...((annotation.linkedPositionIds || []).length ? [{ label: `${(annotation.linkedPositionIds || []).length} linked position${(annotation.linkedPositionIds || []).length === 1 ? '' : 's'}`, tone: 'position' as const }] : []),
+            ...(annotationType(annotation) === 'definition' && annotationTags(annotation).length ? [{ label: `Clarifies ${annotationTags(annotation)[0]}`, tone: 'concept' as const }] : []),
+          ];
+          return (
+          <Card key={`${annotation.source.id}:${annotation.id}`} role="group" aria-label={`Annotation: ${annotation.text.slice(0, 80)}`} tabIndex={0} onClick={(event) => {
+            if (!isEntitySurfaceClick(event)) return;
+            openAnnotationDetail(annotation);
+          }} onKeyDown={(event) => {
+            if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAnnotationDetail(annotation); }
+          }} className={cn(
+            "noesis-annotation-card group self-start border border-border/60 bg-card p-0 shadow-sm transition-all hover:border-accent/35 hover:shadow-md",
+            selectedKeys.includes(annotationKey(annotation)) && "border-accent/50 ring-2 ring-accent/10"
+          )}>
+            <div className="flex items-start justify-between gap-3 border-b border-border/40 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <Checkbox
+                  className="noesis-annotation-select"
+                  checked={selectedKeys.includes(annotationKey(annotation))}
+                  onCheckedChange={() => toggleSelected(annotation)}
+                  aria-label={`Select annotation from ${annotation.source.title}`}
+                />
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="noesis-kind-mark noesis-eyebrow noesis-eyebrow--sm font-bold" data-kind="annotation">
+                    {annotationLabel(annotationType(annotation))}
+                  </span>
+                  <Badge variant="secondary" className="noesis-eyebrow noesis-eyebrow--sm font-bold">
+                    {annotationLabel(annotationStatus(annotation))}
+                  </Badge>
+                  {normalizeConceptTags(annotation.conceptTags || annotation.source.tags).slice(0, 3).map((tag) => (
+                    <Badge key={tag} tone="concept">{tag}</Badge>
+                  ))}
+                  {relationLabels.map((relation) => (
+                    <Badge key={relation.label} tone={relation.tone}>{relation.label}</Badge>
+                  ))}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" className="-mr-2 size-10 shrink-0" aria-label={`Actions for annotation from ${annotation.source.title}`}>
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => openAnnotationDetail(annotation)}><Pencil className="mr-2 size-4" /> Review and edit</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => previewSource(annotation.source, annotation)}><BookOpen className="mr-2 size-4" /> Open source</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(annotation)}><Trash2 className="mr-2 size-4" /> Delete</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              </div>
+            </div>
+
+            {/* The note itself sits on ruled lines, like the page it was taken
+                from. A mark made while reading is handwriting, not a field. */}
+            <button type="button" onClick={() => openAnnotationDetail(annotation)} className="noesis-annotation-ruled block w-full px-4 py-4 text-left">
+              <AnnotationExcerpt text={annotation.text} className="line-clamp-4 break-words font-body text-sm leading-6 text-foreground" />
+              {annotation.context?.trim() && <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{annotation.context}</p>}
+            </button>
+
+            {/* Where it came from on the left, where it leads on the right. The
+                two used to be separate rows, which made every card a line
+                taller than it needed to be. */}
+            <div className="flex min-w-0 items-center gap-3 border-t border-border/40 px-4 py-3">
+                <div className="flex size-5 shrink-0 items-center justify-center rounded bg-muted/40">
+                  <BookOpen className="size-3 text-muted-foreground/60" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium leading-tight text-muted-foreground">{annotation.source.title}</p>
+                  <p className="mt-0.5 truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{annotation.source.creator || MEDIA_LABELS[annotation.source.type]}</p>
+                </div>
+                <Button
+                  type="button"
+                  className="shrink-0"
+                  variant={relatedInquiry || annotation.createdPositionId ? 'secondary' : 'outline'}
+                  tone={relatedInquiry ? 'inquiry' : annotation.createdPositionId ? 'position' : undefined}
+                  size="sm"
+                  onClick={() => {
+                    if (relatedInquiry) onNavigate?.('questions', relatedInquiry.id);
+                    else if (annotation.createdPositionId) onNavigate?.('vault', annotation.createdPositionId);
+                    else openAnnotationDetail(annotation);
+                  }}
+                >
+                  {relatedInquiry ? 'Open inquiry' : annotation.createdPositionId ? 'Open position' : 'Review impact'}
+                </Button>
+            </div>
+          </Card>
+          );
+  };
+
+  // By source: the notes of each source together, in the order the sort gives them.
+  const annotationSourceGroups = (() => {
+    const groups = new Map<string, { id: string; title: string; creator?: string; items: typeof filtered }>();
+    for (const annotation of filtered) {
+      const group = groups.get(annotation.source.id) ?? { id: annotation.source.id, title: annotation.source.title, creator: annotation.source.creator || undefined, items: [] };
+      group.items.push(annotation);
+      groups.set(annotation.source.id, group);
+    }
+    return [...groups.values()];
+  })();
+
+
   return (
     <div className={cn('noesis-annotations-index', isFullPageDetail ? 'flex min-h-0 min-w-0 flex-1' : 'noesis-page')} data-noesis-identity="marginalia">
       <div className={cn(isFullPageDetail && 'hidden')}>
@@ -1034,10 +1164,12 @@ export function AnnotationsIndex({
         title="Annotations"
         mobileActionsInToolbar
         description="Review and refine captured highlights, thoughts, questions, and connections across all sources."
-        meta={<span>{typeCounts.total} {typeCounts.total === 1 ? 'excerpt' : 'excerpts'}</span>}
+        meta={<span>{typeCounts.total} {typeCounts.total === 1 ? 'annotation' : 'annotations'}</span>}
         actions={media.length ? (
           <CreateButton label="New annotation" onClick={() => setNewAnnotationOpen(true)} />
         ) : undefined}
+        collection={COLLECTIONS.annotations}
+        menu={<CollectionMenu state={collectionView} />}
       />
       <Dialog open={newAnnotationOpen} onOpenChange={(open) => { setNewAnnotationOpen(open); if (!open) setNewAnnotationSearch(''); }}>
         <DialogContent className="max-h-[min(84dvh,40rem)] max-w-lg overflow-hidden">
@@ -1104,14 +1236,7 @@ export function AnnotationsIndex({
             })),
           },
         ]}
-        viewControl={
-          <ViewModeToggle
-            value={viewMode === 'table' ? 'table' : 'grid'}
-            modes={['grid', 'table']}
-            onChange={(value) => setViewMode(value === 'table' ? 'table' : 'cards')}
-            label="Annotation view"
-          />
-        }
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-5"
       >
         <Select value={ANNOTATION_TYPES.some((option) => option.id === filterType) ? filterType : 'all'} onValueChange={(value) => setFilterType(value as AnnotationFilter)}>
@@ -1302,103 +1427,32 @@ export function AnnotationsIndex({
         </section>
       ) : null}
 
+      {collectionView.view === 'source' ? (
+        <div className="noesis-annotation-sources">
+          {annotationSourceGroups.map((group) => (
+            <section key={group.id} className="noesis-annotation-source" aria-labelledby={`annotation-source-${group.id}`}>
+              <header className="noesis-annotation-source__head">
+                <h2 id={`annotation-source-${group.id}`}>{group.title}</h2>
+                <span>{[group.creator, `${group.items.length} ${group.items.length === 1 ? 'note' : 'notes'}`].filter(Boolean).join(' · ')}</span>
+                <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => onOpenSource(group.id)}>Open source</Button>
+              </header>
+              <div className={COLLECTION_GRID}>{group.items.map(renderAnnotationCard)}</div>
+            </section>
+          ))}
+          {filtered.length === 0 && (
+          <div className="col-span-full">
+            <PageEmptyState
+              icon={Highlighter}
+              title="No excerpts found"
+              description="As you extract text and anchor thoughts in your library, they will aggregate here for synthesis."
+              action={filtersActive ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button> : undefined}
+            />
+          </div>
+        )}
+        </div>
+      ) : (
       <div className={COLLECTION_GRID} ref={settleGrid}>
-        {viewMode !== 'table' && filtered.map((annotation) => {
-          const selectedEffect = selectedEffectForAnnotation(annotation);
-          const relatedInquiry = linkedInquiriesFor(annotation)[0];
-          // What the annotation turned into. A linked inquiry is not listed
-          // here: the footer button already reads "Open inquiry", so saying it
-          // twice only made the card taller.
-          const relationLabels: Array<{ label: string; tone: BadgeTone }> = [
-            ...(annotation.createdPositionId ? [{ label: 'Formed position', tone: 'position' as const }] : []),
-            ...((annotation.linkedPositionIds || []).length ? [{ label: `${(annotation.linkedPositionIds || []).length} linked position${(annotation.linkedPositionIds || []).length === 1 ? '' : 's'}`, tone: 'position' as const }] : []),
-            ...(annotationType(annotation) === 'definition' && annotationTags(annotation).length ? [{ label: `Clarifies ${annotationTags(annotation)[0]}`, tone: 'concept' as const }] : []),
-          ];
-          return (
-          <Card key={`${annotation.source.id}:${annotation.id}`} role="group" aria-label={`Annotation: ${annotation.text.slice(0, 80)}`} tabIndex={0} onClick={(event) => {
-            if (!isEntitySurfaceClick(event)) return;
-            openAnnotationDetail(annotation);
-          }} onKeyDown={(event) => {
-            if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAnnotationDetail(annotation); }
-          }} className={cn(
-            "noesis-annotation-card group self-start border border-border/60 bg-card p-0 shadow-sm transition-all hover:border-accent/35 hover:shadow-md",
-            selectedKeys.includes(annotationKey(annotation)) && "border-accent/50 ring-2 ring-accent/10"
-          )}>
-            <div className="flex items-start justify-between gap-3 border-b border-border/40 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <Checkbox
-                  className="noesis-annotation-select"
-                  checked={selectedKeys.includes(annotationKey(annotation))}
-                  onCheckedChange={() => toggleSelected(annotation)}
-                  aria-label={`Select annotation from ${annotation.source.title}`}
-                />
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="noesis-kind-mark noesis-eyebrow noesis-eyebrow--sm font-bold" data-kind="annotation">
-                    {annotationLabel(annotationType(annotation))}
-                  </span>
-                  <Badge variant="secondary" className="noesis-eyebrow noesis-eyebrow--sm font-bold">
-                    {annotationLabel(annotationStatus(annotation))}
-                  </Badge>
-                  {normalizeConceptTags(annotation.conceptTags || annotation.source.tags).slice(0, 3).map((tag) => (
-                    <Badge key={tag} tone="concept">{tag}</Badge>
-                  ))}
-                  {relationLabels.map((relation) => (
-                    <Badge key={relation.label} tone={relation.tone}>{relation.label}</Badge>
-                  ))}
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon" className="-mr-2 size-10 shrink-0" aria-label={`Actions for annotation from ${annotation.source.title}`}>
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => openAnnotationDetail(annotation)}><Pencil className="mr-2 size-4" /> Review and edit</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => previewSource(annotation.source, annotation)}><BookOpen className="mr-2 size-4" /> Open source</DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(annotation)}><Trash2 className="mr-2 size-4" /> Delete</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              </div>
-            </div>
-
-            {/* The note itself sits on ruled lines, like the page it was taken
-                from. A mark made while reading is handwriting, not a field. */}
-            <button type="button" onClick={() => openAnnotationDetail(annotation)} className="noesis-annotation-ruled block w-full px-4 py-4 text-left">
-              <AnnotationExcerpt text={annotation.text} className="line-clamp-4 break-words font-body text-sm leading-6 text-foreground" />
-              {annotation.context?.trim() && <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{annotation.context}</p>}
-            </button>
-
-            {/* Where it came from on the left, where it leads on the right. The
-                two used to be separate rows, which made every card a line
-                taller than it needed to be. */}
-            <div className="flex min-w-0 items-center gap-3 border-t border-border/40 px-4 py-3">
-                <div className="flex size-5 shrink-0 items-center justify-center rounded bg-muted/40">
-                  <BookOpen className="size-3 text-muted-foreground/60" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium leading-tight text-muted-foreground">{annotation.source.title}</p>
-                  <p className="mt-0.5 truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{annotation.source.creator || MEDIA_LABELS[annotation.source.type]}</p>
-                </div>
-                <Button
-                  type="button"
-                  className="shrink-0"
-                  variant={relatedInquiry || annotation.createdPositionId ? 'secondary' : 'outline'}
-                  tone={relatedInquiry ? 'inquiry' : annotation.createdPositionId ? 'position' : undefined}
-                  size="sm"
-                  onClick={() => {
-                    if (relatedInquiry) onNavigate?.('questions', relatedInquiry.id);
-                    else if (annotation.createdPositionId) onNavigate?.('vault', annotation.createdPositionId);
-                    else openAnnotationDetail(annotation);
-                  }}
-                >
-                  {relatedInquiry ? 'Open inquiry' : annotation.createdPositionId ? 'Open position' : 'Review impact'}
-                </Button>
-            </div>
-          </Card>
-          );
-        })}
+        {viewMode !== 'table' && filtered.map(renderAnnotationCard)}
 
         {filtered.length === 0 && (
           <div className="col-span-full">
@@ -1411,6 +1465,7 @@ export function AnnotationsIndex({
           </div>
         )}
       </div>
+      )}
       </div>
 
       {isFullPageDetail && !editing && !focusedAnnotation && (
