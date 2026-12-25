@@ -34,9 +34,10 @@
   // way: 'down' (jaws hang), 'up' (beam on the table, jaws up), 'side' (stands on end, words stacked).
   // Drawn in beam coordinates: u runs along the beam, v from the beam to the jaw tips.
   function caliper(o) {
-    const k = kit(o), p = o.p ?? 1, say = o.say, way = o.way || 'down', up = way === 'up', side = way === 'side', J = o.jaw || JAW, T = 100 + J, H = side ? 96 : 130;
-    const y0 = up ? 500 + (T - 90) / 2 + 45 : 500 - (T - 90) / 2, M = (u, v) => side ? [150 + v, u] : [u, up ? y0 - v : y0 + v];
-    const floor = side ? 950 : up ? y0 + 90 : y0 + T, P = pts => 'M' + pts.map(q => M(...q).map(f1).join(' ')).join('L') + 'Z';
+    // Slim everywhere but the tab icon, which needs the weight. sv squeezes the beam; the jaws and slide get narrower too.
+    const fat = !!o.icon, k = kit(o.tally && !o.ink ? { ...o, ink: 7.5 } : o), B = fat ? 0 : 20, sv = v => fat ? v : v <= 0 ? v + B : v >= 100 ? v - B : B + v * .6, JW = fat ? 110 : 78, L0 = 160 - JW, SW = fat ? 196 : 156, p = o.p ?? 1, say = o.say, way = o.way || 'down', up = way === 'up', side = way === 'side', J = o.jaw || JAW, T = 100 + J, H = side ? 96 : 130;
+    const y0 = up ? 500 + (T - 90) / 2 + 45 : 500 - (T - 90) / 2, M = (u, v) => side ? [150 + sv(v), u] : [u, up ? y0 - sv(v) : y0 + sv(v)];
+    const floor = side ? 950 : up ? y0 + 90 - B : y0 + T - B, P = pts => 'M' + pts.map(q => M(...q).map(f1).join(' ')).join('L') + 'Z';
     const box = (u, v, a, b, r, ...x) => { const [x1, y1] = M(u, v), [x2, y2] = M(u + a, v + b); return k.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1), r, ...x); };
     const len = i => side ? H : WORDS[i][0], tall = i => side ? WORDS[i][0] : H, V0 = up ? 112 : 128;
     let g = k.shade(500, floor + 6, side ? 380 : 440, 16), left = 0;
@@ -47,8 +48,8 @@
     // tally: a live count from the app. One blank block per word kept, and the jaws sit on the last one. left may be fractional while the jaw slides.
     const tl = o.tally, slot = tl ? Math.min(84, 584 / Math.max(1, tl.total)) : 0;
     const X = say ? say.x : tl ? X0 + slot * tl.left + 2 : X0 + w + 2;
-    g += k.path(P([[50, 50], [160, 50], [160, T], [50, T - J * .27]]), C.steel) + shadow(P([[50, 50], [160, 50], [160, T], [50, T - J * .27]]), o, side ? 0 : -30, side ? -30 : 0) + box(50, 0, 900, 100, 16, C.steel) + (o.icon ? '' : `<path d="${P([[62, up ? 8 : 72], [938, up ? 8 : 72], [938, up ? 28 : 94], [62, up ? 28 : 94]])}" fill="${INK}" opacity=".14"/>`);
-    if (!o.icon) { g += `<path d="${P([[66, up ? 78 : 22], [934, up ? 78 : 22]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
+    g += k.path(P([[L0, 50], [160, 50], [160, T], [L0, T - J * .27]]), C.steel) + shadow(P([[L0, 50], [160, 50], [160, T], [L0, T - J * .27]]), o, side ? 0 : -30, side ? -30 : 0) + box(L0, 0, 950 - L0, 100, fat ? 16 : 11, C.steel) + (o.icon ? '' : `<path d="${P([[L0 + 12, up ? 8 : 72], [938, up ? 8 : 72], [938, up ? 28 : 94], [L0 + 12, up ? 28 : 94]])}" fill="${INK}" opacity=".14"/>`);
+    if (!o.icon) { g += `<path d="${P([[L0 + 16, up ? 78 : 22], [934, up ? 78 : 22]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="${fat ? 14 : 9}" stroke-linecap="round"/>`;
       for (let i = 0; i < 12; i++) { const [a, b] = M(206 + i * 62, 100), [c, d] = M(206 + i * 62, i % 3 ? 72 : 50); g += k.line(a, b, c, d, i % 3 ? k.w : 8, INK); const [e, f] = M(237 + i * 62, 100), [m, n] = M(237 + i * 62, 84); g += fine(`M${e} ${f}L${m} ${n}`, o, .7, 4); } }
     // the words. The jaw presses in, a word is squeezed out, and the rest close up between the jaws.
     if (say) { const a = M(168, V0 - 10), h = say.h || J - 40; g += box(168, V0 - 10, X - 176, h, 14, C.paperDim) + say.lines.map((t, i) => txt((160 + X) / 2, (up ? a[1] - h : a[1]) + h / 2 + (say.size || 36) * .32 + (i - (say.lines.length - 1) / 2) * (say.size || 36) * 1.3, say.size || 36, t)).join(''); }
@@ -57,18 +58,18 @@
       WORDS.forEach(([a, t, c], i) => { const q = gone(i), d = clamp((q - .1) / .36), sl = slide(i), core = c < 0, [ax, ay] = M(u, V0), x = ax, y = up ? ay - H : ay, h = H;
         // cut words line up from the far right, still in sentence order
         const end = 948 - a - WORDS.reduce((s, [b], j) => s + (j > i ? (b + 20) * slide(j) : 0), 0); let tx, ty;
-        if (up) { tx = lerp(x, end, sl); ty = lerp(y, y0 - T - H - 24, ease(d)); ty = lerp(ty, y0 - 100 - 6 - H, seg(sl, .55, 1)); }
+        if (up) { tx = lerp(x, end, sl); ty = lerp(y, y0 - T + B - H - 24, ease(d)); ty = lerp(ty, y0 - 100 + B - 6 - H, seg(sl, .55, 1)); }
         else if (side) { tx = lerp(lerp(x, 150 + T + 30, ease(d)), end, sl); ty = lerp(y, floor - h, sl * sl); }
         else { tx = lerp(x, end, sl); ty = lerp(y, floor - h, ease(d)); }
         if (!(o.icon && q > 0)) (q > 0 && q < 1 ? moving : still).push(`<g transform="translate(${f1(tx)} ${f1(ty)})">${k.rect(0, 0, a, h, 14, core ? C.plum : C.paperDim)}${o.icon ? '' : txt(a / 2, h / 2 + 14, 41, t, 'w', core ? C.paper : INK)}</g>`);
         u += (len(i) + gap) * (1 - seg(q, .16, .56)); });
       g += moving.join('') + still.join(''); }
     // jaws
-    g += k.path(P([[60, 0], [60, -52], [114, -90], [132, -90], [132, 0]]), C.steel);
-    g += k.path(P([[X, 100], [X + 110, 100], [X + 110, T - J * .27], [X, T]]), C.steel) + shadow(P([[X, 100], [X + 110, 100], [X + 110, T - J * .27], [X, T]]), o, side ? 0 : -30, side ? -30 : 0) + k.path(P([[X + 28, 0], [X + 28, -90], [X + 46, -90], [X + 100, -52], [X + 100, 0]]), C.steel);
-    if (!o.icon) g += `<path d="${P([[76, 136], [76, T - J * .3]]).slice(0, -1)}${P([[X + 88, 186], [X + 88, T - J * .3]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
-    const [wx, wy] = M(X + 146, 160), [nx, ny] = M(X + 84, 56); g += k.circ(wx, wy, 36, C.steelDk) + (o.icon ? '' : [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<path d="M${f1(wx + Math.cos(a) * 22)} ${f1(wy + Math.sin(a) * 22)}L${f1(wx + Math.cos(a) * 33)} ${f1(wy + Math.sin(a) * 33)}" stroke="${INK}" stroke-width="5"/>`; }).join('')) + box(X - 14, -28, 196, 168, 20, C.steelLt);
-    if (!o.icon) g += k.rect(nx - (side ? 56 : 70), ny - 54, side ? 112 : 140, 108, 10, C.paper, k.w, INK) + txt(nx, ny + 28, 84, say ? say.count : tl ? tl.count ?? Math.round(tl.left) : left);
+    g += k.path(P(fat ? [[60, 0], [60, -52], [114, -90], [132, -90], [132, 0]] : [[L0 + 8, 0], [L0 + 8, -52], [L0 + 44, -90], [L0 + 58, -90], [L0 + 58, 0]]), C.steel);
+    g += k.path(P([[X, 100], [X + JW, 100], [X + JW, T - J * .27], [X, T]]), C.steel) + shadow(P([[X, 100], [X + JW, 100], [X + JW, T - J * .27], [X, T]]), o, side ? 0 : -30, side ? -30 : 0) + k.path(P([[X + 20, 0], [X + 20, -90], [X + (fat ? 46 : 34), -90], [X + JW - 8, -52], [X + JW - 8, 0]]), C.steel);
+    if (!o.icon) g += `<path d="${P([[L0 + 21, 136], [L0 + 21, T - J * .3]]).slice(0, -1)}${P([[X + JW - 20, 186], [X + JW - 20, T - J * .3]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="${fat ? 14 : 9}" stroke-linecap="round"/>`;
+    const [wx, wy] = M(X + (fat ? 146 : 112), 160), [nx, ny] = M(X - 14 + SW / 2, 56), wr = fat ? 1 : .8; g += k.circ(wx, wy, 36 * wr, C.steelDk) + (o.icon ? '' : [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<path d="M${f1(wx + Math.cos(a) * 22 * wr)} ${f1(wy + Math.sin(a) * 22 * wr)}L${f1(wx + Math.cos(a) * 33 * wr)} ${f1(wy + Math.sin(a) * 33 * wr)}" stroke="${INK}" stroke-width="5"/>`; }).join('')) + box(X - 14, -28, SW, 168, fat ? 20 : 15, C.steelLt);
+    if (!o.icon) g += k.rect(nx - (side ? 42 : 54), ny - 42, side ? 84 : 108, 84, 8, C.paper, k.w, INK) + txt(nx, ny + 22, 66, say ? say.count : tl ? tl.count ?? Math.round(tl.left) : left);
     return g;
   }
 
