@@ -1,4 +1,4 @@
-import { FieldPath, FieldValue, type DocumentSnapshot, type Firestore, type Transaction } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, type DocumentReference, type Firestore, type QueryDocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { RECOVERY_EVENT_TYPES, RECOVERY_RETENTION_MS } from '@/lib/deleted-items';
 
 /** Where each kind of item lives, and the saved copies that belong only to it. */
@@ -52,67 +52,116 @@ export async function removeExpiredDeletedText(db: Firestore, uid: string, now =
     const sources = data.relatedEntityIds?.sourceIds;
     latest.set(key, { type: data.entityType, id: data.entityId, time, deleted, done: Boolean(data.textRemovedAt), sourceId: sources?.length === 1 ? sources[0] : undefined });
   }
-  const expired = [...latest.values()].filter(({ time, deleted, done }) => deleted && !done && now - time > RECOVERY_RETENTION_MS);
+  const pastRecovery = (key: string) => {
+    const last = latest.get(key);
+    return Boolean(last?.deleted && now - last.time > RECOVERY_RETENTION_MS);
+  };
+  const expired = [...latest].filter(([key, { done }]) => !done && pastRecovery(key)).map(([, item]) => item);
+  if (!expired.length) return 0;
+  const provenance = (await db.collection(`users/${uid}/aiProvenance`).select('targets').get()).docs;
 
   let removed = 0;
   const failures: unknown[] = [];
   for (const item of expired) {
-    // All or nothing: a failure leaves the item whole for the next run, and a restore can't slip in between.
-    try { if (await db.runTransaction((transaction) => removeItemText(db, transaction, uid, item))) removed += 1; }
+    try { if (await removeItemText(db, uid, item, provenance, pastRecovery)) removed += 1; }
     catch (error) { failures.push(error); }
   }
   if (failures.length) throw failures[0];
   return removed;
 }
 
-async function removeItemText(db: Firestore, transaction: Transaction, uid: string, { type, id, time, sourceId }: Deletion) {
+/** An event can be close to 1 MiB and a transaction can hold 10, so long histories are changed a few at a time. */
+const TRIM_BATCH = 4;
+const WIPE_BATCH = 25;
+
+const wipe = (transaction: Transaction, ref: DocumentReference) => transaction.update(ref, {
+  before: null, after: null, diff: null, userReason: null, aiReason: null, metadata: {},
+  summary: 'Text removed 30 days after deletion', textRemovedAt: FieldValue.serverTimestamp(),
+});
+
+/**
+ * The item's latest deletion is marked last. If anything fails before that, the
+ * next run starts this item again, and repeating a finished step changes nothing.
+ */
+async function removeItemText(db: Firestore, uid: string, { type, id, time, sourceId }: Deletion, provenance: QueryDocumentSnapshot[], pastRecovery: (key: string) => boolean) {
   const workspace = db.doc(`users/${uid}`);
   const events = workspace.collection('thinkingEvents');
   const { collection, copies } = homes[type];
-  // Restored, or made again under the same id: it is not deleted any more.
-  if ((await transaction.get(workspace.collection(collection).doc(id))).exists) return false;
+  const item = workspace.collection(collection).doc(id);
+  const source = type === 'annotation' && sourceId && !sourceId.includes('/') ? workspace.collection('media').doc(sourceId) : null;
 
-  const wiped = (await transaction.get(events.where('entityId', '==', id).select('entityType', ...annotationCopies))).docs
-    .filter((snapshot) => snapshot.get('entityType') === type);
-  const saved = copies ? (await transaction.get(workspace.collection(copies.collection).where(copies.field, '==', id).select())).docs : [];
-  const trimmed: DocumentSnapshot[] = [];
+  // Every step checks again that the item is still gone, so one that comes back is left alone.
+  const step = (change: (transaction: Transaction) => Promise<void> | void) => db.runTransaction(async (transaction) => {
+    if ((await transaction.get(item)).exists) return false;
+    if (source && annotationIds((await transaction.get(source)).get('annotations')).includes(id)) return false;
+    await change(transaction);
+    return true;
+  });
+  const inBatches = async (refs: DocumentReference[], size: number, change: (transaction: Transaction, batch: DocumentReference[]) => Promise<void> | void) => {
+    for (let start = 0; start < refs.length; start += size) {
+      if (!await step((transaction) => change(transaction, refs.slice(start, start + size)))) return false;
+    }
+    return true;
+  };
+  const historyOf = async (entityType: string, entityId: string) => (await events.where('entityId', '==', entityId)
+    .select('entityType', 'eventType', 'createdAt').get()).docs.filter((snapshot) => snapshot.get('entityType') === entityType);
+
+  if (!await step(() => undefined)) return false;
+  const own = await historyOf(type, id);
+  const saved = copies ? (await workspace.collection(copies.collection).where(copies.field, '==', id).select().get()).docs : [];
+  const going = new Set([`${type}/${id}`]);
 
   if (type === 'source') {
-    const ids = new Set([...saved.map((snapshot) => snapshot.id), ...wiped.flatMap((snapshot) => annotationCopies.flatMap((path) => annotationIds(snapshot.get(path))))]);
+    // Deleting a source takes its annotations too, so their own history goes with it.
+    const ids = new Set(saved.map((snapshot) => snapshot.id));
+    for (let start = 0; start < own.length; start += WIPE_BATCH) {
+      const copiesInHistory = await db.getAll(...own.slice(start, start + WIPE_BATCH).map(({ ref }) => ref), { fieldMask: annotationCopies });
+      for (const snapshot of copiesInHistory) for (const path of annotationCopies) annotationIds(snapshot.get(path)).forEach((found) => ids.add(found));
+    }
     for (const annotationId of ids) {
-      const annotation = await transaction.get(workspace.collection('annotations').doc(annotationId));
+      const annotation = await workspace.collection('annotations').doc(annotationId).get();
       if (annotation.exists && annotation.get('sourceId') !== id) continue;
-      const history = await transaction.get(events.where('entityId', '==', annotationId).select('entityType'));
-      wiped.push(...history.docs.filter((snapshot) => snapshot.get('entityType') === 'annotation'));
+      going.add(`annotation/${annotationId}`);
+      const history = await historyOf('annotation', annotationId);
+      if (!await inBatches(history.map(({ ref }) => ref), WIPE_BATCH, (transaction, batch) => batch.forEach((ref) => wipe(transaction, ref)))) return false;
     }
   }
-  if (type === 'annotation' && sourceId && !sourceId.includes('/')) {
-    const source = await transaction.get(workspace.collection('media').doc(sourceId));
-    if (annotationIds(source.get('annotations')).includes(id)) return false;
-    const history = await transaction.get(events.where('entityId', '==', sourceId).select('entityType', 'createdAt', ...annotationCopies));
-    // Later copies can only hold it if it came back, so they are left alone. The minute covers events saved with the deletion.
-    trimmed.push(...history.docs.filter((snapshot) => snapshot.get('entityType') === 'source' && eventTime(snapshot.get('createdAt')) <= time + 60_000));
-  }
-  const provenance = (await transaction.get(workspace.collection('aiProvenance').select('targets'))).docs.filter((snapshot) => {
-    const targets = snapshot.get('targets');
-    return Array.isArray(targets) && targets.length > 0 && targets.every((target) => target?.type === type && target?.id === id);
-  });
 
-  for (const { ref } of wiped) {
-    transaction.update(ref, {
-      before: null, after: null, diff: null, userReason: null, aiReason: null, metadata: {},
-      summary: 'Text removed 30 days after deletion', textRemovedAt: FieldValue.serverTimestamp(),
+  if (source) {
+    // Later copies can only hold it if it came back, so they are left alone. The minute covers events saved with the deletion.
+    const history = (await historyOf('source', source.id)).filter((snapshot) => eventTime(snapshot.get('createdAt')) <= time + 60_000);
+    const trimmed = await inBatches(history.map(({ ref }) => ref), TRIM_BATCH, async (transaction, batch) => {
+      for (const snapshot of await transaction.getAll(...batch, { fieldMask: annotationCopies })) {
+        for (const path of annotationCopies) {
+          const list = snapshot.get(path);
+          if (annotationIds(list).includes(id)) transaction.update(snapshot.ref, path, list.filter((entry: { id?: unknown } | null) => entry?.id !== id));
+        }
+      }
     });
+    if (!trimmed) return false;
   }
-  for (const snapshot of trimmed) {
-    for (const path of annotationCopies) {
-      const list = snapshot.get(path);
-      if (annotationIds(list).includes(id)) transaction.update(snapshot.ref, path, list.filter((entry: { id?: unknown } | null) => entry?.id !== id));
-    }
+
+  // A record about several items goes only when none of them can come back.
+  const records: DocumentReference[] = [];
+  for (const snapshot of provenance) {
+    const targets = snapshot.get('targets');
+    if (!Array.isArray(targets) || !targets.length) continue;
+    const keys = targets.map((target) => `${target?.type}/${target?.id}`);
+    if (!keys.some((key) => going.has(key)) || !keys.every((key) => going.has(key) || pastRecovery(key))) continue;
+    const others = keys.filter((key) => !going.has(key)).map((key) => {
+      const [otherType, otherId] = key.split('/');
+      return workspace.collection(homes[otherType].collection).doc(otherId);
+    });
+    if (others.length && (await db.getAll(...others)).some((other) => other.exists)) continue;
+    records.push(snapshot.ref);
   }
-  saved.forEach(({ ref }) => transaction.delete(ref));
-  for (const { ref } of provenance) {
-    transaction.update(ref, { precursor: null, userPrompt: FieldValue.delete(), acceptedText: FieldValue.delete(), state: 'target-deleted' });
-  }
-  return true;
+  if (!await inBatches(records, WIPE_BATCH, (transaction, batch) => batch.forEach((ref) => transaction.update(ref, {
+    precursor: null, userPrompt: FieldValue.delete(), acceptedText: FieldValue.delete(), state: 'target-deleted',
+  })))) return false;
+
+  if (!await inBatches(saved.map(({ ref }) => ref), WIPE_BATCH, (transaction, batch) => batch.forEach((ref) => transaction.delete(ref)))) return false;
+  const isDeletion = (snapshot: QueryDocumentSnapshot) => ['deleted', 'abandoned'].includes(snapshot.get('eventType'));
+  if (!await inBatches(own.filter((snapshot) => !isDeletion(snapshot)).map(({ ref }) => ref), WIPE_BATCH, (transaction, batch) => batch.forEach((ref) => wipe(transaction, ref)))) return false;
+  const deletions = own.filter(isDeletion).sort((left, right) => eventTime(left.get('createdAt')) - eventTime(right.get('createdAt')));
+  return inBatches(deletions.map(({ ref }) => ref), WIPE_BATCH, (transaction, batch) => batch.forEach((ref) => wipe(transaction, ref)));
 }

@@ -100,23 +100,25 @@ test('deleted annotations also leave the source history, but never one that came
   assert.doesNotMatch(await text('thinkingEvents/inside-edit'), /text-inside/);
 });
 
-test('one item that fails is left whole, does not stop the others, and is finished next time', async () => {
+test('one item that fails does not stop the others and is finished next time', async () => {
   const uid = `retry-${randomUUID()}`;
   for (const id of ['first', 'second']) {
     await db.doc(`users/${uid}/thinkingEvents/${id}`).set({ eventType: 'deleted', entityType: 'position', entityId: id, createdAt: daysAgo(40), before: { text: 'secret' } });
     await db.doc(`users/${uid}/positionVersions/${id}`).set({ positionId: id, text: 'secret' });
   }
+  // Fails at the first item's last step, after its saved copy is gone.
   let calls = 0;
   const failing = new Proxy(db, { get(target, key) {
-    if (key === 'runTransaction') return (run: any) => { calls += 1; return calls === 1 ? Promise.reject(new Error('offline')) : target.runTransaction(run); };
+    if (key === 'runTransaction') return (run: any) => { calls += 1; return calls === 3 ? Promise.reject(new Error('offline')) : target.runTransaction(run); };
     const value = Reflect.get(target, key, target);
     return typeof value === 'function' ? value.bind(target) : value;
   } });
   const versions = async () => (await db.collection(`users/${uid}/positionVersions`).get()).size;
   await assert.rejects(removeExpiredDeletedText(failing, uid, NOW), /offline/);
-  assert.equal(await versions(), 1);
+  const unfinished = async () => (await db.collection(`users/${uid}/thinkingEvents`).get()).docs.filter((snapshot) => !snapshot.get('textRemovedAt')).length;
+  assert.equal(await unfinished(), 1);
   assert.equal(await removeExpiredDeletedText(db, uid, NOW), 1);
-  assert.equal(await versions(), 0);
+  assert.deepEqual([await versions(), await unfinished()], [0, 0]);
 });
 
 test('only pages that are public right now can be reported', async () => {
@@ -126,4 +128,40 @@ test('only pages that are public right now can be reported', async () => {
   await db.doc(`publicProfiles/${slug}`).set({ enabled: false });
   assert.equal(await publicPageExists(db, `/p/${slug}/`), false);
   assert.equal(await publicPageExists(db, `/share/${randomUUID()}/`), false);
+});
+
+test('a deleted annotation leaves a long source history that is too big for one transaction', async () => {
+  const uid = `long-${randomUUID()}`;
+  const annotations = Array.from({ length: 200 }, (_, index) => ({ id: `n${index}`, text: `note ${index} `.padEnd(600, 'x') }));
+  const events = db.collection(`users/${uid}/thinkingEvents`);
+  const copies = { before: { id: 's', annotations }, after: { id: 's', annotations } };
+  for (let start = 0; start < 60; start += 10) {
+    await Promise.all(Array.from({ length: 10 }, (_, index) => events.doc(`e${start + index}`).set({ eventType: 'updated', entityType: 'source', entityId: 's', createdAt: daysAgo(90), ...copies })));
+  }
+  await db.doc(`users/${uid}/media/s`).set({ id: 's' });
+  await events.doc('gone').set({ eventType: 'deleted', entityType: 'annotation', entityId: 'n7', createdAt: daysAgo(40), relatedEntityIds: { sourceIds: ['s'] }, before: annotations[7] });
+  assert.equal(await removeExpiredDeletedText(db, uid, NOW), 1);
+  for (const { ref } of (await events.where('entityType', '==', 'source').select().get()).docs) {
+    const data = (await ref.get()).data()!;
+    assert.deepEqual([data.before.annotations.length, data.after.annotations.length], [199, 199]);
+    assert.doesNotMatch(JSON.stringify(data), /note 7 /);
+  }
+});
+
+test('AI records go with everything they are about, and stay while any of it can come back', async () => {
+  const uid = `ai-${randomUUID()}`;
+  const at = (path: string) => db.doc(`users/${uid}/${path}`);
+  const gone = (id: string, entityType: string, entityId: string, days: number, before = {}) => at(`thinkingEvents/${id}`).set({ eventType: 'deleted', entityType, entityId, createdAt: daysAgo(days), before });
+  await gone('d1', 'source', 'old', 40, { annotations: [{ id: 'inside', text: 'x' }] });
+  await gone('d2', 'concept', 'expired', 50);
+  await gone('d3', 'concept', 'recent', 5);
+  await at('concepts/live').set({ id: 'live' });
+  const record = (id: string, ...targets: string[]) => at(`aiProvenance/${id}`).set({ acceptedText: 'secret', targets: targets.map((key) => ({ type: key.split('/')[0], id: key.split('/')[1] })) });
+  await record('inside', 'annotation/inside');
+  await record('both', 'annotation/inside', 'concept/expired');
+  await record('with-recent', 'source/old', 'concept/recent');
+  await record('with-live', 'source/old', 'concept/live');
+  await removeExpiredDeletedText(db, uid, NOW);
+  const kept = await Promise.all(['inside', 'both', 'with-recent', 'with-live'].map(async (id) => (await at(`aiProvenance/${id}`).get()).get('acceptedText') === 'secret'));
+  assert.deepEqual(kept, [false, false, true, true]);
 });

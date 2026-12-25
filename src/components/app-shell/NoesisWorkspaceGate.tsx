@@ -87,7 +87,13 @@ export function NoesisWorkspaceGate({
         <PageErrorState title="Your workspace copy is still on this device"
           description="Close any other Noesis tabs, then try again. You can continue without removing it, but someone else using this device could find that copy."
           onRetry={() => window.location.reload()}
-          alternateAction={<Button variant="outline" onClick={() => { continueWithoutClearing(currentUid || null); setClearFailed(false); setDeviceReadyFor(currentUid); }}>Continue anyway</Button>}
+          alternateAction={<Button variant="outline" onClick={() => { 
+            continueWithoutClearing(currentUid || null);
+            // The refused removal can block this page's database, so a workspace needs a fresh page.
+            if (currentUid) { window.location.reload(); return; }
+            setClearFailed(false);
+            setDeviceReadyFor(currentUid);
+          }}>Continue anyway</Button>}
         />
       </main>
     );

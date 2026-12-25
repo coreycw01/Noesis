@@ -40,7 +40,7 @@ export default function PrivacyPage() {
       <section>
         <h2>Camera, microphone and this device</h2>
         <p>The camera and microphone are used only when you add a photo or dictate. Dictation uses your browser or device speech service, which may process audio on its own servers.</p>
-        <p>While you are signed in, Noesis keeps a copy of your workspace on this device so it opens quickly. Signing out removes that copy. If your session ends on its own, the copy stays until you sign in and sign out, or someone else signs in.</p>
+        <p>While you are signed in, Noesis keeps a copy of your workspace on this device so it opens quickly. Signing out removes that copy. A draft that is unsaved in another open tab stays there until you close it. If your session ends on its own, the copy stays until you sign in and sign out, or someone else signs in.</p>
       </section>
       <section>
         <h2>What other people can see</h2>
