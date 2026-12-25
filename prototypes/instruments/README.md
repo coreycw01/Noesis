@@ -19,7 +19,8 @@ Options for one instrument:
 - `caliper`: `way: 'down' | 'up' | 'side'`, `jaw` (length, default 308), `say` (the text being measured).
 - `turntable`: `answer: 1` shows a verdict on the amber case that flips once it comes second.
 - `ship`: every part changes to its own colour: burgundy planks become twice as many narrow tan ones, the flag goes red to blue, the sails white to black. The outline and size never change.
-- `veil` `pin: 1`: pins the rule to one curtain while it is half open, so it doesn't read as plain curtains. For the room.
+- `wheels` `hang: 1`: leaves the feet off, for hanging it on a wall.
+- `caliper` `term`: the word being defined, engraved on the fixed jaw. Default `Courage`; pass `''` to leave it blank.
 - `caliper` `tally: { left, total, count }`: for the Concepts page. One blank block per word kept, jaws closed on the last. Slide `left` for motion and pass the true number as `count`. Use with `way: 'up'` and a short `jaw`.
 - `sieve`: 36 go in, 33 white drop through, 3 red stay. The red ones are red all along, buried under the white pile until it sifts away. That is the game's 9 in 108 at a third of the size. Keep the 1 in 12 ratio.
 - `chairs`: `people: 1` for the plain figure, who flips into the other chair in play (nobody walks). `flip: dir => markup` does the same with a drawn character (`dir` 1 is the red chair, -1 the blue). `sitter` (markup drawn between chair back and near arm; a 600-unit seated figure scaled by .88, feet at y 940, left edge at x 570 for the blue chair), `spread`, `bubble`, `quiet: 'red' | 'blue' | 'both'`.
@@ -29,6 +30,11 @@ What a few of them mean, so they don't drift:
 
 - `telescope` is the experience machine. A painted slide with a perfect star covers the lens. It swings off, and the real star is smaller.
 - `wheels` is a feedback loop. `+` is an open belt and keeps the direction, `−` is a crossed belt and flips it. Two flips cancel, so the push comes back the same way and each lap is stronger.
+- `veil` is a toy theatre: three different people, a curtain, and a rule pinned up once you can't see who is who. It is not a window curtain.
+- `sieve` is the second check. All 36 were flagged by the first test; 3 are real and 33 are false alarms. The reds are red all along, buried at first.
+- `turntable` holds the same trolley case twice: switch it to a side track, or push one person in its way. `answer: 1` shows your verdict on the first, which can flip once it comes second. With no `p` it rests on the second order. The small amber card beside the first plate is your earlier answer.
+- `caliper` tries every word, the last one too. Taking that out leaves nothing, so it goes back.
+- `wheels` lights one belt at a time. Each crossed belt has its sign beside it, not on top of the crossing.
 - `dice` land on one particular answer (a child, a single coin, night), not on the category.
 - `rulebox` costs a coin per test, and the rule stays locked.
 

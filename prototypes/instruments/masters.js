@@ -33,6 +33,7 @@
   const font = (px, fam, fill, w = 600) => `style="font:${w} ${px}px ${fam === 's' ? 'Playfair Display,Georgia,serif' : 'Work Sans,Arial,sans-serif'};font-variant-numeric:lining-nums;fill:${fill}"`;
   // way: 'down' (jaws hang), 'up' (beam on the table, jaws up), 'side' (stands on end, words stacked).
   // Drawn in beam coordinates: u runs along the beam, v from the beam to the jaw tips.
+  const tlOnly = o => !!(o.tally || o.say);
   function caliper(o) {
     // Slim everywhere but the tab icon, which needs the weight. sv squeezes the beam; the jaws and slide get narrower too.
     const fat = !!o.icon, k = kit(o.tally && !o.ink ? { ...o, ink: 7.5 } : o), B = fat ? 0 : 20, sv = v => fat ? v : v <= 0 ? v + B : v >= 100 ? v - B : B + v * .6, JW = fat ? 110 : 78, L0 = 160 - JW, SW = fat ? 196 : 156, p = o.p ?? 1, say = o.say, way = o.way || 'down', up = way === 'up', side = way === 'side', J = o.jaw || JAW, T = 100 + J, H = side ? 96 : 130;
@@ -41,7 +42,8 @@
     const box = (u, v, a, b, r, ...x) => { const [x1, y1] = M(u, v), [x2, y2] = M(u + a, v + b); return k.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1), r, ...x); };
     const len = i => side ? H : WORDS[i][0], tall = i => side ? WORDS[i][0] : H, V0 = up ? 112 : 128;
     let g = k.shade(500, floor + 6, side ? 380 : 440, 16), left = 0;
-    const gone = i => { const c = WORDS[i][2]; return c < 0 ? 0 : seg(p, .05 + c * .3, .05 + c * .3 + .28); };
+    const gone = i => { const c = WORDS[i][2]; return c < 0 ? 0 : seg(p, .04 + c * .25, .04 + c * .25 + .24); };
+    const need = o.p === undefined || tlOnly(o) ? 0 : Math.sin(Math.PI * clamp((p - .82) / .15)); // the last word goes too, nothing is left, and it has to go back
     // the jaw presses first: every gap tightens, then the word gives way
     const press = Math.max(...WORDS.map((_, i) => { const q = gone(i); return clamp(q / .1) * (1 - seg(q, .3, .56)); })), gap = GAP - 9 * press;
     let w = 0; WORDS.forEach((_, i) => { const q = gone(i); w += (len(i) + gap) * (1 - seg(q, .16, .56)); if (q < .3) left++; });
@@ -58,19 +60,23 @@
       WORDS.forEach(([a, t, c], i) => { const q = gone(i), d = clamp((q - .1) / .36), sl = slide(i), core = c < 0, [ax, ay] = M(u, V0), x = ax, y = up ? ay - H : ay, h = H;
         // cut words line up from the far right, still in sentence order
         const end = 948 - a - WORDS.reduce((s, [b], j) => s + (j > i ? (b + 20) * slide(j) : 0), 0); let tx, ty;
+        const lift = core ? need * (H + 70) : 0;
         if (up) { tx = lerp(x, end, sl); ty = lerp(y, y0 - T + B - H - 24, ease(d)); ty = lerp(ty, y0 - 100 + B - 6 - H, seg(sl, .55, 1)); }
         else if (side) { tx = lerp(lerp(x, 150 + T + 30, ease(d)), end, sl); ty = lerp(y, floor - h, sl * sl); }
         else { tx = lerp(x, end, sl); ty = lerp(y, floor - h, ease(d)); }
-        if (!(o.icon && q > 0)) (q > 0 && q < 1 ? moving : still).push(`<g transform="translate(${f1(tx)} ${f1(ty)})">${k.rect(0, 0, a, h, 14, core ? C.plum : C.paperDim)}${o.icon ? '' : txt(a / 2, h / 2 + 14, 41, t, 'w', core ? C.paper : INK)}</g>`);
+        if (!(o.icon && q > 0)) (q > 0 && q < 1 ? moving : still).push(`<g transform="translate(${f1(side ? tx + lift : tx)} ${f1(up ? ty - lift : side ? ty : ty + lift)})"><g opacity="${(1 - .3 * sl).toFixed(2)}">${k.rect(0, 0, a, h, 14, core ? C.plum : C.paperDim)}${o.icon ? '' : txt(a / 2, h / 2 + 14, 41, t, 'w', core ? C.paper : INK)}</g>${!core && sl > .3 ? k.path(`M16 ${h / 2 + 2}H${f1(lerp(16, a - 16, clamp((sl - .3) / .5)))}`, 'none', 6, C.redDk) : ''}</g>`);
         u += (len(i) + gap) * (1 - seg(q, .16, .56)); });
-      if (o.icon && !side) g += [642, 794].map(u => k.rect(u, up ? y0 - 106 - H : floor - H, 124, H, 14, C.paperDim)).join('');
+      if (o.icon && !side) g += [642, 794].map(u => k.rect(u, up ? y0 - 106 - H : floor - H, 124, H, 14, C.paperDim) + k.path(`M${u + 32} ${(up ? y0 - 106 : floor) - 34}L${u + 92} ${(up ? y0 - 106 : floor) - H + 34}`, 'none', 20, C.redDk)).join('');
       g += moving.join('') + still.join(''); }
+    const term = tl || say || side ? '' : o.term ?? 'Courage'; // the word being defined, engraved on the fixed jaw
     // jaws
     g += k.path(P(fat ? [[60, 0], [60, -52], [114, -90], [132, -90], [132, 0]] : [[L0 + 8, 0], [L0 + 8, -52], [L0 + 44, -90], [L0 + 58, -90], [L0 + 58, 0]]), C.steel);
     g += k.path(P([[X, 100], [X + JW, 100], [X + JW, T - J * .27], [X, T]]), C.steel) + shadow(P([[X, 100], [X + JW, 100], [X + JW, T - J * .27], [X, T]]), o, side ? 0 : -30, side ? -30 : 0) + k.path(P([[X + 20, 0], [X + 20, -90], [X + (fat ? 46 : 34), -90], [X + JW - 8, -52], [X + JW - 8, 0]]), C.steel);
     if (!o.icon) g += `<path d="${P([[L0 + 21, 136], [L0 + 21, T - J * .3]]).slice(0, -1)}${P([[X + JW - 20, 186], [X + JW - 20, T - J * .3]]).slice(0, -1)}" stroke="${C.steelLt}" stroke-width="${fat ? 14 : 9}" stroke-linecap="round"/>`;
+    if (term && !o.icon) { const [a, b] = M(L0 + 39, 50 + (T - 50) * .47); g += `<g transform="translate(${f1(a + 15)} ${f1(b)}) rotate(-90)">${txt(0, 0, 48, term, 's', INK)}</g>`; }
     const [wx, wy] = M(X + (fat ? 146 : 112), 160), [nx, ny] = M(X - 14 + SW / 2, 56), wr = fat ? 1 : .8; g += k.circ(wx, wy, 36 * wr, C.steelDk) + (o.icon ? '' : [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<path d="M${f1(wx + Math.cos(a) * 22 * wr)} ${f1(wy + Math.sin(a) * 22 * wr)}L${f1(wx + Math.cos(a) * 33 * wr)} ${f1(wy + Math.sin(a) * 33 * wr)}" stroke="${INK}" stroke-width="5"/>`; }).join('')) + box(X - 14, -28, SW, 168, fat ? 20 : 15, C.steelLt);
-    if (!o.icon) g += k.rect(nx - (side ? 42 : 54), ny - 42, side ? 84 : 108, 84, 8, C.paper, k.w, INK) + txt(nx, ny + 22, 66, say ? say.count : tl ? tl.count ?? Math.round(tl.left) : left);
+    if (o.icon) g += txt(nx, ny + 36, 124, 1, 's', INK);
+    if (!o.icon) g += k.rect(nx - (side ? 42 : 54), ny - 42, side ? 84 : 108, 84, 8, C.paper, k.w, INK) + txt(nx, ny + 22, 66, say ? say.count : tl ? tl.count ?? Math.round(tl.left) : need > .5 ? 0 : left, 's', need > .5 ? C.red : INK);
     return g;
   }
 
@@ -118,7 +124,7 @@
     // the hips swing down and back round the knee
     const ang = sit * 1.5, hx = -LEG * Math.sin(ang) * 1.0 + .6 * sit, hh = 4 + LEG + LEG * Math.cos(ang) + 1.4 * sit;
     const leg = sx => { const dx = hx - sx, dy = hh - 4, d = Math.min(Math.hypot(dx, dy), 2 * LEG - .01), m = Math.sqrt(LEG * LEG - d * d / 4), ux = dx / d, uy = dy / d;
-      return limb(`M${P(sx - .4, 1.6)}L${P(sx + 3.2, 1.6)}`, 2.8, C.wood) + limb(`M${P(hx, hh)}L${P(sx + dx / 2 + uy * m, 4 + dy / 2 - ux * m)}L${P(sx, 4)}`, 4, look.trousers || C.trousers); };
+      return limb(`M${P(sx - .4, 1.6)}L${P(sx + 3.2, 1.6)}`, 2.8, look.shoes || C.wood) + limb(`M${P(hx, hh)}L${P(sx + dx / 2 + uy * m, 4 + dy / 2 - ux * m)}L${P(sx, 4)}`, 4, look.trousers || C.trousers); };
     const T = (a, h) => P(hx + a, hh + h), elbow = [lerp(-.6, 2.4, sit), lerp(6.4, 6.6, sit)], hand = [lerp(1.6, 9, sit), lerp(-.6, 5.2, sit)];
     step = step || (sit < .5 ? 1.3 : .9); return leg(-step) + leg(step)
       + k.path(`M${T(-4.4, -1.6)}C${T(-5.6, 6)} ${T(-5, 16.4)} ${T(.2, 16.6)}C${T(5.2, 16.4)} ${T(5.4, 8)} ${T(4.4, -1.6)}Q${T(0, -3)} ${T(-4.4, -1.6)}Z`, top)
@@ -189,6 +195,9 @@
 
   /* ---- helpers for the wider set ---- */
   const poly = (k, pts, fill, sw, col) => k.path('M' + pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L') + 'Z', fill, sw, col);
+  // a kit for something drawn at another scale: the outline still comes out the same weight
+  const seg2 = (p, a, b) => clamp((p - a) / (b - a)); // seg without the easing
+  const kitAt = (o, z) => kit({ ...o, ink: (o.ink || (o.icon ? 24 : 10.5)) / z });
   const at = (x, y, h, r = 0, op = 1, s = 1) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(r)}) scale(${s.toFixed(3)})" opacity="${op.toFixed(2)}">${h}</g>`;
   const txt = (x, y, px, t, fam = 's', fill = INK, x2 = '') => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" ${font(px, fam, fill)} ${x2}>${t}</text>`;
   // soft shading: the part of shape d that a copy of it, moved by (dx, dy), no longer covers
@@ -204,12 +213,13 @@
   /* ---- the veil: the curtain closes over three different lives. Which one is yours? ---- */
   function veil(o) {
     const k = kit(o), p = o.p ?? 1, q = seg(p, .25, .8), fy = 900;
-    let g = k.shade(500, 904, 440, 16);
+    let g = k.shade(500, 966, 480, 14) + k.rect(52, 96, 896, 806, 6, o.night ? '#3A3A44' : '#EADFC8');
+    if (!o.icon) g += `<path d="M58 780H942V896H58Z" fill="${INK}" opacity=".08"/>`;
     // three people who differ in the ways a rule could care about
-    const who = [[240, 9.2, { top: C.red, hair: C.hair, trousers: C.trousers }], [500, 6.4, { top: C.amber, hair: '#2B2230', skin: '#B97F55', trousers: C.blue }], [742, 8.7, { top: C.blue, hair: '#C9C2BC', skin: '#D9A27A', trousers: '#4A4650', cane: 1 }]];
+    const who = [[240, 9.2, { top: C.red, hair: C.hair, trousers: '#8D7E99', shoes: '#5A4A6B' }], [500, 6.4, { top: C.amber, hair: '#2B2230', skin: '#B97F55', trousers: C.blue, shoes: C.red }], [742, 8.7, { top: C.blue, hair: '#C9C2BC', skin: '#D9A27A', trousers: '#C2B08C', shoes: '#6B4A2E', cane: 1 }]];
     if (!o.icon && o.people !== 0) who.forEach(([x, s, w]) => g += person(k, x, fy, s, x > 600 ? -1 : 1, 0, 0, w));
-    if (o.icon) who.forEach(([x, , w]) => [-34, 34].forEach(d => { g += k.rect(x + d - 24, 740, 48, 130, 6, w.trousers) + k.rect(x + d - 28, 852, 72, 40, 18, '#4A3428'); }));
-    const inner = lerp(178, 497, q), hem = o.icon ? 780 : o.ink ? 812 : 752;
+    if (o.icon) who.forEach(([x, , w]) => [-36, 36].forEach(d => { g += k.rect(x + d - 26, 680, 52, 180, 6, w.trousers) + k.rect(x + d - 32, 846, 78, 50, 20, w.shoes); }));
+    const inner = lerp(178, 497, q), hem = o.icon ? 700 : 716;
     const half = d => { const X = u => 500 + d * (u - 500), a = 92, w = inner - a, n = 5; let hemD = '', folds = '';
       for (let i = n; i > 0; i--) hemD += `Q${f1(X(a + w * (i - .5) / n))} ${hem + 34} ${f1(X(a + w * (i - 1) / n))} ${hem}`;
       for (let i = 1; i < n; i++) if (!o.icon || i % 2 === 0) folds += k.path(`M${f1(X(a + w * i / n))} 190C${f1(X(a + w * i / n + 10))} 420 ${f1(X(a + w * i / n - 8))} 620 ${f1(X(a + w * i / n))} ${hem - 4}`, 'none', o.icon ? 14 : 7, C.plumDk);
@@ -217,11 +227,14 @@
       let deep = ''; if (!o.icon) for (let i = 0; i < n; i++) { const u = a + w * (i + .62) / n, v = a + w * (i + 1) / n; deep += `<path d="M${f1(X(u))} 150C${f1(X(u + 8))} 420 ${f1(X(u - 8))} 620 ${f1(X(u))} ${hem + 12}L${f1(X(v))} ${hem}C${f1(X(v - 8))} 620 ${f1(X(v + 10))} 420 ${f1(X(v))} 150Z" fill="${INK}" opacity=".2"/>`; }
       return k.path(`M${f1(X(a))} 112H${f1(X(inner))}V${hem}${hemD}Z`, C.plum) + deep + dim(Math.min(X(a), X(inner)) + 6, 118, w - 12, 44, o, .2) + folds; };
     g += half(1) + half(-1);
-    const near = seg(q, .55, 1), hang = o.pin && q <= .999; // o.pin: the rule waits on one curtain and rides in with it
     if (o.icon) g += k.rect(350, 330, 300, 340, 16, C.paper, undefined, INK) + k.path('M428 500l54 58l96 -116', 'none', 40, C.plum);
-    if (!o.icon && (q > .9 || o.pin)) g += at(hang ? lerp(500 + (500 - (92 + inner) / 2), 500, near) : 500, 470, `<rect x="-128" y="-150" width="256" height="300" rx="10" fill="${INK}" opacity=".25" transform="translate(10 14)"/>` + k.rect(-128, -150, 256, 300, 10, C.paper, undefined, INK) + k.circ(0, -132, 15, C.red, k.w, INK) + txt(0, -58, 62, 'Rule', 's') + k.path('M-84 -22H84M-84 18H84M-84 58H30', 'none', 9, '#B9AD96') + k.path('M-58 104l20 22l44 -50', 'none', 13, C.plum), -3, o.pin ? 1 : (q - .9) / .1, o.pin ? lerp(.62, 1, near) : .9 + .1 * (q - .9) / .1);
+    if (!o.icon && q > .9) g += at(500, 470, `<rect x="-128" y="-150" width="256" height="300" rx="10" fill="${INK}" opacity=".25" transform="translate(10 14)"/>` + k.rect(-128, -150, 256, 300, 10, C.paper, undefined, INK) + k.circ(0, -132, 15, C.red, k.w, INK) + txt(0, -58, 62, 'Rule', 's') + k.path('M-84 -22H84M-84 18H84M-84 58H30', 'none', 9, '#B9AD96') + k.path('M-58 104l20 22l44 -50', 'none', 13, C.plum), -3, (q - .9) / .1, .9 + .1 * (q - .9) / .1);
     const rod = o.ink ? 22 : 40, kn = o.ink ? 20 : 34; g += k.rect(60, 112 - rod / 2, 880, rod, rod / 2, C.brass) + k.circ(62, 112, kn, C.brass) + k.circ(938, 112, kn, C.brass) + fine('M110 104H890', o, .6, 6, '#F1DDA2');
     if (!o.icon) [1, -1].forEach(d => { for (let i = 0; i < 6; i++) { const x = 500 + d * (112 + (inner - 112) * i / 5 - 500); g += `<rect x="${f1(x - 8)}" y="${112 - rod / 2 - 7}" width="16" height="${rod + 14}" rx="7" fill="#8F7030" stroke="${INK}" stroke-width="4"/>`; } });
+    if (q > .9 && !o.icon) { const v = (q - .9) / .1, w = o.ink ? 1.25 : 1; g += at(500, 700, k.path('M-150 -34H150Q166 -34 166 -18V34Q166 50 150 50H-150Q-166 50 -166 34V-18Q-166 -34 -150 -34Z', C.scarf, undefined, INK) + txt(0, 24, 44, 'Which is you?', 'w', INK), 0, v, (.9 + .1 * v) * w); }
+    // the theatre around it: stage, posts and a beam. This is what makes it more than a window curtain.
+    const post = x => k.rect(x, 90, 56, 812, 6, C.oak) + dim(x + 34, 96, 17, 800, o, .2) + fine(`M${x + 16} 220V430M${x + 22} 520V700`, o, .35);
+    g += post(22) + post(922) + k.path('M14 104V60Q14 40 36 40H330Q390 40 425 25Q500 2 575 25Q610 40 670 40H964Q986 40 986 60V104Z', C.oak) + (o.icon ? '' : dim(20, 84, 960, 16, o, .2) + k.circ(500, 56, 20, C.brass, k.w, INK)) + k.rect(4, 896, 992, 62, 12, C.oak) + (o.icon ? '' : dim(10, 930, 980, 23, o, .2) + fine('M60 916H380M520 918H900', o, .35));
     return g;
   }
 
@@ -342,16 +355,26 @@
 
   /* ---- the belt wheels: turn one and it comes back round to itself. A crossed belt reverses the next wheel. ---- */
   // Three wheels, three belts. An open belt (+) keeps the direction, a crossed one (−) flips it. Two flips cancel, so the push
-  // comes back the same way, and each lap is faster and harder than the last: the arrows thicken as it builds.
+  // comes back the same way it left, and adds to itself. The push is drawn crossing one belt at a time, so you can follow it.
   function wheels(o) {
-    const k = kit(o), p = o.p ?? 0, on = o.p ?? 1, R = 130, r = R - 10, P = [[500, 160], [838, 760], [162, 760]], cross = [1, 0, 1], dir = [1, -1, -1], th = p * p * Math.PI * 4, grow = .5 + on * .75, col = ['#2F7A5A', '#D9822B']; let g = k.shade(162, 900, 116, 12) + k.shade(838, 900, 116, 12), chips = '';
-    P.forEach((A, i) => { const B = P[(i + 1) % 3], d = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / d, uy = (B[1] - A[1]) / d, nx = -uy, ny = ux, c = 2 * r / d, s1 = Math.sqrt(1 - c * c), bw = o.icon ? 26 : 13;
-      [1, -1].forEach(s => { const X = cross[i] ? (ux * c + nx * s1 * s) * r : nx * r * s, Y = cross[i] ? (uy * c + ny * s1 * s) * r : ny * r * s, e = cross[i] ? -1 : 1, D = `M${f1(A[0] + X)} ${f1(A[1] + Y)}L${f1(B[0] + e * X)} ${f1(B[1] + e * Y)}`; g += k.path(D, 'none', bw + 2 * (o.icon ? 14 : k.W * .8)) + k.path(D, 'none', bw, col[cross[i]]); });
-      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2 + (cross[i] ? 0 : r); chips += k.circ(mx, my, o.icon ? 62 : 48, C.paper, undefined, INK) + k.path(cross[i] ? `M${mx - 22} ${my}H${mx + 22}` : `M${mx - 22} ${my}H${mx + 22}M${mx} ${my - 22}V${my + 22}`, 'none', o.icon ? 22 : 15, col[cross[i]]); });
-    P.forEach(([x, y], i) => { const a0 = th * dir[i] * 57.3, c = i ? '#D9CDB4' : C.plum, w = 'M-60 -62A86 86 0 0 1 80 -30M80 -30L84 -78M80 -30L36 -44'; g += k.circ(x, y, R, c) + shadow(`M${x - R} ${y}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`, o, -14, -16, .16)
-      + (o.icon ? '' : `<g transform="rotate(${f1(a0)} ${x} ${y})">${[0, 1, 2, 3, 4, 5].map(j => { const a = j * Math.PI / 3; return `<circle cx="${f1(x + Math.cos(a) * 118)}" cy="${f1(y + Math.sin(a) * 118)}" r="8" fill="${i ? INK : C.paper}" opacity=".6"/>`; }).join('')}</g>`)
-      + `<g transform="translate(${x} ${y}) scale(${dir[i]} 1) rotate(${f1(th * 57.3)}) scale(${o.icon ? .9 : 1})">` + k.path(w, 'none', o.icon ? 34 : 24 * grow, i ? INK : C.paper) + '</g>' + k.circ(x, y, 16, C.steel, k.w, INK); });
-    return g + chips;
+    // t counts belts travelled: the push leaves the top wheel, crosses one belt at a time, and is back at the top at 3
+    const Z = o.icon ? 1 : .86, k = kitAt(o, Z), T = o.p === undefined ? 3.6 : seg2(o.p, .04, .9) * 3.6, back = clamp((T - 3) / .35), R = o.icon ? 118 : 108, r = R - 8, P = [[500, 160], [846, 768], [154, 768]], cross = [1, 0, 1], dir = [1, -1, -1], col = ['#2F7A5A', '#D9822B'], since = i => i ? Math.max(0, T - i) : T, th = i => since(i) * (since(i) + 1) * 1.15 * (o.p === undefined ? 0 : 1);
+    let g = '', chips = '';
+    P.forEach((A, i) => { const B = P[(i + 1) % 3], d = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / d, uy = (B[1] - A[1]) / d, nx = -uy, ny = ux, c = 2 * r / d, s1 = Math.sqrt(1 - c * c), bw = o.icon ? 26 : 17, go = clamp(T - i), out = -dir[i]; // out: the run that carries the push away
+      const run = s => { const X = cross[i] ? (ux * c + nx * s1 * s) * r : nx * r * s, Y = cross[i] ? (uy * c + ny * s1 * s) * r : ny * r * s, e = cross[i] ? -1 : 1; return [A[0] + X, A[1] + Y, B[0] + e * X, B[1] + e * Y]; };
+      [1, -1].forEach(s => { const [a, b, x, y] = run(s), D = `M${f1(a)} ${f1(b)}L${f1(x)} ${f1(y)}`; g += k.path(D, 'none', bw + 2 * (o.icon ? 14 : k.W * .8), INK) + k.path(D, 'none', bw, go > 0 ? col[cross[i]] : '#BDB29B'); });
+      // the push itself, riding the belt
+      if (!o.icon && go > 0 && go < 1) { const [a, b, x, y] = run(out); g += `<circle cx="${f1(lerp(a, x, go))}" cy="${f1(lerp(b, y, go))}" r="62" fill="#F8D272" opacity=".55"/>` + k.circ(lerp(a, x, go), lerp(b, y, go), 30, '#F8D272', undefined, INK); }
+      const mx = (A[0] + B[0]) / 2 + [112, 0, -112][i], my = (A[1] + B[1]) / 2 + [-64, 0, -64][i], lit = go > .4, z = 1 + .35 * Math.sin(Math.PI * clamp((go - .4) / .5)); chips += at(mx, my, k.circ(0, 0, o.icon ? 62 : 54, C.paper, undefined, INK) + k.path(cross[i] ? 'M-25 0H25' : 'M-25 0H25M0 -25V25', 'none', o.icon ? 22 : 17, lit ? col[cross[i]] : '#BDB29B'), 0, 1, o.icon ? 1 : z); });
+    P.forEach(([x, y], i) => { const on = i ? clamp(since(i) * 4) : 1, c = i ? '#D9CDB4' : C.plum, m = i ? 1 : 1 + .22 * back, a0 = th(i) * dir[i] * 57.3;
+      // back round and stronger: the top wheel gets the push it gave
+      if (!i && back) g += [-62, -31, 0, 31, 62].map(d => `<path transform="rotate(${d} ${x} ${y})" d="M${x} ${y - R - 22}V${f1(y - R - 22 - (o.icon ? 22 : 30) * back)}" stroke="#E9A93A" stroke-width="${o.icon ? 20 : 15}" stroke-linecap="round"/>`).join('');
+      g += k.circ(x, y, R, c, undefined, INK) + shadow(`M${x - R} ${y}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`, o, -14, -16, .16)
+        + `<g opacity="${on.toFixed(2)}" transform="translate(${x} ${y}) scale(${dir[i]} 1) rotate(${f1(Math.abs(a0))}) scale(${f1(R / 130 * 100) / 100})">` + k.path('M-62 -40A74 74 0 0 1 66 -34', 'none', (o.icon ? 32 : 24) * m, i ? INK : C.paper) + `<path d="M${f1(66 + 22 * m)} ${f1(-34 + 34 * m)}L${f1(66 + 24 * m)} ${f1(-34 - 30 * m)}L${f1(66 - 40 * m)} ${f1(-34 + 12 * m)}Z" fill="${i ? INK : C.paper}" stroke="${i ? INK : C.paper}" stroke-width="8" stroke-linejoin="round"/></g>` + k.circ(x, y, 17, C.steel, k.w, INK); });
+    if (o.icon) return g + chips;
+    // mounted on a board on feet, like something from a classroom
+    const K = kit(o), board = (o.hang ? '' : K.shade(500, 966, 450, 13)) + (o.hang ? '' : K.path('M150 880L110 958H230L250 880ZM850 880L890 958H770L750 880Z', C.wood)) + K.rect(20, 16, 960, 876, 34, C.oak) + K.rect(52, 48, 896, 812, 18, '#EFE5CF', K.w * 1.3, INK) + `<path d="M58 54H942V74H78V854H58Z" fill="${INK}" opacity=".1"/>` + [[36, 32], [964, 32], [36, 876], [964, 876]].map(([x, y]) => screw(x, y, o, 10)).join('');
+    return board + `<g transform="translate(70 74) scale(.86)">${g}${chips}</g>`;
   }
 
   /* ---- the fuse box: the plan has already failed. One of these is why. ---- */
@@ -429,28 +452,32 @@
 
   /* ---- the sieve: 36 flagged go in. 33 false alarms drop through and three real cases stay: the game's 9 in 108, a third of the size. ---- */
   function sieve(o) {
-    const k = kit(o), p = o.p ?? 1, N = o.icon ? 5 : 33, cx = 440, cy = 384, A = 166, B = 38, sh = p > .06 && p < .66 ? Math.sin(p * 90) * 7 * (1 - p) : 0, id = 'sv' + (o.uid || '') + '_' + (++cid);
-    const ball = (x, y, R, c) => k.circ(x, y, R, c, o.icon ? 13 : 6.5, INK) + (o.icon ? '' : shadow(`M${f1(x - R)} ${f1(y)}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`, o, -R * .3, -R * .3, .2) + `<path d="M${f1(x - R * .52)} ${f1(y - R * .12)}A${f1(R * .55)} ${f1(R * .55)} 0 0 1 ${f1(x - R * .06)} ${f1(y - R * .54)}" fill="none" stroke="#fff" stroke-width="${f1(R * .17)}" stroke-linecap="round"/>`);
-    const R = o.icon ? 27 : 14.5, step1 = 30.5;
-    // where each lands: rows that nest like real balls in a glass, seven then six
-    const end = i => { if (o.icon) return i < 3 ? [380 + i * 60, 858] : [410 + (i - 3) * 60, 806]; let row = 0, j = i; while (j >= 7 - row % 2) { j -= 7 - row % 2; row++; } return [cx - 3 * step1 + (row % 2) * step1 / 2 + j * step1, 876 - row * 26.5]; };
+    const Z = 1.36, k = kitAt(o, Z), p = o.p ?? 1, N = o.icon ? 13 : 33, cx = 440, cy = 384, A = 166, B = 38, sh = p > .1 && p < .66 ? Math.sin(p * 90) * 6 * (1 - p) : 0, id = 'sv' + (o.uid || '') + '_' + (++cid);
+    const ball = (x, y, R, c) => k.circ(x, y, R, c, o.icon ? 9 : 5, INK) + (o.icon ? '' : shadow(`M${f1(x - R)} ${f1(y)}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`, o, -R * .3, -R * .3, .2) + `<path d="M${f1(x - R * .52)} ${f1(y - R * .12)}A${f1(R * .55)} ${f1(R * .55)} 0 0 1 ${f1(x - R * .06)} ${f1(y - R * .54)}" fill="none" stroke="#fff" stroke-width="${f1(R * .17)}" stroke-linecap="round"/>`);
+    const R = o.icon ? 26 : 18, S = o.icon ? 50 : 37.4, per = o.icon ? 5 : 7, floor = 756;
+    // where each lands: rows that nest like real balls in a glass. The glass is only as tall as it needs to be, so they fill it.
+    const end = i => { let row = 0, j = i; while (j >= per - row % 2) { j -= per - row % 2; row++; } return [cx - (per - 1) / 2 * S + (row % 2) * S / 2 + j * S, floor - R - 4 - row * S * .87]; };
     // the pile starts heaped over the reds: nine balls on each of the three, six filling the gaps between
     const HEAP = [[0, 0], [-19, -9], [19, -9], [0, -20], [-20, 10], [20, 10], [0, 19], [-10, -16], [11, -15]];
-    const from = i => { if (o.icon) return [cx + (i - 2) * 40, cy]; if (i > 26) return [cx + [-108, -31, 31, 108, -34, 34][i - 27], cy + [4, -8, -8, 4, 20, 20][i - 27]]; const [x, y] = reds[i % 3], [u, v] = HEAP[i / 3 | 0]; return [cx + x + u, cy + y + v]; };
-    const reds = o.icon ? [[-54, 14], [54, 14]] : [[-62, 6], [62, 8], [0, 20]];
+    const reds = o.icon ? [[0, 2]] : [[-62, 6], [62, 8], [0, 20]];
+    const from = i => { if (o.icon) return [cx + (i % 5 - 2) * 40, cy - (i / 5 | 0) * 22]; if (i > 26) return [cx + [-108, -31, 31, 108, -34, 34][i - 27], cy + [4, -8, -8, 4, 20, 20][i - 27]]; const [x, y] = reds[i % 3], [u, v] = HEAP[i / 3 | 0]; return [cx + x + u, cy + y + v]; };
     // the real ones are red all along: buried at first, uncovered as the rest drops through
     let white = '';
-    for (let i = 0; i < N; i++) { const t = clamp((p - .08 - (i * (o.icon ? 3 : 7) % N) / N * .42) / .24), [x0, y0] = from(i), [x1, y1] = end(i); white += ball(lerp(x0 + sh * (1 - t), x1, ease(t)), lerp(y0, y1, t * t), R, C.paper); }
-    const cup = 'M290 404H590L562 896H318Z'; let g = k.shade(440, 906, 165, 14) + k.path(cup, o.night ? '#C6DCE5' : C.glass) + shadow(cup, o, -28, 0, .09) + (o.icon ? '' : `<path d="M318 872H562L560 893H320Z" fill="${INK}" opacity=".14"/>`);
-    g += `<g transform="translate(${f1(sh)} 0)">` + k.path('M606 380L790 338', 'none', o.icon ? 60 : 40) + k.path('M606 380L790 338', 'none', o.icon ? 22 : 20, C.steelDk) + k.circ(813, 332, 25, 'none', o.icon ? 36 : 27) + k.circ(813, 332, 25, 'none', o.icon ? 13 : 9, C.steelLt);
-    const rim = (w, c, f) => `<path d="M${cx - A} ${cy}A${A} ${B} 0 0 ${f} ${cx + A} ${cy}" fill="none" stroke="${c}" stroke-width="${w}"/>`, ring = f => rim(o.icon ? 38 : 29, k.ink, f) + rim(o.icon ? 13 : 13, C.steelLt, f);
-    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + reds.map(([x, y]) => ball(cx + x, cy + y, o.icon ? 44 : 27, C.red)).join('') + '</g>' + white;
-    const wall = `M${cx - A} ${cy}A${A} ${B} 0 0 0 ${cx + A} ${cy}C${cx + A - 14} 446 ${cx + 88} 484 ${cx} 484C${cx - 88} 484 ${cx - A + 14} 446 ${cx - A} ${cy}Z`, step = o.icon ? 70 : 26, wire = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 11 : 4}" opacity=".55"/>`;
+    for (let i = 0; i < N; i++) { const t = clamp((p - .12 - (i * (o.icon ? 3 : 7) % N) / N * .4) / .24), [x0, y0] = from(i), [x1, y1] = end(i); white += ball(lerp(x0 + sh * (1 - t), x1, ease(t)), lerp(y0, y1, t * t), R, C.paper); }
+    const cup = `M290 404H590L578 ${floor}H302Z`; let g = k.path(cup, o.night ? '#C6DCE5' : C.glass) + shadow(cup, o, -28, 0, .09) + (o.icon ? '' : `<path d="M302 ${floor - 22}H578L577 ${floor - 3}H303Z" fill="${INK}" opacity=".14"/>`);
+    g += `<g transform="translate(${f1(sh)} 0)">` + k.path('M606 380L760 345', 'none', o.icon ? 50 : 34) + k.path('M606 380L760 345', 'none', o.icon ? 20 : 18, C.steelDk) + k.circ(782, 340, 22, 'none', o.icon ? 32 : 24) + k.circ(782, 340, 22, 'none', o.icon ? 12 : 9, C.steelLt);
+    const rim = (w, c, f) => `<path d="M${cx - A} ${cy}A${A} ${B} 0 0 ${f} ${cx + A} ${cy}" fill="none" stroke="${c}" stroke-width="${w}"/>`, ring = f => rim(o.icon ? 32 : 26, k.ink, f) + rim(o.icon ? 13 : 12, C.steelLt, f);
+    g += k.ell(cx, cy, A, B, '#8C959E') + ring(1) + reds.map(([x, y]) => ball(cx + x, cy + y, o.icon ? 50 : 27, C.red)).join('') + '</g>' + white;
+    const wall = `M${cx - A} ${cy}A${A} ${B} 0 0 0 ${cx + A} ${cy}C${cx + A - 14} 446 ${cx + 88} 484 ${cx} 484C${cx - 88} 484 ${cx - A + 14} 446 ${cx - A} ${cy}Z`, step = o.icon ? 70 : 26, wire = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 9 : 3.4}" opacity=".55"/>`;
     g += `<g transform="translate(${f1(sh)} 0)"><clipPath id="${id}"><path d="${wall}"/></clipPath><path d="${wall}" fill="#D9DDE0" opacity=".4"/><g clip-path="url(#${id})">`;
     for (let i = -8; i <= 8; i++) g += wire(`M${cx + i * step} ${cy}Q${f1(cx + i * step * .9)} 446 ${f1(cx + i * step * .5)} 492`);
     for (let y = cy + (o.icon ? 50 : 16); y < 484; y += step * .8) g += wire(`M${cx - A} ${f1(y - 24)}Q${cx} ${f1(y + 44)} ${cx + A} ${f1(y - 24)}`);
-    g += '</g>' + shadow(wall, o, -40, -14, .14) + k.path(wall, 'none') + ring(0) + '</g>';
-    return g + fine('M322 530L332 700', o, .9, 13, '#fff') + fine('M350 536L355 620', o, .9, 8, '#fff');
+    g += '</g>' + shadow(wall, o, -40, -14, .14) + k.path(wall, 'none') + ring(0) + '</g>' + (o.icon ? '' : fine('M308 500L313 640', o, .9, 11, '#fff'));
+    // what you're counting. Everyone here was flagged; the second check says who really is.
+    let say = ''; if (!o.icon && !o.ink) { const q = seg(p, .62, .76), tag = (x, y, w, t, c, op) => op < .02 ? '' : `<g opacity="${op.toFixed(2)}">` + kit(o).rect(x - w / 2, y - 44, w, 88, 16, c, undefined, INK) + txt(x, y + 18, 54, t, 'w', c === C.paper ? INK : C.paper) + '</g>';
+      say = tag(470, 150, 400, '36 flagged', C.scarf, 1 - q) + tag(470, 150, 250, '3 real', C.red, q) + tag(470, 946, 470, '33 false alarms', C.paper, q); }
+    if (o.ink) { const q = seg(p, .62, .76), K = kit(o), b = (x, y, c, d) => q < .02 ? '' : at(x, y, K.circ(0, 0, 62, c, undefined, INK) + `<path d="${d}" fill="none" stroke="${c === C.paper ? INK : C.paper}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`, 0, q, .8 + .2 * q); say = b(215, 300, C.green, 'M-26 2L-7 22L28 -20') + b(700, 790, C.paper, 'M-20 -20L20 20M20 -20L-20 20'); }
+    return kit(o).shade(470, 874, 250, 14) + `<g transform="translate(${470 - 440 * Z} ${868 - floor * Z}) scale(${Z})">${g}</g>` + say;
   }
 
   /* ---- the crucible: heat, and what's left ---- */
@@ -494,18 +521,32 @@
   /* ---- the turntable: same two cases, other order. The colours are not the chairs' red and blue on purpose. ---- */
   const at0 = at; // the turntable has its own at()
   function turntable(o) {
-    const k = kit(o), a = seg(o.p ?? 0, .15, .85) * Math.PI, y0 = 590, E = 190, rim = `M50 ${y0}V${y0 + 70}A450 ${E} 0 0 0 950 ${y0 + 70}V${y0}Z`;
-    let g = k.shade(500, 912, 290, 16) + k.path('M370 780H630L690 902H310Z', C.wood) + k.path(rim, C.oak) + shadow(rim, o, -26, -26) + k.ell(500, y0, 450, E, C.ivory) + (o.icon ? '' : k.ell(500, y0, 408, E * .9, '#5F7F6E', k.w, INK));
-    const mind = o.answer ? seg(o.p ?? 0, .84, .98) : 0; // o.answer: your verdict on the amber case, which can flip once it comes second
+    const k = kit(o), a = seg(o.p ?? 1, .15, .85) * Math.PI, y0 = 590, E = 190, rim = `M50 ${y0}V${y0 + 70}A450 ${E} 0 0 0 950 ${y0 + 70}V${y0}Z`;
+    let g = k.shade(500, 912, 290, 16) + k.path('M370 780H630L690 902H310Z', C.wood) + k.path(rim, C.oak) + shadow(rim, o, -26, -26) + k.ell(500, y0, 450, E, o.icon ? '#5F7F6E' : C.ivory) + (o.icon ? '' : k.ell(500, y0, 408, E * .9, '#5F7F6E', k.w, INK));
+    const mind = o.answer ? seg(o.p ?? 1, .84, .98) : 0; // o.answer: your verdict on the amber case, which can flip once it comes second
     // two paper cards lying flat, so they turn with the table. at() puts a point of the tabletop on the page
     const c = Math.cos(a), n = Math.sin(a), at = (u, v, up = 0) => `${f1(500 + u * c + v * n)} ${f1(y0 + (v * c - u * n) * E / 450 - up)}`, quad = (x, up) => 'M' + [[-154, -176], [154, -176], [154, 176], [-154, 176]].map(([u, v]) => at(x + u, v, up)).join('L') + 'Z';
     const line = (x, pts) => 'M' + pts.map(([u, v]) => at(x + u, v, 12)).join('L');
     const card = (x, col, edge, marks, own) => [-x * n, (o.icon ? '' : `<path transform="translate(8 12)" d="${quad(x, 0)}" fill="${INK}" opacity=".25"/>`) + k.path(quad(x, 0), edge) + k.path(quad(x, 12), col)
-      + marks.map(m => `<path d="${line(x, m)}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 32 : 23}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
-      + (o.answer && own ? (([bx, by]) => k.circ(bx, by, 50, mind > .5 ? C.red : '#2E6B4F') + `<path d="${mind > .5 ? 'M-19 -19L19 19M19 -19L-19 19' : 'M-22 2L-6 18L22 -16'}" transform="translate(${bx} ${by}) scale(${f1(mind > .5 ? .6 + mind * .4 : 1 - mind)})" fill="none" stroke="${C.paper}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`)(at(x * 1.62, -118 * (c < 0 ? -1 : 1), 26).split(' ').map(Number)) : '')];
-    // the same track with one detail changed: it forks, or it doesn't
-    g += [card(-200, '#F0B94F', '#B98428', [[[-108, 0], [0, 0], [104, -112]], [[0, 0], [104, 112]]], 1), card(200, '#8CC7AF', '#4F8C76', [[[-108, 0], [108, 0]]])].sort((m, q) => m[0] - q[0]).map(m => m[1]).join('');
-    if (!o.icon) g += ['1st', '2nd'].map((t, i) => at0(268 + i * 464, y0 + E * .857 + 36, k.rect(-60, -26, 120, 52, 9, C.brass, k.w, INK) + txt(0, 17, 48, t, 's', INK), i ? -14 : 14)).join('');
+      + marks.map(m => `<path d="${line(x, m)}" fill="none" stroke="${INK}" stroke-width="${o.icon ? 24 : 15}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+      , (o.answer && own ? (([bx, by]) => k.circ(bx, by, 50, mind > .5 ? C.red : '#2E6B4F') + `<path d="${mind > .5 ? 'M-19 -19L19 19M19 -19L-19 19' : 'M-22 2L-6 18L22 -16'}" transform="translate(${bx} ${by}) scale(${f1(mind > .5 ? .6 + mind * .4 : 1 - mind)})" fill="none" stroke="${C.paper}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`)(at(x + 12 * c, -192 * (c < 0 ? -1 : 1), 34).split(' ').map(Number)) : '')];
+    if (o.icon) { const cd = (x, y, c, m) => k.rect(x - 136, y - 88, 272, 176, 20, c) + k.path(m, 'none', 26, INK), arc = (d, t) => k.path(d, 'none', 24, k.ink) + k.path(t, k.ink, 14, k.ink);
+      return g + cd(290, 584, '#F0B94F', 'M206 584H284L364 538M284 584L364 630') + cd(710, 584, '#8CC7AF', 'M630 584H790') + arc('M300 330Q500 190 690 300', 'M728 340L716 262L654 318Z') + ['1', '2'].map((t, i) => at0(268 + i * 464, y0 + E * .857 + 36, k.rect(-54, -44, 108, 88, 14, C.brass, k.w, INK) + txt(0, 30, 92, t, 's', INK), i ? -14 : 14)).join(''); }
+    // the same trolley twice, one detail changed: a side track you can switch it to, or a person you could push in its way.
+    // The people are little wooden pegs that stay upright while the table turns.
+    const peg = (x, y, h, c) => k.path(`M${f1(x - 15)} ${f1(y)}L${f1(x - 9)} ${f1(y - h * .55)}H${f1(x + 9)}L${f1(x + 15)} ${f1(y)}Q${f1(x)} ${f1(y + 8)} ${f1(x - 15)} ${f1(y)}Z`, c, k.W * .62, INK) + k.circ(x, y - h * .74, f1(13.5), c, k.W * .62, INK);
+    const tram = (x, y) => k.rect(x - 34, y - 50, 68, 46, 9, C.plum, k.W * .62, INK) + (`<rect x="${f1(x - 23)}" y="${f1(y - 41)}" width="19" height="16" rx="3" fill="${C.glass}"/><rect x="${f1(x + 4)}" y="${f1(y - 41)}" width="19" height="16" rx="3" fill="${C.glass}"/>`) + [-17, 17].map(d => k.circ(x + d, y - 3, f1(7.5), C.steelDk, k.W * .4, INK)).join('');
+    const five = [[84, 78], [118, 78], [70, 128], [104, 128], [136, 128]];
+    const stood = (x, list) => list.map(([kind, u, v, c]) => { const [X, Y] = at(x + u, v, 12).split(' ').map(Number); return [Y, kind === 't' ? tram(X, Y) : peg(X, Y, kind === 'b' ? 74 : 56, c)]; });
+    const line5 = [[78, -26], [116, -26], [62, 26], [98, 26], [134, 26]];
+    const track = [[-108, 0], [0, 0], [96, -100]], cards = [card(-200, '#F0B94F', '#B98428', [track, [[0, 0], [96, 100]]], 1), card(200, '#8CC7AF', '#4F8C76', [[[-108, 0], [120, 0]]])];
+    const on = [stood(-200, [['t', -104, 0], ['p', 104, -104, C.red], ...five.map(q => ['p', ...q, C.paper])]), stood(200, [['t', -104, 0], ['b', -6, -84, C.red], ...line5.map(q => ['p', ...q, C.paper])])].map(l => l.sort((a, b) => a[0] - b[0]).map(q => q[1]).join(''));
+    // your verdict sits above the people
+    g += cards.map((m, i) => [m[0], m[1] + on[i] + (m[2] || '')]).sort((m, q) => m[0] - q[0]).map(m => m[1]).join('');
+    // what you said when it came first
+    if (o.answer && mind > .02) g += `<g opacity="${mind.toFixed(2)}" transform="translate(404 826) rotate(5)">` + k.rect(-62, -36, 124, 72, 8, '#F0B94F', k.w, INK) + `<path d="M-48 0H-32L-12 -18M-32 0L-12 18" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 2L22 16L46 -15" fill="none" stroke="${C.green}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    // first and second belong to the table, not to the cases
+    const plain = o.ink; g += [plain ? '1' : '1st', plain ? '2' : '2nd'].map((t, i) => at0(268 + i * 464, y0 + E * .857 + 36, plain ? k.rect(-50, -40, 100, 80, 14, C.brass, k.w, INK) + txt(0, 27, 84, t, 's', INK) : k.rect(-60, -26, 120, 52, 9, C.brass, k.w, INK) + txt(0, 17, 48, t, 's', INK), i ? -14 : 14)).join('');
     return g;
   }
 
