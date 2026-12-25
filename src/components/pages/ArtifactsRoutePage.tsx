@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { History, Plus } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
 import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
@@ -30,7 +30,9 @@ import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
-import { allQuestions } from '@/lib/readex';
+import { allQuestions, conceptKey } from '@/lib/readex';
+import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas-diagnostics';
+import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
 import { normalizeSearchText, searchMatches } from '@/lib/search';
 import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
@@ -168,6 +170,7 @@ type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
    Held in memory for this tab and in session storage for a reload; it is
    per account and goes when the tab closes. */
 const artifactListCache = new Map<string, ArtifactPage>();
+const CONSTELLATION_KEY = 'noesis:artifact-constellations';
 const artifactCacheKey = (uid: string) => `noesis:artifacts-list:${uid}`;
 function readStoredArtifactCache(uid: string): ArtifactPage | null {
   try {
@@ -185,7 +188,16 @@ function writeArtifactCache(uid: string, page: ArtifactPage) {
 export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: {
   uid: string; offline: boolean; reviewMode: boolean;
 } & Parameters<typeof artifactSources>[0]) {
-  const records = new Map(artifactSources(collection).map((record) => [artifactRecordKey(record), record]));
+  const sources = artifactSources(collection);
+  const records = new Map(sources.map((record) => [artifactRecordKey(record), record]));
+  /* Each record's Atlas regions, through its concepts, with its own words as a weaker hint. */
+  const { concepts, vault, practices, questions } = collection;
+  const regionsByConcept = useMemo(() => conceptRegionNames({ concepts, vault, practices, questions }), [concepts, vault, practices, questions]);
+  const recordRegions = new Map(sources.map((record) => [artifactRecordKey(record), {
+    regions: [...new Set(record.concepts.flatMap((name) => regionsByConcept.get(conceptKey(name)) || []))],
+    textRegions: regionNamesForText(record.title),
+  }]));
+  const [constellations, setConstellations] = useState<ConstellationChoices>(emptyConstellationChoices);
   const [opened, setOpened] = useState<{ artifact: EditableArtifact; editing: boolean } | null>(null);
   const [pins, setPins] = useState<readonly string[]>([]);
   /* The sky is what Artifacts opens on: the whole night at once, each artifact
@@ -202,6 +214,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     try {
       setPins(readArtifactPins(window.localStorage.getItem(ARTIFACT_PIN_KEY)));
       setLine(readArtifactLines(window.localStorage.getItem(ARTIFACT_LINE_KEY)));
+      setConstellations(parseConstellationChoices(window.localStorage.getItem(CONSTELLATION_KEY)));
     } catch { /* Optional per-device preferences. */ }
   }, []);
 
@@ -212,6 +225,16 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       return next;
     });
   }
+
+  function chooseConstellations(update: (current: ConstellationChoices) => ConstellationChoices) {
+    setConstellations((current) => {
+      const next = update(current);
+      try { window.localStorage.setItem(CONSTELLATION_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
+      return next;
+    });
+  }
+  const suggestedFor = (artifact: { nodes?: { record: Parameters<typeof artifactRecordKey>[0] }[] }) =>
+    suggestConstellation((artifact.nodes || []).map(({ record }) => recordRegions.get(artifactRecordKey(record)) || { regions: [], textRegions: [] }));
 
   function chooseLine(id: string, organic: boolean | undefined) {
     setLine((current) => {
@@ -324,7 +347,10 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
           {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
             view === 'sky' ? (
               <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} onOpen={(id) => void open(id)}
+                onMove={(id, name) => { const artifact = page.records.find((item) => item.id === id); if (artifact) chooseConstellations((current) => moveToConstellation(current, id, name, suggestedFor(artifact))); }}
+                onRename={(from, to) => chooseConstellations((current) => renameConstellation(current, from, to, [...new Set(page.records.map(suggestedFor))]))}
                 artifacts={sortArtifactsByPin(page.records, pins).map((artifact) => ({
+                  constellation: constellationOf(artifact.id, suggestedFor(artifact), constellations),
                   id: artifact.id,
                   title: artifact.title,
                   pinned: pins.includes(artifact.id),
