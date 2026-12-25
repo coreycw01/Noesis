@@ -1,6 +1,6 @@
 # Noesis production readiness
 
-**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired except for the age limit on the privacy page (D8).**
+**Status on 2026-12-25: not ready for release. WP1 and WP2 are repaired and wait for deployment, phone checks and independent review.**
 
 The audit covered `cb65d1f`, the live site. The repairs are in `5df1827` on the
 working branch and are not live.
@@ -75,7 +75,7 @@ and learning loop stay as they are.
 | D5 | Keep manual retry for offline saves? | Yes. It is honest and loses nothing |
 | D6 | Stop giving new accounts three commitments? | Yes, offer them as suggestions |
 | D7 | Is the Play account personal or an organization? | Created about mid-2026. If personal, plan for 12 testers over 14 days |
-| D8 | What is the minimum age? | 18. Published versions of the Gemini API terms bar apps likely to be used by people under 18; check the current terms |
+| D8 | What is the minimum age? | Decided 2026-12-25: aimed at 18 and over, with no age check at sign-up. The Gemini API terms also bar apps likely to be used by under-18s, so a confirmation at sign-up is still recommended |
 
 ## Limits of this audit
 

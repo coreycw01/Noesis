@@ -47,4 +47,4 @@ All on 2026-12-25. No test was removed and no pass criterion was changed.
    moved from fail to blocked, because it now needs a phone. Results for areas
    the repairs did not touch still refer to `cb65d1f`.
 6. **TC-PLAY-02, TC-PLAY-04 and TC-OPS-04 moved from fail to blocked.** The name
-   and support email are added but not live, and D8 is undecided.
+   and support email are added but not live.

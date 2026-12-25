@@ -12,3 +12,9 @@ test('people can reach support privately, without a developer account', () => {
     assert.doesNotMatch(source, /github\.com/, page);
   }
 });
+
+test('the privacy page and terms both say Noesis is for adults', () => {
+  for (const page of ['privacy', 'terms']) {
+    assert.match(readFileSync(`src/app/${page}/page.tsx`, 'utf8'), /made for adults 18 and over/, page);
+  }
+});

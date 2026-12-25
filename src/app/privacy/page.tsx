@@ -62,8 +62,8 @@ export default function PrivacyPage() {
         <p>Data is encrypted while it travels and where Google stores it. Each workspace can be read and changed only by the account that owns it.</p>
       </section>
       <section>
-        <h2>Children</h2>
-        <p>Noesis is not made for children under 13, and we do not knowingly collect their information. If you believe a child has an account, tell us and we will remove it.</p>
+        <h2>Age</h2>
+        <p>Noesis is made for adults 18 and over and is not directed at anyone younger. We do not knowingly collect information from children under 13. If you believe a child has an account, tell us and we will remove it.</p>
       </section>
       <section>
         <h2>Your choices</h2>
