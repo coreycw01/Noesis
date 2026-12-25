@@ -5,7 +5,7 @@ typecheck, lint, unit-test and build baseline had already been recorded.
 Changes after this point go in the change log below with a reason. Failed or
 blocked tests stay in the denominator.
 
-The list of tests is [coverage-matrix.csv](coverage-matrix.csv): 80 mandatory
+The list of tests is [coverage-matrix.csv](coverage-matrix.csv): 78 mandatory
 tests and 11 sampled groups. Every row carries its requirement, risk, method,
 expected result, evidence and finding.
 
@@ -31,4 +31,15 @@ shared component, or if the failure touches data, security or privacy.
 
 ## Change log
 
-None.
+All on 2026-12-25. No test was removed and no pass criterion was changed.
+
+1. **Count corrected.** The plan said 80 mandatory tests; the matrix held 78.
+2. **Target moved to `cb65d1f`.** PR 159 merged during the audit. The build,
+   automated tests, screen sweep, data, deletion and performance checks were
+   run on the new version. Authentication, sharing and AI limit results from
+   `e23d9cf` were kept because the files they cover did not change.
+3. **Signed-in tests used the development build.** The app connects to local
+   emulators only in development. Signed-in behaviour on the production build
+   is therefore not verified.
+4. **Two tests added** after an unexpected result: TC-DATA-16 and TC-DATA-17.
+   The mandatory total is now 80.
