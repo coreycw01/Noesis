@@ -818,12 +818,45 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
 
     const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const started = performance.now();
+    /* Motion follows the person's setting, read each frame so a change applies at once:
+       Full and Calm play arrivals and glides, Full alone keeps the water moving. */
+    const root = document.documentElement;
+    const motionNow = () => calm || root.classList.contains('reduce-motion') ? 'off' : (root.dataset.motion || 'full');
+    const arrives = motionNow() === 'full' || motionNow() === 'calm';
+    const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+    const backOut = (t: number) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    /** How far region number `order` has risen out of the sea, 0 to 1. Regions surface one after another. */
+    const arrival = (order: number, now: number) => arrives ? clamp01((now - started - 120 - order * 110) / 650) : 1;
+    /** How much of route number `order` has drawn in, once the land is up. */
+    const drawIn = (order: number, now: number) => arrives ? smooth(clamp01((now - started - 900 - order * 55) / 800)) : 1;
+    /* A curve drawn only up to `p` of its length, so routes can travel out from where they start. */
+    const partialQuad = (x1: number, y1: number, cx: number, cy: number, x2: number, y2: number, p: number) => {
+      ctx.moveTo(x1, y1);
+      const steps = Math.max(2, Math.ceil(22 * p));
+      for (let i = 1; i <= steps; i += 1) {
+        const t = (i / steps) * p; const u = 1 - t;
+        ctx.lineTo(u * u * x1 + 2 * u * t * cx + t * t * x2, u * u * y1 + 2 * u * t * cy + t * t * y2);
+      }
+    };
+    let lastFrame = performance.now();
+    let selectedSince = 0; let lastSelectionKey = '';
 
     const frame = () => {
       if (!alive) return;
-      const drift = calm ? 0 : (performance.now() - started) / 2600;
+      const now = performance.now();
+      const motion = motionNow();
+      const drift = motion === 'off' ? 0 : (now - started) / 2600;
       const v = view.current;
-      v.x += (v.tx - v.x) * 0.18; v.y += (v.ty - v.y) * 0.18; v.k = Math.exp(Math.log(v.k) + (Math.log(v.tk) - Math.log(v.k)) * 0.18);
+      // The same glide at any frame rate: about a fifth of the way each 60th of a second.
+      const ease = motion === 'off' || motion === 'hover' ? 1 : 1 - Math.exp(-Math.min(64, now - lastFrame) / 1000 * 12);
+      lastFrame = now;
+      v.x += (v.tx - v.x) * ease; v.y += (v.ty - v.y) * ease; v.k = Math.exp(Math.log(v.k) + (Math.log(v.tk) - Math.log(v.k)) * ease);
+      const selectionNow = selectionRef.current;
+      const selectionKey = selectionNow?.kind === 'concept' ? selectionNow.concept.id : selectionNow?.kind === 'link' ? selectionNow.link.id : '';
+      if (selectionKey !== lastSelectionKey) { lastSelectionKey = selectionKey; selectedSince = now; }
+      /* A selection's routes run outward from it, so you see what it reaches. */
+      const selectionReach = arrives && motion !== 'hover' ? smooth(clamp01((now - selectedSince) / 650)) : 1;
       const k = v.k; placed = [];
       const accent = css('--stage-integrate'); const fg = css('--foreground');
       // The three distances, overlapping so nothing pops into being.
@@ -837,7 +870,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       ctx.save();
       ctx.globalAlpha = land;
       ctx.fillStyle = sea || css('--background');
-      const driftX = -(v.x * k * .18) % 256, driftY = -(v.y * k * .18) % 256;
+      const tide = motion === 'full' ? (now - started) / 1000 : 0;
+      const driftX = -(v.x * k * .18 - tide * 5) % 256, driftY = -(v.y * k * .18 - Math.sin(tide * 0.35) * 6) % 256;
       ctx.translate(driftX, driftY); ctx.fillRect(-driftX, -driftY, width, height); ctx.restore();
       const ink = land < 0.6 ? 'hsl(211 51% 94%)' : fg;
       const visibleConcepts = world.concepts.filter((concept) => seen(concept.born));
@@ -860,9 +894,14 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       ctx.globalAlpha = coastA;
       for (let index = 0; coastA > 0.01 && index < world.regions.length; index++) {
         if (!regionVisible(index)) continue;
-        const [x, y] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
-        const r = (world.regionPlans[index]?.reach || 300) * k;
+        const risen = arrival(index, now);
+        if (risen <= 0) continue;
+        const lift = backOut(risen);
+        const [x, baseY] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
+        const y = baseY + (1 - risen) * 22;
+        const r = (world.regionPlans[index]?.reach || 300) * k * (0.6 + 0.4 * lift);
         if (x + r * 1.6 < 0 || x - r * 1.6 > width || y + r * 1.25 < 0 || y - r * 1.25 > height) continue;
+        ctx.globalAlpha = coastA * risen;
         const focusedRegion = selected?.kind === 'region' && selected.index === index;
         blob(x, y, r, index * 1.3); ctx.fillStyle = dark ? '#18394544' : '#bfdfe055'; ctx.fill();
         // Solid at the water's edge, because a coast is a real line. The
@@ -880,7 +919,6 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
             ctx.strokeStyle = focusedRegion ? accent : dark ? '#4d7f80' : '#86b3b0';
             ctx.lineWidth = 1; ctx.stroke();
           }
-          ctx.globalAlpha = coastA;
         }
       }
       ctx.globalAlpha = 1;
@@ -892,7 +930,7 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
         // concepts in different regions. Nothing is inferred: an empty map
         // stays empty rather than being joined up for the look of it.
         const drawn = new Set<string>();
-        conceptLinks.forEach((link) => {
+        conceptLinks.forEach((link, order) => {
           const a = conceptById.get(link.fromId); const b = conceptById.get(link.toId);
           if (!a || !b || a.region === b.region || !seen(a.born) || !seen(b.born)) return;
           if (!regionVisible(a.region) || !regionVisible(b.region)) return;
@@ -901,13 +939,15 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
           drawn.add(pair);
           const [x1, y1] = toScreen(world.regionCenters[a.region].wx, world.regionCenters[a.region].wy);
           const [x2, y2] = toScreen(world.regionCenters[b.region].wx, world.regionCenters[b.region].wy);
+          const p = drawIn(order, now); if (p <= 0) return;
           ctx.strokeStyle = alpha(ink, 0.3); ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
-          ctx.beginPath(); ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 40 * k, x2, y2);
+          ctx.beginPath(); partialQuad(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2 - 40 * k, x2, y2, p);
           ctx.stroke(); ctx.setLineDash([]);
         });
         world.regions.forEach((region, index) => {
           if (!regionVisible(index)) return;
+          const risen = arrival(index, now); if (risen <= 0) return;
+          ctx.globalAlpha = starA * smooth(risen);
           const count = visibleRegionCounts[index];
           const [cx, cy] = toScreen(world.regionCenters[index].wx, world.regionCenters[index].wy);
           const reach = (world.regionPlans[index]?.reach || 300) * k;
@@ -928,23 +968,27 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
 
       // ---------- routes between concepts ----------
       if (islandA > 0.01) {
-        conceptLinks.forEach((link) => {
+        conceptLinks.forEach((link, order) => {
           const a = conceptById.get(link.fromId)!; const b = conceptById.get(link.toId)!;
           if (!seen(a.born) || !seen(b.born)) return;
-          const [x1, y1] = toScreen(a.wx, a.wy); const [x2, y2] = toScreen(b.wx, b.wy);
+          const outward = selectedId && b.id === selectedId;
+          const [x1, y1] = toScreen(outward ? b.wx : a.wx, outward ? b.wy : a.wy); const [x2, y2] = toScreen(outward ? a.wx : b.wx, outward ? a.wy : b.wy);
+          let p = drawIn(order, now);
           const focused = (selectedLinkId && link.id === selectedLinkId)
             || Boolean(selectedId && (a.id === selectedId || b.id === selectedId));
           if (selectedId && !focused && recordA > 0.4) return;
+          if (focused) p = Math.min(p, selectionReach);
+          if (p <= 0) return;
           ctx.globalAlpha = islandA * (focused ? 1 : 0.75);
           ctx.strokeStyle = alpha(css(LINK_TONE(link.type)), focused ? 0.95 : selectedId ? 0.18 : 0.5);
           ctx.lineWidth = focused ? 2.6 : 1.3; ctx.beginPath();
           if (link.type === 'contradicts') {
             ctx.moveTo(x1, y1);
-            for (let i = 1; i < 10; i += 1) { const t = i / 10; const x = x1 + (x2 - x1) * t; const y = y1 + (y2 - y1) * t; const o = (i % 2 ? 1 : -1) * 7; const nx = -(y2 - y1); const ny = x2 - x1; const l = Math.hypot(nx, ny) || 1; ctx.lineTo(x + (nx / l) * o, y + (ny / l) * o); }
-            ctx.lineTo(x2, y2);
-          } else { ctx.setLineDash([7, 5]); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 26 * Math.min(k, 2), x2, y2); }
+            for (let i = 1; i < 10 * p; i += 1) { const t = i / 10; const x = x1 + (x2 - x1) * t; const y = y1 + (y2 - y1) * t; const o = (i % 2 ? 1 : -1) * 7; const nx = -(y2 - y1); const ny = x2 - x1; const l = Math.hypot(nx, ny) || 1; ctx.lineTo(x + (nx / l) * o, y + (ny / l) * o); }
+            if (p >= 1) ctx.lineTo(x2, y2);
+          } else { ctx.setLineDash([7, 5]); partialQuad(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2 - (outward ? -1 : 1) * 26 * Math.min(k, 2), x2, y2, p); }
           ctx.stroke(); ctx.setLineDash([]);
-          if (k > 0.7 && focused) { ctx.fillStyle = css(LINK_TONE(link.type)); ctx.font = '9px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(link.type.replace(/_/g, ' ').toUpperCase(), (x1 + x2) / 2, (y1 + y2) / 2 - 14 * Math.min(k, 2)); }
+          if (k > 0.7 && focused && p >= 1) { ctx.fillStyle = css(LINK_TONE(link.type)); ctx.font = '9px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(link.type.replace(/_/g, ' ').toUpperCase(), (x1 + x2) / 2, (y1 + y2) / 2 - 14 * Math.min(k, 2)); }
         });
         ctx.globalAlpha = 1;
       }
@@ -952,10 +996,12 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       // ---------- mid: one island per concept ----------
       if (islandA > 0.01) {
         visibleConcepts.forEach((concept, index) => {
-          const [x, y] = toScreen(concept.wx, concept.wy);
-          const r = concept.island * k;
+          const risen = arrival(concept.region + 0.6, now); if (risen <= 0) return;
+          const [x, baseY] = toScreen(concept.wx, concept.wy);
+          const y = baseY + (1 - risen) * 14;
+          const r = concept.island * k * (0.55 + 0.45 * backOut(risen));
           if (x + r * 2 < 0 || x - r * 2 > width || y + r * 1.6 < 0 || y - r * 1.6 > height) return;
-          ctx.globalAlpha = islandA;
+          ctx.globalAlpha = islandA * risen;
           const fresh = isNew(concept.born);
           blob(x, y, r * 1.16, index * 1.7); ctx.fillStyle = dark ? '#24505a' : '#a9d3d4'; ctx.fill();
           blob(x, y, r, index * 1.7); ctx.fillStyle = dark ? '#28403b' : '#ecedda'; ctx.fill();
@@ -1122,7 +1168,10 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       }
       return nearest;
     };
-    const down = (event: PointerEvent) => { canvas.setPointerCapture(event.pointerId); pointers.set(event.pointerId, [event.clientX, event.clientY]); moved = false; };
+    let fling = { x: 0, y: 0, at: 0 };
+    const down = (event: PointerEvent) => { canvas.setPointerCapture(event.pointerId); pointers.set(event.pointerId, [event.clientX, event.clientY]); moved = false; fling = { x: 0, y: 0, at: performance.now() }; };
+    /** Wide screens keep the side panel over the right of the map: centre what is picked in the space left of it. */
+    const panelShift = (k: number) => (width >= 760 ? 330 / (2 * k) : 0);
     const hitRegion = (mx: number, my: number) => {
       const v = view.current;
       let nearest = -1;
@@ -1145,11 +1194,21 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
       }
       const previous = pointers.get(event.pointerId)!; pointers.set(event.pointerId, [event.clientX, event.clientY]);
       const v = view.current;
-      if (pointers.size === 1) { const dx = event.clientX - previous[0]; const dy = event.clientY - previous[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; v.tx -= dx / v.k; v.ty -= dy / v.k; v.x = v.tx; v.y = v.ty; }
+      if (pointers.size === 1) {
+        const dx = event.clientX - previous[0]; const dy = event.clientY - previous[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        v.tx -= dx / v.k; v.ty -= dy / v.k; v.x = v.tx; v.y = v.ty;
+        const t = performance.now(); const dt = Math.max(8, t - fling.at);
+        fling = { x: fling.x * 0.6 + (dx / dt) * 0.4, y: fling.y * 0.6 + (dy / dt) * 0.4, at: t };
+      }
       else if (pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (lastDistance) zoomAt(d / lastDistance, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); lastDistance = d; moved = true; }
     };
     const up = (event: PointerEvent) => {
       const r = canvas.getBoundingClientRect(); const mx = event.clientX - r.left; const my = event.clientY - r.top; const v = view.current;
+      // Let go of a drag and the sea keeps sliding a little before it settles.
+      const glides = motionNow() === 'full' || motionNow() === 'calm';
+      if (moved && pointers.size === 1 && glides && performance.now() - fling.at < 90 && Math.hypot(fling.x, fling.y) > 0.25) {
+        v.tx -= (fling.x * 240) / v.k; v.ty -= (fling.y * 240) / v.k;
+      }
       if (!moved && pointers.size === 1) {
         const record = hitRecord(mx, my);
         const boundary = record ? undefined : hitBoundary(mx, my);
@@ -1161,7 +1220,8 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
             setSelection({ kind: 'concept', concept });
             // Bring the island close enough to read, but never further than the
             // records level: the map should not leap past what was asked for.
-            if (v.k < 1.4) { v.tx = concept.wx; v.ty = concept.wy; v.tk = 1.8; }
+            if (v.k < 1.4) { v.tk = 1.8; v.tx = concept.wx + panelShift(1.8); v.ty = concept.wy; }
+            else { v.tx = concept.wx + panelShift(v.tk); v.ty = concept.wy; }
           } else {
             const link = hitLink(mx, my);
             const from = link ? conceptById.get(link.fromId) : undefined;
@@ -1169,7 +1229,14 @@ export function AtlasTerritoryCanvas({ regions, concepts, positions, inquiries, 
             if (link && from && to) setSelection({ kind: 'link', link, from, to });
             else {
               const index = hitRegion(mx, my);
-              if (index >= 0) setSelection({ kind: 'region', region: world.regions[index], index });
+              if (index >= 0) {
+                setSelection({ kind: 'region', region: world.regions[index], index });
+                // Glide to the region and frame it, never pulling back from a closer view.
+                const regionReach = world.regionPlans[index]?.reach || 300;
+                const fitK = Math.min(0.9, (Math.min(width - (width >= 760 ? 330 : 0), height) * 0.42) / regionReach);
+                v.tk = Math.max(v.tk, fitK);
+                v.tx = world.regionCenters[index].wx + panelShift(v.tk); v.ty = world.regionCenters[index].wy;
+              }
             }
           }
         }
