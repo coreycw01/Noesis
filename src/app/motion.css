@@ -365,6 +365,33 @@
 .reduce-motion :is(.noesis-echo-heard, .noesis-capsule-sealed, .noesis-mark-fresh) { animation: none; }
 .reduce-motion .noesis-echo-ring { display: none !important; }
 
+/* The echo does not stop while the moment is raised: rings keep going out from
+   it, in the colour of the kind of record it is. Evolution's own motion — the
+   rule is that no other page borrows it. (Restored: the markup for this
+   shipped in #152 and this block was dropped resolving a motion.css conflict
+   in a9d9e46, which left the rings in the DOM with no styles at all.) */
+/* Where a record kind is named, the echo takes that kind's colour. */
+.noesis-echo-kind[data-stage-tone] { --echo: var(--stage); }
+.noesis-echo-rings { position: absolute; inset: 0; margin: 0 !important; z-index: 0; pointer-events: none; display: grid; place-items: center; }
+.noesis-echo-rings i {
+  position: absolute; width: 170px; height: 170px; border-radius: 50%;
+  border: 1px solid hsl(var(--echo) / .55); opacity: 0;
+  animation: noesis-echo-breathe 4200ms cubic-bezier(.22, .61, .36, 1) infinite;
+}
+.noesis-echo-rings i:nth-child(2) { animation-delay: 1400ms; }
+.noesis-echo-rings i:nth-child(3) { animation-delay: 2800ms; }
+@keyframes noesis-echo-breathe { 0% { opacity: .85; transform: scale(.25); } 70% { opacity: .22; } 100% { opacity: 0; transform: scale(3.2); } }
+
+@media (prefers-reduced-motion: reduce) { .noesis-echo-rings { display: none !important; } }
+.reduce-motion .noesis-echo-rings { display: none !important; }
+/* The rings go out on their own rather than answering a press, so they stop at
+   every motion level below Full, with the app's other ambient motion. The
+   attribute comes from the motion-levels work; until that lands nothing here
+   matches and nothing changes. */
+html[data-motion="calm"] .noesis-echo-rings,
+html[data-motion="hover"] .noesis-echo-rings,
+html[data-motion="off"] .noesis-echo-rings { display: none !important; }
+
 /* Compare: a drift line under each change, from then to now. It moves as the
    slider moves, so scrubbing reads as the positions drifting. */
 .noesis-ba__drift { position: relative; display: block; width: 72px; height: 8px; margin-top: 4px; }
