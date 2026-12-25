@@ -6,7 +6,7 @@ import { ApiError } from './api-security';
 import { adminFirestore } from './firebase-admin';
 import { reserveAiSlot } from './ai-concurrency';
 
-export type UsageAction = 'ai' | 'source_search' | 'source_metadata' | 'document_import' | 'notion_sync' | 'notion_review' | 'integration_readiness' | 'product_workspace';
+export type UsageAction = 'ai' | 'source_search' | 'source_metadata' | 'document_import' | 'notion_sync' | 'notion_review' | 'integration_readiness' | 'product_workspace' | 'content_report' | 'anonymous_reports' | 'account_upkeep';
 
 const DEFAULT_LIMITS: Record<UsageAction, { minute: number; daily: number }> = {
   ai: { minute: 5, daily: 50 },
@@ -18,6 +18,10 @@ const DEFAULT_LIMITS: Record<UsageAction, { minute: number; daily: number }> = {
   notion_sync: { minute: 3, daily: 100 },
   notion_review: { minute: 20, daily: 500 },
   product_workspace: { minute: 120, daily: 2_000 },
+  content_report: { minute: 5, daily: 30 },
+  // Shared by everyone who reports a public page, so a flood cannot bury the queue.
+  anonymous_reports: { minute: 30, daily: 300 },
+  account_upkeep: { minute: 2, daily: 10 },
   // Only probing readiness is metered, and a probe calls each provider once.
   integration_readiness: { minute: 6, daily: 200 },
 };

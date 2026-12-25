@@ -18,6 +18,8 @@ const config: CapacitorConfig = {
   },
   server: {
     url: serverUrl,
+    // Shown from the app itself when Noesis cannot be reached.
+    errorPath: 'offline.html',
     cleartext: isLocalDevelopment,
     allowNavigation: [
       'studio-4677603495-e05e8.firebaseapp.com',

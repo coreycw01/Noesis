@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { ApiError, apiErrorResponse, requireApiUser } from '@/lib/server/api-security';
 import { adminAuth, adminFirestore, adminWorkspaceBucket } from '@/lib/server/firebase-admin';
 import { removeOwnedPublicProfiles } from '@/lib/server/remove-public-profiles';
+import { removeAccountRecords } from '@/lib/server/remove-account-records';
 import { removeWorkspaceUploads } from '@/lib/server/remove-workspace-uploads';
 import { removeOwnedProductShares } from '@/lib/server/product-sharing';
 
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       await removeWorkspaceUploads(adminWorkspaceBucket(), user.uid);
       await removeOwnedPublicProfiles(firestore, user.uid);
       await removeOwnedProductShares(firestore, user.uid);
+      await removeAccountRecords(firestore, user.uid);
       await firestore.recursiveDelete(firestore.doc(`users/${user.uid}`));
     } catch (error) {
       // Give the account back if the data could not be removed, so the person can try again.

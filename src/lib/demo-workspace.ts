@@ -49,6 +49,9 @@ import type {
 
 import { REVIEW_ACCOUNT_EMAIL, REVIEW_FEATURE_FLAGS, REVIEW_WORKSPACE_UID } from './review-workspace-config';
 export { REVIEW_ACCOUNT_EMAIL, REVIEW_FEATURE_FLAGS, REVIEW_WORKSPACE_UID } from './review-workspace-config';
+
+/** The demo is public, so it shows an address that belongs to nobody. */
+const DEMO_EMAIL = 'reader@example.com';
 export const DEMO_SEED_VERSION = 3;
 
 type DemoWorkspaceData = {
@@ -696,7 +699,7 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
 
   const profile: UserProfile = {
     displayName: 'Noesis Review Workspace',
-    email: REVIEW_ACCOUNT_EMAIL,
+    email: DEMO_EMAIL,
     photoURL: '',
     avatarUrl: '',
     bio: 'Dedicated demo thinker profile for architectural, UX, and workflow review across the whole Noesis system.',
@@ -751,7 +754,7 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
   };
 
   const settingsAccount: AccountSettings = {
-    authEmail: REVIEW_ACCOUNT_EMAIL,
+    authEmail: DEMO_EMAIL,
     connectedLoginMethods: ['password'],
     accountCreatedAt: iso(1),
     allowDeleteAccount: false,

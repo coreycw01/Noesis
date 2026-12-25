@@ -7,6 +7,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       eyebrow="Terms"
+      effective="December 25, 2026"
       title="Terms of Use"
       summary="Noesis is a reflective workspace. Its summaries, diagnostics, and optional assistance are tools for review, not professional advice or claims about your identity."
     >
@@ -17,6 +18,10 @@ export default function TermsPage() {
       <section>
         <h2>Reflective and AI features</h2>
         <p>Diagnostics are derived from recorded objects and events. Optional AI output can be incomplete or incorrect and must be reviewed before acceptance. Noesis does not provide medical, legal, financial, or mental-health advice.</p>
+      </section>
+      <section>
+        <h2>Who Noesis is for</h2>
+        <p>Noesis is made for adults 18 and over.</p>
       </section>
       <section>
         <h2>Acceptable use</h2>

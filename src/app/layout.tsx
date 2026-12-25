@@ -106,7 +106,8 @@ try {
         {children}
         <aside id="noesis-startup-retry" hidden suppressHydrationWarning role="alert">
           <p>Noesis could not finish loading.</p>
-          <p>Check your connection and reload this page.</p>
+          <p>Check your connection, then try again.</p>
+          <button type="button" id="noesis-startup-retry-button">Try again</button>
         </aside>
       </body>
     </html>

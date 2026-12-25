@@ -1,6 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useState } from 'react';
+import { ReportAiResponse } from './ReportAiResponse';
 import { collection, doc, limit, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 import { usePathname } from 'next/navigation';
 import { useFirestore } from '@/firebase/provider';
@@ -65,6 +66,7 @@ export function AssistanceHistory({ itemKey, search = '' }: { itemKey?: string; 
       <span className="ml-2 text-xs font-normal text-muted-foreground">{new Date(row.generatedAt).toLocaleString()}</span>
     </summary>
     <div className="pb-3"><p className="mb-2 text-xs text-muted-foreground">{row.task}{!itemKey && ' · ' + row.itemKey} · Original AI response</p>
-      <ContextualAiDocument content={row.answer.replace(/^CLARIFY:\s*/i, '')} /></div>
+      <ContextualAiDocument content={row.answer.replace(/^CLARIFY:\s*/i, '')} />
+      <ReportAiResponse content={row.answer} /></div>
   </details>)}</div>;
 }

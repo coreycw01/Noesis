@@ -4,6 +4,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { terminate } from 'firebase/firestore';
+import { signOutOfDevice } from '@/firebase/sign-out';
+import { beginSignOut } from '@/lib/device-records';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
 import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
 import { useAuth, useFirestore } from '@/firebase';
@@ -190,7 +192,7 @@ const SETTINGS_IMPACT_COPY: Record<SettingsPanelId, SettingsImpact> = {
   data: {
     current: 'Download saved workspace records or recover recently deleted items.',
     affects: ['Workspace export', 'Recently deleted items', 'Demo refresh'],
-    limitations: ['Firestore rules must allow the active user to write their own path before demo refresh can persist.'],
+    limitations: ['The account must be allowed to change its own workspace before a demo refresh can be saved.'],
   },
   integrations: {
     current: 'Shows which external systems are actually connected. The Notion check is live and read-only; the remaining cards are informational.',
@@ -198,7 +200,7 @@ const SETTINGS_IMPACT_COPY: Record<SettingsPanelId, SettingsImpact> = {
     limitations: ['The Notion check reports schema drift and unshared databases but changes nothing. The other cards stay informational until OAuth, storage, or provider keys are connected server-side.'],
   },
   terminology: {
-    current: 'Documents user-facing language without changing existing Firestore collection names.',
+    current: 'Documents user-facing language without changing how existing records are stored.',
     affects: ['Conceptual clarity for Positions, Inquiries, Works, and Sources', 'Future migration planning'],
     limitations: ['Custom renaming is not editable until navigation, exports, and the command palette can stay consistent.'],
   },
@@ -424,7 +426,7 @@ export function SettingsPage({
       await sendPasswordResetEmail(auth, user.email);
       toast({ title: 'Reset email sent', description: 'Check your inbox for the password reset link.' });
     } catch {
-      toast({ variant: 'destructive', title: 'Reset failed', description: 'Firebase could not send the reset email.' });
+      toast({ variant: 'destructive', title: 'Reset failed', description: 'Noesis could not send the reset email. Check your connection and try again.' });
     } finally {
       setSaving(null);
     }
@@ -460,6 +462,7 @@ export function SettingsPage({
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Account deletion failed.');
       setDeleteAccountOpen(false);
+      beginSignOut();
       await signOut(auth).catch(() => undefined);
       toast({ title: 'Account deleted', description: 'Your Noesis workspace and sign-in account were deleted.' });
       // The stopped database can't be reused, so start fresh at the sign-in page.
@@ -505,7 +508,7 @@ export function SettingsPage({
                   <Download className="mr-2 size-4" />
                   {exporting ? 'Preparing export...' : 'Export Workspace JSON'}
                 </Button>
-                <Button variant="ghost" onClick={() => signOut(auth)} className="rounded-full text-destructive hover:text-destructive">
+                <Button variant="ghost" onClick={() => void signOutOfDevice(auth, firestore).catch(() => toast({ variant: 'destructive', title: 'Sign out failed', description: 'Noesis could not sign you out right now.' }))} className="rounded-full text-destructive hover:text-destructive">
                   <LogOut className="mr-2 size-4" />
                   Sign Out
                 </Button>

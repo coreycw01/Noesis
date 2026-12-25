@@ -4,6 +4,7 @@ import type { MediaType } from '@/lib/types';
 import { buildCatalogSummary, type NormalizedSourceResult } from '@/lib/source-intake';
 import { sourceSearchProviders, type SourceSearchProvider } from '@/lib/source-search-plan';
 import { cleanMetadataText, inferMediaType, parsePageMetadata, youtubeVideoId } from '@/lib/source-url-metadata';
+import { unreadableLinkError } from './link-errors';
 import { fetchVerifiedPublicResource } from './public-url';
 
 const USER_AGENT = 'Noesis source intake';
@@ -469,6 +470,7 @@ export async function metadataFromUrl(rawUrl: string, forcedType?: MediaType): P
   const videoId = youtubeVideoId(url);
   let page = parsePageMetadata('', url);
   let pageWasRead = false;
+  let pageError: unknown;
   try {
     const response = await fetchVerifiedPublicResource(url, {
       headers: {
@@ -482,8 +484,9 @@ export async function metadataFromUrl(rawUrl: string, forcedType?: MediaType): P
       page = parsePageMetadata(response.text, response.url);
       pageWasRead = true;
     }
-  } catch {
+  } catch (error) {
     // Known media providers can still resolve through their structured endpoint.
+    pageError = error;
   }
 
   const oEmbedUrl = videoId
@@ -493,7 +496,7 @@ export async function metadataFromUrl(rawUrl: string, forcedType?: MediaType): P
     oEmbedUrl ? fetchOEmbed(oEmbedUrl) : Promise.resolve(null),
     videoId ? fetchYouTubeVideo(videoId) : Promise.resolve(null),
   ]);
-  if (!pageWasRead && !oEmbed && !youtube) throw new Error('URL could not be read by the page or its metadata provider.');
+  if (!pageWasRead && !oEmbed && !youtube) throw unreadableLinkError(pageError);
 
   const youtubeSnippet = youtube?.snippet;
   const detectedType = inferMediaType(url, page)

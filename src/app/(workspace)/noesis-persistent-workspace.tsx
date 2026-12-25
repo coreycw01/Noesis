@@ -5,7 +5,7 @@ import { NoesisStartupMark } from '@/components/shared/NoesisStartupMark';
 import { usePathname } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { NoesisRouteProvider } from '@/lib/noesis-route-context';
-import { parseNoesisRoute } from '@/lib/noesis-routes';
+import { isKnownNoesisPath, parseNoesisRoute } from '@/lib/noesis-routes';
 import { metadataForNoesisRouteState } from '@/lib/noesis-page-definitions';
 import { workspaceRouteScrollTop, workspaceScrollRoute } from '@/lib/workspace-navigation';
 
@@ -138,7 +138,8 @@ function isNoesisWorkspacePath(pathname: string) {
 export function NoesisPersistentWorkspace({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const routeState = useMemo(() => parseNoesisRoute(pathname), [pathname]);
-  const isWorkspace = isNoesisWorkspacePath(pathname);
+  // An address that names nothing falls through to the page-not-found screen.
+  const isWorkspace = isNoesisWorkspacePath(pathname) && isKnownNoesisPath(pathname);
   const [Workspace, setWorkspace] = useState<React.ComponentType | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {

@@ -6,9 +6,12 @@ function liveLeases(data: unknown, now: number): Array<{ id: string; until: numb
   return data.filter((lease) => lease && typeof lease.id === 'string' && Number.isFinite(lease.until) && lease.until > now);
 }
 
+export function aiSlotRef(db: Firestore, uid: string) {
+  return db.doc(`apiUsage/ai_concurrency_${createHash('sha256').update(uid).digest('hex')}`);
+}
+
 export async function reserveAiSlot(db: Firestore, uid: string, clock = Date.now) {
-  const key = createHash('sha256').update(uid).digest('hex');
-  const ref = db.doc(`apiUsage/ai_concurrency_${key}`);
+  const ref = aiSlotRef(db, uid);
   const id = randomUUID();
   // Outlast the provider timeout and recover automatically after a crash.
   const leaseMs = 120_000;
