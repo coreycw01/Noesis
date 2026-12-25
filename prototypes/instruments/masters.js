@@ -42,7 +42,7 @@
     if (!o.icon) { g += `<path d="M66 172H934" stroke="${C.steelLt}" stroke-width="14" stroke-linecap="round"/>`;
       for (let i = 0; i < 12; i++) g += k.line(206 + i * 62, 250, 206 + i * 62, i % 3 ? 222 : 200, i % 3 ? k.w : 8, INK); }
     // the words. The jaw presses in, a word is squeezed out below, and the rest close up between the jaws.
-    if (say) g += k.rect(X0, 304, X - X0 - 2, 412, 14, C.paperDim) + say.lines.map((t, i) => `<text x="${f1((160 + X) / 2)}" y="${f1(524 + (i - (say.lines.length - 1) / 2) * (say.size || 46) * 1.32)}" text-anchor="middle" ${font(say.size || 46, 's', INK)}>${t}</text>`).join('');
+    if (say) g += k.rect(168, 304, X - 176, 412, 14, C.paperDim) + say.lines.map((t, i) => `<text x="${f1((160 + X) / 2)}" y="${f1(524 + (i - (say.lines.length - 1) / 2) * (say.size || 46) * 1.32)}" text-anchor="middle" ${font(say.size || 46, 's', INK)}>${t}</text>`).join('');
     else { let x = X0; const still = [], moving = []; const slide = i => WORDS[i][2] < 0 ? 0 : seg(gone(i), .46, 1);
       // cut words line up from the far right, still in sentence order
       const to = WORDS.map(([a], i) => 948 - a - WORDS.reduce((t, [b], j) => t + (j > i ? (b + 20) * slide(j) : 0), 0));
@@ -127,7 +127,9 @@
       H = d => hand(k, lerp(d > 0 ? hx : cx, mx - 142 * d, q), lerp(sy - 40, my + 10, q) - Math.sin(q * Math.PI) * 230 - (1 - seg(p, 0, .15)) * 200, d); }
     const L = H && (both || side > 0) ? H(1) : '', R = H && (both || side < 0) ? H(-1) : '';
     const early = q <= .5;
-    g += [hx - 86, hx - 26, hx + 34].map(x => k.path(`M${x} 616C${x - 42} 568 ${x + 42} 530 ${x} 478`, 'none', o.icon ? k.W : 14, o.night ? C.hot : C.red)).join('');
+    // steam clears while the hand is in it, so no scraps show round the cuff
+    const steam = L ? 1 - seg(p, .02, .13) * (1 - seg(q, .1, .45)) : 1;
+    g += `<g opacity="${f1(steam)}">` + [hx - 86, hx - 26, hx + 34].map(x => k.path(`M${x} 616C${x - 42} 568 ${x + 42} 530 ${x} 478`, 'none', o.icon ? k.W : 14, o.night ? C.hot : C.red)).join('') + '</g>';
     g += A.back + (early ? L : '') + A.front + B.back;
     g += [[cx - 80, 598, -10], [cx + 6, 582, 9]].map(([x, y, r]) => `<g transform="rotate(${r} ${x + 40} ${y + 40})">${k.rect(x, y, 82, 100, 14, o.night ? '#C6DCE5' : C.glass)}${o.icon ? '' : `<path d="M${x + 24} ${y + 24}v32" stroke="${C.blue}" stroke-width="8" stroke-linecap="round" opacity=".5"/>`}</g>`).join('');
     g += (early ? R : '') + B.front;
@@ -142,7 +144,7 @@
     if (feel > 0) (both ? [1, -1] : [side]).forEach(d => { const bx = 500 - 350 * d; g += bubble(k, o, bx, 150, -d, d > 0 ? C.blue : C.red, feel) + (feel > .9 ? `<text x="${bx}" y="171" text-anchor="middle" ${font(60, 'w', C.paper)}>${d > 0 ? 'Cold' : 'Warm'}</text>` : ''); });
     // stills need the order spelled out: from the first bowl to the middle one
     if (!o.icon && !o.hand && !o.ink) g += k.path('M150 430C170 330 300 330 356 508', 'none', 10) + k.path('M312 480L358 514L380 462', 'none', 10);
-    if (o.labels) g += [186, 500, 814].map((x, i) => (o.labels[i] || []).map((t, j) => `<text x="${x}" y="${948 + j * 34}" text-anchor="middle" ${font(j ? 28 : 34, j ? 'w' : 's', k.ink)}>${t}</text>`).join('')).join('');
+    if (o.labels) g += [186, 500, 814].map((x, i) => (o.labels[i] || []).map((t, j) => `<text x="${x}" y="${954 + j * 35}" text-anchor="middle" ${font(j ? 30 : 36, j ? 'w' : 's', k.ink)}>${t}</text>`).join('')).join('');
     return g;
   }
 
