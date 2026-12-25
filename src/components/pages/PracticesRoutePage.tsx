@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import type { PraxisMethod } from '@/components/Practices/PraxisMethodPicker';
 import { PracticesWorkspace } from '@/components/Practices/PracticesWorkspace';
@@ -19,6 +19,8 @@ export interface PracticesRoutePageProps {
   drafts: Draft[];
   links: PhilosophicalLink[];
   focusedPracticeId?: string | null;
+  /** Show this tab whatever was last picked: a commitment's own address opens on Commitments. */
+  forceMethod?: PraxisMethod;
   onAddPractice: (data: Partial<Practice>) => Promise<Practice>;
   onAddQuestion?: (data: Partial<Question>) => unknown;
   onUpdatePractice: (practice: Practice, approval?: import('@/lib/practice-ai-review').PracticeReviewApproval, checkInWrite?: import('@/lib/practice-observations').PracticeCheckInWrite) => void | Promise<Practice | void>;
@@ -39,6 +41,7 @@ export function PracticesRoutePage({
   drafts,
   links,
   focusedPracticeId,
+  forceMethod,
   onAddPractice,
   onAddQuestion,
   onUpdatePractice,
@@ -48,8 +51,21 @@ export function PracticesRoutePage({
   onNavigate,
 }: PracticesRoutePageProps) {
   const [method, setMethod] = usePersistentView<PraxisMethod>('noesis:labs-tool', 'practices', ['practices', 'experiments', 'commitments']);
+  // This page stays mounted when a commitment opens inside it. Leaving the
+  // commitment re-reads the saved tab, so the nav's Practices button, which
+  // saves Routines before it moves, still lands on Routines.
+  const [forcedBefore, setForcedBefore] = useState(forceMethod);
+  if (forcedBefore !== forceMethod) {
+    setForcedBefore(forceMethod);
+    if (forcedBefore && !forceMethod) {
+      try {
+        const saved = window.localStorage.getItem('noesis:labs-tool') as PraxisMethod | null;
+        if (saved && saved !== method && ['practices', 'experiments', 'commitments'].includes(saved)) setMethod(saved);
+      } catch { /* The saved tab is optional. */ }
+    }
+  }
   const focused = focusedPracticeId ? practices.find(item => item.id === focusedPracticeId) : undefined;
-  const active = focused ? practicePraxisMethod(focused.type) : method;
+  const active = forceMethod ?? (focused ? practicePraxisMethod(focused.type) : method);
   if (active === 'commitments') return <>{renderCommitments(setMethod)}</>;
   return (
     <PracticesWorkspace

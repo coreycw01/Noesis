@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { PraxisCardGroup, PraxisIndexHeader } from '@/components/Practices/PraxisIndex';
 import { CommitmentGauge } from '@/components/Practices/CommitmentGauge';
-import { Check, Minus, Plus, Save, SkipForward, Target, Trash2 } from 'lucide-react';
+import { Check, Edit, Minus, PauseCircle, Play, Plus, Save, SkipForward, Target, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,7 +20,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PageEmptyState } from '@/components/shared/PageState';
-import { FooterSection, RecordFooter, RecordHeader, RecordSection } from '@/components/shared/record/RecordPage';
+import { FooterSection, RecordFooter, RecordHeader, RecordPage, RecordSection } from '@/components/shared/record/RecordPage';
+import { goToWorkbenchPanel, InstrumentWorkbench } from '@/components/shared/record/InstrumentWorkbench';
+import { RecordMenu } from '@/components/shared/record/RecordChrome';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
 import { Connections } from '@/components/shared/record/RecordParts';
 import { ItemHistoryTimeline } from '@/components/shared/record/ItemHistoryPanel';
@@ -179,6 +182,13 @@ function defaultQuestMilestones(item: GoalItem, type?: GoalType) {
   ];
 }
 
+/** The status in the words the status picker and the menu use: a stalled commitment is shown as paused. */
+const COMMITMENT_STATUS_LABEL: Record<IntellectualGoalStatus, string> = {
+  planned: 'planned', active: 'active', stalled: 'paused', under_review: 'reviewing', completed: 'completed',
+  abandoned: 'abandoned', transformed: 'transformed', archived: 'archived',
+};
+const commitmentStatusLabel = (status: IntellectualGoalStatus) => COMMITMENT_STATUS_LABEL[status] ?? String(status);
+
 export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, positions, works, practices, profile, onSaveGoal, onSaveCheckIn, focusedGoalId, onOpenCommitment, onOpenPraxis, withinPraxis }: GoalsPageProps) {
   /* A connection points at the record itself, and stays inside /demo when
      the reader is there. */
@@ -202,7 +212,13 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
   const [leavingTo, setLeavingTo] = useState<'practices' | 'experiments' | null>(null);
   const savedDraftRef = useRef(goal);
   const receivedGoalRef = useRef<GoalSettings | null>(null);
+  // The draft being saved, and whether the stored copy came back before the save call returned.
+  const savingSourceRef = useRef<GoalSettings | null>(null);
+  const savedArrivedRef = useRef(false);
   const [saveError, setSaveError] = useState('');
+  // Which panel a phone shows on a commitment's page; a wide screen shows the board.
+  const [commitmentStop, setCommitmentStop] = useState('cmt-keep');
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
     if (receivedGoalRef.current === goal) return;
@@ -213,7 +229,13 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
       goalTypes,
       goals: goalItems(goal, goalTypes),
     };
-    if (draft === savedDraftRef.current) {
+    /* A save's own result can arrive here before the save call returns. If
+       nothing was edited since the save began, it is that save coming back,
+       not a change to merge, so the page is clean again. Merging it left
+       "Unsaved changes" up after every save. */
+    const ownSave = savingSourceRef.current !== null && draft === savingSourceRef.current;
+    if (draft === savedDraftRef.current || ownSave) {
+      if (ownSave) savedArrivedRef.current = true;
       savedDraftRef.current = next;
       setDraft(next);
     } else {
@@ -380,10 +402,11 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
     toast({ title: 'Goal review recorded', description: 'The review now shows what changed, what remains unclear, and whether the path still fits.' });
   };
 
-  const saveGoals = async () => {
+  /** Saves `source` (the draft unless given), so a menu action can save its own change at once. */
+  const saveGoals = async (source: GoalSettings = draft, done?: { title: string; description: string }) => {
     if (saveLock.current) return;
-    const trimmedLabel = draft.label.trim() || 'Intellectual Commitments';
-    const cleanedTypes = (draft.goalTypes || []).map((type) => ({ ...type, name: type.name.trim() }));
+    const trimmedLabel = source.label.trim() || 'Intellectual Commitments';
+    const cleanedTypes = (source.goalTypes || []).map((type) => ({ ...type, name: type.name.trim() }));
     const duplicateNames = new Set<string>();
     for (const type of cleanedTypes) {
       if (!type.name) {
@@ -406,7 +429,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
       const isLive = (value: GoalItem) => ['active', 'under_review', 'stalled'].includes(value.status);
       return isLive(item) && missing(item) && (!previous || previous.commitmentTracking !== item.commitmentTracking || !isLive(previous) || !missing(previous));
     };
-    const commitmentWithoutAction = (draft.goals || []).find((item) => needsSetup(item, (value) => value.commitmentTracking !== 'automatic' && !value.commitmentAction?.trim()));
+    const commitmentWithoutAction = (source.goals || []).find((item) => needsSetup(item, (value) => value.commitmentTracking !== 'automatic' && !value.commitmentAction?.trim()));
     if (commitmentWithoutAction) {
       toast({
         variant: 'destructive',
@@ -415,7 +438,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
       });
       return;
     }
-    const commitmentWithoutGrounding = (draft.goals || []).find((item) => needsSetup(item, value => !value.commitmentTracking && goalNeedsPurpose(value)));
+    const commitmentWithoutGrounding = (source.goals || []).find((item) => needsSetup(item, value => !value.commitmentTracking && goalNeedsPurpose(value)));
     if (commitmentWithoutGrounding) {
       toast({
         variant: 'destructive',
@@ -427,16 +450,22 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
     saveLock.current = true;
     setSaving(true);
     try {
-      const next = { ...draft, label: trimmedLabel, goalTypes: cleanedTypes };
+      const next = { ...source, label: trimmedLabel, goalTypes: cleanedTypes };
+      savingSourceRef.current = source;
+      savedArrivedRef.current = false;
       const saved = await onSaveGoal(next, savedDraftRef.current);
-      savedDraftRef.current = saved;
-      setDraft((current) => current === draft ? saved : preserveSavedGoalCheckIns(current, saved));
+      if (!savedArrivedRef.current) {
+        savedDraftRef.current = saved;
+        setDraft((current) => current === source ? saved : preserveSavedGoalCheckIns(current, saved));
+      }
       setSaveError('');
-      toast({ title: 'Commitments updated', description: 'Your commitments and their measured practice are now synced.' });
-      if (!focusedGoalId && localPlanningGoalId && draft.goals?.some(item => item.id === localPlanningGoalId)) onOpenCommitment(localPlanningGoalId);
+      toast(done ?? { title: 'Commitments updated', description: 'Your commitments and their measured practice are now synced.' });
+      if (!focusedGoalId && localPlanningGoalId && source.goals?.some(item => item.id === localPlanningGoalId)) onOpenCommitment(localPlanningGoalId);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Noesis could not update your commitments.');
     } finally {
+      savingSourceRef.current = null;
+      savedArrivedRef.current = false;
       saveLock.current = false;
       setSaving(false);
     }
@@ -516,16 +545,19 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
     </>
   );
 
+  const keepPanel = focusedGoal && focusedGoal.commitmentTracking !== 'automatic' ? (
+    <RecordSection id="cmt-keep" title="Keep the commitment">
+      {focusedGoal.commitmentAction?.trim() && <p className="mb-3 break-words text-base">{focusedGoal.commitmentAction}</p>}
+      {!focusedGoal.commitmentAction?.trim() ? <p className="text-sm text-muted-foreground">Choose the action you want to commit to in The promise.</p>
+        : !todayCommitments.some(item => item.id === focusedGoal.id) && !completedToday.some(item => item.id === focusedGoal.id) && <p className="mb-2 text-sm text-muted-foreground">No check-in due today.</p>}
+      {checkInControls(focusedGoal, todayCommitments.some(item => item.id === focusedGoal.id))}
+    </RecordSection>
+  ) : null;
+
   const commitmentWorkspace = (body: React.ReactNode) => focusedGoal ? (
     <ItemWorkspace key={focusedGoal.id} history={<ItemHistoryTimeline title="Commitment history"
       entries={(focusedGoal.commitmentCheckIns || []).map((checkIn) => ({ id: checkIn.id, date: checkIn.day || checkIn.date, title: checkIn.status === 'skipped' ? 'Skipped' : 'Kept', text: checkIn.note }))}
       empty="No check-ins yet. Each one you record lands here." />}>
-      {focusedGoal.commitmentTracking !== 'automatic' && <RecordSection id="cmt-keep" title="Keep the commitment">
-        {focusedGoal.commitmentAction?.trim() && <p className="mb-3 break-words text-base">{focusedGoal.commitmentAction}</p>}
-        {!focusedGoal.commitmentAction?.trim() ? <p className="text-sm text-muted-foreground">Choose the action you want to commit to below.</p>
-          : !todayCommitments.some(item => item.id === focusedGoal.id) && !completedToday.some(item => item.id === focusedGoal.id) && <p className="mb-2 text-sm text-muted-foreground">No check-in due today.</p>}
-        {checkInControls(focusedGoal, todayCommitments.some(item => item.id === focusedGoal.id))}
-      </RecordSection>}
       {body}
     </ItemWorkspace>
   ) : body;
@@ -536,9 +568,31 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
     <span className="md:hidden"><CreateButton compact label="New commitment" onClick={() => setCreateOpen(true)} /></span>
   </>;
 
-  return (
-    <div className={cn('noesis-page noesis-praxis-scroll noesis-commitments-page', withinPraxis && 'noesis-page--still')} data-noesis-scroll-region data-noesis-identity="commitment-ledger" data-stage-tone={focusedGoal ? 'act' : undefined}>
-      <div className="noesis-page-inner">
+  /* A commitment's own page is a record page, like a routine's: the same frame
+     gives it the record menu (History, Edit layout) and the same gutters. */
+  const pageFrame = (content: React.ReactNode) => focusedGoal ? (
+    <RecordPage tone="act" identity="commitment-ledger" className="noesis-page noesis-praxis-scroll noesis-commitments-page">{content}</RecordPage>
+  ) : (
+    <div className={cn('noesis-page noesis-praxis-scroll noesis-commitments-page', withinPraxis && 'noesis-page--still')} data-noesis-scroll-region data-noesis-identity="commitment-ledger">
+      <div className="noesis-page-inner">{content}</div>
+    </div>
+  );
+  const pauseable = focusedGoal && ['active', 'under_review'].includes(focusedGoal.status);
+  /* Pause, resume and delete save at once, as they do on a routine. If other
+     edits are still unsaved they wait in the draft, so a menu action never
+     saves a change the person has not chosen to keep. */
+  const commitNow = (next: GoalSettings, done: { title: string; description: string }) => {
+    setDraft(next);
+    if (draft === savedDraftRef.current) void saveGoals(next, done);
+    else toast({ title: done.title, description: 'Save changes to keep it with your other edits.' });
+  };
+  const setCommitmentStatus = (id: string, status: IntellectualGoalStatus) => commitNow(
+    { ...draft, goals: (draft.goals || []).map((item) => item.id === id ? { ...item, status, updatedAt: today() } : item) },
+    status === 'stalled' ? { title: 'Commitment paused', description: 'It stays here, out of today, until you resume it.' } : { title: 'Commitment resumed', description: 'It counts again from today.' },
+  );
+
+  return (<>
+    {pageFrame(<>
         {focusedGoal ? (
           <>
             <RecordHeader
@@ -547,10 +601,19 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
               view="Practices"
               kind="commitment"
               icon={PRAXIS_METHOD_ICONS.commitment}
-              status={<Badge tone={focusedGoal.status === 'active' ? 'practice' : commitmentReviewDue(focusedGoal) ? 'caution' : 'neutral'}>{commitmentReviewDue(focusedGoal) ? 'review due' : focusedGoal.status.replace('_', ' ')}</Badge>}
+              status={<Badge tone={focusedGoal.status === 'active' ? 'practice' : commitmentReviewDue(focusedGoal) ? 'caution' : 'neutral'}>{commitmentReviewDue(focusedGoal) ? 'review due' : commitmentStatusLabel(focusedGoal.status)}</Badge>}
               title={focusedGoal.title}
               subtitle={focusedGoal.commitmentTracking === 'automatic' ? 'Automatic · Counts matching workspace activity' : focusedGoal.commitmentTracking === 'manual' ? 'Manual · Counts your completed check-ins' : 'Keep a promise to yourself.'}
-              trailing={<Button onClick={saveGoals} disabled={saving || draft === savedDraftRef.current}><Save className="mr-2 size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
+              trailing={<>
+                <Button onClick={() => void saveGoals()} disabled={saving || draft === savedDraftRef.current}><Save className="mr-2 size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>
+                {/* Edit, pause and delete sit on the record, as they do on a routine's page. */}
+                <RecordMenu label="Commitment actions">
+                  <DropdownMenuItem onSelect={() => goToWorkbenchPanel('cmt-commit', setCommitmentStop)}><Edit className="mr-2 size-4" /> Edit commitment</DropdownMenuItem>
+                  {pauseable && <DropdownMenuItem onSelect={() => setCommitmentStatus(focusedGoal.id, 'stalled')}><PauseCircle className="mr-2 size-4" /> Pause</DropdownMenuItem>}
+                  {focusedGoal.status === 'stalled' && <DropdownMenuItem onSelect={() => setCommitmentStatus(focusedGoal.id, 'active')}><Play className="mr-2 size-4" /> Resume</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 size-4" /> Delete commitment</DropdownMenuItem>
+                </RecordMenu>
+              </>}
             />
           </>
         ) : focusedGoalId ? <PageHeader mobileDescription title="Commitment unavailable" description="This commitment may have been removed."
@@ -565,10 +628,10 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
             if (draft === savedDraftRef.current) onOpenPraxis(method);
             else setLeavingTo(method);
           }}
-          secondary={draft !== savedDraftRef.current && <Button variant="outline" onClick={saveGoals} disabled={saving}><Save className="size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
+          secondary={draft !== savedDraftRef.current && <Button variant="outline" onClick={() => void saveGoals()} disabled={saving}><Save className="size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
         />}
         {/* The same save, brought to wherever the editing is. */}
-        <UnsavedBar dirty={draft !== savedDraftRef.current} saving={saving} onSave={saveGoals} />
+        <UnsavedBar dirty={draft !== savedDraftRef.current} saving={saving} onSave={() => void saveGoals()} />
         {saveError && (
           <div className="mb-4 flex flex-wrap items-center gap-3 border border-destructive/50 p-3">
             <p role="alert" className="flex-1 text-sm text-destructive">{saveError}</p>
@@ -627,19 +690,14 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
               const planningGoal = enrichedGoals.find((item) => item.id === planningGoalId);
               if (!planningGoal) return null;
               const lastCheckIn = planningGoal.commitmentCheckIns?.at(-1);
-              return (
-              <section className="border-y border-border py-5" aria-label={`Plan ${planningGoal.title}`}>
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    {!focusedGoalId && <>
-                      <div className="noesis-eyebrow font-bold text-accent">Goal details</div>
-                      <h2 className="mt-1 font-headline text-2xl font-bold italic">{planningGoal.title}</h2>
-                    </>}
-                    {!focusedGoalId && <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Choose what counts toward this commitment.</p>}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Select value={planningGoal.status} onValueChange={(value) => updateGoal(planningGoal.id, { status: value as IntellectualGoalStatus })}>
-                      <SelectTrigger className="min-h-10 w-[150px] rounded-full" aria-label={`Status for ${planningGoal.title}`}><SelectValue /></SelectTrigger>
+              const row = planningGoal;
+              const commitPanel = (
+              <RecordSection id="cmt-commit" title={row.commitmentTracking === 'automatic' ? 'Automatic tracking' : 'Define the promise'} className="self-start" defaultOpen={!focusedGoalId || row.commitmentTracking === 'automatic' || !row.commitmentAction?.trim()}>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {focusedGoalId && <div className="md:col-span-2">
+                    <Label htmlFor={`commitment-status-${row.id}`}>Status</Label>
+                    <Select value={row.status} onValueChange={(value) => updateGoal(row.id, { status: value as IntellectualGoalStatus })}>
+                      <SelectTrigger id={`commitment-status-${row.id}`} className="mt-2 w-[180px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="active">Active</SelectItem>
                         <SelectItem value="stalled">Paused</SelectItem>
@@ -648,15 +706,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                         <SelectItem value="abandoned">Abandoned</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Button variant="ghost" size="sm" tone="problem" onClick={() => deleteGoal(planningGoal.id)} className="min-h-10 rounded-full">Delete commitment</Button>
-                    {!focusedGoalId && <Button variant="ghost" size="sm" onClick={() => setPlanningGoalId(null)} className="min-h-10 rounded-full">Close details</Button>}
-                  </div>
-                </div>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]">
-          {enrichedGoals.filter((row) => row.id === planningGoalId).map((row) => (
-            <React.Fragment key={`simple-plan:${row.id}`}>
-              <RecordSection id="cmt-commit" title={row.commitmentTracking === 'automatic' ? 'Automatic tracking' : 'Define the promise'} className="self-start" defaultOpen={!focusedGoalId || row.commitmentTracking === 'automatic' || !row.commitmentAction?.trim()}>
-                <div className="grid gap-4 md:grid-cols-2">
+                  </div>}
                   <div className="md:col-span-2">
                     <Label htmlFor={`commitment-mode-${row.id}`}>Tracking mode</Label>
                     <Select value={row.commitmentTracking || 'existing'} onValueChange={(value) => {
@@ -779,7 +829,8 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                   </FooterSection>
                 ) : null)}
               </RecordSection>
-
+              );
+              const progressPanel = (
               <RecordSection id="cmt-progress" title="Progress" className="self-start">
                 <CommitmentGauge key={row.id} target={row.targetProgress} readings={commitmentPlanReadings(row, row, dayAnchor)}
                   measureLabel={goalMeasureLabel(row, row.type)} paced={row.commitmentTracking === 'manual'} />
@@ -797,7 +848,8 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                   {lastCheckIn.note && <p className="mt-1 break-words text-muted-foreground">{lastCheckIn.note}</p>}
                 </div>}
               </RecordSection>
-
+              );
+              const reviewPanel = (
               <RecordSection id="cmt-review" title="Review the commitment" className="lg:col-span-2" defaultOpen={commitmentReviewDue(row)}>
                   <div className="grid gap-4">
                     <div className="hidden border border-border p-4">
@@ -822,8 +874,51 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                     </div>
                   </div>
               </RecordSection>
-            </React.Fragment>
-          ))}
+              );
+              /* A commitment's own page is laid out like a routine's: the same
+                 workbench, so its boxes can be moved and resized from Edit
+                 layout, and the same menu for edit, pause and delete. */
+              if (focusedGoalId) return (
+                <InstrumentWorkbench label="Commitment workbench" layout="rows" layoutId="commitment"
+                  note={row.commitmentTracking === 'automatic' ? 'What counts, and how far it has come.' : 'The promise first, then how well it is being kept.'}
+                  stops={[
+                    ...(keepPanel ? [{ id: 'cmt-keep', label: 'Keep it' }] : []),
+                    { id: 'cmt-commit', label: row.commitmentTracking === 'automatic' ? 'Tracking' : 'The promise' },
+                    { id: 'cmt-progress', label: 'Progress' },
+                    { id: 'cmt-review', label: 'Review' },
+                  ]}
+                  value={keepPanel || commitmentStop !== 'cmt-keep' ? commitmentStop : 'cmt-commit'} onValueChange={setCommitmentStop}
+                  primary={[...(keepPanel ? ['cmt-keep'] : []), 'cmt-commit']} secondary={['cmt-progress', 'cmt-review']}
+                  panels={{ 'cmt-keep': keepPanel, 'cmt-commit': commitPanel, 'cmt-progress': progressPanel, 'cmt-review': reviewPanel }}
+                />
+              );
+              return (
+              <section className="border-y border-border py-5" aria-label={`Plan ${planningGoal.title}`}>
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="noesis-eyebrow font-bold text-accent">Goal details</div>
+                    <h2 className="mt-1 font-headline text-2xl font-bold italic">{planningGoal.title}</h2>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Choose what counts toward this commitment.</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Select value={planningGoal.status} onValueChange={(value) => updateGoal(planningGoal.id, { status: value as IntellectualGoalStatus })}>
+                      <SelectTrigger className="min-h-10 w-[150px] rounded-full" aria-label={`Status for ${planningGoal.title}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="stalled">Paused</SelectItem>
+                        <SelectItem value="under_review">Reviewing</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="abandoned">Abandoned</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button variant="ghost" size="sm" tone="problem" onClick={() => deleteGoal(planningGoal.id)} className="min-h-10 rounded-full">Delete commitment</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setPlanningGoalId(null)} className="min-h-10 rounded-full">Close details</Button>
+                  </div>
+                </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]">
+          {commitPanel}
+          {progressPanel}
+          {reviewPanel}
         </div>
               </section>
               );
@@ -842,7 +937,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
                 <FooterSection title="Record">
                   <EntityMeta items={[
                     { label: 'Counts', value: goalMeasureLabel(focusedGoal, focusedGoal.type) },
-                    { label: 'Status', value: focusedGoal.status.replace(/_/g, ' ') },
+                    { label: 'Status', value: commitmentStatusLabel(focusedGoal.status) },
                     { label: 'Progress', value: `${focusedGoal.currentProgress} of ${focusedGoal.targetProgress}` },
                     { label: 'Review', value: focusedGoal.commitmentReviewDate?.slice(0, 10) || '—' },
                   ]} />
@@ -851,7 +946,23 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
             )}
           </>
         )}
-      </div>
+    </>)}
+      <ConfirmActionDialog
+        open={deleteOpen && Boolean(focusedGoal)}
+        onOpenChange={setDeleteOpen}
+        title="Delete this commitment?"
+        description="This removes the commitment and its check-ins."
+        confirmLabel="Delete commitment"
+        destructive
+        onConfirm={() => {
+          setDeleteOpen(false);
+          if (!focusedGoal) return;
+          const id = focusedGoal.id;
+          commitNow({ ...draft, goals: (draft.goals || []).filter((item) => item.id !== id) }, { title: 'Commitment deleted', description: 'It and its check-ins are gone from your commitments.' });
+          setPlanningGoalId(null);
+          onOpenCommitment(null);
+        }}
+      />
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>New commitment</DialogTitle><DialogDescription>How should progress be tracked?</DialogDescription></DialogHeader>
@@ -874,6 +985,5 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
         destructive
         onConfirm={() => { const target = leavingTo; setLeavingTo(null); if (target) onOpenPraxis(target); }}
       />
-      </div>
-  );
+  </>);
 }

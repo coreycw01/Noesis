@@ -499,10 +499,24 @@ export function NoesisRouteContent({
       }
       return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
     case 'goals':
-      return <GoalsRoutePage goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media} positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal} onSaveCheckIn={saveGoalCheckIn} focusedGoalId={focusedGoalId} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={(method) => {
-        try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }
-        navigateToView('labs');
-      }} />;
+    case 'labs': {
+      /* Commitments live under Practices. A commitment's page used to be its
+         own route, so opening one tore the Practices page down and built a
+         different one, where a routine only changes the record on show. Both
+         addresses now render this one tree, so React keeps the page and opening
+         a commitment is as quick as opening a routine. */
+      const onCommitment = activeView === 'goals';
+      return <PracticesRoutePage forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage
+        goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
+        positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
+        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={onCommitment ? focusedGoalId : null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })}
+        onOpenPraxis={(method) => {
+          try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }
+          onOpenPraxis(method);
+          if (onCommitment) navigateToView('labs');
+        }} withinPraxis
+      />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={onCommitment ? null : focusedPracticeId} onNavigate={navigateToView} />;
+    }
     case 'profile':
       return (
         <ProfileRoutePage
@@ -597,12 +611,6 @@ export function NoesisRouteContent({
       );
     case 'evolution':
       return <EvolutionRoutePage aiSettings={aiSettings} events={timeline} media={media} thinkingEvents={thinkingEvents} thinkingEventsHasMore={thinkingEventsHasMore} loadMoreThinkingEvents={loadMoreThinkingEvents} historyLoadingOlder={historyLoadingOlder} historyOlderError={historyOlderError} unknowns={unknowns} thinkingPatterns={thinkingPatterns} onSaveSynthesis={addTimelineEvent} positions={vault} onOpenPosition={(id) => navigateToView('vault', { positionId: id })} productWorkspace={{ uid: effectiveUid, offline: isOfflineReviewPreview }} />;
-    case 'labs':
-      return <PracticesRoutePage renderCommitments={onOpenPraxis => <GoalsRoutePage
-        goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
-        positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
-        onSaveCheckIn={saveGoalCheckIn} focusedGoalId={null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })} onOpenPraxis={onOpenPraxis} withinPraxis
-      />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={focusedPracticeId} onNavigate={navigateToView} />;
     case 'settings':
       return (
         <SettingsRoutePage
