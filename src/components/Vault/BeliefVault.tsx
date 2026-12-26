@@ -997,6 +997,11 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           (selected.assumptions || []).length ? `Assumptions: ${(selected.assumptions || []).join('; ')}` : '',
           (selected.evidenceFor || []).length ? `Evidence for: ${(selected.evidenceFor || []).join('; ')}` : '',
           (selected.evidenceAgainst || []).length ? `Evidence against: ${(selected.evidenceAgainst || []).join('; ')}` : '',
+          selected.rationale ? `Why the user holds it: ${selected.rationale}` : '',
+          selected.confidenceReasoning ? `Why this confidence: ${selected.confidenceReasoning}` : '',
+          (selected.missingEvidence || []).length ? `Missing evidence: ${(selected.missingEvidence || []).join('; ')}` : '',
+          (selected.consequences || []).length ? `What follows if true: ${(selected.consequences || []).join('; ')}` : '',
+          (selected.applications || []).length ? `Where it applies: ${(selected.applications || []).join('; ')}` : '',
           selected.falsification ? `Falsification condition: ${selected.falsification}` : '',
           scopeNote ? `${scopeNote} (the user's judgment about one case; not evidence by itself)` : '',
         ].filter(Boolean),
@@ -1172,6 +1177,7 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
           {pulled.size > 0 && <Button type="button" variant="link" size="sm" className="lg:hidden"
             onClick={() => setWorkbenchTab({ positionId: selected.id, tab: 'calibrate' })}>View arch preview</Button>}
           <PositionWorkspaceText key={`${selected.id}:reconsider`} label="What would change your mind?" value={selected.falsification || ''} placeholder="What future finding or result would make you revise the claim?" onSave={falsification => saveWorkspace({ falsification })} />
+          <PositionWorkspaceText key={`${selected.id}:missing`} label="Evidence you still need" value={joinLines(selected.missingEvidence)} placeholder="What would you have to find out before you could be sure? One per line." onSave={text => saveWorkspace({ missingEvidence: splitLines(text) })} />
           <PositionWorkspaceField key={`${selected.id}:sources`} label="Linked sources" value={selected.sourceIds || []} onSave={sourceIds => saveWorkspace({ sourceIds })}
             renderEditor={(sourceIds, setSourceIds) => <SourceLinker media={media} selectedIds={sourceIds} onToggle={id => setSourceIds(sourceIds.includes(id) ? sourceIds.filter(sourceId => sourceId !== id) : [...sourceIds, id])} />} />
           <PullEvidenceDialog open={pullSide !== null} onOpenChange={(open) => { if (!open) setPullSide(null); }} side={pullSide || 'for'} media={media} concepts={concepts} questions={questions} positions={entries} excludePositionId={selected.id}

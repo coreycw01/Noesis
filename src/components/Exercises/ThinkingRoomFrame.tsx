@@ -15,15 +15,17 @@ export type RoomLocalLine = { text: string; at: number; game: string; prompt: st
  * of the window, between the sidebar and the right edge. The app sends it Day
  * or Night, the motion level and how much of its bottom the app's dock covers,
  * so the room lifts its own walking bar above the dock. Pulling the desk
- * drawers asks the app to open your records.
+ * drawers asks the app to open your records, and the crucible opens as the app's
+ * own board over the room, where it can reach Ask Noesis and your saved items.
  *
  * The note board on the room's wall shows the same findings as the shelf
  * under Your records: the app sends them in, and a line kept in the room is
  * saved here, through the same `keep` as the shelf's own. There is one place
  * a kept line lives.
  */
-export function ThinkingRoomFrame({ onOpenRecords, findings, onKeep, onLocalLines }: {
+export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, findings, onKeep, onLocalLines }: {
   onOpenRecords?: () => void;
+  onOpenCrucible?: () => void;
   findings?: RoomFinding[];
   onKeep?: (draft: RoomFindingDraft) => Promise<void>;
   onLocalLines?: (lines: RoomLocalLine[]) => void;
@@ -33,6 +35,8 @@ export function ThinkingRoomFrame({ onOpenRecords, findings, onKeep, onLocalLine
   const [box, setBox] = useState<CSSProperties | null>(null);
   const openRecords = useRef(onOpenRecords);
   openRecords.current = onOpenRecords;
+  const openCrucible = useRef(onOpenCrucible);
+  openCrucible.current = onOpenCrucible;
   const keep = useRef(onKeep);
   keep.current = onKeep;
   const localLines = useRef(onLocalLines);
@@ -93,6 +97,7 @@ export function ThinkingRoomFrame({ onOpenRecords, findings, onKeep, onLocalLine
           && typeof (line as RoomLocalLine).game === 'string' && typeof (line as RoomLocalLine).prompt === 'string'));
       }
       if (data?.type === 'noesis-room:open-records') openRecords.current?.();
+      if (data?.type === 'noesis-room:open-crucible') openCrucible.current?.();
       if (data?.type === 'noesis-room:keep' && keep.current && typeof data.text === 'string' && data.text.trim()) {
         const kind: RoomFindingKind = (ROOM_FINDING_KINDS as readonly string[]).includes(data.kind) ? data.kind : 'answer';
         const reply = (ok: boolean, error?: string) => frame.current?.contentWindow?.postMessage({ type: 'noesis-room:kept', ok, error }, window.location.origin);

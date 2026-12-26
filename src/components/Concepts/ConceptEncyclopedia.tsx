@@ -842,6 +842,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                   `Not the same as: ${(concept.notSameAs || []).join('; ') || 'None recorded.'}`,
                   `Examples: ${(concept.examples || []).join('; ') || 'None recorded.'}`,
                   `Counterexamples: ${(concept.counterexamples || []).join('; ') || 'None recorded.'}`,
+                  ...((concept.edgeCases || []).length ? [`Edge cases, not settled: ${(concept.edgeCases || []).join('; ')}`] : []),
+                  ...((concept.opposedTo || []).length ? [`Stands against: ${(concept.opposedTo || []).join('; ')}`] : []),
+                  ...Object.entries(concept.caseReasons || {}).slice(0, 8).map(([item, reason]) => `Why "${item}" was placed there: ${reason}`),
                 ],
                 linkedMemory: [
                   ...r.annotations.slice(0, 8).map((item) => `Annotation (${item.type}): ${item.text}`),

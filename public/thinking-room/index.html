@@ -3120,6 +3120,7 @@ function pinNotes() {
 pinNotes();
 /* Inside the app, the drawers hold your record games: pull them out, then hand over to the app. */
 const inApp = window.parent !== window;
+if (inApp) I.crucible.g = 'Pull out the reason you lean on most, lay a rival beside it, and find the one thing that would settle it.';
 function openRecords(o) { lastFocus = o; tag.classList.remove('on'); const d = o.querySelector('.drk'); if (d) d.style.transform = 'translateY(14px)';
   setTimeout(() => { if (d) d.style.transform = ''; window.parent.postMessage({ type: 'noesis-room:open-records' }, location.origin); }, 320); }
 function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'drawer'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
@@ -3158,7 +3159,10 @@ const suggestKind = id => setKind(SUGGEST[id] || 'answer');
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
   if (inApp) { window.parent.postMessage({ type: 'noesis-room:keep', kind: keepKind, text: t, game: I[zoomed].n, prompt: I[zoomed].g }, location.origin); inp.value = ''; keepForm.querySelector('.kept').textContent = 'Keeping…'; return; }
   localStorage.setItem(KEY, JSON.stringify([...localKept(), { id: zoomed, text: t, at: Date.now() }])); pinNotes(); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
-function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+function openCrucible(o) {
+  /* In the app the crucible is the app's own board, with your saved words and Ask Noesis on it. */
+  if (inApp) { lastFocus = o; tag.classList.remove('on'); played('crucible'); window.parent.postMessage({ type: 'noesis-room:open-crucible' }, location.origin); return; }
+  lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
   keepForm.querySelector('.kept').textContent = ''; suggestKind(zoomed); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
   about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');

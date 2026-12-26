@@ -68,6 +68,10 @@ test('exposes only the approved contextual assistance tools', () => {
     'compare_selected_positions',
     'compare_source_perspectives',
     'connect_source_to_my_records',
+    'crucible_challenge_reason',
+    'crucible_own_question',
+    'crucible_rival_explanation',
+    'crucible_settling_clues',
     'design_practice_iteration',
     'evaluate_inquiry_evidence',
     'examine_my_reaction',
@@ -128,6 +132,10 @@ test('provides a concise editable question set for every contextual action', () 
   for (const [action, prompts] of Object.entries(CONTEXTUAL_AI_SUGGESTED_PROMPTS)) {
     if (action === 'explore_thought_draft') {
       assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
+      continue;
+    }
+    if (action.startsWith('crucible_')) {
+      assert.deepEqual(prompts, [], 'The Crucible shows its own short menu on the board');
       continue;
     }
     assert.ok(prompts.length >= 4 && prompts.length <= 6, `${action} should expose four to six suggested questions`);

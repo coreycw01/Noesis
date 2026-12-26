@@ -1,5 +1,6 @@
 "use client";
 
+import { changeMindApproval } from '@/lib/field-games';
 import { goalCategories, goalItems } from '@/lib/goal-progress';
 import type { User } from 'firebase/auth';
 import type { RefObject } from 'react';
@@ -62,7 +63,7 @@ const LibraryRoutePage = dynamic(() => import('./LibraryRoutePage').then((module
 const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then((module) => module.SourceIndexRoutePage));
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
-const Crucible = dynamic(() => import('@/components/Exercises/Crucible').then((module) => module.Crucible), { ssr: false });
+const CruciblePage = dynamic(() => import('@/components/Exercises/CruciblePage').then((module) => module.CruciblePage), { ssr: false });
 const CrucibleIndex = dynamic(() => import('@/components/Exercises/CrucibleIndex').then((module) => module.CrucibleIndex), { ssr: false });
 const ForgeContext = dynamic(() => import('@/components/Exercises/ForgeContext').then((module) => module.ForgeContext), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
@@ -497,7 +498,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
+      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
     case 'goals':
     case 'labs': {
       /* Commitments live under Practices. A commitment's page used to be its
@@ -550,7 +551,10 @@ export function NoesisRouteContent({
         })} />;
       }
       if (cruciblePositionId) {
-        return <Crucible key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
+        return <CruciblePage key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId}
+          position={vault.find(({ id }) => id === cruciblePositionId)} aiSettings={aiSettings}
+          workspace={{ positions: vault, inquiries: questions, media, concepts, practices, works: drafts }}
+          onSavePosition={(id, text, blank) => saveFieldGameApproval(changeMindApproval(vault, id, text, blank))} />;
       }
       return (
         <PositionsRoutePage

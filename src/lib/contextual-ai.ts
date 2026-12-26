@@ -43,7 +43,11 @@ export type ContextualAiAction =
   | 'clarify_my_interpretation'
   | 'examine_my_reaction'
   | 'uncover_annotation_implications'
-  | 'challenge_the_passage';
+  | 'challenge_the_passage'
+  | 'crucible_challenge_reason'
+  | 'crucible_rival_explanation'
+  | 'crucible_settling_clues'
+  | 'crucible_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -237,6 +241,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   check_work_against_records: { mode: 'sections', heading: 'Review the comparison', guidance: 'Keep only the mismatches you recognise between the work and your records.', destination: 'the work’s saved review', itemName: 'section' },
   clarify_work_purpose: { mode: 'sections', heading: 'Review the purpose', guidance: 'Keep the reading of this work’s purpose that is yours.', destination: 'the work’s saved review', itemName: 'section' },
   explore_thought_draft: { mode: 'sections', heading: 'Explore this thought', guidance: 'Consider the suggestion before choosing where this thought belongs.', destination: 'this unsaved thought only', itemName: 'suggestion' },
+  crucible_challenge_reason: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  crucible_rival_explanation: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  crucible_settling_clues: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  crucible_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -345,6 +353,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   check_work_against_records: 'Check against my records',
   clarify_work_purpose: 'Clarify what this is for',
   explore_thought_draft: 'Explore a thought',
+  crucible_challenge_reason: 'Challenge my strongest reason',
+  crucible_rival_explanation: 'Give me a rival explanation',
+  crucible_settling_clues: 'What could settle this?',
+  crucible_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -494,6 +506,11 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
     'What would make this finished?',
   ],
   explore_thought_draft: [],
+  // The instrument has its own short menu, so the panel has nothing to suggest.
+  crucible_challenge_reason: [],
+  crucible_rival_explanation: [],
+  crucible_settling_clues: [],
+  crucible_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -648,6 +665,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   check_work_against_records: { targetType: 'work', scope: 'linked_items' },
   clarify_work_purpose: { targetType: 'work', scope: 'linked_items' },
   explore_thought_draft: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_challenge_reason: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_rival_explanation: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_settling_clues: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

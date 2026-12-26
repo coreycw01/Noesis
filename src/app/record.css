@@ -925,3 +925,207 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
   white-space: nowrap;
 }
 @media (min-width: 768px) { .noesis-unsaved { bottom: calc(env(safe-area-inset-bottom) + 6.5rem); } }
+
+/* ---------- The Crucible board: your words as pieces ----------
+   The claim is a plate resting on the reasons given for it. Pull one out and
+   the plate leans. The reason and its rival lie side by side on the coals, and
+   the clues are sorted between them. */
+.noesis-forge { --hot: var(--stage-claim); display: grid; gap: var(--space-5); min-width: 0; color: hsl(var(--foreground)); }
+.noesis-forge > * { min-width: 0; }
+.noesis-forge__cols, .noesis-forge__main { display: grid; gap: var(--space-5); min-width: 0; } .noesis-forge__main > * { min-width: 0; }
+@media (min-width: 64rem) {
+  .noesis-forge__cols:has(> .noesis-forge__tray) { grid-template-columns: minmax(0, 1fr) 17.5rem; align-items: start; }
+  .noesis-forge__cols > .noesis-forge__tray { position: sticky; top: 0; max-height: calc(100dvh - 9rem); overflow-y: auto; }
+}
+.noesis-forge-sheet { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.noesis-forge__bring { gap: var(--space-4); }
+.noesis-forge__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.noesis-forge__bar > p { min-width: 0; overflow-wrap: anywhere; }
+.noesis-forge__ask { display: flex; align-items: center; gap: .5rem; font-family: var(--font-headline, Georgia, serif); font-size: 1.25rem; line-height: 1.3; }
+.noesis-forge__hint { margin-top: .25rem; font-size: .9rem; color: hsl(var(--muted-foreground)); }
+.noesis-forge__empty { font-size: .875rem; color: hsl(var(--muted-foreground)); }
+.noesis-forge__piece {
+  position: relative; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; justify-content: space-between; gap: .4rem; min-width: 0; padding: .6rem .65rem;
+  border: 1px solid hsl(var(--border)); border-radius: 6px; background: hsl(var(--card)); font-size: .9375rem; line-height: 1.45;
+}
+.noesis-forge__piece[data-from="noesis"] { border-style: dashed; }
+.noesis-forge__piece[data-lifted] { opacity: .3; }
+.noesis-forge.noesis-forge__carry { position: fixed; z-index: 200; display: block; pointer-events: none; } .noesis-forge__carry > .noesis-forge__piece { list-style: none; opacity: 1; box-shadow: 0 16px 30px rgb(0 0 0 / .42) !important; background: linear-gradient(#efe7da, #d8ccb9); }
+.noesis-forge[data-dragging] { user-select: none; cursor: grabbing; }
+.noesis-forge__text { display: flex; gap: .35rem; min-width: 0; }
+.noesis-forge__text > p { min-width: 0; overflow-wrap: anywhere; }
+.noesis-forge__grip { flex: none; display: grid; place-items: start center; width: 1.25rem; padding-top: .2rem; color: hsl(var(--muted-foreground)); cursor: grab; touch-action: none; }
+@media (pointer: coarse) { .noesis-forge__grip { width: 2.25rem; min-height: 2.75rem; margin: -.35rem 0 0 -.4rem; padding-top: .55rem; } }
+.noesis-forge__tag { display: block; width: fit-content; margin-bottom: .15rem; padding: .05rem .4rem; border-radius: 3px; background: hsl(var(--muted)); color: hsl(var(--foreground)); font-size: .75rem; font-weight: 600; }
+.noesis-forge__moves { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.noesis-forge__moves > button:not([aria-label]) { min-height: 2rem; padding: 0 .55rem; border: 1px solid hsl(var(--border)); border-radius: 5px; font-size: .8rem; }
+.noesis-forge__moves > button:not([aria-label]):hover { border-color: hsl(var(--foreground) / .5); }
+.noesis-forge__moves > button[aria-pressed="true"] { background: hsl(var(--foreground)); color: hsl(var(--background)); border-color: hsl(var(--foreground)); }
+.noesis-forge__moves > button:focus-visible, .noesis-forge__menu li > button:focus-visible, .noesis-forge__traytop:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@media (pointer: coarse) { .noesis-forge .noesis-forge__moves > button:not([aria-label]) { min-height: 2.75rem; padding: 0 .75rem; } }
+.noesis-forge__add { display: flex; gap: .5rem; margin-top: .6rem; }
+.noesis-forge__add > :first-child { flex: 1; min-width: 0; min-height: 2.75rem; }
+.noesis-forge__tray { display: grid; gap: .75rem; padding: .75rem; border-radius: 8px; background: hsl(var(--muted) / .45); }
+.noesis-forge__traytop { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 2rem; font-weight: 600; text-align: left; }
+.noesis-forge__traytop svg { transition: transform .2s; } .noesis-forge__traytop svg[data-open] { transform: rotate(180deg); }
+.noesis-forge__loose { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+[data-drop][data-ready] { outline: 2px dashed hsl(var(--hot, var(--ring)) / .45); outline-offset: 2px; }
+[data-drop][data-over] { outline: 3px solid #e06d28; outline-offset: 2px; }
+.noesis-forge__clues { display: grid; gap: .75rem; }
+.noesis-forge__sides { display: grid; gap: .6rem; }
+.noesis-forge__side { min-width: 0; min-height: 6rem; padding: .7rem; border: 1px solid hsl(var(--border)); border-radius: 8px; }
+.noesis-forge__side h4 { margin-bottom: .5rem; font-size: .9rem; font-weight: 600; } .noesis-forge__side ul { display: grid; gap: .5rem; }
+.noesis-forge__said { min-height: 1.4rem; font-size: .9375rem; }
+.noesis-forge__said:empty { min-height: 0; margin-top: calc(var(--space-5) * -1); }
+.noesis-forge__note { scroll-margin: 5rem 0 7rem; display: grid; gap: .5rem; min-width: 0; padding: .7rem .8rem; border: 1px dashed hsl(var(--foreground) / .45); border-radius: 6px; background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: .9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+.noesis-forge__note[data-kind="record"] { border-style: solid; }
+.noesis-forge__noteby { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; }
+.noesis-forge__note blockquote, .noesis-forge__earlier blockquote { font-family: var(--font-headline, Georgia, serif); } .noesis-forge__note a { text-decoration: underline; }
+.noesis-forge__noesis { display: grid; justify-items: start; gap: .6rem; }
+.noesis-forge__menu { display: grid; gap: .75rem; width: min(100%, 34rem); padding: .75rem; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--card)); }
+.noesis-forge .noesis-forge__menu li > button { display: block; width: 100%; min-height: 2.75rem; padding: .45rem .6rem; border-radius: 5px; text-align: left; font-weight: 500; }
+.noesis-forge__menu li > button:not(:disabled):hover { background: hsl(var(--muted)); } .noesis-forge__menu li > button:disabled { color: hsl(var(--muted-foreground)); }
+.noesis-forge__menu small, .noesis-forge__reads small { display: block; font-size: .8rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.noesis-forge__menu .noesis-forge__add { margin: 0; } .noesis-forge__menu summary { cursor: pointer; font-size: .875rem; }
+.noesis-forge__lines { display: grid; gap: .35rem; margin-top: .5rem; max-height: 14rem; overflow-y: auto; font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; color: hsl(var(--muted-foreground)); }
+.noesis-forge__reads { display: grid; gap: .25rem; min-width: 0; font-size: .9rem; } .noesis-forge__reads legend { margin-bottom: .3rem; font-weight: 500; overflow-wrap: anywhere; }
+.noesis-forge__reads label, .noesis-forge__choice { display: flex; align-items: flex-start; gap: .6rem; min-height: 2.75rem; padding: .5rem 0; overflow-wrap: anywhere; } .noesis-forge__reads input, .noesis-forge__choice input { flex: none; margin-top: .25rem; accent-color: hsl(var(--foreground)); }
+.noesis-forge__settle, .noesis-forge__earlier { display: grid; gap: .75rem; padding: var(--space-4); border-radius: 10px; background: hsl(var(--hot) / .09); }
+@media (min-width: 48rem) {
+    .noesis-forge__sides { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 30rem) { .noesis-forge__add { flex-wrap: wrap; } .noesis-forge__add > :first-child { flex-basis: 100%; } }
+
+/* The workshop. It keeps its own light, day or night, because a forge does.
+   Oak, stone, paper, steel and brass are the Thinking Room's own materials. */
+.noesis-forge { --ink: #2b2030; --oak: #c08b54; --stone: #e2d8c8; --paper: #faf1dc; --steel: #cbd5dc; --brass: #cfa549; }
+.noesis-forge__scene {
+  position: relative; display: grid; gap: var(--space-4); padding: var(--space-5) var(--space-5) var(--space-4); border-radius: 14px; overflow: clip; color: #f6ecdc;
+  background:
+    radial-gradient(60% 55% at 50% 100%, rgb(224 109 40 / calc(.1 + var(--glow, 1) * .075)), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='64'%3E%3Cpath d='M0 1H92M0 33H92M1 0V32M47 32V64' stroke='%23000' stroke-opacity='.24' stroke-width='2'/%3E%3C/svg%3E"),
+    #3a2a33;
+  box-shadow: inset 0 0 0 2px #1d1517, inset 0 22px 50px rgb(0 0 0 / .35);
+}
+.noesis-forge__scene[data-heat="2"] { --glow: 2; } .noesis-forge__scene[data-heat="3"] { --glow: 3; } .noesis-forge__scene[data-heat="4"] { --glow: 4; } .noesis-forge__scene[data-heat="5"] { --glow: 5; }
+.noesis-forge__scene .noesis-forge__hint { color: #dccdbb; }
+.noesis-forge__scene .noesis-forge__add input { border-color: #8a7468; background: #251a20 !important; color: #f6ecdc !important; } .noesis-forge__scene .noesis-forge__add input::placeholder { color: #c3b2a2; }
+.noesis-forge__scene .noesis-forge__add button { border-color: #8a7468; background: transparent; color: #f6ecdc; }
+.noesis-forge__scene :is(button, input, textarea):focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+.noesis-forge__beam {
+  position: relative; z-index: 1; margin-top: var(--space-4); padding: 1rem 1.6rem; border: 2.5px solid #1d1517; border-radius: 5px; color: #1d1210;
+  background: repeating-linear-gradient(178deg, transparent 0 11px, rgb(90 50 20 / .17) 11px 12.5px), linear-gradient(#d3a26b, var(--oak) 55%, #a87440);
+  box-shadow: 0 7px 0 -1px #6e4825, 0 13px 16px rgb(0 0 0 / .4);
+  font-family: var(--font-headline, Georgia, serif); font-size: clamp(1.15rem, 2.4vw, 1.5rem); font-weight: 600; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+  transform-origin: 78% 100%; transition: transform .6s cubic-bezier(.3, 1.7, .45, 1);
+}
+.noesis-forge__beam::before, .noesis-forge__beam::after { content: ""; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4px; border: 2px solid #1d1517; border-radius: 50%; background: #8f8791; }
+.noesis-forge__beam::before { left: 9px; } .noesis-forge__beam::after { right: 9px; }
+.noesis-forge__beam[data-leaning] { transform: rotate(-1.1deg) translateY(5px); } .noesis-forge__beam[data-leaning="right"] { transform-origin: 22% 100%; transform: rotate(1.1deg) translateY(5px); }
+.noesis-forge__blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr)); gap: .4rem; padding: .7rem .7rem 0; border-bottom: 5px solid #1d1517; border-radius: 0 0 4px 4px; }
+.noesis-forge__gap { display: grid; place-items: center; min-height: 6rem; border: 2px dashed #f4a445; border-radius: 5px; background: rgb(0 0 0 / .3); font-size: .875rem; color: #f0dcc2; }
+.noesis-forge .noesis-forge__piece { color: var(--ink); border: 2px solid #1d1517; }
+.noesis-forge .noesis-forge__piece button { color: var(--ink); border-color: rgb(43 32 48 / .45); background: rgb(255 255 255 / .3); }
+.noesis-forge .noesis-forge__piece button:hover { background: rgb(255 255 255 / .75); }
+.noesis-forge .noesis-forge__piece button[aria-label] { border: 0; background: transparent; }
+.noesis-forge .noesis-forge__piece button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.noesis-forge__grip { color: #6b5d62; }
+.noesis-forge__block { background: radial-gradient(circle at 18% 78%, rgb(43 32 48 / .1) 0 2px, transparent 3px), radial-gradient(circle at 82% 22%, rgb(43 32 48 / .1) 0 3px, transparent 4px), linear-gradient(#efe7da, var(--stone) 60%, #c9bca9); border-radius: 7px 5px 8px 6px; box-shadow: inset 0 -5px 0 rgb(43 32 48 / .13); transition: transform .18s var(--ease-noesis, ease), box-shadow .18s; }
+.noesis-forge__block:nth-child(even) { border-radius: 5px 8px 6px 7px; }
+@media (hover: hover) { .noesis-forge__piece:hover:not([data-lifted]) { transform: translateY(-3px); box-shadow: 0 8px 14px rgb(0 0 0 / .28); } }
+.noesis-forge__piece[data-lifted] { transition: none; }
+.noesis-forge__hearth > h3 { justify-content: center; text-align: center; }
+.noesis-forge__pair { display: grid; gap: .75rem; align-items: center; }
+.noesis-forge__fire { display: block; width: min(100%, 15rem); margin: 0 auto; order: -1; overflow: visible; }
+.noesis-forge__bar-slot { display: grid; align-content: center; gap: .45rem; min-width: 0; border-radius: 8px; }
+.noesis-forge__slotname { font-size: .875rem; font-weight: 600; } .noesis-forge__hearth .noesis-forge__slotname { color: #f8c98a; text-align: center; }
+.noesis-forge__metal { display: grid; align-items: center; min-height: 6.5rem; padding: .8rem .95rem; border: 2.5px solid #1d1517; border-radius: 9px 9px 14px 14px; color: #21130c; font-family: var(--font-headline, Georgia, serif); font-size: 1.08rem; line-height: 1.4; overflow-wrap: anywhere; }
+.noesis-forge__metal[data-metal="empty"] { border: 2.5px dashed #a08778; background: rgb(0 0 0 / .22); color: #e4d5c4; font-family: inherit; font-size: .9375rem; text-align: center; }
+.noesis-forge__metal[data-metal="hot"] { background: linear-gradient(#ffd98a, #f4a445 45%, #e8853a); box-shadow: inset 0 3px 0 rgb(255 255 255 / .55), 0 0 26px rgb(244 164 69 / .5); }
+.noesis-forge__metal[data-metal="hot"] > p { animation: forge-land .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.noesis-forge__metal[data-metal="steel"] { background: linear-gradient(#eef3f6, var(--steel) 50%, #a9b6bf); box-shadow: inset 0 3px 0 rgb(255 255 255 / .8), 0 8px 14px rgb(0 0 0 / .3); }
+.noesis-forge :is(.noesis-forge__metal, .noesis-forge__plaque, .noesis-forge__beam) textarea { padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; color: inherit !important; font: inherit !important; resize: vertical; }
+.noesis-forge .noesis-forge__metal textarea::placeholder { color: #465058; opacity: 1; } .noesis-forge .noesis-forge__beam textarea { min-height: 0; text-align: center; } .noesis-forge .noesis-forge__beam textarea::placeholder { color: #4a2f18; opacity: 1; }
+.noesis-forge__tongue { transform-box: fill-box; transform-origin: 50% 100%; animation: forge-flame 1.8s ease-in-out infinite; }
+.noesis-forge__spark { animation: forge-spark 2s linear infinite; } .noesis-forge__burst { opacity: 0; animation: forge-burst .7s ease-out both; }
+.noesis-forge__melt { transition: fill .6s; }
+@keyframes forge-flame { 0%, 100% { transform: scaleY(1) skewX(0); } 50% { transform: scaleY(1.14) skewX(3deg); } }
+@keyframes forge-spark { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -64px); } }
+@keyframes forge-burst { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes forge-land { from { transform: translateY(-16px) scale(1.05); } to { transform: none; } }
+@keyframes forge-cool { from { background-color: #f4702a; box-shadow: 0 0 40px rgb(244 112 42 / .75); } to { background-color: var(--brass); } }
+/* The next stone is an empty one. */
+.noesis-forge__newstone { display: grid; border: 2px dashed #a08778; border-radius: 6px; background: rgb(0 0 0 / .2); }
+.noesis-forge__newstone .noesis-forge__add { flex-direction: column; justify-content: space-between; margin: 0; padding: .6rem; } .noesis-forge__newstone .noesis-forge__add > :first-child { flex: none; width: 100%; }
+.noesis-forge__scene .noesis-forge__note { color: var(--ink); background: #ece6f7; border-color: #1d1517; } .noesis-forge__scene .noesis-forge__note :is(button, a, p, span) { color: inherit; } .noesis-forge__scene .noesis-forge__note button { border-color: rgb(43 32 48 / .5); background: transparent; }
+.noesis-forge .noesis-forge__scene .noesis-forge__note :is(a, button, svg, summary) { color: #4a3a63 !important; opacity: 1; }
+.noesis-forge__side .noesis-forge__piece { padding-inline: .55rem; } .noesis-forge .noesis-forge__side .noesis-forge__piece { padding-top: 2.1rem; } .noesis-forge__side .noesis-forge__moves { gap: .25rem; } .noesis-forge__side .noesis-forge__moves > button { padding-inline: .45rem; }
+@media (min-width: 48rem) { .noesis-forge__piece .noesis-forge__moves > button[aria-label] { margin-left: auto; } .noesis-forge__side .noesis-forge__piece > .noesis-forge__moves > button[aria-label] { position: absolute; top: .3rem; right: .3rem; } .noesis-forge__bar-slot { align-self: start; margin-top: 2.5rem; } }
+/* The doorway: a blank beam over a crucible that isn't lit yet. */
+.noesis-forge__bring > .noesis-forge__scene { justify-items: center; text-align: center; } .noesis-forge__bring .noesis-forge__beam { width: 100%; }
+.noesis-forge .noesis-forge__go { background: #ffd98a; color: #21130c; } .noesis-forge .noesis-forge__go:disabled { background: #5a4650; color: #e4d5c4; opacity: 1; }
+.noesis-forge__shelfside { display: grid; align-content: start; gap: var(--space-4); }
+.noesis-forge__example { display: grid; gap: .4rem; padding: 1.7rem 1.1rem 1.1rem; border: 1.5px solid #1d1517; border-radius: 12px 12px 4px 4px; background: radial-gradient(circle at 50% 13px, #3a2a33 0 4px, #8c7a62 4.5px 5.5px, transparent 6px), var(--paper); color: var(--ink); font-family: var(--font-headline, Georgia, serif); font-size: 1.05rem; line-height: 1.4; text-align: left; box-shadow: 0 3px 5px rgb(43 32 48 / .25); rotate: -.7deg; transition: transform .18s; }
+.noesis-forge__example > span { font-family: var(--font-body, inherit); font-size: .875rem; font-weight: 600; } .noesis-forge__example:hover { transform: translateY(-3px); } .noesis-forge__example:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 3px; }
+@media (min-width: 48rem) { .noesis-forge__bring { grid-template-columns: minmax(0, 1fr) 17rem; } .noesis-forge__bring .noesis-forge__beam { max-width: 36rem; } }
+/* The workbench, in the same light as the wall behind it. */
+.noesis-forge :is(.noesis-forge__clues, .noesis-forge__settle, .noesis-forge__earlier) { padding: var(--space-5); border-radius: 14px; box-shadow: inset 0 0 0 2px #1d1517; color: #f6ecdc; background: repeating-linear-gradient(179deg, transparent 0 17px, rgb(0 0 0 / .16) 17px 18.5px), linear-gradient(#5b3d2c, #46301f); }
+.noesis-forge :is(.noesis-forge__clues, .noesis-forge__settle, .noesis-forge__earlier) :is(.noesis-forge__hint, .noesis-forge__loose .noesis-forge__empty) { color: #e6d6c3; }
+.noesis-forge__clues .noesis-forge__add input { border-color: #a08778; background: #2a1c15 !important; color: #f6ecdc !important; } .noesis-forge__clues .noesis-forge__add input::placeholder { color: #cdbcab; }
+.noesis-forge__clues .noesis-forge__add button { border-color: #a08778; background: transparent; color: #f6ecdc; }
+@media (max-width: 47.99rem) { .noesis-forge :is(.noesis-forge__clues, .noesis-forge__settle, .noesis-forge__earlier) { padding: var(--space-4) .75rem; } }
+.noesis-forge__earlier button { border-color: #a08778; background: transparent; color: #f6ecdc; } .noesis-forge__earlier button:hover { background: rgb(255 255 255 / .12); color: #fff; }
+.noesis-forge__hot { border-radius: 14px; } .noesis-forge__hot[data-ready]:not([data-over]) { outline: none; }
+.noesis-forge__scene > .noesis-forge__noesis { justify-items: center; } .noesis-forge__scene > .noesis-forge__noesis > button { border-color: #a08778; background: #251a20; color: #f6ecdc; }
+.noesis-forge__scene .noesis-forge__menu { color: hsl(var(--foreground)); text-align: left; } .noesis-forge__scene .noesis-forge__menu .noesis-forge__add input { border-color: hsl(var(--border)); background: hsl(var(--background)) !important; color: hsl(var(--foreground)) !important; } .noesis-forge__scene .noesis-forge__menu .noesis-forge__add button { border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
+.noesis-forge__scene > .noesis-forge__said { text-align: center; } .noesis-forge__clues .noesis-forge__said { color: #ffd98a; }
+.noesis-forge__next { justify-self: start; min-height: 2.75rem; padding: 0 1.1rem; border: 2px solid #1d1517; border-radius: 999px; background: #ffd98a; color: #21130c; font-weight: 600; } .noesis-forge__next:hover { background: #ffe6b3; } .noesis-forge__next:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.noesis-forge__bar-slot .noesis-forge__next { justify-self: center; }
+.noesis-forge__recheck { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border: 2px solid #1d1517; border-radius: 6px; background: #fbf0b9; color: var(--ink); } .noesis-forge .noesis-forge__recheck button { background: var(--ink); color: #fff; }
+/* The ending: it tips, it pours, it sets. */
+.noesis-forge__cast { display: grid; justify-items: start; gap: .9rem; } .noesis-forge__cast > :is(.noesis-forge__plaque, fieldset) { width: 100%; }
+.noesis-forge__pour { justify-self: center; width: 15rem; margin: 0 0 -1.35rem; overflow: visible; position: relative; z-index: 1; }
+.noesis-forge__tip { transform-origin: 82px 28px; transform: rotate(0); animation: forge-tip 1.9s ease-in-out; } .noesis-forge__stream { opacity: 0; stroke-dasharray: 90; animation: forge-stream 1.9s ease-in-out; }
+@keyframes forge-tip { 0%, 100% { transform: rotate(0); } 28%, 68% { transform: rotate(-24deg); } }
+@keyframes forge-stream { 0%, 24% { opacity: 1; stroke-dashoffset: 90; } 42%, 64% { opacity: 1; stroke-dashoffset: 0; } 82%, 100% { opacity: 0; stroke-dashoffset: -90; } }
+.noesis-forge__when { display: flex; flex-wrap: wrap; gap: .5rem; } .noesis-forge__when legend { margin-bottom: .4rem; font-weight: 600; }
+.noesis-forge__when button { min-height: 2.75rem; padding: 0 .9rem; border: 1.5px solid #cbb399; border-radius: 6px; color: #f6ecdc; } .noesis-forge__when button[aria-pressed="true"] { background: var(--paper); color: var(--ink); } .noesis-forge__when button:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+.noesis-forge__done { font-size: 1rem; color: #ffd98a; } .noesis-forge__done:focus { outline: none; }
+.noesis-forge__wide { grid-column: 1 / -1; } .noesis-forge__waiting { display: grid; gap: .75rem; } .noesis-forge__waiting > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.noesis-forge__medal { display: grid; gap: .3rem; align-content: start; width: 100%; height: 100%; padding: .9rem 1rem; border: 2.5px solid #1d1517; border-radius: 6px; background: linear-gradient(rgb(255 255 255 / .3), transparent 45%), var(--brass); color: #21130c; font-family: var(--font-headline, Georgia, serif); line-height: 1.35; text-align: left; overflow-wrap: anywhere; box-shadow: inset 0 0 0 3px var(--brass), inset 0 0 0 4px rgb(29 21 23 / .45); } .noesis-forge__medal > span { font-family: var(--font-body, inherit); font-size: .875rem; } .noesis-forge__medal:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 3px; }
+.noesis-forge__plaque > b { font-weight: 600; }
+.noesis-forge [data-spot]:is(h3, p):focus { outline: none; }
+.noesis-forge__filled { width: fit-content; padding: .7rem 1rem; border: 1.5px solid #1d1517; background: #fbf0b9; color: var(--ink); }
+.noesis-forge__reword { display: grid; gap: .4rem; } .noesis-forge .noesis-forge__reword textarea { min-height: 0; background: #fff !important; color: var(--ink) !important; } .noesis-forge .noesis-forge__reword button { justify-self: start; min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 5px; background: var(--ink); color: #fff; }
+.noesis-forge__fold { display: none; min-height: 2.75rem; margin-top: .9rem; padding: 0 .9rem; border: 1.5px solid #a08778; border-radius: 6px; color: #f6ecdc; } .noesis-forge__fold:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+@media (max-width: 47.99rem) { .noesis-forge__fold { display: inline-flex; align-items: center; } .noesis-forge__claimside[data-folded] :is(.noesis-forge__blocks, .noesis-forge__hint) { display: none; } }
+@media (min-width: 48rem) { .noesis-forge .noesis-forge__piece .noesis-forge__moves > button[data-tool="reword"] { margin-left: auto; } .noesis-forge .noesis-forge__piece .noesis-forge__moves > button[data-tool="reword"] + button { margin-left: 0; } .noesis-forge .noesis-forge__side .noesis-forge__piece .noesis-forge__moves > button[data-tool="reword"] { right: 2.1rem; } }
+/* Clues are paper tags: two moulds worth filling, and a bucket for ash. */
+:is(.noesis-forge__clues, .noesis-forge__tray) .noesis-forge__piece { padding-top: 1.35rem; background: radial-gradient(circle at 50% 11px, hsl(var(--background)) 0 3.5px, #8c7a62 4px 5px, transparent 5.6px), var(--paper); border-width: 1.5px; border-radius: 12px 12px 4px 4px; box-shadow: 0 3px 5px rgb(43 32 48 / .18); }
+.noesis-forge__clues .noesis-forge__piece:nth-child(odd):not([data-lifted]) { rotate: -.6deg; } .noesis-forge__clues .noesis-forge__piece:nth-child(even):not([data-lifted]) { rotate: .5deg; }
+.noesis-forge .noesis-forge__piece[data-from="noesis"] { border-style: dashed; }
+.noesis-forge__tag { background: #e3d5b9; color: var(--ink); }
+.noesis-forge__tag:is([data-role="support"], [data-role="evidence"]) { background: #bfe0bd; } .noesis-forge__tag:is([data-role="challenge"], [data-role="missing"]) { background: #f3c1b4; } .noesis-forge__tag:is([data-role="assumption"], [data-role="test"]) { background: #d8ccee; }
+.noesis-forge .noesis-forge__side { min-height: 8.5rem; border: 2.5px solid #1d1517; border-top-width: 8px; border-radius: 4px 4px 18px 18px; color: var(--ink); }
+.noesis-forge__side .noesis-forge__empty { color: inherit; }
+.noesis-forge__side[data-side="mine"] { background: linear-gradient(#ffdf9e, #f3b264); } .noesis-forge__side[data-side="rival"] { background: linear-gradient(#e9eff3, #b8c5ce); }
+.noesis-forge .noesis-forge__side[data-side="both"] { background: radial-gradient(circle at 20% 90%, #77706f 0 5px, transparent 6px), radial-gradient(circle at 60% 94%, #6b6463 0 7px, transparent 8px), radial-gradient(circle at 85% 88%, #7e7776 0 4px, transparent 5px), linear-gradient(#a39d9b, #8a8382); color: #1d1517; }
+/* Your own words come out of an oak drawer. */
+.noesis-forge .noesis-forge__tray { padding: .9rem; border: 2.5px solid #1d1517; border-radius: 8px; color: #1d1210; background: repeating-linear-gradient(1deg, transparent 0 15px, rgb(90 50 20 / .14) 15px 16.5px), linear-gradient(#cf9e67, #b67f49); }
+.noesis-forge__tray .noesis-forge__empty { color: inherit; } .noesis-forge__tray .noesis-forge__traytop { min-height: 2.75rem; }
+.noesis-forge__tray select { border-color: #1d1517; background-color: var(--paper); color: var(--ink); }
+/* A blank box, pinned up while the thinking is fresh. */
+.noesis-forge__blank { position: relative; display: grid; gap: .75rem; max-width: 38rem; padding: 1.4rem 1.1rem 1rem; border: 1.5px solid #1d1517; background: #fbf0b9; color: var(--ink); box-shadow: 0 6px 12px rgb(43 32 48 / .25); rotate: -.5deg; }
+.noesis-forge__blank::before { content: ""; position: absolute; top: -7px; left: 50%; width: 15px; height: 15px; margin-left: -8px; border: 2px solid #1d1517; border-radius: 50%; background: #c0392b; }
+.noesis-forge .noesis-forge__blank textarea { background: rgb(255 255 255 / .6) !important; color: inherit !important; border-color: rgb(43 32 48 / .45) !important; } /* !important, here and above: the workspace textarea rule is (0,6,1) */ .noesis-forge__blank button[type="button"] { color: inherit; }
+.noesis-forge .noesis-forge__blank button[type="submit"] { background: var(--ink); color: #fff; }
+/* What survives is cast. It goes in hot and cools to brass. */
+.noesis-forge__plaque { display: grid; gap: .5rem; padding: 1.1rem 1.4rem 1rem; border: 2.5px solid #1d1517; border-radius: 6px; background-color: var(--brass); background-image: linear-gradient(rgb(255 255 255 / .3), transparent 45%); color: #21130c; box-shadow: inset 0 0 0 4px var(--brass), inset 0 0 0 5.5px rgb(29 21 23 / .55), 0 7px 14px rgb(43 32 48 / .25); font-family: var(--font-headline, Georgia, serif); font-size: 1.15rem; line-height: 1.45; animation: forge-cool 1.5s ease-out; }
+.noesis-forge__plaque > span { font-family: var(--font-body, inherit); font-size: .875rem; font-weight: 600; }
+.noesis-forge__plaque[data-kept] { background-image: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / .6) 50%, transparent 62%), linear-gradient(rgb(255 255 255 / .3), transparent 45%); }
+.noesis-forge .noesis-forge__plaque textarea { min-height: 0; overflow: hidden; resize: none; }
+@media (min-width: 48rem) { .noesis-forge__pair { grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) minmax(0, 1fr); } .noesis-forge__fire { order: 0; } }
+@media (max-width: 47.99rem) { .noesis-forge__scene { padding: var(--space-4) .75rem; } .noesis-forge__fire { width: 11rem; } }
+html:not([data-motion="full"]) :is(.noesis-forge__tongue, .noesis-forge__spark) { animation: none; } html:not([data-motion="full"]) .noesis-forge__spark { opacity: .8; }
+html[data-motion="off"] :is(.noesis-forge__tip, .noesis-forge__stream, .noesis-forge__beam, .noesis-forge__plaque, .noesis-forge__metal > p, .noesis-forge__burst, .noesis-forge__piece) { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .noesis-forge * { animation: none !important; transition: none !important; } }

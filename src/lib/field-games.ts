@@ -27,7 +27,11 @@ export type FieldGameApproval = {
   targetLabel: string;
   note: string;
   boundary: BoundaryZone | 'distinction' | '';
+  /** A box left blank on a Position, answered from a round. Reconsider only. */
+  blank?: PositionBlank;
 };
+
+export type PositionBlank = 'assumptions' | 'evidenceAgainst' | 'missingEvidence';
 
 export interface FieldGameWorkspace {
   media: Media[];
@@ -74,6 +78,20 @@ export function buildFieldGameCards(game: FieldGame, workspace: FieldGameWorkspa
     tags: practice.conceptTags, revision: practice.dateUpdated,
   }));
   return records.sort((a, b) => annotationConceptTags({ conceptTags: a.tags }).length - annotationConceptTags({ conceptTags: b.tags }).length);
+}
+
+/** The first answer in a box that was blank. Never written over an answer already there. */
+export function fillBlank(position: VaultEntry, blank: PositionBlank, text: string): Partial<VaultEntry> {
+  if (!text.trim()) throw new Error('Write an answer to save.');
+  if (position[blank]?.some(item => item.trim())) throw new Error('That box has an answer now. Open the Position to add to it.');
+  return { [blank]: [text.trim()] };
+}
+
+/** The reviewed change that writes "What would change your mind?", or a blank box, on one Position. */
+export function changeMindApproval(positions: VaultEntry[], positionId: string, text: string, blank?: PositionBlank): FieldGameApproval {
+  const card = buildFieldGameCards('reconsider', { positions, media: [], concepts: [], practices: [], drafts: [] }).find(item => item.id === positionId);
+  if (!card) throw new Error('This Position is no longer available.');
+  return { game: 'reconsider', key: card.key, baseline: fieldGameBaseline(card), text, targetId: '', targetLabel: '', note: '', boundary: '', ...(blank && { blank }) };
 }
 
 export function fieldGameConceptChoices(concepts: Concept[], card: FieldGameCard, query: string) {

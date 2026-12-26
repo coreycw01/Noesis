@@ -119,7 +119,7 @@ import {
   type NoesisView,
 } from '@/lib/noesis-routes';
 import { annotationGameCards, annotationGameLinkId, prepareAnnotationGameMove, type AnnotationGameApproval } from '@/lib/annotation-game';
-import { appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
+import { fillBlank, appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
 import { commitWorkspaceMutation, WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
@@ -3208,6 +3208,12 @@ export function ReadexWorkspace({
       const patch = prepareBoundaryGame(concept, approval, target);
       if (!patch) throw new Error('That boundary is already recorded. Try a different case.');
       await save(doc(refs.concepts, card.id), patch);
+      return;
+    }
+    if (approval.game === 'reconsider' && approval.blank) {
+      const position = current.vault.find(item => item.id === card.id);
+      if (!position) throw new Error('This Position is no longer available.');
+      await save(doc(refs.vault, card.id), fillBlank(position, approval.blank, text));
       return;
     }
     if (approval.game === 'reconsider' || approval.game === 'alternative') {
