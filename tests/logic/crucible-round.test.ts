@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CRUCIBLE_ASKS, CRUCIBLE_GAME, answerPrompt, answersTo, recheckClues, rewordClue, staleClues, testClaim, waitingTests, askWaitsFor, blankQuestion, crucibleEnvelope, earlierTests, emptyRound, exampleRound, joinedCriterion, placeClue,
+  CRUCIBLE_ASKS, CRUCIBLE_GAME, answerPrompt, answersTo, recheckClues, rewordClue, staleClues, testClaim, waitingTests, askWaitsFor, blankQuestion, crucibleEnvelope, earlierTests, emptyRound, lookByDay, lookByLine, exampleRound, joinedCriterion, placeClue,
   pullGround, readCrucibleReplies, readRound, roundFromRecord, roundRecords, roundStep, settlingContext, settlingLine,
   type CrucibleRound,
 } from '../../src/lib/crucible-round';
@@ -192,4 +192,10 @@ test('a clue in new words has to be sorted again', () => {
   assert.deepEqual([next.clues[0].text, next.clues[0].side, next.test], ['Everyone read it and it still took an hour', null, null]);
   const round = played();
   assert.equal(rewordClue(round, 'a', '  '), round);
+});
+
+test('a waiting test remembers the day that was promised', () => {
+  const kept = (text: string) => ({ text }) as RoomFinding;
+  assert.equal(lookByDay(kept(`I would revise this. ${lookByLine('January 2, 2027')}`)), 'January 2, 2027');
+  assert.equal(lookByDay(kept('I would revise this.')), undefined);
 });

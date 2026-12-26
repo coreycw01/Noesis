@@ -15,7 +15,7 @@ import { AI_USER_PROMPT_LIMIT, boundedAiContext } from '@/lib/contextual-ai';
 import { requestContextualAi } from '@/lib/contextual-ai-client';
 import {
   CRUCIBLE_ASKS, CRUCIBLE_CHALLENGE_GAME, CRUCIBLE_GAME, REPLY_LABELS, ROUND_CLUE_LIMIT, ROUND_GROUND_LIMIT, ROUND_TEXT_LIMIT, TEST_RESULTS,
-  answerPrompt, answersTo, askWaitsFor, blankQuestion, canSettle, crucibleEnvelope, earlierTests, emptyRound, exampleRound, fromRecord, joinedCriterion, placeClue, pullGround, pulledGround,
+  answerPrompt, answersTo, askWaitsFor, blankQuestion, canSettle, crucibleEnvelope, earlierTests, emptyRound, exampleRound, fromRecord, joinedCriterion, lookByDay, lookByLine, placeClue, pullGround, pulledGround,
   readCrucibleReplies, readRound, recheckClues, rewordClue, roundFromRecord, roundRecords, roundStep, settlingContext, settlingLine, staleClues, testClaim, waitingTests,
   type BlankQuestion, type ClueSide, type CrucibleAsk, type CrucibleReply, type CrucibleRound, type PieceOrigin, type RoundPiece,
 } from '@/lib/crucible-round';
@@ -162,7 +162,7 @@ export function CrucibleBoard({ records, findings, findingsLoading, onKeep, onSa
     : dragged.startsWith('clue:') ? SIDES.some((side) => side.id === target)
     : target === 'grounds' || (target === 'beside' && Boolean(ground)) || SIDES.some((side) => side.id === target));
 
-  if (!round) return <Bring id={id} records={records} onBegin={begin} onUndo={left ? undo : undefined} findings={findingsLoading ? [] : findings} onKeep={onKeep} />;
+  if (!round) return <Bring id={id} records={records} onBegin={begin} asked={left !== null && !left.round.saved} onUndo={left ? undo : undefined} findings={findingsLoading ? [] : findings} onKeep={onKeep} />;
 
   const step = roundStep(round);
   const heat = ['claim', 'pull', 'rival', 'clues', 'settle'].indexOf(step) + 1;
@@ -183,13 +183,17 @@ export function CrucibleBoard({ records, findings, findingsLoading, onKeep, onSa
   const saidLine = said && <p className="noesis-forge__said" aria-hidden="true">{said}</p>;
   const clueCard = (clue: CrucibleRound['clues'][number]) => (
     <li key={clue.id} className="noesis-forge__piece" data-from={clue.from} {...piece(`clue:${clue.id}`)}>
-      {rewording === clue.id ? <form className="noesis-forge__reword" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('clue') as HTMLTextAreaElement; if (!field.value.trim()) return; change(rewordClue(round, clue.id, field.value)); setRewording(null); setSaid(''); go(`clue:${clue.id}:mine`, true); }}>
-        <Textarea name="clue" rows={2} maxLength={ROUND_TEXT_LIMIT} defaultValue={clue.text} aria-label="Reword this clue" autoFocus /><button type="submit">Done</button></form> : <PieceText piece={clue} />}
-      <div className="noesis-forge__moves" role="group" aria-label={`Where “${clue.text}” fits`}>
+      {rewording === clue.id ? <Reword text={clue.text} onDone={(text) => {
+        setRewording(null);
+        const next = text === null ? round : rewordClue(round, clue.id, text);
+        if (next !== round) { change(next); setSaid(''); }
+        go(next !== round ? `clue:${clue.id}:mine` : `reword:${clue.id}`, true);
+      }} /> : <PieceText piece={clue} />}
+      {rewording !== clue.id && <div className="noesis-forge__moves" role="group" aria-label={`Where “${clue.text}” fits`}>
         {SIDES.map((side) => <button key={side.id} type="button" aria-pressed={clue.side === side.id} data-spot={`clue:${clue.id}:${side.id}`} title={side.label} onClick={() => place(clue.id, side.id)}>{side.short}</button>)}
-        {rewording !== clue.id && <IconButton type="button" size="sm" data-tool="reword" label={`Reword: ${clue.text}`} onClick={() => setRewording(clue.id)}><Pencil className="size-3.5" aria-hidden="true" /></IconButton>}
+        <IconButton type="button" size="sm" data-tool="reword" data-spot={`reword:${clue.id}`} label={`Reword: ${clue.text}`} onClick={() => setRewording(clue.id)}><Pencil className="size-3.5" aria-hidden="true" /></IconButton>
         <IconButton type="button" size="sm" label={`Take away: ${clue.text}`} onClick={() => drop(clue.id)}><X className="size-3.5" aria-hidden="true" /></IconButton>
-      </div>
+      </div>}
     </li>
   );
 
@@ -287,6 +291,29 @@ export function CrucibleBoard({ records, findings, findingsLoading, onKeep, onSa
   );
 }
 
+/** New words for a clue. Enter is done, Escape leaves it as it was. */
+function Reword({ text, onDone }: { text: string; onDone: (text: string | null) => void }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const leave = useRef(onDone);
+  leave.current = onDone;
+  useEffect(() => {
+    field.current?.focus();
+    // Caught before the sheet around the board hears it and closes.
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault(); event.stopPropagation(); leave.current(null);
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, []);
+  const done = () => { if (field.current?.value.trim()) onDone(field.current.value); };
+  return <form className="noesis-forge__reword" onSubmit={(event) => { event.preventDefault(); done(); }}>
+    <Textarea ref={field} rows={2} maxLength={ROUND_TEXT_LIMIT} defaultValue={text} aria-label="Reword this clue"
+      onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); done(); } }} />
+    <div className="flex gap-2"><button type="submit">Done</button><button type="button" onClick={() => onDone(null)}>Keep the old words</button></div>
+  </form>;
+}
+
 function PieceText({ piece }: { piece: RoundPiece }) {
   const tag = pieceTag(piece);
   return <div className="noesis-forge__text">
@@ -307,18 +334,22 @@ function RecordPicker({ id, label, records, value, onPick }: { id: string; label
   </label>;
 }
 
-function Bring({ id, records, onBegin, onUndo, findings, onKeep }: { id: string; records: PieceRecord[]; onBegin: (round: CrucibleRound | null) => void; onUndo?: () => void; findings: RoomFinding[]; onKeep: (draft: RoomFindingDraft) => Promise<void> }) {
+function Bring({ id, records, onBegin, asked, onUndo, findings, onKeep }: { id: string; records: PieceRecord[]; onBegin: (round: CrucibleRound | null) => void; asked: boolean; onUndo?: () => void; findings: RoomFinding[]; onKeep: (draft: RoomFindingDraft) => Promise<void> }) {
   const [claim, setClaim] = useState('');
   const testable = records.filter((record) => (record.type === 'position' || record.type === 'inquiry') && record.pieces.some((entry) => entry.role === 'claim'));
   const [opened, setOpened] = useState<string | null>(null);
+  // Coming back, the waiting test is first. Asking for another claim, the claim is.
+  const door = useRef<HTMLDivElement>(null);
+  const toClaim = useRef(asked);
+  useEffect(() => { ((!toClaim.current && door.current?.querySelector<HTMLElement>('.noesis-forge__medal')) || door.current?.querySelector('textarea'))?.focus(); }, []);
   const waiting = waitingTests(findings).slice(0, 3);
   const test = findings.find((finding) => finding.id === opened);
   const changeIt = test && records.find((record) => test.source && record.key === `${test.source.type}:${test.source.id}`);
-  return <div className="noesis-forge noesis-forge__bring">
+  return <div ref={door} className="noesis-forge noesis-forge__bring">
     {onUndo && <div className="noesis-forge__wide"><Button type="button" variant="outline" className="min-h-11" onClick={onUndo}>Bring back the last round</Button></div>}
     {(waiting.length > 0 || test) && <section className="noesis-forge__wide noesis-forge__waiting" aria-labelledby={`${id}-waiting`}>
       <h3 id={`${id}-waiting`} className="noesis-forge__ask">Tests waiting for you</h3>
-      <ul>{waiting.map((entry) => <li key={entry.id}><button type="button" className="noesis-forge__medal" aria-expanded={opened === entry.id} onClick={() => setOpened(opened === entry.id ? null : entry.id)}><span>Set {longDate(entry.dateCreated)}</span>{testClaim(entry)}</button></li>)}</ul>
+      <ul>{waiting.map((entry) => <li key={entry.id}><button type="button" className="noesis-forge__medal" aria-expanded={opened === entry.id} onClick={() => setOpened(opened === entry.id ? null : entry.id)}><span>{lookByDay(entry) ? `You said you’d look by ${lookByDay(entry)}` : `Set ${longDate(entry.dateCreated)}`}</span>{testClaim(entry)}</button></li>)}</ul>
       {test && <Earlier key={test.id} test={test} findings={findings} onKeep={onKeep} change={<Button type="button" className="min-h-11" onClick={() => onBegin(changeIt ? roundFromRecord(changeIt) : emptyRound(testClaim(test)))}>Put it through again</Button>} />}
     </section>}
     <form className="noesis-forge__scene" data-heat="1" onSubmit={(event) => { event.preventDefault(); if (claim.trim()) onBegin(emptyRound(claim)); }}>
@@ -498,7 +529,7 @@ function Settle({ round, held, kept, onChoose, onEdit, onSaved, onKeep, onSavePo
   const onRecord = useRef('');
   const sharp = round.clues.filter(canSettle);
   const position = round.source?.type === 'position' ? round.source : undefined;
-  const promise = when && `I’ll look by ${when}.`;
+  const promise = when && lookByLine(when);
   const text = line.trim() && [line.trim(), promise].filter(Boolean).join(' ');
   const joined = joinedCriterion(held, text, replace);
   const tooLong = Boolean(position) && joined.length > ROOM_FINDING_TEXT_LIMIT;

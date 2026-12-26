@@ -204,6 +204,10 @@ export const waitingTests = (findings: readonly RoomFinding[]) => findings.filte
   finding.game === CRUCIBLE_GAME && finding.kind === 'challenge'
   && !answersTo(findings, finding).some((answer) => TEST_RESULTS.some((result) => result.id !== 'unsure' && answer.text.startsWith(result.label))));
 
+export const lookByLine = (day: string) => `I’ll look by ${day}.`;
+/** The day promised when the test was kept, if one was. */
+export const lookByDay = (test: RoomFinding) => test.text.match(/I’ll look by ([^.]+)\.$/)?.[1];
+
 /** The claim a kept test was about, read back from its own line. */
 export const testClaim = (test: RoomFinding) => test.prompt.replace(/^Claim:\s*/, '').replace(/ The (?:rival|clue|rival and clue) came from Ask Noesis\.$/, '');
 
