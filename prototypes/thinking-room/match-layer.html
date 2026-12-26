@@ -1,0 +1,248 @@
+<!-- Makes each game look like its object in the room.
+     - Two chairs: real wingback armchairs (proportions from Queen Anne wing chairs: about 44" tall,
+       32" deep, seat 19.5", arms 25.5", on cabriole legs). The room draws the same chair.
+     - Three dice: the room's twelve-sided dice with their symbols (eye, lock, clock). A throw drops
+       them onto the felt, they bounce lower each time, tumble and settle flat.
+     - The sieve: a round sieve holding the batch; the flagged laptops drop through into the bin.
+     - The veil: curtains on a rod, drawn back when you pull the cord.
+     - The iceberg and the ladder: styled as an iceberg in water and a wooden ladder. -->
+<script>
+/* ---------- the wingback armchair, shared with the room ---------- */
+// x0: the back edge; fy: floor; k: pixels per inch; dir: 1 faces right, -1 faces left.
+function wingChair(x0, fy, k, dir, fill, ink = 'var(--ink)') {
+  const P = (a, h) => `${(x0 + dir * a * k).toFixed(1)} ${(fy - h * k).toFixed(1)}`, sw = Math.max(1.2, k * .34).toFixed(2);
+  const st = f => `fill:${f};stroke:${ink};stroke-width:${sw};stroke-linejoin:round;stroke-linecap:round`;
+  const main = st(fill), dark = st(`color-mix(in srgb,${fill} 72%,#1b1416)`), lite = st(`color-mix(in srgb,${fill} 70%,#F3EBDD)`), wood = st('#6B4A2E');
+  const seam = `fill:none;stroke:${ink};stroke-width:1;opacity:.4`, shine = 'fill:none;stroke:#fff;stroke-width:1.6;opacity:.28;stroke-linecap:round';
+  const nails = (pts) => pts.map(([a, h]) => `<circle cx="${(x0 + dir * a * k).toFixed(1)}" cy="${(fy - h * k).toFixed(1)}" r="${(k * .28).toFixed(2)}" fill="#C9A043" stroke="${ink}" stroke-width=".5"/>`).join('');
+  return `<path d="M${P(2.2, 12.6)}L${P(5.2, 12.6)}Q${P(3.6, 6)} ${P(2.6, 0)}L${P(.2, 0)}Q${P(1.2, 6)} ${P(2.2, 12.6)}Z" style="${wood}"/>`
+    + `<path d="M${P(25.4, 12.6)}L${P(30.6, 12.6)}C${P(31.6, 10)} ${P(30.8, 7.4)} ${P(29.2, 5.4)}C${P(28.2, 4)} ${P(28, 2.6)} ${P(28.6, 1.4)}Q${P(31, 1.2)} ${P(31, 0)}L${P(26.2, 0)}Q${P(26.4, 1.4)} ${P(26.9, 2.4)}C${P(27.3, 4.2)} ${P(26.4, 7)} ${P(25.6, 9)}Q${P(25, 11)} ${P(25.4, 12.6)}Z" style="${wood}"/>`
+    + `<path d="M${P(29.6, 11.6)}C${P(30.2, 9.8)} ${P(29.8, 8)} ${P(28.8, 6.6)}" style="${shine}"/>`
+    + `<path d="M${P(2, 14.5)}L${P(.4, 40)}Q${P(0, 44.6)} ${P(3.6, 44.6)}Q${P(6.4, 44.4)} ${P(6.6, 41.5)}L${P(6.6, 15)}Z" style="${dark}"/>`
+    + `<path d="M${P(1, 15.6)}L${P(30.4, 15.6)}Q${P(31.2, 15.6)} ${P(31.2, 14.4)}L${P(31, 13.2)}Q${P(31, 12.4)} ${P(30.2, 12.4)}L${P(1.6, 12.4)}Z" style="${dark}"/>`
+    + nails(Array.from({ length: 20 }, (_, i) => [2.6 + i * 1.4, 13.6]))
+    + `<path d="M${P(24, 15.6)}L${P(30.2, 15.6)}Q${P(32, 15.6)} ${P(32, 17.6)}Q${P(32, 19.6)} ${P(30.2, 19.6)}L${P(24, 19.6)}Z" style="${lite}"/>`
+    + `<path d="M${P(5, 43.2)}C${P(10.5, 43.8)} ${P(16, 42.4)} ${P(16, 36.2)}C${P(16, 31.4)} ${P(12.4, 29.6)} ${P(12.8, 25.4)}L${P(6.6, 25.4)}L${P(6.6, 42)}Z" style="${main}"/>`
+    + `<path d="M${P(7.2, 41.6)}C${P(11, 42)} ${P(14.4, 40.6)} ${P(14.4, 36.2)}C${P(14.4, 32.2)} ${P(11.2, 30)} ${P(11.2, 26.4)}" style="${seam}"/>`
+    + `<path d="M${P(6.6, 25.4)}L${P(26, 25.4)}Q${P(29.8, 25.4)} ${P(29.8, 22.8)}Q${P(29.8, 20.4)} ${P(27.6, 20.6)}L${P(28.2, 15.6)}L${P(6.6, 15.6)}Z" style="${main}"/>`
+    + `<path d="M${P(8, 24.3)}L${P(25.8, 24.3)}" style="${shine}"/><path d="M${P(6.6, 22.4)}L${P(26.8, 22.4)}" style="${seam}"/>`
+    + `<circle cx="${(x0 + dir * 27.6 * k).toFixed(1)}" cy="${(fy - 22.9 * k).toFixed(1)}" r="${(k * 1.15).toFixed(1)}" style="${lite}"/><circle cx="${(x0 + dir * 27.6 * k).toFixed(1)}" cy="${(fy - 22.9 * k).toFixed(1)}" r="${(k * .4).toFixed(1)}" fill="${ink}" opacity=".6"/>`
+    + nails(Array.from({ length: 4 }, (_, i) => [28.1, 16.6 + i * 1.1]));
+}
+window.wingChair = wingChair;
+
+/* ---------- two chairs: you move between real armchairs ---------- */
+function drawChair(anim) {
+  const st = S.ch, b = $('b-chair'), W = benchW('b-chair'), H = 300, fy = H - 34;
+  const k = Math.min(4.2, (W - 70) / 84), cw = 32 * k, gapH = Math.min(46, W * .06);
+  const lx = W / 2 - gapH - cw, rx = W / 2 + gapH + cw, inTheirs = st.step >= 1 && st.step <= CHQ.length;
+  // A seated figure in inch units, facing +x from the chair's back edge.
+  const fig = (X, dir, lift = 0) => `<g transform="translate(${X.toFixed(1)} ${(fy - lift).toFixed(1)}) scale(${(dir * k).toFixed(3)} ${k.toFixed(3)})"><path d="M9 -20Q8 -34 13 -35Q18 -36 19 -30L19 -20Z" fill="var(--c)" stroke="var(--ink)" stroke-width="1.4" vector-effect="non-scaling-stroke"/><path d="M12 -21L27 -21.5L28.5 -2.5" fill="none" stroke="var(--c)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 -31L22 -26" stroke="var(--c)" stroke-width="2.8" stroke-linecap="round"/><circle cx="14.5" cy="-39.5" r="3.4" fill="var(--c)" stroke="var(--ink)" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
+  const you = anim !== undefined ? anim : null;
+  b.innerHTML = svgOpen(W, H, 'Two armchairs facing each other. You sit in one; the other person\'s chair is empty until you switch.') + `<rect class="M" x="8" y="8" width="${W - 16}" height="${H - 16}" rx="14"/>`
+    + `<ellipse cx="${W / 2}" cy="${fy + 6}" rx="${W * .42}" ry="10" fill="none" stroke="var(--line)" stroke-width="1.2"/>`
+    + wingChair(lx, fy, k, 1, '#B6553A') + wingChair(rx, fy, k, -1, '#3F6A9C')
+    + `<text class="s" x="${lx + cw / 2}" y="30" text-anchor="middle">Your chair</text><text class="s" x="${rx - cw / 2}" y="30" text-anchor="middle">Their chair</text>`
+    + `<g id="chYou">${you ? fig(you.x, you.dir, you.lift) : inTheirs ? fig(rx, -1) : fig(lx, 1)}</g></svg>`;
+  let h = '';
+  const SIT = ['A coworker keeps interrupting you in meetings.', 'Your sister says you never call.', 'A friend has cancelled on you three times this month.'];
+  if (st.si === undefined) st.si = 0;
+  if (st.step === 0) h = `<div class="chips" role="group" aria-label="Situation">${['The interrupting coworker', 'Your sister', 'The cancelling friend', 'My own'].map((x, i) => `<button class="btn" data-si="${i}" aria-pressed="${st.si === i}">${x}</button>`).join('')}</div>${st.si < 3 ? `<p class="say">${SIT[st.si]}</p>` : `<input class="note" id="chOwn" maxlength="100" placeholder="Who's in the other chair, and what happened?" aria-label="Your situation" value="${esc(st.own || '')}">`}<p>Sitting in your own chair, say your side in a sentence or two.</p><textarea class="note" id="chA" rows="3" aria-label="Your side">${esc(st.a)}</textarea><div class="ctrl"><button class="btn go" id="chGo">Switch chairs</button></div>`;
+  else if (st.step <= CHQ.length) h = `<p class="src">From their chair, question ${st.step} of ${CHQ.length}</p><p class="say">${esc(CHQ[st.step - 1])}</p><textarea class="note" id="chB" rows="3" aria-label="Answer as they would" placeholder="Answer as they would…">${esc(st.b[st.step - 1] || '')}</textarea><div class="ctrl"><button class="btn go" id="chGo">${st.step < CHQ.length ? 'Next question' : 'Go back to your chair'}</button></div>`;
+  else h = `<p class="say">Back in your own chair: what do you see now that you didn't when you wrote your side?</p><p class="dim">You wrote: "${esc(st.a || 'nothing yet')}"</p><textarea class="note" id="chC" rows="3" aria-label="What changed">${esc(st.c)}</textarea><p class="src">There's no score. It's adapted from the empty-chair exercise in Gestalt therapy. Why the other chair helps: in Grossmann and Kross's 2014 studies (693 people), people reasoned more wisely about a friend's conflict than their own, and the gap closed when they looked at their own from the outside.</p><div class="ctrl"><button class="btn" id="chAgain">Start again</button></div>`;
+  $('chPanel').innerHTML = h;
+  const go = $('chGo'); if (go) go.onclick = () => { if (st.step === 0) st.a = $('chA').value; else st.b[st.step - 1] = $('chB').value;
+    const wasIn = st.step >= 1 && st.step <= CHQ.length; st.step++; const nowIn = st.step >= 1 && st.step <= CHQ.length;
+    if (wasIn !== nowIn) { const fx = wasIn ? rx : lx, tx = nowIn ? rx : lx, g = $('chYou');
+      tween(620, q => { const e = easeIO(q), X = lerp(fx, tx, e) + (q < .5 ? 0 : 0), dir = (q < .5) === !wasIn ? 1 : -1; g.innerHTML = fig(X + (dir === 1 ? 0 : 0), dir, Math.sin(q * Math.PI) * 30); }, () => drawChair()); }
+    else drawChair(); };
+  const c = $('chC'); if (c) c.oninput = e => { st.c = e.target.value; };
+  $('chPanel').querySelectorAll('[data-si]').forEach(x => x.onclick = () => { const ta = $('chA'); if (ta) st.a = ta.value; st.si = +x.dataset.si; drawChair(); });
+  const ow = $('chOwn'); if (ow) ow.oninput = e => { st.own = e.target.value; };
+  const a = $('chAgain'); if (a) a.onclick = () => { st.step = 0; st.b = []; st.c = ''; st.noeLine = null; drawChair(); };
+  chairNoesis();
+}
+
+/* ---------- three dice, as in the room ---------- */
+const DICE_LOOK = [['#EFE6D2', '#9A7608', 'eye'], ['#C0483A', '#F4CF58', 'lock'], ['#3E64A8', '#F4CF58', 'clock']];
+const DICE_ICON = {
+  eye: k => `<path d="M-7.5 0q7.5-7.5 15 0q-7.5 7.5-15 0z" fill="none" stroke="${k}" stroke-width="1.6"/><circle r="2.6" fill="${k}"/>`,
+  lock: k => `<path d="M-3.6 -1v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="-5.5" y="-1" width="11" height="8" rx="1.5" fill="${k}"/>`,
+  clock: k => `<circle r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M0 -4V0h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>` };
+// A twelve-sided die resting on a flat edge: a decagon outline around a pentagonal face.
+function d12Die(x, y, r, i, face, locked) {
+  const [fill, ink, ic] = DICE_LOOK[i], rad = d => d * Math.PI / 180, pt = (a, rr) => `${(x + Math.cos(rad(a)) * rr).toFixed(1)},${(y + Math.sin(rad(a)) * rr).toFixed(1)}`;
+  const outer = Array.from({ length: 10 }, (_, q) => pt(-72 + q * 36, r)).join(' '), inner = Array.from({ length: 5 }, (_, q) => pt(-90 + q * 72, r * .56)).join(' ');
+  const spokes = Array.from({ length: 5 }, (_, q) => { const a = -90 + q * 72; return `<line x1="${(x + Math.cos(rad(a)) * r * .56).toFixed(1)}" y1="${(y + Math.sin(rad(a)) * r * .56).toFixed(1)}" x2="${(x + Math.cos(rad(a)) * r * .951).toFixed(1)}" y2="${(y + Math.sin(rad(a)) * r * .951).toFixed(1)}"/>`; }).join('');
+  const s = (r / 19 * .9).toFixed(3);
+  return `<polygon points="${outer}" fill="${fill}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><g stroke="var(--ink)" stroke-width="1.2" opacity=".5">${spokes}</g><polygon points="${inner}" fill="${fill}" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>`
+    + `<g transform="translate(${x} ${(y - r * .13).toFixed(1)}) scale(${s})">${DICE_ICON[ic](ink)}</g><text class="dn" x="${x}" y="${(y + r * .36).toFixed(1)}" text-anchor="middle" style="font:600 ${Math.round(r * .26)}px var(--sans);fill:${ink}">${face === null ? '?' : face + 1}</text>`
+    + (locked ? `<polygon points="${outer}" fill="none" stroke="var(--c)" stroke-width="4" stroke-linejoin="round" opacity=".9" transform="translate(${x} ${y}) scale(1.12) translate(${-x} ${-y})"/>` : ''); }
+function diceGeo() { const W = benchW('b-dice'), H = W < 520 ? 250 : 230, gap = Math.min(170, (W - 40) / 3), r = Math.min(46, gap * .32), y = H / 2 - 10; return { W, H, gap, r, y }; }
+function drawDice() {
+  const st = S.dc, b = $('b-dice'), { W, H, gap, r, y } = diceGeo();
+  let s = svgOpen(W, H, 'A felt tray with three twelve-sided dice: a viewpoint, a constraint and a time.') + `<rect class="M" x="8" y="8" width="${W - 16}" height="${H - 16}" rx="20"/><rect class="Q" x="22" y="22" width="${W - 44}" height="${H - 44}" rx="14"/>`;
+  DK.forEach((k, i) => { const x = W / 2 + (i - 1) * gap, f = st.f[i];
+    s += `<g class="die" data-i="${i}" tabindex="0" role="button" aria-pressed="${!!st.lock[i]}" aria-label="${esc(k)} die${f !== null ? `, showing ${f + 1}` : ''}${st.lock[i] ? ', locked' : ''}. Press to ${st.lock[i] ? 'unlock' : 'lock'} it.">
+      <ellipse cx="${x}" cy="${(y + r * .96).toFixed(1)}" rx="${(r * .8).toFixed(1)}" ry="4" fill="#000" opacity=".12"/><g class="dbody" data-c="${x} ${y}">${d12Die(x, y, r, i, f, st.lock[i])}</g>
+      <text class="s" x="${x}" y="${(y + r + 24).toFixed(1)}" text-anchor="middle">${esc(k.replace(/^A /, ''))}</text><text class="s" x="${x}" y="${(y + r + 42).toFixed(1)}" text-anchor="middle" style="fill:var(--c)">${st.lock[i] ? 'Locked' : ''}</text>
+      <circle class="ring" cx="${x}" cy="${y}" r="${r + 10}"/><circle class="hit" cx="${x}" cy="${y}" r="${r + 10}"/></g>`; });
+  b.innerHTML = s + '</svg>';
+  b.querySelectorAll('.die').forEach(g => { const i = +g.dataset.i; const f = () => { if (st.f[i] === null || st.busy) return; st.lock[i] = !st.lock[i]; drawDice(); const q = $('b-dice').querySelector(`.die[data-i="${i}"]`); q && q.focus(); };
+    g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { f(); e.preventDefault(); } }; });
+  dicePanel();
+}
+// A throw: each free die drops onto the felt from above, bounces lower each time (losing about half its
+// height), tumbles while it's moving, then rolls to a stop on a flat edge.
+function throwDice() {
+  const st = S.dc, b = $('b-dice'), free = [0, 1, 2].filter(i => !st.lock[i]); if (!free.length || st.busy) return;
+  const res = free.map(i => { let v; do v = rnd(12); while (v === st.f[i]); return v; });
+  const { r, y } = diceGeo();
+  if (RM()) { free.forEach((i, j) => st.f[i] = res[j]); st.thrown++; drawDice(); return; }
+  st.busy = true;
+  const sims = free.map((i, j) => ({ i, py: -(y + r + 40) - j * 22, vy: 0, px: -40 - Math.random() * 30, a: -150 - Math.random() * 200, w: 300 + Math.random() * 200, ground: false, done: false }));
+  const g = 2600, dt = 1 / 60; let t = 0;
+  const finish = () => { const els = [...b.querySelectorAll('.dbody')], from = sims.map(d => ({ px: d.px, a: d.a, to: Math.round(d.a / 36) * 36 }));
+    tween(180, q => sims.forEach((d, j) => { const el = els[d.i], [cx, cy] = el.dataset.c.split(' ').map(Number), f = from[j], e = easeIO(q);
+      el.setAttribute('transform', `translate(${(f.px * (1 - e)).toFixed(1)} 0) rotate(${(f.a + (f.to - f.a) * e).toFixed(1)} ${cx} ${cy})`); }),
+      () => { st.busy = false; free.forEach((i, j) => st.f[i] = res[j]); st.thrown++; drawDice(); }); };
+  const step = () => { t += dt;
+    sims.forEach(d => { if (d.done) return; const prev = d.px; d.px *= .955; const dx = d.px - prev;
+      d.vy += g * dt; d.py += d.vy * dt;
+      if (d.py >= 0) { d.py = 0; if (Math.abs(d.vy) > 160) { d.vy = -d.vy * .45; d.w *= .5; } else { d.vy = 0; d.ground = true; } }
+      // In the air it spins freely; on the felt it rolls, turning as far as it travels.
+      d.a += d.ground ? dx / r * 57.3 : d.w * dt;
+      if (d.ground && Math.abs(d.px) < .6) d.done = true; });
+    b.querySelectorAll('.dbody').forEach((el, i) => { const d = sims.find(s => s.i === i); if (!d) return; const [cx, cy] = el.dataset.c.split(' ').map(Number);
+      el.setAttribute('transform', `translate(${d.px.toFixed(1)} ${d.py.toFixed(1)}) rotate(${d.a.toFixed(1)} ${cx} ${cy})`);
+      if (!d.ground && Math.round(t * 60) % 5 === 0) { const tx = el.querySelector('.dn'); if (tx) tx.textContent = 1 + rnd(12); } });
+    if (sims.every(d => d.done) || t > 2.6) finish(); else requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ---------- the sieve: round, holding the batch; flagged laptops drop through ---------- */
+function drawSieve() {
+  const st = S.sv, b = $('b-sieve'), W = benchW('b-sieve'), narrow = W < 560;
+  const cell = narrow ? Math.max(5, (W - 110) / 37) : Math.min(9.5, (W - 170) / 37);
+  let pts = []; for (let j = -20; j <= 20; j++) for (let i = -20; i <= 20; i++) pts.push([i, j, Math.hypot(i, j)]);
+  pts.sort((p, q) => p[2] - q[2]); pts = pts.slice(0, 1000).sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+  const R = (Math.max(...pts.map(p => p[2])) + .8) * cell, cx = narrow ? W / 2 - 30 : W / 2 - 50, cy = R + cell * 2.2 + 18;
+  const faulty = new Set([37, 112, 205, 318, 402, 511, 577, 690, 803, 941]), miss = 941;
+  const falsePos = new Set(); { let x = 7; while (falsePos.size < 99) { x = (x * 137 + 59) % 1000; if (!faulty.has(x)) falsePos.add(x); } }
+  const by = cy + R + cell * 2 + 46, H = st.run ? by + 128 : cy + R + cell * 2 + 30;
+  const dot = (x, y, f, rr) => `<circle class="${f ? 'C' : 'L t'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}"${f ? '' : ' style="fill:var(--sheet)"'}/>`;
+  const rim = R + cell * 1.4, steel = 'fill:none;stroke:var(--ink);stroke-width:2';
+  let s = svgOpen(W, H, 'A round sieve holding a batch of 1,000 laptops. 10 have a faulty battery.') + `<rect class="M" x="8" y="8" width="${W - 16}" height="${H - 16}" rx="14"/>`;
+  // handle and hook ear
+  s += `<line x1="${cx + rim}" y1="${cy}" x2="${Math.min(W - 26, cx + rim + 120)}" y2="${cy}" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/><line x1="${cx + rim}" y1="${cy}" x2="${Math.min(W - 26, cx + rim + 120)}" y2="${cy}" stroke="#AEB6C0" stroke-width="9" stroke-linecap="round"/><circle cx="${Math.min(W - 30, cx + rim + 112)}" cy="${cy}" r="3" fill="var(--ink)"/>`;
+  s += `<path d="M${cx - rim} ${cy - 12}q-16 0-16 12t16 12" style="${steel};stroke-width:4"/>`;
+  s += `<clipPath id="svMesh"><circle cx="${cx}" cy="${cy}" r="${rim}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${rim}" fill="color-mix(in srgb,#AEB6C0 28%,var(--sheet))"/>`
+    + `<g clip-path="url(#svMesh)" stroke="var(--ink)" stroke-width=".6" opacity=".22">${Array.from({ length: Math.ceil(rim * 2 / 6) }, (_, q) => `<line x1="${cx - rim + q * 6}" y1="${cy - rim}" x2="${cx - rim + q * 6}" y2="${cy + rim}"/><line x1="${cx - rim}" y1="${cy - rim + q * 6}" x2="${cx + rim}" y2="${cy - rim + q * 6}"/>`).join('')}</g>`;
+  let dots = '', binF = '';
+  const flagged = [...faulty].filter(i => i !== miss).concat([...falsePos]), bc = 18, bcell = Math.min(12, (W - 60) / bc);
+  pts.forEach(([i, j], n) => { const f = faulty.has(n), fl = (f && n !== miss) || falsePos.has(n); if (st.run && fl) return; dots += dot(cx + i * cell, cy + j * cell, f, cell * .34); });
+  s += dots + `<circle cx="${cx}" cy="${cy}" r="${rim}" style="${steel};stroke-width:7"/><circle cx="${cx}" cy="${cy}" r="${rim}" fill="none" stroke="#C7CDD4" stroke-width="3.6"/>`;
+  if (st.run) { const bw = Math.min(300, W - 60);
+    s += `<path class="P" d="M${W / 2 - bw / 2} ${by}h${bw}l-24 90h-${bw - 48}z"/><text class="s" x="${W / 2}" y="${by + 112}" text-anchor="middle">Flagged by the test</text>`;
+    flagged.forEach((n, j) => { const [i, jj] = pts[n], x = W / 2 - bc * bcell / 2 + (j % bc) * bcell + bcell / 2, y = by + 12 + Math.floor(j / bc) * bcell + bcell / 2;
+      binF += `<g class="svF" data-dx="${(cx + i * cell - x).toFixed(1)}" data-dy="${(cy + jj * cell - y).toFixed(1)}">${dot(x, y, faulty.has(n), bcell * .34)}</g>`; });
+    s += `<g id="svBin">${binF}</g>`; }
+  b.innerHTML = s + '</svg>';
+  if (st.run && !st.seen) { st.seen = true; const gs = [...b.querySelectorAll('.svF')], n = gs.length;
+    const place = q => gs.forEach((g, j) => { const p = Math.max(0, Math.min(1, (q - j / n * .55) / .45)), e = p * p; g.setAttribute('transform', `translate(${(+g.dataset.dx * (1 - e)).toFixed(1)} ${(+g.dataset.dy * (1 - e)).toFixed(1)})`); });
+    if (RM()) place(1); else { place(0); const t0 = performance.now(); requestAnimationFrame(function f(t) { const q = Math.min(1, (t - t0) / 1600); place(q); if (q < 1) requestAnimationFrame(f); }); } }
+  svPanel();
+}
+
+/* ---------- the veil: curtains on a rod, two cases, and a random seat each time ---------- */
+const VCASE = [
+  { tab: 'The footbridge', intro: 'A trolley will kill five people on the track unless a large stranger on the footbridge is pushed in front of it by the person beside him. Seven people; you\'ll be one of them, chosen at random.',
+    q: 'Which rule do you want in place before you know who you are?', opts: ['Push: the five live', 'Don\'t push: the stranger lives'],
+    seatOf: s => s < 5 ? 'track' : s === 5 ? 'stranger' : 'pusher',
+    after: { track: ['You\'re one of the five on the track, and the trolley is coming.', 'Should the stranger be pushed?', ['Yes, push him', 'No']],
+      stranger: ['You\'re the large stranger on the footbridge.', 'Should you be pushed to save the five?', ['Yes', 'No']],
+      pusher: ['You\'re on the footbridge beside the stranger. Pushing him would save the five.', 'Do you push him?', ['Yes, push', 'No']] },
+    odds: 'Behind the veil you had a 5 in 7 chance of being on the track.',
+    src: 'In Huang, Greene and Bazerman\'s 2019 studies, people who answered the veil question first said yes to the footbridge 37% of the time, against 21% for people who never saw the veil. The effect came from wanting to stay consistent with the earlier answer.' },
+  { tab: 'The town\'s income', intro: 'A town of seven is choosing how to share what it earns. Rule A gives the highest average income, with no floor: the poorest get very little. Rule B guarantees everyone a decent floor, and the average is a little lower. You\'ll be one of the seven, chosen at random.',
+    q: 'Which rule do you want before you know which earner you are?', opts: ['Rule A: the highest average', 'Rule B: a floor for everyone'],
+    inc: [[8, 16, 28, 40, 58, 84, 150], [30, 32, 36, 44, 54, 70, 110]],
+    odds: 'Rule A averages $55k; rule B averages $54k. Behind the veil, each seat was equally likely.',
+    src: 'Frohlich, Oppenheimer and Eavey ran this choice in the lab with real money (British Journal of Political Science, 1987). Groups deciding behind a veil overwhelmingly chose the highest average with a floor under it, rather than either extreme.' } ];
+const vFig = (x, y, s, you) => `<g><circle class="${you ? 'C' : 'P'}" cx="${x}" cy="${y - 30 * s}" r="${8 * s}"/><path class="${you ? 'C' : 'P'}" d="M${x - 11 * s} ${y}q0 -22 ${11 * s} -22q${11 * s} 0 ${11 * s} 22z"/></g>`;
+const vYou = (x, y) => `<g><text class="s" x="${x}" y="${y - 12}" text-anchor="middle" style="font-weight:600;fill:var(--c,var(--ink))">You</text><path d="M${x} ${y - 8}v10m-4 -4l4 4l4 -4" stroke="var(--ink)" stroke-width="1.6" fill="none"/></g>`;
+function drawVeil() {
+  const st = S.vl; if (st.ci === undefined) st.ci = 0; if (st.seat === undefined) st.seat = Math.floor(Math.random() * 7);
+  const b = $('b-veil'), W = benchW('b-veil'), H = 300, mid = W / 2, plum = '#7E4E78', C = VCASE[st.ci];
+  if (st.ci === 0) {
+    drawVeilOld();
+    const svg = b.querySelector('svg');
+    if (st.step >= 1 && svg) { const ty = 236, bx = W * .62;
+      if (C.seatOf(st.seat) !== 'pusher') { const y = svg.querySelector('.you'); if (y) { y.querySelectorAll('.C').forEach(e => e.setAttribute('class', 'P')); const t = y.querySelector('text'); t && t.remove(); }
+        const p = st.seat < 5 ? [W * .2 + st.seat * Math.min(34, W * .06) + 40, ty - 4 - 42] : [bx - 22, 118 - 52];
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = (st.seat < 5 ? vFig(p[0], ty - 4, 1, true) : vFig(bx - 22, 118, 1.25, true)) + vYou(p[0], p[1]); svg.appendChild(g); }
+    }
+  } else {
+    const inc = C.inc[st.v === null ? 0 : st.v], gy = 250, gap = Math.min(70, (W - 60) / 7), x0 = mid - gap * 3, max = 150;
+    let s = svgOpen(W, H, st.step >= 1 ? `Seven people standing on stacks of coins, one per income. You are the one earning $${inc[st.seat]}k.` : 'Seven people in a town, each on a stack of coins for their income. You will be one of them.') + `<rect class="M" x="8" y="8" width="${W - 16}" height="${H - 16}" rx="14"/><line class="L" x1="20" y1="${gy}" x2="${W - 20}" y2="${gy}"/>`;
+    inc.forEach((v, i) => { const x = x0 + i * gap, h = 12 + v / max * 130, top = gy - h, you = st.step >= 1 && i === st.seat;
+      for (let y = gy; y > top + 1; y -= 7) s += `<ellipse cx="${x}" cy="${y - 3}" rx="${gap * .3}" ry="3.6" fill="#D9B36A" stroke="var(--ink)" stroke-width="1"/>`;
+      s += vFig(x, top - 4, .9, you) + `<text class="s" x="${x}" y="${gy + 18}" text-anchor="middle">$${v}k</text>` + (you ? vYou(x, top - 40) : ''); });
+    b.innerHTML = s + `<rect id="veilCloth" x="0" y="0" width="0" height="0"/></svg>`;
+  }
+  if (st.step >= 1) { veilPanel(); return; }
+  const svg = b.querySelector('svg'); let c = $('veilCloth');
+  if (!c) { c = document.createElementNS('http://www.w3.org/2000/svg', 'g'); c.id = 'veilCloth'; svg.appendChild(c); }
+  if (c.tagName.toLowerCase() === 'rect') { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'veilCloth'; c.replaceWith(g); c = g; }
+  const curtain = (x0, x1) => { const w = Math.abs(x1 - x0), n = Math.max(5, Math.round(w / 34)); let top = `M${x0} 30`;
+    for (let q = 1; q <= n; q++) top += `L${(x0 + (x1 - x0) * (q - .5) / n).toFixed(1)} 37L${(x0 + (x1 - x0) * q / n).toFixed(1)} 30`;
+    let folds = ''; for (let q = 1; q < n; q++) { const fx = x0 + (x1 - x0) * q / n; folds += `<path d="M${fx.toFixed(1)} 34C${(fx + 6).toFixed(1)} 120 ${(fx - 5).toFixed(1)} 200 ${(fx + 3).toFixed(1)} ${H - 18}" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`; }
+    return `<g class="vc" data-x="${x0}"><path d="${top}L${x1} ${H - 16}Q${(x0 + x1) / 2} ${H - 8} ${x0} ${H - 16}Z" fill="${plum}" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>${folds}</g>`; };
+  c.innerHTML = curtain(14, mid + 4) + curtain(W - 14, mid - 4)
+    + `<rect x="8" y="20" width="${W - 16}" height="10" rx="5" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.6"/><circle cx="10" cy="25" r="8" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${W - 10}" cy="25" r="8" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.6"/>`
+    + `<line x1="${W - 34}" y1="30" x2="${W - 34}" y2="150" stroke="#B58A3E" stroke-width="2.4"/><path d="M${W - 40} 150h12l3 22h-18z" fill="#B58A3E" stroke="var(--ink)" stroke-width="1.4"/>`
+    + `<g class="vt"><text class="big" x="${mid}" y="${H / 2 - 6}" text-anchor="middle" style="fill:#F3EBDD">Which one are you?</text><text class="s" x="${mid}" y="${H / 2 + 20}" text-anchor="middle" style="fill:#F3EBDD">${W < 480 ? 'You could be any of the seven.' : 'Behind the veil you could be any of the seven.'}</text></g>`;
+  c.removeAttribute('transform');
+  veilPanel();
+}
+function veilPanel() {
+  const st = S.vl, C = VCASE[st.ci || 0], P = $('vlPanel'); let h = '';
+  const sw = (id, val, o) => `<div class="switch" role="radiogroup" aria-label="Your choice">${o.map((t, i) => `<button class="btn" role="radio" aria-checked="${val === i}" aria-pressed="${val === i}" data-${id}="${i}">${esc(t)}</button>`).join('')}</div>`;
+  let after;
+  if (st.ci === 1) { const inc = C.inc[st.v === null ? 0 : st.v], v = inc[st.seat], rank = st.seat === 0 ? 'the lowest earner' : st.seat === 6 ? 'the highest earner' : st.seat < 3 ? 'below the middle' : st.seat > 3 ? 'above the middle' : 'right in the middle';
+    after = [`You're ${rank}: under the rule you picked, you earn $${v}k a year. Under the other rule you'd earn $${C.inc[1 - (st.v || 0)][st.seat]}k.`, 'Which rule do you want now?', ['Rule A', 'Rule B']]; }
+  else after = C.after[C.seatOf(st.seat)];
+  if (st.step === 0) h = `<div class="chips" role="group" aria-label="Case">${VCASE.map((x, i) => `<button class="btn" data-vc="${i}" aria-pressed="${(st.ci || 0) === i}">${esc(x.tab)}</button>`).join('')}</div><p>${esc(C.intro)}</p><p class="say">${esc(C.q)}</p>${sw('v', st.v, C.opts)}<div class="ctrl"><button class="btn go" id="vlLift"${st.v === null ? ' disabled' : ''}>Pull the cord and draw back the veil</button></div>`;
+  else if (st.step === 1) h = `<p>${esc(after[0])}</p><p class="say">${esc(after[1])}</p>${sw('f', st.f, after[2])}<div class="ctrl"><button class="btn go" id="vlDone"${st.f === null ? ' disabled' : ''}>Compare my two answers</button></div>`;
+  else { const same = st.v === st.f;
+    h = `<p class="say">${same ? 'Your two answers match.' : 'Your two answers differ.'}</p><p>Behind the veil you chose "${esc(C.opts[st.v])}". Once you knew your seat you said "${esc(after[2][st.f])}". ${same ? 'Knowing where you stand didn\'t change what you thought was fair.' : 'Knowing where you stand changed what you thought was fair.'}</p><p class="src">${esc(C.odds)}</p><p class="src">${esc(C.src)}</p><p class="say">Where are you setting a rule right now that you'd judge differently if you didn't know your seat?</p><div class="ctrl"><button class="btn" id="vlAgain">Lower the veil: new seat</button><button class="btn" id="vlOther">Try ${esc(VCASE[1 - (st.ci || 0)].tab.toLowerCase())}</button></div>`; }
+  P.innerHTML = h;
+  P.querySelectorAll('[data-vc]').forEach(x => x.onclick = () => { st.ci = +x.dataset.vc; st.v = null; drawVeil(); });
+  P.querySelectorAll('[data-v]').forEach(x => x.onclick = () => { st.v = +x.dataset.v; veilPanel(); });
+  P.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { st.f = +x.dataset.f; veilPanel(); });
+  const l = $('vlLift'); if (l) l.onclick = () => { const c = $('veilCloth');
+    const open = q => { if (!c) return; c.querySelectorAll('.vc').forEach(g => { const x = +g.dataset.x, s = 1 - .82 * easeIO(q); g.setAttribute('transform', `translate(${x} 0) scale(${s.toFixed(3)} 1) translate(${-x} 0)`); }); const t = c.querySelector('.vt'); if (t) t.setAttribute('opacity', (1 - q).toFixed(2)); };
+    tween(600, open, () => { st.step = 1; drawVeil(); }); };
+  const d = $('vlDone'); if (d) d.onclick = () => { st.step = 2; veilPanel(); };
+  const reset = ci => { st.ci = ci; st.step = 0; st.v = null; st.f = null; st.seat = Math.floor(Math.random() * 7); drawVeil(); };
+  const a = $('vlAgain'); if (a) a.onclick = () => reset(st.ci || 0);
+  const o = $('vlOther'); if (o) o.onclick = () => reset(1 - (st.ci || 0));
+}
+</script>
+<style>
+/* The iceberg: a berg in water. The top layer sits above the waterline; the rest are under it. */
+.berg .sea { background: linear-gradient(color-mix(in srgb, #4F86A8 30%, transparent), color-mix(in srgb, #4F86A8 55%, transparent)); border-top: 2px dashed #4F86A8; }
+.berg .row { background: none; border: 0; isolation: isolate; }
+.berg .row::before, .berg .row::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: -7%; right: -7%; z-index: -1; clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); }
+.berg .row::before { background: var(--ink); }
+.berg .row::after { background: #D6EBF2; top: 0; bottom: 0; left: calc(-7% + 2px); right: calc(-7% + 2px); }
+.berg .row.above::after { background: #F4FAFC; }
+.berg .row:nth-child(2) { width: 40%; } .berg .row:nth-child(3) { width: 58%; } .berg .row:nth-child(4) { width: 74%; } .berg .row:nth-child(5) { width: 88%; }
+.berg .row.above::before, .berg .row.above::after { clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+.berg .row { align-items: center; text-align: center; } .berg .row .slot { justify-content: center; }
+.berg .row .rl { color: #2E4A5C; }
+html.room-night .berg .row .rl { color: #2E4A5C; }
+/* The ladder: wooden rails, like the library ladder in the room. */
+.ladder::before, .ladder::after { background: #B07A43; border-color: var(--ink); }
+.ladder .row { border-color: var(--ink); background: color-mix(in srgb, #B07A43 14%, var(--sheet)); }
+</style>

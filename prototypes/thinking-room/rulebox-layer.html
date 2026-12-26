@@ -1,0 +1,82 @@
+<!-- The rule box, laid out so nothing overlaps and the order is clear: numbered steps
+     (set the numbers, say what you expect, pull, read the lamp) with the current one lit.
+     Same rules, coins, proof round and library as the original; only the layout and the
+     step markers are new. -->
+<script>
+function drawRB() {
+  const r = S.r, b = $('b-rule'), W = benchW('b-rule'), narrow = W < 600;
+  const H = narrow ? 516 : 344;
+  const dw = 62, dh = 108, gap = 80, dy = 84;
+  const dx0 = narrow ? Math.round(W / 2 - gap - dw / 2) : 46;
+  // Wide: numbers | expect switch over lamps | lever. Narrow: numbers, then switch, then lamps beside the lever.
+  const levX = narrow ? Math.min(W - 52, Math.round(W / 2 + 100)) : W - 84, levY = narrow ? 430 : 250;
+  const mid = Math.round((dx0 - 18 + 3 * gap - gap + dw + 36 + levX - 44) / 2);
+  const togX = narrow ? Math.round(W / 2 - 42) : mid - 42, togY = narrow ? 262 : 108;
+  const lampX = narrow ? Math.max(40, Math.round(W / 2 - 130)) : mid - 39, lampY = narrow ? 398 : 226;
+  const left = COINS[r.lvl] - r.tests.filter(t => t.expect !== null).length, cN = COINS[r.lvl];
+  const cx0 = 28, cy = H - 36, cStep = narrow ? Math.min(22, (W - 160) / cN) : 20;
+  let coins = ''; for (let i = 0; i < cN; i++) { const x = cx0 + i * cStep; coins += `<g class="coin${i < left ? '' : ' spent'}"><circle class="${i < left ? 'C' : 'H'}" cx="${x + 8}" cy="${cy}" r="7.5" ${i < left ? '' : 'opacity=".55"'}/>${i < left ? `<circle class="L t" cx="${x + 8}" cy="${cy}" r="4.5"/>` : ''}</g>`; }
+  // Which step you're on.
+  const stepNow = () => r.lamp !== null && r.lamp !== undefined ? 4 : r.guess !== null ? 3 : (r.touched || r.phase === 'proof') ? 2 : 1, step = stepNow();
+  const badge = (n, x, y, t, anchor = 'start') => { const on = n === step, done = n < step;
+    return `<g data-n="${n}" class="rb-step${on ? ' on' : ''}${done ? ' done' : ''}"><circle cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" class="n">${n}</text><text x="${anchor === 'end' ? x - 17 : x + 17}" y="${y + 4.5}" text-anchor="${anchor}" class="t">${t}</text></g>`; };
+  const panelW = 3 * gap - gap + dw + 36;
+  b.innerHTML = svgOpen(W, H, 'The rule box: three number wheels, a switch for what you expect, a lever and two lamps.') +
+  `<rect class="M" x="8" y="10" width="${W - 16}" height="${H - 20}" rx="14"/>${screw(22, 24)}${screw(W - 22, 24)}${screw(22, H - 24)}${screw(W - 22, H - 24)}
+  <rect class="P" x="${dx0 - 18}" y="${dy - 30}" width="${panelW}" height="${dh + 56}" rx="10"/>
+  <g id="rbD0"></g><g id="rbD1"></g><g id="rbD2"></g>
+  <rect class="Q" x="${cx0 - 6}" y="${cy - 16}" width="${cN * cStep + 28}" height="32" rx="16"/>${coins}
+  <text class="s" x="${cx0 + cN * cStep + 32}" y="${cy + 4}">${left} test${left === 1 ? '' : 's'} left</text>
+  <g id="rbLamps" transform="translate(${lampX} ${lampY})">
+   <circle class="M" cx="0" cy="0" r="28"/><circle id="lpY" class="Q" cx="0" cy="0" r="20"/>${knurl(0, 0, 28, 24)}
+   <circle class="M" cx="78" cy="0" r="28"/><circle id="lpN" class="Q" cx="78" cy="0" r="20"/>${knurl(78, 0, 28, 24)}
+   <path class="L t" d="M-9 -8a13 13 0 0 1 9 -5M69 -8a13 13 0 0 1 9 -5"/>
+   <text class="s" x="0" y="46" text-anchor="middle">Fits</text><text class="s" x="78" y="46" text-anchor="middle">Doesn't fit</text></g>
+  <g id="rbTog" transform="translate(${togX} ${togY})" tabindex="0" role="radiogroup" aria-label="What you expect before the test">
+   <rect class="P" x="-18" y="-16" width="120" height="44" rx="22"/><circle class="Q" id="togNub" cx="42" cy="6" r="15"/>
+   <text class="s" x="-12" y="46">Fits</text><text class="s" x="102" y="46" text-anchor="end">Won't</text>
+   <rect class="ring" x="-22" y="-20" width="128" height="52" rx="26"/>
+   <rect class="hit" x="-18" y="-16" width="60" height="44" id="togY"/><rect class="hit" x="42" y="-16" width="60" height="44" id="togN"/></g>
+  <g id="rbLev" transform="translate(${levX} ${levY})" tabindex="0" role="button" aria-label="Pull the lever to test">
+   <rect class="M" x="-34" y="-8" width="68" height="40" rx="8"/>${screw(-24, 22, 2.4)}${screw(24, 22, 2.4)}
+   <g id="levArm" style="transform-origin:0px 6px;transform:rotate(-24deg);transition:transform var(--t1) var(--ease)"><rect class="P" x="-5" y="-104" width="10" height="110" rx="5"/><circle class="C" cx="0" cy="-108" r="16"/><circle class="L t" cx="-5" cy="-113" r="5"/></g>
+   <circle class="Q" cx="0" cy="6" r="9"/>
+   <rect class="ring" x="-40" y="-132" width="80" height="168" rx="12"/><rect class="hit" x="-40" y="-132" width="80" height="168"/></g>
+  ${badge(1, dx0 - 6, dy - 50, 'Set your numbers')}
+  ${badge(2, togX - 10, togY - 38, 'What do you expect?')}
+  ${levX + 90 < W ? badge(3, levX + 30, levY - 54, 'Pull') : badge(3, levX - 8, levY - 154, 'Pull', 'end')}
+  ${badge(4, lampX - 14, lampY - 46, 'Read the lamp')}
+  </svg>`;
+  const svg = b.querySelector('svg'), locked = () => r.phase !== 'test';
+  ['a', 'b', 'c'].forEach((k, i) => drum(svg, $('rbD' + i), { x: dx0 + i * gap, y: dy, w: dw, h: dh, min: 0, max: 99, label: ['First', 'Second', 'Third'][i] + ' number', get: () => r.v[i], set: v => { r.v[i] = v; r.lamp = null; r.touched = true; lamps(); steps(); }, disabled: locked }));
+  const steps = () => { const s = stepNow(); b.querySelectorAll('.rb-step').forEach(g => { const n = +g.dataset.n; g.classList.toggle('on', n === s); g.classList.toggle('done', n < s); }); };
+  const tog = () => { const n = $('togNub'); const x = r.guess === true ? 2 : r.guess === false ? 82 : 42; n.setAttribute('cx', x); n.setAttribute('class', r.guess === null ? 'Q' : 'C'); };
+  const setG = g => { r.guess = g; r.lamp = null; tog(); lamps(); steps(); };
+  $('togY').onclick = () => setG(true); $('togN').onclick = () => setG(false);
+  $('rbTog').onkeydown = e => { if (e.key === 'ArrowLeft') { setG(true); e.preventDefault(); } if (e.key === 'ArrowRight') { setG(false); e.preventDefault(); } };
+  const lamps = () => { $('lpY').setAttribute('class', r.lamp === true ? 'C' : 'Q'); $('lpN').setAttribute('class', r.lamp === false ? 'C' : 'Q'); $('lpY').style.setProperty('--c', 'var(--good)'); $('lpN').style.setProperty('--c', 'var(--bad)'); };
+  tog(); lamps();
+  const pull = () => {
+    if (r.phase === 'test' && left <= 0) { say('rbMsg', 'You have no tests left. Prove the rule, or ask to see it.'); return; }
+    if (r.guess === null) { say('rbMsg', 'Step 2 first: flip the switch to whether you expect these numbers to fit.'); $('rbTog').focus(); return; }
+    const arm = $('levArm'); arm.style.transform = 'rotate(30deg)';
+    setTimeout(() => { const fits = rule(r.id)[3](...r.v); r.lamp = fits; lamps();
+      if (r.phase === 'test') r.tests.push({ v: r.v.slice(), expect: r.guess, fits });
+      else if (r.phase === 'proof') { const p = r.proof[r.pi]; p.pred = r.guess; }
+      setTimeout(() => { arm.style.transform = 'rotate(-24deg)';
+        if (r.phase === 'proof') { if (r.pi < r.proof.length - 1) { r.pi++; r.v = r.proof[r.pi].v.slice(); r.guess = null; r.lamp = null; } else { const right = r.proof.filter(q => q.pred === q.fits).length; if (right === r.proof.length) { r.phase = 'done'; S.lib[r.id] = { cracked: true, tests: r.tests.length }; store.set(S.lib); } else { r.phase = 'missed'; r.right = right; } } }
+        else r.guess = null;
+        setTimeout(drawRB, RM() ? 0 : 420); }, RM() ? 0 : 420); }, RM() ? 0 : 170); };
+  $('rbLev').onclick = pull; $('rbLev').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { pull(); e.preventDefault(); } };
+  rbPanel();
+}
+</script>
+<style>
+#b-rule .rb-step circle { fill: var(--sheet); stroke: var(--line); stroke-width: 1.5; }
+#b-rule .rb-step .n { font-size: 13px; font-weight: 600; fill: var(--quiet); }
+#b-rule .rb-step .t { font-size: 13px; fill: var(--quiet); }
+#b-rule .rb-step.on circle { fill: var(--c); stroke: var(--c); }
+#b-rule .rb-step.on .n { fill: var(--paper); }
+#b-rule .rb-step.on .t { fill: var(--ink); font-weight: 600; }
+#b-rule .rb-step.done { opacity: .55; }
+</style>

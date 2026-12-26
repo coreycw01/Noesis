@@ -16,7 +16,11 @@ export const CHUNK_RECOVERY_SCRIPT = String.raw`
     function reveal() {
       if (document.querySelector('.noesis-app')) return;
       var notice = document.getElementById('noesis-startup-retry');
-      if (notice) notice.hidden = false;
+      if (!notice) return;
+      notice.hidden = false;
+      // Works before, or without, the app's own code.
+      var button = document.getElementById('noesis-startup-retry-button');
+      if (button) button.onclick = function () { window.location.reload(); };
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', reveal, { once: true });

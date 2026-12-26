@@ -73,6 +73,21 @@ export function MarkupSurface({ text, marks, onAddMark, onSelect, disabled, labe
   const [range, setRange] = useState<{ start: number; end: number } | null>(null);
   const [sentenceIndex, setSentenceIndex] = useState<number | null>(null);
   const [sentencePickerOpen, setSentencePickerOpen] = useState(false);
+  // A new mark is drawn on like a highlighter: the wash crosses the words once.
+  // Marks already there when the passage opens stay still.
+  const seen = useRef<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<string[]>([]);
+  useEffect(() => {
+    const ids = marks.map((mark) => mark.id);
+    const before = seen.current;
+    seen.current = new Set(ids);
+    if (!before) return;
+    const added = ids.filter((id) => !before.has(id));
+    if (!added.length) return;
+    setFresh(added);
+    const timer = window.setTimeout(() => setFresh([]), 700);
+    return () => window.clearTimeout(timer);
+  }, [marks]);
 
   const offsetsOf = useCallback(() => {
     const element = passage.current;
@@ -150,6 +165,7 @@ export function MarkupSurface({ text, marks, onAddMark, onSelect, disabled, labe
       <p ref={passage} className="noesis-markup__text">
         {segments(text, marks).map((segment) => {
           const inner = segment.kinds[segment.kinds.length - 1];
+          const swept = fresh.length > 0 && marks.some((mark) => fresh.includes(mark.id) && mark.start <= segment.start && mark.end >= segment.end);
           const style: React.CSSProperties = {};
           if (inner) style.background = `hsl(var(--kind-${markKind(inner).tone}) / .2)`;
           if (segment.kinds.length) {
@@ -162,8 +178,8 @@ export function MarkupSurface({ text, marks, onAddMark, onSelect, disabled, labe
             ].join(', ');
             style.backgroundRepeat = 'no-repeat';
             style.backgroundSize = [
-              ...(inner ? ['100% 100%'] : []),
-              ...segment.kinds.map(() => '100% 2px'),
+              ...(inner ? ['var(--mark-sweep, 100%) 100%'] : []),
+              ...segment.kinds.map(() => 'var(--mark-sweep, 100%) 2px'),
             ].join(', ');
             style.backgroundPosition = [
               ...(inner ? ['0 0'] : []),
@@ -171,7 +187,7 @@ export function MarkupSurface({ text, marks, onAddMark, onSelect, disabled, labe
             ].join(', ');
             style.background = undefined;
           }
-          return <span key={`${segment.start}-${segment.end}`} style={style} title={segment.kinds.length > 1 ? `${segment.kinds.length} marks: ${segment.kinds.map((kind) => markKind(kind).label).join(', ')}` : undefined}>{text.slice(segment.start, segment.end)}</span>;
+          return <span key={`${segment.start}-${segment.end}`} style={style} className={swept ? 'noesis-mark-fresh' : undefined} title={segment.kinds.length > 1 ? `${segment.kinds.length} marks: ${segment.kinds.map((kind) => markKind(kind).label).join(', ')}` : undefined}>{text.slice(segment.start, segment.end)}</span>;
         })}
       </p>
       </div>

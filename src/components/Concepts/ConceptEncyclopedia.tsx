@@ -1,10 +1,12 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { workspaceScrollBehavior } from '@/lib/appearance';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
 import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
@@ -48,12 +50,16 @@ import { Pill, PillRow } from '@/components/ui/pill';
 import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConceptBoundaryBench } from '@/components/Concepts/ConceptBoundaryBench';
 import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
+import { BroaderDefinition } from '@/components/Concepts/BroaderDefinition';
+import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTIONS } from '@/lib/collection-pages';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { DetailLabel } from '@/components/shared/PageHeader';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -342,11 +348,15 @@ function ConceptRelationPicker({ label, choices, onPick }: {
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useEntityViewPreference('concepts');
+  // Cards, Split or Dictionary, and the page's own settings (⋯ beside the title).
+  const collectionView = useCollectionView('concepts');
+  const viewMode = collectionView.view === 'list' ? 'table' : 'cards';
   // The prototype's list-and-detail split is the default way to browse concepts.
-  const [cardLayout, setCardLayout] = usePersistentView<'split' | 'cards'>('noesis:concepts-card-layout', 'split', ['split', 'cards']);
   const [conceptOrder, setConceptOrder] = usePersistentView('noesis:concept-sort', 'auto', ['auto', 'name', 'newest', 'connected'] as const);
-  const splitView = cardLayout === 'split';
+  const splitView = collectionView.view === 'split';
+  // The drag hint on the boundary map shows until the first concept is dropped on it.
+  const [draggedOnce, setDraggedOnce] = useState(() => readBrowserPreference('noesis:concepts-boundary-dragged') === '1');
+  const markDragged = () => { if (!draggedOnce) { setDraggedOnce(true); writeBrowserPreference('noesis:concepts-boundary-dragged', '1'); } };
   const [previewName, setPreviewName] = useState<string | null>(null);
   const [listView, setListView] = useState<ConceptListView>('all');
   const [localSelectedName, setSelectedName] = useState<string | null>(null);
@@ -400,7 +410,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
       const repairFlags = conceptRepairFlags({ concept: conceptDoc, related, diagnosis, connectionCount, lastActiveAt, possibleDuplicates });
       const maturity = conceptMaturityScore({ concept: conceptDoc, related, repairFlags });
       const attentionReason = conceptAttentionReason(conceptDoc, related.beliefs.length);
-      const searchText = `${name} ${conceptDoc.description || ''} ${(conceptDoc.aliases || []).join(' ')} ${(conceptDoc.notSameAs || []).join(' ')} ${(conceptDoc.examples || []).join(' ')} ${(conceptDoc.counterexamples || []).join(' ')} ${JSON.stringify(related)}`.toLowerCase();
+      const searchText = `${name} ${conceptDoc.description || ''} ${conceptDoc.broaderDefinition || ''} ${(conceptDoc.aliases || []).join(' ')} ${(conceptDoc.notSameAs || []).join(' ')} ${(conceptDoc.examples || []).join(' ')} ${(conceptDoc.counterexamples || []).join(' ')} ${JSON.stringify(related)}`.toLowerCase();
       const matchesSearch = !search || searchText.includes(search.toLowerCase());
       const matchesView =
         listView === 'all' ||
@@ -827,6 +837,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 itemMemory: [
                   `Concept: ${concept.name}`,
                   `Working definition: ${concept.description || 'Not defined.'}`,
+                  ...(concept.broaderDefinition ? [`Broader definition: ${concept.broaderDefinition}`] : []),
                   `Aliases: ${(concept.aliases || []).join('; ') || 'None recorded.'}`,
                   `Not the same as: ${(concept.notSameAs || []).join('; ') || 'None recorded.'}`,
                   `Examples: ${(concept.examples || []).join('; ') || 'None recorded.'}`,
@@ -879,6 +890,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <p className="whitespace-pre-wrap break-words font-body text-lg leading-relaxed">{concept?.description || 'No definition yet.'}</p>
             )}
             {concept?.definitionProvenance && <AiProvenanceBadge provenance={concept.definitionProvenance} target={conceptReviewTarget(concept.id, 'description', concept.definitionProvenance.provenanceId)} title="Concept definition" />}
+            {concept && <div className="mt-4"><BroaderDefinition key={concept.id} value={concept.broaderDefinition} onSave={(broaderDefinition) => onUpdateConcept({ ...concept, broaderDefinition })} /></div>}
             </RecordSection>
             </>),
             'con-tools': (<>
@@ -1098,15 +1110,16 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         mobileActionsInToolbar
         description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
         actions={
-          <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 shadow-md shadow-accent/20 rounded-full h-9">
-            <Plus className="size-4 mr-1.5" /> New Concept
-          </Button>
+          <CreateButton label="New concept" onClick={() => openEditor()} />
         }
+        collection={COLLECTIONS.concepts}
+        menu={<CollectionMenu state={collectionView} />}
+        showRecent={collectionView.showRecent}
       />
 
       <FilterToolbar
         search={search}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="New concept" title="New concept"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New concept" onClick={() => openEditor()} />}
         onSearchChange={setSearch}
         searchPlaceholder="Search concepts, aliases, boundaries..."
         searchLabel="Search concepts"
@@ -1120,16 +1133,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         onClear={clearConceptFilters}
         clearDisabled={!conceptFiltersActive}
         viewControlMobileRow
-        viewControl={<ViewModeToggle
-          label="Concept layout"
-          showLabels
-          value={viewMode === 'table' ? 'list' : splitView ? 'split' : 'grid'}
-          modes={['grid', 'split', 'list']}
-          onChange={value => {
-            if (value !== 'list') setCardLayout(value === 'split' ? 'split' : 'cards');
-            setViewMode(value === 'list' ? 'table' : 'cards');
-          }}
-        />}
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-6"
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -1198,9 +1202,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         const candidates = conceptRows.filter(row => conceptKey(row.name) !== conceptKey(target.name));
         const candidateFor = (id: string) => candidates.find(row => row.concept.id === id);
         const save = async (patch: Partial<Concept>) => {
-          if (savingSplitConcepts.current.has(target.id)) return;
+          if (savingSplitConcepts.current.has(target.id)) return false;
           savingSplitConcepts.current.add(target.id);
-          try { await onUpdateConcept({ ...target, ...patch, dateUpdated: new Date().toISOString() }); }
+          try { return await onUpdateConcept({ ...target, ...patch, dateUpdated: new Date().toISOString() }); }
           finally { savingSplitConcepts.current.delete(target.id); }
         };
         const addRelation = (field: typeof SPLIT_RELATION_ZONES[number]['field'], id: string) => {
@@ -1241,9 +1245,12 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 <div className="mt-3"><ConceptConnectionStrip related={current.related} /></div>
                 <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
               </article>
+              {target.description?.trim() && <ConceptCaliper key={`${target.id}:${target.description}`} definition={target.description} onSave={async (description) => { await save({ description }); }} />}
+              <BroaderDefinition key={target.id} value={target.broaderDefinition} onSave={(broaderDefinition) => save({ broaderDefinition })} />
               <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
                 <div className="grid min-w-0 gap-2">
-                  <ConceptBoundaryMap concept={target} onDropConcept={addExample} />
+                  {!draggedOnce && candidates.length > 0 && <p className="noesis-boundary-hint">Drag a concept from the list onto the map to set it inside or outside.</p>}
+                  <ConceptBoundaryMap concept={target} onDropConcept={(zone, id) => { markDragged(); addExample(zone, id); }} />
                   {candidates.length > 0 && <select aria-label="Add a boundary example without dragging" className="noesis-relations__pick w-full min-w-0" value="" onChange={(event) => {
                     const [zone, ...id] = event.target.value.split(':');
                     if (CONCEPT_BOUNDARY_ZONES.some(entry => entry.id === zone)) addExample(zone as BoundaryZone, id.join(':'));
@@ -1332,6 +1339,11 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               </p>
 
               <div className="mt-auto border-t border-border/30 pt-3">
+                <svg className="noesis-concept-caliper" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true">
+                  <rect className="noesis-concept-caliper__beam" x="4" y="3" width="192" height="5" rx="1" />
+                  <path className="noesis-concept-caliper__jaw" d="M4 1 h6 v14 l-3 3 l-3 -3 z" />
+                  <g className="noesis-concept-caliper__slider"><path className="noesis-concept-caliper__jaw" d="M11 1 h6 v14 l-3 3 l-3 -3 z" /></g>
+                </svg>
                 <ConceptConnectionStrip related={related} />
               </div>
             </Card>

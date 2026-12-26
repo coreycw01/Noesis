@@ -82,7 +82,8 @@ export type WorkToolKind =
   | 'timeline'
   | 'venn_diagram'
   | 'comparison_matrix'
-  | 'causal_chain';
+  | 'causal_chain'
+  | 'argument_spine';
 
 export interface WorkToolData {
   fields: Record<string, string>;
@@ -149,6 +150,12 @@ export type RecordingType = 'video' | 'audio' | 'screen';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type AccentTheme = 'violet' | 'sage' | 'blue' | 'amber' | 'rose' | 'mono';
 export type HeaderFont = 'editorial' | 'literary' | 'classic' | 'modern' | 'mono';
+/** Noesis: ink plates, ruled leaves, sky behind the page. Study: plain paper, square corners, a thin coloured line. */
+export type AppearanceLook = 'noesis' | 'study';
+/** How far the chosen accent reaches. Charts and record kinds always keep the page's own colour. */
+/** How much moves: everything; nothing on its own; only under the pointer; nothing. */
+export type MotionLevel = 'full' | 'calm' | 'hover' | 'off';
+export type AccentStrength = 'default' | 'minor' | 'moderate' | 'intense';
 export type WritingStyle = 'blank_paper' | 'ruled_notebook' | 'manuscript' | 'cornell_notes' | 'two_column_debate' | 'dialectic' | 'belief_audit' | 'source_analysis' | 'mind_map' | 'timeline';
 export type ExternalDocProvider = 'google_docs' | 'notion' | 'dropbox_paper' | 'microsoft_word' | 'markdown' | 'other';
 export type ExternalDocSyncStatus = 'connected' | 'syncing' | 'synced' | 'error';
@@ -438,7 +445,10 @@ export interface Concept extends NoesisStageState {
   boundaryProvenance?: import('./ai-provenance').ProvenanceRef;
   id: string;
   name: string;
+  /** The working definition: the short one everything else in the app reads. */
   description: string;
+  /** The longer version, in the person's own words. Optional; never stands in for the working definition. */
+  broaderDefinition?: string;
   aliases?: string[];
   notSameAs?: string[];
   /** Concepts this one stands against: opposites and rivals. */
@@ -1120,8 +1130,14 @@ export interface AppearanceSettings {
   headerFont: HeaderFont;
   fontSize: 'sm' | 'md' | 'lg';
   interfaceShape: 'pills' | 'square';
+  /** Missing on older saved settings; read as 'noesis'. */
+  look?: AppearanceLook;
+  /** Missing on older saved settings; read as 'minor', which is how the app coloured pages before. */
+  accentStrength?: AccentStrength;
   defaultCollectionView: 'cards' | 'table';
   reducedMotion: boolean;
+  /** Missing on older saved settings; read from reducedMotion ('off' or 'full'). */
+  motionLevel?: MotionLevel;
   highContrastMode: boolean;
   /** Optional colour per loop stage (hex), overriding the theme's stage colour on its pages. */
   stageColors?: Partial<Record<StageColorKey, string>>;

@@ -80,6 +80,7 @@ import type { AiSettings } from '@/lib/types';
 import { PageSettingsControl, PageViewControls } from './PageViewControls';
 import { isStructuredWorkStyle, StructuredWorkSurface, workToolLabel, type StructuredWorkStyle } from './StructuredWorkSurface';
 import type { Annotation, Concept, DocumentPageSettings, DocumentPageSize, DocumentPaperColor, DocumentPaperPattern, DocumentSettings, DocumentViewMode, Draft, DraftStatus, DraftType, DrawingDocumentState, DrawingStroke, DrawingTool, ExternalDocProvider, Media, Question, UserPreferences, VaultEntry, WorkDocumentPage, WorkMark, WorkTemplateData, WorkToolSection, WritingStyle } from '@/lib/types';
+import { saveFile } from '@/lib/save-file';
 import { DRAFT_LABELS, WORK_CATEGORY_LABELS, WRITING_STYLE_DESCRIPTIONS, WRITING_STYLE_LABELS, normalizeConceptTags, today, workCategoryForDraft } from '@/lib/readex';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -302,6 +303,17 @@ function BufferedStructuredWorkSurface({
     return () => window.clearTimeout(timeout);
   }, [bufferSignature, flushBuffer, propSignature]);
 
+  // Hand pending edits up when the app is hidden or this surface closes,
+  // so the 350ms timer being cancelled never drops typing.
+  useEffect(() => {
+    const flushWhenHidden = () => { if (document.visibilityState === 'hidden') flushBuffer(); };
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+      flushBuffer();
+    };
+  }, [flushBuffer]);
+
   return <div className="contents" onBlurCapture={flushBuffer}><StructuredWorkSurface {...surfaceProps} data={buffer} onChange={(next) => { pendingBufferRef.current = next; setBuffer(next); }} /></div>;
 }
 
@@ -452,6 +464,9 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
   const autosaveErrorShownRef = useRef(false);
   const autosavePausedRef = useRef(false);
   const conflictingWorkIdRef = useRef<string | null>(null);
+  // The newest edit not yet confirmed saved, kept apart from latestDraftRef, which follows
+  // whichever Work is open and is cleared as soon as you leave one.
+  const unsavedDraftRef = useRef<Draft | null>(null);
 
   const { toast } = useToast();
   const activeFromStore = drafts.find((draft) => draft.id === activeId) || null;
@@ -582,10 +597,54 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     if (draftSaveSignature(next) === draftSaveSignature(base)) return;
     if (recoveryBaseRef.current?.id !== base.id) recoveryBaseRef.current = activeFromStore;
     latestDraftRef.current = next;
+    unsavedDraftRef.current = next;
     setDraftBuffer(next);
     setDirty(true);
     setSaveStatus('unsaved');
   }, [activeFromStore]);
+
+  // Save the open Work when you leave it (back button, another route, closing the app view).
+  // The autosave timer is cancelled on leave, so without this the last edits were lost.
+  const saveLeftDraftRef = useRef<(base: Draft | null) => void>(() => undefined);
+  saveLeftDraftRef.current = (capturedBase) => {
+    const pending = unsavedDraftRef.current;
+    if (!pending) return;
+    const base = capturedBase?.id === pending.id ? capturedBase : drafts.find((draft) => draft.id === pending.id) || null;
+    unsavedDraftRef.current = null;
+    if (!base || conflictingWorkIdRef.current === pending.id) return;
+    if (draftSaveSignature(pending) === draftSaveSignature(base)) return;
+    const storage = tabRecoveryStorage();
+    const category = pending.workCategory || workCategoryForDraft(pending.type);
+    const keepRecovery = Boolean(storage) && (category === 'writing' || category === 'notes');
+    // A local copy first, so the edits survive even if the save below fails.
+    if (keepRecovery && storage) writeWorkRecovery(storage, uid, makeWorkRecovery(base, pending));
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        await commitStudioDraft({ ...pending, dateUpdated: today() }, base);
+        if (keepRecovery && storage) removeWorkRecovery(storage, uid, pending.id);
+      })
+      .catch((error) => console.warn('Work not saved on leave; a local copy is kept', error));
+  };
+
+  useEffect(() => {
+    const workId = activeWorkId;
+    const saveWhenHidden = () => {
+      if (document.visibilityState !== 'hidden' || unsavedDraftRef.current?.id !== workId) return;
+      const base = recoveryBaseRef.current;
+      // Wait one task so the structured surface can hand up its buffered edits first.
+      window.setTimeout(() => saveLeftDraftRef.current(base), 0);
+    };
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', saveWhenHidden);
+      // Cleanups run before the effect below clears recoveryBaseRef, so the base is still right here.
+      const base = recoveryBaseRef.current;
+      window.setTimeout(() => {
+        if (unsavedDraftRef.current?.id === workId) saveLeftDraftRef.current(base);
+      }, 0);
+    };
+  }, [activeWorkId]);
 
   useEffect(() => {
     recoveryBaseRef.current = null;
@@ -664,8 +723,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     setRecoverableDraft(recovery);
   }, [recoveryEnabled, uid]);
 
-  const commitStudioDraft = useCallback(async (draft: Draft) => {
-    const base = recoveryBaseRef.current?.id === draft.id ? recoveryBaseRef.current : activeFromStore;
+  const commitStudioDraft = useCallback(async (draft: Draft, baseOverride?: Draft | null) => {
+    const base = baseOverride ?? (recoveryBaseRef.current?.id === draft.id ? recoveryBaseRef.current : activeFromStore);
     if (!base || base.id !== draft.id) throw new WorkspaceRecordChangedError();
     if (!isReviewWorkspace) requireWorkspaceConnection();
     const prepared = isReviewWorkspace ? draft : await persistInlineDraftAssets(uid, draft);
@@ -727,6 +786,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
           const storage = tabRecoveryStorage();
           if (storage) removeWorkRecovery(storage, uid, requestedId);
           latestDraftRef.current = persistedDraft;
+          if (unsavedDraftRef.current?.id === requestedId) unsavedDraftRef.current = null;
           setDraftBuffer(persistedDraft);
         } else {
           const withSavedHistory = { ...latestDraftRef.current, versionHistory: persistedDraft.versionHistory };
@@ -784,7 +844,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     }
   }, [active?.status, updateActive]);
 
-  const exportManuscript = () => {
+  const exportManuscript = async () => {
     if (!active) return;
     const template = active.templateData;
     const structuredContent = template
@@ -799,15 +859,12 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     ].filter(Boolean).join('\n\n');
     const content = `# ${active.title}\n\nType: ${DRAFT_LABELS[active.type]}\nStatus: ${active.status}\nConcepts: ${(active.conceptTags || []).join(', ')}\n\n---\n\n${[proseContent, structuredContent].filter(Boolean).join('\n\n')}`;
     const blob = new Blob([content], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${active.title.replace(/\s+/g, '_')}_Noesis_Export.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast({ title: 'Manuscript Exported', description: 'Your synthesis is ready as a Markdown file.' });
+    try {
+      await saveFile(`${active.title.replace(/\s+/g, '_')}_Noesis_Export.md`, blob);
+      toast({ title: 'Manuscript Exported', description: 'Your synthesis is ready as a Markdown file.' });
+    } catch {
+      toast({ title: 'Export failed', description: 'The Markdown file could not be saved. Please try again.', variant: 'destructive' });
+    }
   };
 
   const creatingRef = useRef(false);
@@ -1013,6 +1070,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             const storage = tabRecoveryStorage();
             if (storage) removeWorkRecovery(storage, uid, persisted.id);
             latestDraftRef.current = persisted;
+            if (unsavedDraftRef.current?.id === persisted.id) unsavedDraftRef.current = null;
             setDirty(false);
             setSaveStatus('saved');
           } else {
@@ -1400,14 +1458,8 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
               }}>Restore unsaved edits</Button>}
               <Button size="sm" variant="outline" onClick={() => {
                 const copy = dirty ? active : pendingRecovery.draft;
-                const url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }));
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'noesis-work-recovery.json';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                void saveFile('noesis-work-recovery.json', new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }))
+                  .catch(() => toast({ title: 'Copy not saved', description: 'Please try again.', variant: 'destructive' }));
               }}>Download copy</Button>
               <Button size="sm" variant="ghost" onClick={() => {
                 clearRecovery(active.id);
@@ -1416,6 +1468,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 if (dirty && activeFromStore) {
                   recoveryBaseRef.current = activeFromStore;
                   latestDraftRef.current = activeFromStore;
+                  unsavedDraftRef.current = null;
                   setDraftBuffer(activeFromStore);
                   setDirty(false);
                   setSaveStatus('saved');
@@ -1933,6 +1986,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
             if (activeId === target.id) {
               autosavePausedRef.current = true;
               latestDraftRef.current = null;
+              unsavedDraftRef.current = null;
               setDraftBuffer(null);
               setDirty(false);
               setSaveStatus('saved');

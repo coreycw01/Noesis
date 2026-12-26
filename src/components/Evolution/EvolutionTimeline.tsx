@@ -2,6 +2,7 @@
 
 import { aiDepthFor } from '@/lib/ai-depth';
 import { beliefRiverSeries } from '@/components/Evolution/BeliefRivers';
+import { TimelineRail, RAIL_TONE_LABEL, type RailCapsule, type RailEcho, type RailRecord } from '@/components/Evolution/TimelineRail';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
@@ -22,7 +23,7 @@ import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
 import { localDateKey } from '@/lib/calendar';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
-import { EVOLUTION_SYNTHESIS_SAMPLE_LIMIT, evolutionActionKey, evolutionDateMatches, evolutionDisplayDate, evolutionSynthesisExcerpt, evolutionSynthesisReviewKey, evolutionSynthesisSourceIds, evolutionValueChange, indexEvolutionSources, isEvolutionDateOnly, isEvolutionSynthesis, isEvolutionTurningPoint, normalizeEvolutionDate, olderEvolutionHistoryMayMatch, readEvolutionSynthesis, unmatchedEvolutionMilestones } from '@/lib/evolution-history';
+import { EVOLUTION_SYNTHESIS_SAMPLE_LIMIT, evolutionActionKey, evolutionDateMatches, evolutionDisplayDate, evolutionSynthesisExcerpt, evolutionSynthesisReviewKey, evolutionSynthesisSourceIds, evolutionValueChange, indexEvolutionSources, isEvolutionDateOnly, isEvolutionSynthesis, isEvolutionTurningPoint, normalizeEvolutionDate, olderEvolutionHistoryMayMatch, readEvolutionSynthesis, recordStageTone, unmatchedEvolutionMilestones } from '@/lib/evolution-history';
 import { withoutDuplicateConfidenceEdits } from '@/lib/evolution-history';
 
 interface EvolutionTimelineProps {
@@ -38,6 +39,9 @@ interface EvolutionTimelineProps {
   thinkingPatterns: ThinkingPattern[];
   onSaveSynthesis: (event: TimelineEvent, result?: import('@/lib/contextual-ai').AiReviewResult, eventIds?: readonly string[]) => void | Promise<void>;
   positions?: import('@/lib/types').VaultEntry[];
+  railEchoes?: RailEcho[];
+  railCapsules?: RailCapsule[];
+  railLoading?: boolean;
   onOpenPosition?: (id: string) => void;
   /* Evolution's other readings — Echoes and Capsules — ride in the same
      strip rather than a second row of tabs above the page title. */
@@ -149,17 +153,8 @@ const NOTABLE_THINKING_EVENT_TYPES = new Set<string>([
 ]);
 
 
-/** Each change takes the color of the stage its record belongs to. */
-function eventStageTone(targetType: string) {
-  const type = targetType.toLowerCase();
-  if (type.includes('position') || type.includes('belief')) return 'claim';
-  if (type.includes('concept')) return 'outline';
-  if (type.includes('inquiry') || type.includes('question') || type.includes('unknown')) return 'examine';
-  if (type.includes('source') || type.includes('media') || type.includes('annotation')) return 'encounter';
-  if (type.includes('practice') || type.includes('commitment') || type.includes('goal')) return 'act';
-  if (type.includes('work') || type.includes('draft')) return 'more';
-  return 'integrate';
-}
+/** Each change takes the colour of the stage its record belongs to. */
+const eventStageTone = recordStageTone;
 function isRoutineDeletion(summary?: string, metadata?: Record<string, unknown>) {
   const text = String(summary || '').trim().toLowerCase();
   return text.startsWith('deleted ')
@@ -388,7 +383,7 @@ function changeMovementForEvent(event: DisplayEvent): 'gained' | 'weakened' | 'f
   return 'gained';
 }
 
-export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView }: EvolutionTimelineProps) {
+export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, thinkingEventsHasMore, loadMoreThinkingEvents, historyLoadingOlder, historyOlderError, unknowns, thinkingPatterns, onSaveSynthesis, positions = [], onOpenPosition, extraViews, views, onExtraView, railEchoes = [], railCapsules = [], railLoading = false }: EvolutionTimelineProps) {
   const [view, setView] = useState<EvolutionView>('timeline');
   const section = view === 'before_after' || view === 'change_map' ? 'compare' : 'timeline';
   const modes = VIEW_OPTIONS.filter(option => section === 'timeline'
@@ -591,6 +586,19 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
     setVisibleCount(12);
   }, [filter, periodEnd, periodStart, searchTerm]);
 
+  /* The rail draws the same events the feed below it lists, so a filter set
+     once steers both readings instead of two pictures disagreeing. */
+  const railRecords = useMemo<RailRecord[]>(() => filteredEvents.map((event) => {
+    const tone = recordStageTone(event.targetType);
+    return {
+      id: event.id,
+      title: event.title,
+      date: event.date,
+      tone,
+      kindLabel: RAIL_TONE_LABEL[tone] || 'Change',
+    };
+  }), [filteredEvents]);
+
   const pagedEvents = filteredEvents.slice(0, visibleCount);
   const rangeEnd = Math.min(filteredEvents.length, visibleCount);
   const clearEvolutionFilters = () => {
@@ -651,8 +659,12 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
 
       {/* Belief River and Compare are readings of the same timeline, so they sit
           inside it rather than beside Echoes and Capsules, which are not. */}
+      {/* One row: which reading of the timeline, and what it shows. They were
+          two stacked rows under the header's own tabs, three layers of
+          navigation before the first change. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {extraViews?.length ? (
-        <div className="mb-4">
+        <div>
           <WorkspaceTabs
             value={section}
             onChange={(next) => { if (section !== next) setView(next === 'compare' ? 'before_after' : next as EvolutionView); }}
@@ -662,12 +674,13 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           />
         </div>
       ) : null}
-      {modes.length > 0 && <label className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      {modes.length > 0 && <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {section === 'compare' ? 'Comparison' : 'Show'}
         <select value={view} onChange={event => setView(event.target.value as EvolutionView)} className="min-h-10 rounded-[var(--button-radius)] border border-border bg-background px-3 text-foreground">
           {modes.map(mode => <option key={mode.value} value={mode.value}>{mode.value === 'timeline' ? 'All meaningful changes' : mode.label}</option>)}
         </select>
       </label>}
+      </div>
       {view !== 'timeline' && olderHistoryControl}
 
       {view === 'turning_points' && (
@@ -891,6 +904,17 @@ export function EvolutionTimeline({ aiSettings, events, media, thinkingEvents, t
           </select>
         </label>
       </FilterToolbar>
+
+      <TimelineRail
+        records={railRecords}
+        echoes={railEchoes}
+        capsules={railCapsules}
+        loading={railLoading}
+        onOpenRecord={onOpenPosition ? (record) => {
+          const event = filteredEvents.find(({ id }) => id === record.id);
+          if (event && ['position', 'vault'].includes(String(event.targetType).toLowerCase())) onOpenPosition(event.targetId);
+        } : undefined}
+      />
 
       <div className="mb-4 flex flex-col gap-3 border-b border-border/60 pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
@@ -1317,7 +1341,16 @@ function BeforeAfterTable({ positions, thinkingEvents, date, onDate, onOpenPosit
               <button role="cell" type="button" className="truncate text-left font-headline italic hover:underline" onClick={() => onOpenPosition?.(river.position.id)} title={river.position.title}>{river.position.title}</button>
               <span role="cell">{before === null ? <span className="text-muted-foreground">not recorded</span> : `${before}%`}</span>
               <span role="cell">{now}%</span>
-              <span role="cell" className={delta === null ? 'text-[hsl(var(--stage-act))]' : delta > 0 ? 'text-[hsl(var(--stage-act))]' : delta < 0 ? 'text-[hsl(var(--stage-claim))]' : 'text-muted-foreground'}>{delta === null ? 'Unknown' : delta === 0 ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}`}</span>
+              <span role="cell" className={delta === null ? 'text-muted-foreground' : delta > 0 ? 'text-[hsl(var(--stage-act))]' : delta < 0 ? 'text-[hsl(var(--stage-claim))]' : 'text-muted-foreground'}>{delta === null ? 'Unknown' : delta === 0 ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}`}
+                {/* What the river used to show, kept to one line: where the
+                    confidence was then, where it is now, and the stretch
+                    between them. It slides as you scrub. */}
+                {before !== null && <span className="noesis-ba__drift" aria-hidden="true" data-way={delta && delta > 0 ? 'up' : delta && delta < 0 ? 'down' : 'flat'}>
+                  <span className="noesis-ba__span" style={{ left: `${Math.min(before, now)}%`, width: `${Math.abs(now - before)}%` }} />
+                  <span className="noesis-ba__then" style={{ left: `${before}%` }} />
+                  <span className="noesis-ba__now" style={{ left: `${now}%` }} />
+                </span>}
+              </span>
             </div>
           );
         })}

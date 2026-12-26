@@ -75,6 +75,8 @@ import {
   deriveAtlasTerritoryView,
   reconcileAtlasRegionNotices,
 } from './atlas-diagnostics';
+import { MapExportMenu } from '@/components/shared/MapExportMenu';
+import { escapeXml, exportMap, mapSheet, type MapExportFormat } from '@/lib/map-export';
 import { ATLAS_NODE_BOUNDS, atlasAutoNodePosition, atlasTerritoryPositions, atlasCanDrag, atlasCompactNodes, atlasMapScope, atlasMapTerms, atlasStoredZoom, atlasVisibleNodePosition, atlasZoomPlane } from './atlas-layout';
 import { shouldTraceAtlasConnection, type AtlasConnectionTrace } from './atlas-connection-trace';
 import { AtlasTerritoryCanvas } from './AtlasTerritoryCanvas';
@@ -2416,6 +2418,28 @@ export function ConceptAtlas({
     };
   };
 
+  /* The whole Atlas as a picture: regions as soft islands, every connection in
+     its own colour, every concept as a lit point with its name. Built from the
+     same positions the map draws with, so the export matches the screen. */
+  const exportAtlas = async (format: MapExportFormat) => {
+    const W = 1800, H = 1200, left = 60, top = 130, w = W - 120, h = H - 200;
+    const px = (x: number) => left + x / 100 * w, py = (y: number) => top + y / 100 * h;
+    const islands = regionIslands.map((island) => `<g><rect x="${px(island.left)}" y="${py(island.top)}" width="${island.width / 100 * w}" height="${island.height / 100 * h}" rx="38" fill="hsl(${island.hue} 45% 55%)" fill-opacity=".09" stroke="hsl(${island.hue} 45% 65%)" stroke-opacity=".35"/><text x="${px(island.left) + 18}" y="${py(island.top) + 28}" font-family="Georgia, serif" font-style="italic" font-size="17" fill="hsl(${island.hue} 50% 78%)">${escapeXml(island.name)}</text></g>`).join('');
+    const lines = renderedEdges.map((edge) => {
+      const a = positionedNodeByKey.get(conceptKey(edge.from)), b = positionedNodeByKey.get(conceptKey(edge.to));
+      if (!a || !b) return '';
+      const color = edgeStrokeColor(edge);
+      return `<line x1="${px(a.x)}" y1="${py(a.y)}" x2="${px(b.x)}" y2="${py(b.y)}" stroke="${color}" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>`;
+    }).join('');
+    const points = positionedNodes.map((node) => {
+      const color = effectiveNodeColors[conceptKey(node.name)] || '#e9dcc0';
+      const x = px(node.x), y = py(node.y);
+      return `<g><circle cx="${x}" cy="${y}" r="11" fill="${color}" opacity=".35" filter="url(#glow)"/><circle cx="${x}" cy="${y}" r="5" fill="${color}"/><text x="${x}" y="${y + 26}" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#efe9dd">${escapeXml(node.name)}</text></g>`;
+    }).join('');
+    const title = mode === 'custom' && activeMap?.title ? activeMap.title : 'My Atlas';
+    await exportMap({ svg: mapSheet({ width: W, height: H, title, subtitle: `${positionedNodes.length} concepts · ${renderedEdges.length} connections`, body: islands + lines + points }), width: W, height: H, title, format });
+  };
+
   const openMapStyle = () => {
     if (!activeMap) return;
     styleBase.current = activeMap;
@@ -2794,6 +2818,7 @@ export function ConceptAtlas({
             <Button variant="ghost" size="icon" aria-label="Zoom out" disabled={zoom <= ATLAS_MIN_ZOOM + 0.001} onClick={() => changeZoom(zoom - ATLAS_ZOOM_STEP)} className="size-10 rounded-full font-bold md:size-8">-</Button>
             <Button variant="ghost" size="icon" className="size-10 md:size-8" title="Reset map view" aria-label={`Reset map view, current zoom ${Math.round((zoom / ATLAS_BASE_ZOOM) * 100)} percent`} onClick={() => { setPan({ x: 0, y: 0 }); changeZoom(ATLAS_BASE_ZOOM); }}>{Math.round((zoom / ATLAS_BASE_ZOOM) * 100)}%</Button>
             <Button variant="ghost" size="icon" aria-label="Zoom in" disabled={zoom >= ATLAS_MAX_ZOOM - 0.001} onClick={() => changeZoom(zoom + ATLAS_ZOOM_STEP)} className="size-10 rounded-full font-bold md:size-8">+</Button>
+            <MapExportMenu onExport={exportAtlas} label="Export the Atlas" className="grid size-10 place-items-center rounded-full hover:bg-muted md:size-8" />
             <div className="mx-1 my-1 w-px bg-border" />
             <Button ref={mapControlsRef} variant={isPanelOpen ? 'secondary' : 'ghost'} size="icon" aria-expanded={isPanelOpen} aria-controls={isPanelOpen ? inspectorId : undefined} aria-label={isPanelOpen ? 'Hide Atlas inspector' : 'Show Atlas inspector'} onClick={(event) => { event.stopPropagation(); setIsPanelOpen((open) => !open); }} className="size-10 rounded-full md:size-8">
               <SlidersHorizontal className="size-3.5" />

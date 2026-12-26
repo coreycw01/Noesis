@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CapsulesPanel, EchoesPanel } from '@/components/Evolution/EvolutionExtras';
 import { EvolutionTimeline } from '@/components/Evolution/EvolutionTimeline';
+import { capsules as capsuleResource, echoes as echoResource, useHistoryRecords, type CapsuleSummary, type EchoSummary } from '@/components/Evolution/use-history-records';
+import type { DemoCapsule, DemoEcho } from '@/lib/demo-product-client';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
@@ -61,6 +63,26 @@ export function EvolutionRoutePage({
   productWorkspace,
 }: EvolutionRoutePageProps) {
   const [view, setView] = useState<'timeline' | 'echoes' | 'capsules'>('timeline');
+  /* The rail needs both of the other two readings: an echo rings on the line
+     at the day it was answered, a capsule is buried below the ground at the
+     day it was sealed. Reading them here keeps one fetch for the page. */
+  /* Coming back to the Timeline is the moment to look again: an echo or a
+     capsule made on the other two tabs belongs on the rail straight away. */
+  const [railRead, setRailRead] = useState(0);
+  const echoRecords = useHistoryRecords<EchoSummary, DemoEcho>(productWorkspace, echoResource, railRead);
+  const capsuleRecords = useHistoryRecords<CapsuleSummary, DemoCapsule>(productWorkspace, capsuleResource, railRead);
+  const railEchoes = useMemo(
+    () => echoRecords.records.map((echo) => ({
+      id: echo.id, summary: echo.summary, occurredAt: echo.occurredAt, answeredAt: echo.dateCreated,
+    })),
+    [echoRecords.records],
+  );
+  const railCapsules = useMemo(
+    () => capsuleRecords.records.map((capsule) => ({
+      id: capsule.id, title: capsule.title, sealedAt: capsule.dateCreated, opensAt: capsule.revisitDate,
+    })),
+    [capsuleRecords.records],
+  );
   if (view !== 'timeline') {
     return (
       <div className="noesis-page noesis-evolution-page" data-noesis-identity="chronology">
@@ -70,7 +92,7 @@ export function EvolutionRoutePage({
           tabs={(
             <WorkspaceTabs
               value={view}
-              onChange={(next) => setView(next === 'echoes' || next === 'capsules' ? next : 'timeline')}
+              onChange={(next) => { if (next !== 'echoes' && next !== 'capsules') setRailRead((count) => count + 1); setView(next === 'echoes' || next === 'capsules' ? next : 'timeline'); }}
               label="Evolution views"
               variant="segmented"
               tone="integrate"
@@ -101,6 +123,9 @@ export function EvolutionRoutePage({
       extraViews={extraViews}
       views={EVOLUTION_VIEWS}
       onExtraView={(next) => setView(next === 'capsules' ? 'capsules' : 'echoes')}
+      railEchoes={railEchoes}
+      railCapsules={railCapsules}
+      railLoading={echoRecords.loading || capsuleRecords.loading}
     />
   );
 }

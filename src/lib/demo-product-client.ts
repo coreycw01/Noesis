@@ -14,7 +14,7 @@ export type DemoWorldDecision = Omit<z.infer<typeof worldDecisionInput>, 'expect
 
 export async function requestDemoProduct<T>(
   resource: string,
-  options: { method?: 'PUT' | 'POST' | 'PATCH'; body?: unknown; signal?: AbortSignal; missing?: 'return-null' } = {},
+  options: { method?: 'PUT' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal; missing?: 'return-null' } = {},
 ): Promise<T> {
   const { authenticatedFetch } = await import('./authenticated-fetch');
   const { method = 'GET', body, signal, missing } = options;

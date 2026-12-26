@@ -9,7 +9,6 @@ import type { CommandPaletteItem } from '@/components/Shell';
 import { Toaster } from '@/components/ui/toaster';
 import type { UserProfile } from '@/lib/types';
 import { ChevronDown, Download, FlaskConical } from 'lucide-react';
-import { REVIEW_ACCOUNT_EMAIL } from '@/lib/review-workspace-config';
 import { useNoesisRoute } from '@/lib/noesis-route-context';
 import { NOESIS_DATA_REQUIREMENT_LABELS } from '@/lib/noesis-page-definitions';
 
@@ -123,7 +122,7 @@ export function NoesisShell({
               </div>
               {!canSeedReviewWorkspace && (
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  This preview uses a local deterministic dataset. Sign in with <span className="font-code">{REVIEW_ACCOUNT_EMAIL}</span> to reseed the Firestore review workspace.
+                  This demo uses sample records. Changes stay in this browser.
                 </p>
               )}
               <div className="mt-1 flex flex-wrap gap-2 noesis-eyebrow text-muted-foreground">

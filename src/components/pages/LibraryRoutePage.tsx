@@ -1,7 +1,9 @@
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { noteSourceOpened } from '@/components/Home/DeskBookshelf';
 import { MediaLibrary } from '@/components/Library/MediaLibrary';
 import { PageLoadingState } from '@/components/shared/PageState';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
@@ -62,6 +64,9 @@ export function LibraryRoutePage({
     } catch { /* The Library remains usable when browser storage is unavailable. */ }
   }, []);
 
+  // Opening a source counts toward My Desk's 'Recently opened' shelf, kept on this device.
+  useEffect(() => { if (focusedSourceId) noteSourceOpened(focusedSourceId); }, [focusedSourceId]);
+
   const chooseSurface = (next: 'library' | 'index') => {
     setFocusSwitcher(true);
     setSurface(next);
@@ -74,7 +79,7 @@ export function LibraryRoutePage({
         <SourceIndex
           headerActions={<>
             <LibrarySurfaceTabs surface={surface} onChange={chooseSurface} focusSelectedOnMount={focusSwitcher} />
-            <Button size="sm" onClick={() => { setFocusSwitcher(false); setAddSourceRequested(true); setSurface('library'); }}><Plus /> Add Source</Button>
+            <CreateButton label="New source" onClick={() => { setFocusSwitcher(false); setAddSourceRequested(true); setSurface('library'); }} />
           </>}
           media={media}
           vault={vault}

@@ -47,7 +47,7 @@ export function SourcePagePhotos({ sourceId, photos, allowSave, allowAiCleanup, 
     } catch (error) {
       const code = (error as { code?: string })?.code;
       if (active.current) setMessage(code === 'storage/unauthorized'
-        ? 'Photo upload was denied by Firebase Storage. Check that this account can save to the source.'
+        ? 'The photo could not be saved to your account. Sign out and back in, then try again.'
         : 'Photo could not be uploaded. Check your connection or Storage setup and try again.');
       return;
     }

@@ -11,10 +11,14 @@ import { Dictation } from '@/components/shared/Dictation';
 import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
 import { DESK_QUESTION_LIMIT, deskInquiryQuestion } from '@/lib/desk-thought';
 import { NOESIS_SOLID_DESK_ICONS } from '@/lib/noesis-icons';
+import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { THOUGHT_DRAFT_LIMIT, thoughtDraftEnvelope } from '@/lib/contextual-ai';
 
-const ThoughtSuggestion = dynamic(() => import('@/components/ai/ContextualAiPanel').then(module => module.ContextualAiDocument));
+const ThoughtSuggestion = dynamic(() => import('@/components/ai/ContextualAiPanel').then(module => module.ContextualAiDocument), {
+  // Without its own placeholder, loading this part replaces the whole page and drops the typed thought.
+  loading: () => <p role="status" className="text-sm text-muted-foreground">Loading suggestion</p>,
+});
 
 const destinations = [
   { kind: 'inquiry', label: 'Inquiry', cue: 'I have a question I want to answer.' },
@@ -220,6 +224,7 @@ export function DeskThoughtStarter({ onSave, aiEnabled, open: controlledOpen, on
                 <section aria-label="AI suggestion" aria-live="polite" className="min-w-0 space-y-2 border-s-2 border-border ps-3 [overflow-wrap:anywhere]">
                   <h3 className="text-sm font-semibold">AI suggestion</h3>
                   <ThoughtSuggestion content={suggestion} />
+                  <ReportAiResponse content={suggestion} />
                 </section>
               )}
             </>

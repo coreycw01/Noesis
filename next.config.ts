@@ -81,6 +81,14 @@ const nextConfig: NextConfig = {
     }, {
       source: '/ocr/worker.min.js',
       headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:" }],
+    }, {
+      // The Thinking Room is a static page the app shows in a frame on
+      // Exercises. Only this folder may be framed, and only by this origin.
+      source: '/thinking-room/:path*',
+      headers: [
+        { key: 'Content-Security-Policy', value: contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      ],
     }, publicProfileCacheRule, publicShareCacheRule, {
       source: '/api/contextual-ai',
       headers: [{ key: 'Cache-Control', value: 'private, no-store' }],

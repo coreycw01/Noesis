@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
-import { writeBrowserPreference } from '@/lib/browser-preferences';
 import { recordDateKey } from '@/lib/calendar';
 import { evidenceBalance, positionReviewCue, resolvePositionGrounds } from '@/lib/position-grounds';
 import { useToast } from '@/hooks/use-toast';
@@ -47,7 +46,9 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import type { HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
-import { PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { DeskBookshelf } from '@/components/Home/DeskBookshelf';
+import { LoopToday, PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
+import { loopToday, LOOP_STAGE_VIEW } from '@/lib/loop-today';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
 
@@ -296,16 +297,25 @@ export function ThinkingDesk({
     return angles[provocationAngle % angles.length];
   }, [attention, provocationAngle]);
 
+  const loopReadings = useMemo(() => loopToday({
+    Notice: media, Outline: concepts, Examine: inquiries,
+    Stand: positions, Implement: practices, Survey: works,
+  }, day), [media, concepts, inquiries, positions, practices, works, day]);
+
   const openThreads = useMemo(() => {
     const latest = <T extends { dateUpdated?: string }>(items: T[]) => items.sort((a, b) => recentDate(b.dateUpdated) - recentDate(a.dateUpdated))[0];
     const source = latest(media.filter(item => item.status === 'Consuming'));
     const inquiry = latest([...attention.openInquiries]);
     const work = latest(works.filter(item => !['complete', 'final', 'published', 'archived', 'abandoned'].includes(item.status)));
+    // Three slots that always show, so an empty one says what would go there.
     return [
-      source && { label: 'Consuming', title: source.title, detail: source.creator, view: 'library' as const, targetId: source.id, tone: 'source' },
-      inquiry && { label: 'Examining', title: inquiry.text, detail: inquiry.status.replaceAll('_', ' '), view: 'questions' as const, targetId: inquiry.id, tone: 'inquiry' },
-      work && { label: 'Creating', title: work.title, detail: work.status.replaceAll('_', ' '), view: 'writing' as const, targetId: work.id, tone: 'work' },
-    ] as const;
+      { label: 'Consuming', view: 'library' as const, tone: 'source', empty: 'Nothing you are reading right now.', link: 'Pick a source',
+        item: source && { title: source.title, detail: source.creator, targetId: source.id } },
+      { label: 'Examining', view: 'questions' as const, tone: 'inquiry', empty: 'No open inquiry.', link: 'Ask a question',
+        item: inquiry && { title: inquiry.text, detail: inquiry.status.replaceAll('_', ' '), targetId: inquiry.id } },
+      { label: 'Creating', view: 'writing' as const, tone: 'work', empty: 'No work in progress.', link: 'Start a work',
+        item: work && { title: work.title, detail: work.status.replaceAll('_', ' '), targetId: work.id } },
+    ];
   }, [attention.openInquiries, media, works]);
 
   async function capture(kind: DeskThoughtKind, text: string, customTitle: string, prediction?: string) {
@@ -592,13 +602,8 @@ export function ThinkingDesk({
     } finally { inquiryCreationLock.current = false; setCreatingInquiry(false); }
   };
 
-  const LibraryIcon = iconForNoesisView('library');
   const startMenu = (
     <div className="noesis-desk-shortcuts ml-auto flex shrink-0 items-center justify-end gap-2">
-      <Button type="button" variant="secondary" onClick={() => onNavigate({ view: 'library' })}
-        className="size-11 rounded-full p-0 shadow-lg md:hidden" aria-label="Open the Library" title="Library">
-        <LibraryIcon className="size-5" aria-hidden="true" />
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" aria-label="Start" className="size-11 rounded-full p-0 shadow-lg md:h-auto md:min-h-[var(--control-h)] md:w-auto md:rounded-[var(--button-radius)] md:px-4 md:shadow-none">
@@ -681,8 +686,90 @@ export function ThinkingDesk({
           </div>
         </PageHeader>
 
+        {/* Row one: what you are in the middle of, under the desk lamp, and the shelf
+            of what you are reading. Row two: the two instruments that ask for you today. */}
+        <div className="noesis-desk-row noesis-desk-row--lit noesis-desk-row--first">
+          <section className="noesis-today-desk__notebook noesis-desk-lamp" aria-labelledby="desk-notebook">
+            <svg className="noesis-desk-lamp__lamp" viewBox="0 0 64 56" aria-hidden="true">
+              <path d="M58 54 H40 M49 54 L44 30 L22 14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="44" cy="30" r="2.6" fill="currentColor" />
+              <path d="M10 6 L28 2 L32 16 L12 22 Z" fill="currentColor" />
+            </svg>
+            <h2 id="desk-notebook" className="noesis-eyebrow font-bold">In the middle of</h2>
+            <ul className="mt-2">
+              {openThreads.map(thread => (
+                <li key={thread.view} className="noesis-today-desk__thread" data-tone={thread.tone} data-empty={thread.item ? undefined : ''}>
+                  <span className="noesis-eyebrow noesis-eyebrow--sm text-tone">{thread.label}</span>
+                  {thread.item ? (
+                    <button type="button" className="min-w-0 text-left hover:underline" onClick={() => onNavigate({ view: thread.view, targetId: thread.item!.targetId })}>
+                      <span className="block break-words font-medium">{thread.item.title}</span>
+                      {thread.item.detail && <span className="block break-words text-xs text-muted-foreground">{thread.item.detail}</span>}
+                    </button>
+                  ) : (
+                    <span className="min-w-0 text-sm text-muted-foreground">{thread.empty} <button type="button" className="text-accent hover:underline" onClick={() => onNavigate({ view: thread.view })}>{thread.link}</button></span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <DeskBookshelf media={media} onOpen={(id) => onNavigate({ view: 'library', targetId: id })} onAdd={() => onNavigate({ view: 'library' })} />
+        </div>
+        <div className="noesis-desk-row noesis-desk-row--three">
+          {/* How far round the loop today went. The ring is the desk's own
+              instrument; see loop-today.ts for what counts as touched. */}
+          <div className="noesis-desk-card noesis-desk-card--loop"><LoopToday readings={loopReadings} onOpen={(stage) => onNavigate({ view: LOOP_STAGE_VIEW[stage] })} /></div>
+          <div className="noesis-desk-card"><PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} /></div>
+          <div className="noesis-desk-card">
+            {showCommitments ? <PraxisDeskTabs
+              checkIn={<PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} showLabel={false} />}
+              commitments={<section data-tone="practice" aria-labelledby="desk-commitments">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="desk-commitments" className="sr-only">Active commitments</h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => onNavigate({ view: 'goals' })}
+                className="ms-auto size-8 rounded-md"
+                aria-label="Open all commitments"
+                title="Open all commitments"
+              >
+                <ChevronRight className="size-4 stroke-[2.4]" />
+              </Button>
+            </div>
+            {activeGoalRows.length ? (
+              <div className="mt-2 grid gap-2">
+                {activeGoalRows.map((row) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => onNavigate({ view: 'goals', targetId: row.id })}
+                    className="noesis-today-desk__commitment w-full min-w-0 text-left hover:bg-tone/10 focus-visible:outline focus-visible:outline-ring"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 break-words text-sm font-medium text-foreground">{row.label}<small className="block font-normal text-muted-foreground">{row.measure}</small></span>
+                      <span className="shrink-0 font-code text-xs tabular-nums text-tone">{row.done}/{row.target}</span>
+                    </div>
+                    <Progress value={row.percent} aria-hidden="true" className="mt-2 h-1.5 [&>div]:bg-tone" />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate({ view: 'goals' })}
+                className="w-full border-y border-dashed border-border py-4 text-left text-sm text-muted-foreground hover:text-foreground"
+              >
+                Set an intellectual commitment for what deserves sustained attention.
+              </button>
+            )}
+            </section>}
+            /> : <PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} />}
+          </div>
+        </div>
+
         <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
-          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Measured Judgment</h2>
+          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Set out for today</h2>
           {judgment.length ? (
             <div className="noesis-today-desk__moves">
               {judgment.map(item => {
@@ -749,104 +836,6 @@ export function ThinkingDesk({
         </section>
 
 
-        <aside className="noesis-today-desk__rail min-w-0 lg:grid-cols-2">
-          <div className="noesis-today-desk__rail min-w-0">
-          <section className="noesis-today-desk__notebook" aria-labelledby="desk-notebook">
-            <h2 id="desk-notebook" className="noesis-eyebrow font-bold">In the middle of</h2>
-            {openThreads.some(Boolean) ? (
-              <ul className="mt-2">
-                {openThreads.map(thread => thread && (
-                  <li key={thread.view} className="noesis-today-desk__thread" data-tone={thread.tone}>
-                    <span className="noesis-eyebrow noesis-eyebrow--sm text-tone">{thread.label}</span>
-                    <button type="button" className="min-w-0 text-left hover:underline" onClick={() => onNavigate(thread)}>
-                      <span className="block break-words font-medium">{thread.title}</span>
-                      {thread.detail && <span className="block break-words text-xs text-muted-foreground">{thread.detail}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-2 text-sm text-muted-foreground">No work in progress yet.</p>}
-          </section>
-            <PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} />
-          </div>
-          {showCommitments ? <PraxisDeskTabs
-            checkIn={<PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} showLabel={false} />}
-            commitments={<section data-tone="practice" aria-labelledby="desk-commitments">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="desk-commitments" className="sr-only">Active commitments</h2>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => onNavigate({ view: 'goals' })}
-                className="ms-auto size-8 rounded-md"
-                aria-label="Open all commitments"
-                title="Open all commitments"
-              >
-                <ChevronRight className="size-4 stroke-[2.4]" />
-              </Button>
-            </div>
-            {activeGoalRows.length ? (
-              <div className="mt-2 grid gap-2">
-                {activeGoalRows.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => onNavigate({ view: 'goals', targetId: row.id })}
-                    className="noesis-today-desk__commitment w-full min-w-0 text-left hover:bg-tone/10 focus-visible:outline focus-visible:outline-ring"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 break-words text-sm font-medium text-foreground">{row.label}<small className="block font-normal text-muted-foreground">{row.measure}</small></span>
-                      <span className="shrink-0 font-code text-xs tabular-nums text-tone">{row.done}/{row.target}</span>
-                    </div>
-                    <Progress value={row.percent} aria-hidden="true" className="mt-2 h-1.5 [&>div]:bg-tone" />
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onNavigate({ view: 'goals' })}
-                className="w-full border-y border-dashed border-border py-4 text-left text-sm text-muted-foreground hover:text-foreground"
-              >
-                Set an intellectual commitment for what deserves sustained attention.
-              </button>
-            )}
-            </section>}
-          /> : <div className="noesis-today-desk__tape">
-            <PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} />
-          </div>}
-
-        </aside>
-
-        <div className="mt-6">
-          <details className="noesis-today-desk__index">
-            <summary className="min-h-8 cursor-pointer text-sm font-semibold">Workspace at a glance</summary>
-            <div className="mt-2 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r">
-              {workspaceSnapshot.map((item) => {
-                const Icon = NOESIS_SOLID_DESK_ICONS[item.icon];
-                return (
-                <button
-                  key={item.label}
-                  type="button"
-                  data-tone={item.icon === 'unknown' ? 'neutral' : item.icon}
-                  onClick={() => {
-                    if (item.icon === 'practice') writeBrowserPreference('noesis:labs-tool', 'practices');
-                    onNavigate({ view: item.view });
-                  }}
-                  className="group flex min-h-14 min-w-0 items-center gap-3 border-b border-border px-2 py-3 text-left outline-none transition-colors hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-3"
-                >
-                  <Icon className="size-5 shrink-0 text-tone" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 text-sm leading-5 text-foreground/80">{item.label}</span>
-                  <span className="shrink-0 font-code text-lg font-bold text-foreground">{item.value}</span>
-                </button>
-                );
-              })}
-            </div>
-          </details>
-
-
-        </div>
       </div>
     </div>
     {isMobile && startMenu}

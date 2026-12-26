@@ -657,3 +657,19 @@ export function regionLabelDisplay(label: AtlasRegionLabel) {
 export function regionActionDisplay(action: AtlasNextAction) {
   return titleCase(action);
 }
+
+/**
+ * The Atlas regions as names, for anything outside the Atlas that sorts by
+ * them (Artifacts gather into constellations named after these regions).
+ * Concepts are keyed by `conceptKey(name)`; text falls back to keywords.
+ */
+export function conceptRegionNames(input: { concepts: Concept[]; vault: VaultEntry[]; practices: Practice[]; questions: Question[] }) {
+  const ids = buildConceptRegionMap(input);
+  const nameOf = new Map<string, string>(REGION_DEFINITIONS.map((region) => [region.id, region.name]));
+  return new Map(input.concepts.map((concept) => [conceptKey(concept.name), (ids.get(concept.id) || []).map((id) => nameOf.get(id) || id)]));
+}
+
+export function regionNamesForText(text: string) {
+  const nameOf = new Map<string, string>(REGION_DEFINITIONS.map((region) => [region.id, region.name]));
+  return regionIdsForText(text).map((id) => nameOf.get(id) || id);
+}

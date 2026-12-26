@@ -46,15 +46,21 @@ try {
   var headerFont = saved.headerFont || 'editorial';
   var fontSize = saved.fontSize || 'md';
   var interfaceShape = saved.interfaceShape || 'pills';
+  var look = saved.look === 'study' ? 'study' : 'noesis';
+  var accentStrength = ['default', 'minor', 'moderate', 'intense'].indexOf(saved.accentStrength) >= 0 ? saved.accentStrength : 'minor';
   var collectionView = saved.defaultCollectionView || 'cards';
   var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
   document.documentElement.classList.toggle('high-contrast', Boolean(saved.highContrastMode));
-  document.documentElement.classList.toggle('reduce-motion', Boolean(saved.reducedMotion));
+  var motion = ['full', 'calm', 'hover', 'off'].indexOf(saved.motionLevel) >= 0 ? saved.motionLevel : (saved.reducedMotion ? 'off' : 'full');
+  document.documentElement.classList.toggle('reduce-motion', motion === 'off');
+  document.documentElement.setAttribute('data-motion', motion);
   document.documentElement.setAttribute('data-theme', accent);
   document.documentElement.setAttribute('data-header-font', headerFont);
   document.documentElement.setAttribute('data-font-size', fontSize);
   document.documentElement.setAttribute('data-interface-shape', interfaceShape);
+  document.documentElement.setAttribute('data-look', look);
+  document.documentElement.setAttribute('data-accent-strength', accentStrength);
   document.documentElement.setAttribute('data-collection-view', collectionView);
   // Opt-in theme kit (see src/lib/theme-kit.ts). Set before paint so the
   // workspace never flashes the default palette on the way to this one.
@@ -105,7 +111,8 @@ try {
         {children}
         <aside id="noesis-startup-retry" hidden suppressHydrationWarning role="alert">
           <p>Noesis could not finish loading.</p>
-          <p>Check your connection and reload this page.</p>
+          <p>Check your connection, then try again.</p>
+          <button type="button" id="noesis-startup-retry-button">Try again</button>
         </aside>
       </body>
     </html>

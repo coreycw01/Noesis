@@ -5,11 +5,13 @@ export function LegalPage({
   eyebrow,
   title,
   summary,
+  effective = 'October 4, 2026',
   children,
 }: {
   eyebrow: string;
   title: string;
   summary: string;
+  effective?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -22,7 +24,7 @@ export function LegalPage({
           <div className="noesis-eyebrow text-accent">{eyebrow}</div>
           <h1 className="mt-3 font-headline text-4xl font-semibold italic sm:text-5xl">{title}</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">{summary}</p>
-          <p className="mt-4 noesis-eyebrow text-muted-foreground">Effective October 4, 2026</p>
+          <p className="mt-4 noesis-eyebrow text-muted-foreground">Effective {effective}</p>
         </header>
         <div className="legal-copy space-y-8 py-9 text-sm leading-7 text-muted-foreground [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4 [&_h2]:font-headline [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:italic [&_h2]:text-foreground [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-foreground">
           {children}

@@ -13,6 +13,7 @@ import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
 import { contextDeskRecordIsExcluded, contextDeskReviewKey, contextDeskSourceIds, contextDeskStorageKeys, MAX_CONTEXT_ITEMS, normalizeContextDeskSelection, resolveDeskSelection, sourceReflectionDeskKey } from '@/lib/context-desk-selection';
 import { Check, Filter, FolderOpen, GripVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
+import { AskReadingTable } from '@/components/ai/AskReadingTable';
 import { buildContextDeskMemory, CONTEXTUAL_AI_SUGGESTED_PROMPTS, type AiContextEnvelope, type ContextualAiAction } from '@/lib/contextual-ai';
 import { contextDeskWorkDraft, type ContextDeskWorkOrigin } from '@/lib/context-desk-work';
 import { deskExperimentId, isDeskFindingTarget, type DeskExperiment, type DeskFindingTarget } from '@/lib/context-desk-handoff';
@@ -676,112 +677,56 @@ export function ContextDeskRoutePage({
         </Sheet>
       )}
       {surface === 'ask' && (
-        /* Ask Noesis: the short way in. One question, a few records pulled from
-           what you touched recently, and run. It shares the desk's selection,
-           so this is the same request seen from the other end rather than a
-           second place to keep context. */
-        <div className="mx-auto grid w-full max-w-3xl gap-5 py-6">
-          <div className="grid gap-3 rounded-[var(--card-radius)] border border-border bg-card p-5">
-            <label htmlFor="ask-noesis" className="noesis-eyebrow">Your question</label>
-            <Textarea
-              id="ask-noesis"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="What should Noesis examine across these records?"
-              className="min-h-24 resize-y text-base leading-7"
-            />
-            <div className="flex flex-wrap gap-2">
-              {CONTEXTUAL_AI_SUGGESTED_PROMPTS.review_selected_context.map((suggested) => (
-                <Button key={suggested} type="button" variant="outline" size="sm" className="h-auto whitespace-normal rounded-[var(--radius-pill)] py-1 text-left text-xs" onClick={() => setQuestion(suggested)}>
-                  {suggested}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid gap-3 rounded-[var(--card-radius)] border border-border bg-card p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="noesis-eyebrow">{question.trim() ? 'What it should read' : 'What it should read · ask something and Noesis will suggest'}</p>
-              <span className="ml-auto noesis-figure noesis-figure--sm">{selected.length} on the desk · reads {analysisRecords.length}</span>
-            </div>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your records" className="h-10 pl-10" aria-label="Search your records" />
-            </div>
-            {/* What the question asks for comes first, each saying why. Recents
-                are the fallback for a question that names nothing yet. */}
-            {proposed.length > 0 && (
-              <div className="grid gap-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="noesis-eyebrow noesis-eyebrow--sm">Noesis suggests</p>
-                  <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 px-2 text-xs"
-                    onClick={() => setSelectedKeys((current) => [...current, ...proposed.map((hit) => hit.key).filter((key) => !current.includes(key))])}>
-                    Add all {proposed.length}
-                  </Button>
-                </div>
-                {proposed.map((hit) => (
-                  <div key={hit.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-[var(--radius-panel)] border border-dashed border-[hsl(var(--revise)/.5)] bg-[hsl(var(--revise)/.07)] px-3 py-2">
-                    <i className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ background: `hsl(var(--kind-${hit.record.type}))` }} aria-hidden="true" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium leading-5">{hit.record.label}</p>
-                      <p className="text-xs leading-5 text-muted-foreground">{hit.why}</p>
-                    </div>
-                    <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Add ${hit.record.label}`} onClick={() => toggleRecord(hit.record)}>
-                      <Plus className="size-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
+        /* Ask Noesis as a reading table: the question in the middle, suggested
+           questions as cards to pick up, and what it will read pinned beside it.
+           It shares the desk's selection, so this is the same request seen from
+           the other end rather than a second place to keep context. */
+        <div className="mx-auto grid w-full max-w-6xl gap-4 py-6">
+          <AskReadingTable
+            question={question}
+            onQuestionChange={setQuestion}
+            suggestedQuestions={CONTEXTUAL_AI_SUGGESTED_PROMPTS.review_selected_context}
+            pinned={selected}
+            readsCount={analysisRecords.length}
+            onUnpin={(record) => setSelectedKeys((current) => current.filter((key) => key !== record.key))}
+            onMore={() => chooseSurface('desk')}
+            query={query}
+            onQueryChange={setQuery}
+            suggestions={proposed}
+            onAddAllSuggestions={() => setSelectedKeys((current) => [...current, ...proposed.map((hit) => hit.key).filter((key) => !current.includes(key))].slice(0, MAX_DESK_ITEMS))}
+            candidates={askCandidates}
+            pinnedKeys={selectedKeys}
+            onToggle={(record) => { const full = recordsByKey.get(record.key); if (full) toggleRecord(full); }}
+            typeLabel={(type) => contextTypeLabels[type as ContextRecordType]?.replace(/s$/, '') || type}
+            ask={aiSettings.aiAssistanceEnabled && selected.length > 0 ? (
+              <ContextualAiPanel
+                actions={['review_selected_context']}
+                enabled
+                showContextBeforeSending={aiSettings.showContextBeforeSending}
+                reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
+                reviewContextKey={contextDeskReviewKey(analysisRecords)}
+                deskRecordKeys={analysisRecords.map(record => record.key)}
+                buttonLabel="Ask"
+                prompt={question}
+                onPromptChange={setQuestion}
+                buildEnvelope={buildEnvelope}
+                onAccept={async (result, content, included) => {
+                  const records = includedDeskRecords(analysisRecords, included);
+                  const created = await onAddDraft(contextDeskWorkDraft(result, content, records), { result, records });
+                  setUsageKey((key) => key + 1);
+                  onNavigate('writing', created.id);
+                }}
+              />
+            ) : (
+              <button type="button" className="noesis-ai-trigger" disabled title={aiSettings.aiAssistanceEnabled ? 'Pin a record first' : 'Contextual assistance is off in Settings'}>Ask</button>
             )}
-
-            <div className="grid gap-1.5">
-              <p className="text-xs leading-5 text-muted-foreground">
-                {query.trim() ? 'Matching records' : proposed.length ? 'Or pick from recent' : 'Suggested starting points from recent edits'}
-              </p>
-              {askCandidates.map((record) => {
-                const active = selectedKeys.includes(record.key);
-                return (
-                  <button key={record.key} type="button"
-                    className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-[var(--radius-panel)] border px-3 py-2 text-left',
-                      active ? 'border-[hsl(var(--revise))] bg-[hsl(var(--revise)/.1)]' : 'border-border hover:border-[hsl(var(--revise)/.6)]')}
-                    aria-pressed={active}
-                    onClick={() => toggleRecord(record)}>
-                    <span className="min-w-0">
-                      <span className="noesis-kind-mark text-label uppercase" data-kind={record.type}>{contextTypeLabels[record.type]}</span>
-                      <span className="block truncate text-sm">{record.label}</span>
-                    </span>
-                    {active ? <Check className="size-4 text-[hsl(var(--revise))]" /> : <Plus className="size-4 text-muted-foreground" />}
-                  </button>
-                );
-              })}
-              {!askCandidates.length && <p className="py-4 text-center text-sm text-muted-foreground">Nothing matches that search.</p>}
-            </div>
-            <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => chooseSurface('desk')}>
-              Build this carefully on the Context Desk →
-            </Button>
-          </div>
-
-          <div className="grid gap-3 rounded-[var(--card-radius)] border border-border bg-card p-5">
+          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
             <AiUsageMeter owner={workspaceKey?.endsWith(':demo') ? undefined : savedDeskOwner} refreshKey={usageKey} />
-            <ContextualAiPanel
-              actions={['review_selected_context']}
-              enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
-              showContextBeforeSending={aiSettings.showContextBeforeSending}
-              reasoningDepth={aiDepthFor(aiSettings, 'context-desk')}
-              reviewContextKey={contextDeskReviewKey(analysisRecords)}
-              deskRecordKeys={analysisRecords.map(record => record.key)}
-              buttonLabel={selected.length ? 'Ask Noesis' : 'Add something to read first'}
-              prompt={question}
-              onPromptChange={setQuestion}
-              buildEnvelope={buildEnvelope}
-              onAccept={async (result, content, included) => {
-                const records = includedDeskRecords(analysisRecords, included);
-                const created = await onAddDraft(contextDeskWorkDraft(result, content, records), { result, records });
-                setUsageKey((key) => key + 1);
-                onNavigate('writing', created.id);
-              }}
-            />
-            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is disabled in Settings.</p>}
+            {!aiSettings.aiAssistanceEnabled && <p className="text-xs text-muted-foreground">Contextual assistance is off in Settings.</p>}
+            <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => chooseSurface('desk')}>
+              Build this carefully on the Context Desk
+            </Button>
           </div>
         </div>
       )}

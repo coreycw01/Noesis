@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
+import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
 import { ContextualAiDocument } from '@/components/ai/ContextualAiPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -161,6 +162,7 @@ export function NoesisAiHistory({ items, onNavigate }: {
           <div className="space-y-3 border-t border-border/60 bg-background/40 px-4 py-4">
             {item.entry.title && item.entry.title !== item.entry.action && <p className="text-sm font-medium">{item.entry.title}</p>}
             <ContextualAiDocument content={item.entry.content} />
+            <ReportAiResponse content={item.entry.content} />
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => onNavigate(TYPE_VIEWS[item.type], item.recordId, item.sourceId)}>
                 Open {item.type === 'source' ? 'source' : 'item'}

@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
+import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
 import { ContextualAiDocument } from '@/components/ai/ContextualAiPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -135,6 +136,7 @@ export function AiAssistedHistory({
             </summary>
             <div className="pb-4 pr-10">
               <ContextualAiDocument content={entry.content} />
+              <ReportAiResponse content={entry.content} />
               {entry.originDetails && <div className="mt-3"><AiProvenanceBadge {...entry.originDetails} title={entry.title} /></div>}
             </div>
           </details>

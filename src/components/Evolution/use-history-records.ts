@@ -16,7 +16,11 @@ export type CapsuleSummary = Omit<DemoCapsule, 'body'>;
 export const echoes = { area: 'echoes', collection: 'echoes', readLocal: (uid: string) => readDemoSession(uid).echoes } as const;
 export const capsules = { area: 'capsules', collection: 'timeCapsules', readLocal: (uid: string) => readDemoSession(uid).timeCapsules } as const;
 
-export function useHistoryRecords<S extends SavedRecord, T extends S>({ uid, offline }: DemoWorkspace, resource: HistoryResource<T>) {
+/* refreshKey lets a second reader of the same collection re-read it. The rail
+   on the Timeline tab and the Echoes panel hold separate instances of this
+   hook, so a capsule sealed in one is invisible to the other until it looks
+   again. */
+export function useHistoryRecords<S extends SavedRecord, T extends S>({ uid, offline }: DemoWorkspace, resource: HistoryResource<T>, refreshKey = 0) {
   const [page, setPage] = useState<RecordPage<S>>({ records: [], next: null });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -39,7 +43,7 @@ export function useHistoryRecords<S extends SavedRecord, T extends S>({ uid, off
     }
     void load();
     return () => controller.abort();
-  }, [offline, resource, uid]);
+  }, [offline, resource, uid, refreshKey]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);

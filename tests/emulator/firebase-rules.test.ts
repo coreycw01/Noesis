@@ -13,6 +13,7 @@ import { appearanceSettingsWrites, type AppearanceSnapshot } from '../../src/lib
 import { workDefaultPreferencePatch } from '../../src/lib/settings-drafts';
 import type { WorksSettings } from '../../src/lib/types';
 import { annotationRecord, inquiryAnnotationUpdates } from '../../src/lib/collection-integrity';
+import { signOutOfDevice } from '../../src/firebase/sign-out';
 import { exportSavedWorkspace } from '../../src/lib/workspace-export';
 import { loadWorkspaceFindData } from '../../src/lib/workspace-find-data';
 import { writeInquiryAiReview, type InquiryAiReview } from '../../src/lib/inquiry-ai-review';
@@ -48,12 +49,13 @@ const localAddress = (value: string | undefined) => {
   return { host: match[1], port: Number(match[2]) };
 };
 
-function context(uid?: string) {
+// Signed-in test users have a confirmed email unless a test says otherwise.
+function context(uid?: string, claims: Record<string, unknown> = { email_verified: true }) {
   const firestoreAddress = localAddress(process.env.FIRESTORE_EMULATOR_HOST);
   const storageAddress = localAddress(process.env.FIREBASE_STORAGE_EMULATOR_HOST);
   const app = initializeApp({ projectId, storageBucket: `${projectId}.appspot.com` }, `noesis-rules-${apps.length}`);
   apps.push(app);
-  const options = uid ? { mockUserToken: { sub: uid } } : {};
+  const options = uid ? { mockUserToken: { sub: uid, ...claims } } : {};
   return {
     firestore() {
       const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
@@ -975,6 +977,20 @@ test('Works uploads require the matching owner, record metadata and permitted fi
   await assertSucceeds(deleteObject(ref(owner, path)));
 });
 
+test('an unconfirmed email cannot publish a profile or upload audio or video, but can upload images', async () => {
+  const uid = 'unverified-owner';
+  const db = env.authenticatedContext(uid, { email_verified: false }).firestore();
+  const storage = env.authenticatedContext(uid, { email_verified: false }).storage();
+  const profile = { id: 'unverified', ownerId: uid, shareSlug: 'unverified', displayName: 'New', enabled: true, themes: [], works: [] };
+  await assertFails(setDoc(doc(db, 'publicProfiles/unverified'), profile));
+  const bytes = new Uint8Array([1, 2, 3]);
+  const meta = (contentType: string) => ({ contentType, customMetadata: { ownerUid: uid, entityId: 'draft' } });
+  await assertFails(uploadBytes(ref(storage, `users/${uid}/works/draft/clip.mp4`), bytes, meta('video/mp4')));
+  await assertFails(uploadBytes(ref(storage, `users/${uid}/works/draft/voice.webm`), bytes, meta('audio/webm')));
+  await assertSucceeds(uploadBytes(ref(storage, `users/${uid}/works/draft/image.png`), bytes, meta('image/png')));
+  await assertSucceeds(deleteObject(ref(storage, `users/${uid}/works/draft/image.png`)));
+});
+
 test('account upload cleanup removes Works and Atlas files but not another account with a similar ID', async () => {
   localAddress(process.env.FIREBASE_STORAGE_EMULATOR_HOST);
   const uid = 'removed-file-owner';
@@ -1363,4 +1379,34 @@ test('period synthesis keeps approved text in its private origin rather than cal
   assert.deepEqual((await getDocFromServer(eventRef)).data(), history.docs[0].data());
   await writePeriodSynthesis(input, provenance);
   assert.equal((await getDocFromServer(origin)).data()?.precursor, null);
+});
+
+test('people cannot read or write the report queue directly', async () => {
+  const report = doc(context('reporting-user').firestore(), 'contentReports/any');
+  await assertFails(getDocFromServer(report));
+  await assertFails(setDoc(report, { kind: 'ai' }));
+});
+
+test('signing out asks first while changes have not reached the account', async () => {
+  const uid = 'unsent-user';
+  const db = context(uid).firestore();
+  let signedOut = 0;
+  const auth = { signOut: async () => { signedOut += 1; } } as unknown as Parameters<typeof signOutOfDevice>[0];
+  let asked = 0;
+  const answer = (value: boolean) => () => { asked += 1; return value; };
+  await disableNetwork(db);
+  const saving = setDoc(doc(db, `users/${uid}/concepts/unsent`), { id: 'unsent', name: 'Unsent' });
+  assert.equal(await signOutOfDevice(auth, db, answer(false)), false);
+  assert.deepEqual([asked, signedOut], [1, 0]);
+  assert.equal(await signOutOfDevice(auth, db, answer(true)), true);
+  assert.deepEqual([asked, signedOut], [2, 1]);
+  await enableNetwork(db);
+  await saving;
+  assert.equal(await signOutOfDevice(auth, db, answer(false)), true);
+  assert.deepEqual([asked, signedOut], [2, 2]);
+  // A Work draft that could not be saved exists only in this tab.
+  const drafts = new Map([[`noesis:work-recovery:v1:${uid}:w1`, 'text']]);
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { sessionStorage: { get length() { return drafts.size; }, key: (index: number) => [...drafts.keys()][index] ?? null } } });
+  try { assert.equal(await signOutOfDevice(auth, db, answer(false)), false); } finally { delete (globalThis as any).window; }
+  assert.deepEqual([asked, signedOut], [3, 2]);
 });

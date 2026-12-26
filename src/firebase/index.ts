@@ -7,11 +7,13 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  terminate,
   Firestore,
 } from 'firebase/firestore';
 import { initializeFirebaseAuth } from './auth/client-auth';
 import { isFirebaseConfigComplete, missingFirebaseConfigKeys } from './config';
 import { useLocalFirebaseEmulators } from './local-emulators';
+import { onDeviceClear } from '@/lib/device-records';
 
 let firestore: Firestore;
 let firestoreInitialized = false;
@@ -35,6 +37,11 @@ export function initializeFirebase() {
       }
       if (useLocalFirebaseEmulators) connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
       firestoreInitialized = true;
+      onDeviceClear(async () => {
+        // The next person to sign in on this page starts a new connection.
+        firestoreInitialized = false;
+        await terminate(firestore);
+      });
     }
     return { firebaseApp, firestore, auth };
   } catch (error) {

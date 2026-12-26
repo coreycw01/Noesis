@@ -1,4 +1,5 @@
 import { PublicProfileView, PublicState } from '@/components/Profile/PublicProfileView';
+import { ReportPublicPage } from '@/components/Profile/ReportPublicPage';
 import { isValidPublicProfileSlug } from '@/lib/public-profile';
 import { adminFirestore } from '@/lib/server/firebase-admin';
 import { productProfileShares, withoutHiddenProfileRecords } from '@/lib/server/product-sharing';
@@ -21,7 +22,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           withoutHiddenProfileRecords(db, data as PublicProfileSnapshot, data.ownerId),
           productProfileShares(db, slug),
         ]);
-        return <PublicProfileView profile={profile} destinations={shares.map(({ kind, title, token }) => ({ kind, title, href: `/share/${token}/` }))} />;
+        return <PublicProfileView profile={profile} destinations={shares.map(({ kind, title, token }) => ({ kind, title, href: `/share/${token}/` }))} report={<ReportPublicPage target={`/p/${slug}/`} />} />;
       }
     } catch {
       return <PublicState title="Profile could not be loaded" body="Please try this link again in a moment." />;

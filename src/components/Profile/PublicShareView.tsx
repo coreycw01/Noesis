@@ -1,5 +1,6 @@
 import { PublicHeader } from './PublicProfileView';
 import { PublicShareMap } from './PublicShareMap';
+import { ReportPublicPage } from './ReportPublicPage';
 import type { PublicProjection, PublicRecordDetail } from '@/lib/product-sharing';
 
 export function PublicShareView({ data, href, profileHref }: {
@@ -22,6 +23,7 @@ export function PublicShareView({ data, href, profileHref }: {
               : <p className="whitespace-pre-wrap break-words leading-7">{data.definition || data.summary || 'This record has no published text.'}</p>}
           </article>
         )}
+        {!profileHref && href.startsWith('/share/') && <div className="mt-8"><ReportPublicPage target={href} /></div>}
       </div>
     </main>
   );

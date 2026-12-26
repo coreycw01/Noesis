@@ -6,10 +6,11 @@ import type { PublicProfileSnapshot } from '@/lib/types';
 
 export type ProfileDestination = { kind: 'atlas' | 'artifact'; title: string; href: string };
 
-export function PublicProfileView({ profile, destinations, example, inset }: {
+export function PublicProfileView({ profile, destinations, example, inset, report }: {
   profile: PublicProfileSnapshot;
   destinations: ProfileDestination[];
   example?: boolean;
+  report?: React.ReactNode;
   /* Shown inside another page, as the owner's preview of it. The page is the
      same page; only the element changes, because a document has one main. */
   inset?: boolean;
@@ -64,6 +65,7 @@ export function PublicProfileView({ profile, destinations, example, inset }: {
 
         <footer className="mt-10 border-t border-border/70 py-6 text-xs leading-5 text-muted-foreground">
           {example ? 'This profile uses sample records.' : 'The owner chose what to publish on this profile.'}
+          {report}
         </footer>
       </div>
     </Frame>

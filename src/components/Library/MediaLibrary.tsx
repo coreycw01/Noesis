@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CreateButton } from '@/components/shared/CreateButton';
 import { markupTone } from '@/lib/markup-kinds';
 import { iconForNoesisView, NOESIS_ICONS } from '@/lib/noesis-icons';
 import { MarkupVoice } from '@/components/shared/MarkupVoice';
@@ -44,6 +45,7 @@ import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import type { ContextualAiAction } from '@/lib/contextual-ai';
 import { sourceReviewTarget, type SourceReviewApproval } from '@/lib/source-ai-review';
+import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
 import { AiProvenanceBadge } from '@/components/ai/AiProvenanceBadge';
 import { inquirySourceIds } from '@/lib/inquiry-state';
 import { viewToPath } from '@/lib/noesis-routes';
@@ -55,7 +57,10 @@ import { sourceConnections, type SourceConnection } from '@/lib/source-connectio
 import { recentSourceSessionExcerpts, SOURCE_SESSION_REFLECTION_PROMPTS, sourceSessionDate, sourceSessionReflectionEntries, sourceSessionSeconds, stopSourceSession } from '@/lib/source-session';
 
 const MarkupIcon = iconForNoesisView('annotations');
-const SourcePagePhotos = dynamic(() => import('./SourcePagePhotos').then(m => m.SourcePagePhotos));
+const SourcePagePhotos = dynamic(() => import('./SourcePagePhotos').then(m => m.SourcePagePhotos), {
+  // Without its own placeholder, loading this part replaces the whole page and drops unsaved text.
+  loading: () => <p role="status" className="text-sm text-muted-foreground">Loading page photos</p>,
+});
 const MediaEditor = dynamic(() => import('./MediaEditor').then((module) => module.MediaEditor), {
   loading: () => <p role="status" className="sr-only">Opening source editor</p>,
 });
@@ -700,6 +705,7 @@ export function MediaLibrary({
                     : <Badge variant="outline">AI-assisted</Badge>}
                 </div>
                 <ContextualAiDocument content={selected.capture.after.aiSummary} />
+                <ReportAiResponse content={selected.capture.after.aiSummary} />
               </Card>
             )}
             {(selected.description || selected.sourceNotes) && (
@@ -1012,6 +1018,7 @@ export function MediaLibrary({
                       <ContextDeskFiling recordKey={sourceReflectionDeskKey(selected.id)} label="File this reflection in Context Desk" />
                     </div>
                     <ContextualAiDocument content={selected.capture.after.aiReflection} />
+                    <ReportAiResponse content={selected.capture.after.aiReflection} />
                   </div>
                 )}
               </div>
@@ -1176,16 +1183,14 @@ export function MediaLibrary({
         actions={
           <>
           {headerActions}
-          <Button onClick={() => openEditor()} size="sm" className="bg-accent hover:bg-accent/90 h-9 px-6 shadow-md shadow-accent/20 rounded-full font-bold">
-            <Plus className="size-4 mr-1.5" /> Add Source
-          </Button>
+          <CreateButton label="New source" onClick={() => openEditor()} />
           </>
         }
       />
 
       <FilterToolbar
         search={searchQuery}
-        mobileAction={<Button type="button" size="icon" className="size-11" onClick={() => openEditor()} aria-label="Add source" title="Add source"><Plus aria-hidden="true" /></Button>}
+        mobileAction={<CreateButton compact label="New source" onClick={() => openEditor()} />}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search active sources..."
         resultCount={filtered.length}

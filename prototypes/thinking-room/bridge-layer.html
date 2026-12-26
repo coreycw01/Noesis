@@ -1,0 +1,156 @@
+<!-- The analogy bridge, rebuilt (concept). Replaces drawBridge() from the instruments page.
+     You build a bridge between two ideas from planks you trust, guess how far it is, then walk across.
+     Planks that share how things work hold; planks that only look alike flex; untrue ones give way. -->
+<style id="bridge-style">
+.bv-tray { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.bv-tray button { position: relative; text-align: left; max-width: 340px; padding: 9px 12px 9px 14px; border-radius: 4px; cursor: pointer; font: 15px/1.35 var(--sans); color: var(--ink);
+  background: color-mix(in srgb, #B08A5E 22%, var(--sheet)); border: 1px solid color-mix(in srgb, #8F6A48 55%, var(--hair)); box-shadow: 0 2px 0 color-mix(in srgb, #8F6A48 40%, transparent); }
+.bv-tray button:hover { background: color-mix(in srgb, #B08A5E 34%, var(--sheet)); }
+.bv-tray button[aria-pressed="true"] { opacity: .45; box-shadow: none; }
+.bv-tray button[aria-pressed="true"]::after { content: attr(data-slot); position: absolute; right: -6px; top: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 12px; line-height: 20px; text-align: center; }
+.bv-tray button:disabled { cursor: default; }
+.bv-verdict { font: italic 600 22px/1.25 var(--serif); margin: 6px 0 4px; }
+.bv-list { list-style: none; padding: 0; margin: 8px 0 12px; }
+.bv-list li { padding: 8px 0 8px 14px; border-left: 3px solid var(--k); margin: 6px 0; }
+.bv-list b { color: var(--k); font-weight: 600; margin-right: 6px; }
+.bv-list span { display: block; color: var(--quiet); font-size: 14px; margin-top: 2px; }
+.bv-why { margin: 14px 0 6px; padding: 12px 14px; background: var(--panel); border-radius: 8px; }
+.bv-why h4 { margin: 0 0 4px; font: italic 600 17px var(--serif); }
+.bv-why p { margin: 4px 0; }
+.bv-why .src { font-size: 13px; color: var(--quiet); }
+.bv-ai { font-size: 14px; color: var(--quiet); }
+</style>
+<script>
+const BV = (() => {
+const HOLD = 'hold', FLEX = 'flex', GIVE = 'give';
+const PAIRS = [
+ { a: 'Memory', b: 'A video recording', span: 4,
+   why: 'People reach for this comparison all the time, in courtrooms most of all, where a confident witness can sound like a playback. In 1974 Elizabeth Loftus and John Palmer showed people a film of a car crash, then asked how fast the cars were going when they "smashed" or "hit" each other. The "smashed" group gave higher speeds, and a week later more of them remembered broken glass that was never in the film.',
+   src: 'Loftus, E. and Palmer, J. (1974). Reconstruction of automobile destruction. Journal of Verbal Learning and Verbal Behavior, 13.',
+   planks: [
+    [HOLD, 'Both keep a trace of something that really happened.', 'A memory starts as a trace of a real event, as a recording does.'],
+    [HOLD, 'Both can fade or get damaged over time.', 'Memories fade; tapes and files degrade.'],
+    [HOLD, 'Both only hold what the camera was pointed at.', 'You remember what you paid attention to, as a camera keeps only its frame.'],
+    [HOLD, 'Both can be edited after the fact.', 'The deepest plank: a memory is rebuilt each time you recall it, and it can change, as the crash study showed.'],
+    [FLEX, 'Both are stored somewhere physical.', 'True, but it says nothing about how either one works.'],
+    [FLEX, 'Both can be shared with other people.', 'You can tell someone a memory, but they get your telling, not a playback.'],
+    [GIVE, 'Playing it back leaves it unchanged.', 'Recalling a memory rebuilds it, and the rebuilt version can differ from the first.'],
+    [GIVE, 'Both record events second by second, in full.', 'Memory keeps the gist and what mattered to you, not a full record.'] ] },
+ { a: "A country's budget", b: 'A household budget', span: 5,
+   why: 'Leaders use this comparison to explain cutting spending. In 2008 Angela Merkel said the banks should simply have asked a Swabian housewife, the German picture of thrift. In his 2010 State of the Union, Barack Obama said families were tightening their belts and the federal government should do the same. Many economists push back: what a household spends doesn\'t come back to it as income, but some of what a government spends does, through wages and taxes.',
+   src: 'Merkel, speech to the CDU party conference, Stuttgart, December 2008. Obama, State of the Union address, January 2010.',
+   planks: [
+    [HOLD, 'Both pay interest on what they borrow.', 'Borrowing costs both of them, year after year.'],
+    [HOLD, 'Both can borrow for things that pay off later, like a house or a railway.', 'Borrowing to build something lasting works the same way for both.'],
+    [HOLD, 'Lenders charge both more when they doubt they\'ll be repaid.', 'Countries that look risky pay higher rates, as households with poor credit do.'],
+    [HOLD, 'Both must choose what to give up when money is short.', 'Trade-offs are real for both.'],
+    [HOLD, 'Both get into trouble if debt grows much faster than income.', 'For a country, income means the whole economy and the taxes it brings in.'],
+    [FLEX, 'Both are a list of money in and money out.', 'True of any budget. It doesn\'t tell you how either one behaves.'],
+    [FLEX, 'Both are called budgets.', 'A shared word, not a shared mechanism.'],
+    [GIVE, 'Cutting spending always leaves more money over.', 'Some of a government\'s spending is other people\'s income. Cut it and the economy and tax take can shrink, so the saving can be smaller than planned.'],
+    [GIVE, 'Neither can make its own money.', 'A country with its own currency can create money. It isn\'t free, the risk is inflation, but no household can do it at all.'],
+    [GIVE, 'Both should aim to pay off every debt.', 'Most governments carry debt for good and roll it over. What matters is whether it stays affordable next to the size of the economy.'] ] },
+ { a: 'The brain', b: 'A computer', span: 4,
+   why: 'Each age compares the mind to its newest machine: water pumps, clocks, the telegraph, and now computers. John von Neumann\'s lectures, published in 1958 as The Computer and the Brain, set out where the two are alike and where they differ. In 2016 the psychologist Robert Epstein argued the comparison misleads us, because the brain doesn\'t store memories at addresses or copy them out.',
+   src: 'von Neumann, J. (1958). The Computer and the Brain. Yale University Press. Epstein, R. (2016). The empty brain. Aeon.',
+   planks: [
+    [HOLD, 'Both take information in, change it, and act on it.', 'Input, processing, output: a real shared structure.'],
+    [HOLD, 'Both give bad answers when fed bad information.', 'Garbage in, garbage out holds for people too.'],
+    [HOLD, 'Both can only handle so much at once.', 'Working memory holds only a few things at a time; computers have limits too.'],
+    [HOLD, 'Both run on physical parts that can fail.', 'Damage the parts and both lose abilities.'],
+    [FLEX, 'Both use electricity.', 'Neurons do signal electrically, but chemistry does as much of the work. A shared ingredient, not a shared design.'],
+    [FLEX, 'Both have something called memory.', 'A shared word. How the two remember is very different.'],
+    [GIVE, 'Both store each memory at an address you can look up.', 'The brain has no addresses. Recalling is rebuilding, spread across many cells.'],
+    [GIVE, 'Both follow one instruction at a time, in order.', 'Billions of neurons fire at once; the brain works massively in parallel.'],
+    [GIVE, 'You could copy one onto the other.', 'No one knows how to read a mind out of a brain. The comparison makes it sound like a file transfer.'] ] } ];
+const KIND = { hold: ['Holds', 'var(--act)'], flex: ['Flexes', 'var(--enc)'], give: ['Gives way', 'var(--cla)'] };
+const MAX = 7;
+const shuffle = (n, seed) => { const a = [...Array(n).keys()]; let x = seed; for (let i = n - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const st = { p: 0, laid: [], phase: 'build', step: -1, res: null };
+const order = () => shuffle(PAIRS[st.p].planks.length, 17 + st.p * 31);
+const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Update the plate so "What is this?" describes the new game.
+const plate = document.querySelector('#bridge .plate');
+if (plate) { const p = plate.querySelector('h2 + p'); if (p) p.textContent = 'A comparison carries you from what you know to what you don\'t. Build one plank by plank, guess how far it has to reach, then walk across and see where it gives. Dedre Gentner\'s research on analogy (1983) found that strong comparisons share how things work, not just how they look.';
+  const dl = plate.querySelector('dl'); if (dl) dl.innerHTML = '<dt>Trains</dt><dd>Telling a comparison that explains from one that only sounds right.</dd><dt>Reach for it when</dt><dd>An argument rests on "it\'s just like…".</dd>'; }
+
+function result() { const P = PAIRS[st.p], N = P.span; let weak = [], prev = false;
+  for (let i = 0; i < N; i++) { const k = st.laid[i]; if (k === undefined) return { fall: i, why: 'gap' };
+    const kind = P.planks[k][0]; if (kind === GIVE) return { fall: i, why: 'give' };
+    if (kind === FLEX) { if (prev) return { fall: i, why: 'flex2', weak: [...weak, i] }; weak.push(i); prev = true; } else prev = false; }
+  return { fall: -1, weak }; }
+
+function svg() { const b = document.getElementById('b-bridge'), P = PAIRS[st.p];
+  const W = (typeof benchW === 'function' ? benchW('b-bridge') : 0) || b.clientWidth || 800, H = 250;
+  const x0 = Math.max(80, W * .15), pw = Math.min(96, (W - x0 - 70) / MAX), deck = 118, river = 176, xB = x0 + P.span * pw, known = st.phase !== 'build';
+  const lab = (x, y, t, anchor = 'middle', op = 1) => `<text x="${x}" y="${y}" text-anchor="${anchor}" style="font:italic 600 15px var(--serif);fill:var(--ink);opacity:${op}">${E(t)}</text>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="A bridge from ${E(P.a)} to ${E(P.b)}, ${st.laid.length} planks laid.">`;
+  s += `<rect x="${x0 - 4}" y="${river}" width="${W - x0 - 6}" height="${H - river - 10}" rx="6" fill="color-mix(in srgb, var(--exp) 22%, transparent)"/>`;
+  s += `<path d="M${x0 + 10} ${river + 18}q14-6 28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0" fill="none" stroke="var(--exp)" stroke-opacity=".5" stroke-dasharray="6 8"/>`;
+  s += `<path d="M10 ${deck}H${x0}V${H - 10}H10Z" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>` + lab((10 + x0) / 2, deck + 34, P.a);
+  if (known) s += `<path d="M${xB} ${deck}H${W - 10}V${H - 10}H${xB}Z" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>` + lab(Math.min((xB + W - 10) / 2, W - 70), deck + 34, P.b);
+  else { s += `<path d="M${W - 70} ${deck}H${W - 10}V${H - 10}H${W - 70}Z" fill="var(--panel)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 5" opacity=".6"/>` + lab(W - 14, deck - 16, P.b + ': how far?', 'end', .75);
+    for (let i = 0; i < MAX; i++) s += `<rect x="${x0 + i * pw + 3}" y="${deck}" width="${pw - 6}" height="12" rx="3" fill="none" stroke="var(--hair)" stroke-dasharray="4 4"/>`; }
+  st.laid.forEach((k, i) => { const kind = P.planks[k][0], x = x0 + i * pw + 3, beyond = known && i >= P.span, tested = known && i <= st.step && !beyond;
+    let tf = '', fill = 'color-mix(in srgb, #B08A5E 60%, var(--sheet))';
+    if (tested) { fill = `color-mix(in srgb, ${KIND[kind][1]} 55%, var(--sheet))`; if (kind === FLEX) tf = `translate(0 4) rotate(${i % 2 ? 3 : -3} ${x + pw / 2} ${deck})`;
+      if (st.res && st.res.fall === i) tf = `translate(0 70) rotate(28 ${x + pw / 2} ${deck})`; }
+    s += `<g transform="${tf}" opacity="${beyond ? .35 : 1}"><rect x="${x}" y="${deck}" width="${pw - 6}" height="12" rx="3" fill="${fill}" stroke="var(--line)" stroke-width="1.4"/><text x="${x + (pw - 6) / 2}" y="${deck + 28}" text-anchor="middle" style="font:12px var(--sans);fill:var(--quiet)">${i + 1}</text></g>`; });
+  // The walker.
+  let wx = x0 - 22, wy = deck; if (st.step >= 0) wx = x0 + st.step * pw + pw / 2;
+  if (st.phase === 'done' && st.res.fall < 0) wx = xB + 26;
+  if (st.phase === 'done' && st.res.fall >= 0) wy = river + 26;
+  s += `<g transform="translate(${wx} ${wy})"><circle cx="0" cy="-30" r="8" fill="var(--c)" stroke="var(--line)" stroke-width="1.4"/><path d="M-10 0q0-22 10-22q10 0 10 22z" fill="var(--c)" stroke="var(--line)" stroke-width="1.4"/></g>`;
+  b.innerHTML = s + `</svg>`; }
+
+function panel() { const P = PAIRS[st.p], el = document.getElementById('brPanel'), N = P.span; let h = '';
+  if (st.phase === 'build') {
+    h += `<p>Get from <b>${E(P.a)}</b> to <b>${E(P.b.toLowerCase())}</b>. Lay the planks you trust, as many as you think the gap needs. The far bank is in fog: you won't know how far it is until you walk.</p>`;
+    h += `<ul class="bv-tray">${order().map(k => { const at = st.laid.indexOf(k); return `<li><button type="button" data-k="${k}" aria-pressed="${at >= 0}" data-slot="${at + 1}">${E(P.planks[k][1])}</button></li>`; }).join('')}</ul>`;
+    h += `<p class="bv-ai">${st.laid.length ? `${st.laid.length} plank${st.laid.length > 1 ? 's' : ''} laid. Tap a laid plank to lift it.` : 'Tap a plank to lay it next.'}</p>`;
+    h += `<div class="ctrl"><button class="btn go" id="bvWalk"${st.laid.length ? '' : ' disabled'}>Walk across</button><button class="btn" id="bvClear"${st.laid.length ? '' : ' disabled'}>Clear the bridge</button><button class="btn" id="bvNext">Another pair</button></div>`;
+  } else if (st.phase === 'walking') h += `<p class="bv-verdict">Walking…</p>`;
+  else { const r = st.res, laidN = st.laid.length; let v = '', d = '';
+    if (r.why === 'gap') { v = `You ran out of bridge at plank ${r.fall + 1}.`; d = `${P.b} was ${N} planks away. You laid ${laidN}. These two ideas are further apart than they first look.`; }
+    else if (r.why === 'give') { v = `Plank ${r.fall + 1} gave way.`; d = `"${P.planks[st.laid[r.fall]][1]}" ${P.planks[st.laid[r.fall]][2]}`; }
+    else if (r.why === 'flex2') { v = `Two weak planks in a row, and the second gave way.`; d = `Planks ${r.fall} and ${r.fall + 1} only look alike on the surface. One flexing plank you can cross; two together won't hold you.`; }
+    else if (!r.weak.length) { v = 'A solid crossing.'; d = `Every plank you walked on carries something the two ideas really share.`; }
+    else if (r.weak.length === 1) { v = 'You made it. One plank flexed under you.'; d = `Plank ${r.weak[0] + 1} only looks alike on the surface.`; }
+    else { v = 'You made it, barely.'; d = `Planks ${r.weak.map(i => i + 1).join(' and ')} only look alike on the surface.`; }
+    if (r.fall < 0 && laidN > N) d += ` You laid ${laidN} for a ${N}-plank gap, so the last ${laidN - N} never got tested.`;
+    h += `<p class="bv-verdict">${E(v)}</p><p>${E(d)}</p>`;
+    h += `<ul class="bv-list">${st.laid.map((k, i) => { const [kind, t, why] = P.planks[k]; return `<li style="--k:${KIND[kind][1]}"><b>${i + 1}. ${KIND[kind][0]}.</b>${E(t)}<span>${E(why)}</span></li>`; }).join('')}</ul>`;
+    const missed = P.planks.map((p, k) => [p, k]).filter(([p, k]) => p[0] === HOLD && !st.laid.includes(k));
+    if (missed.length) h += `<p><b>Left in the pile that would have held:</b> ${missed.map(([p]) => E(p[1])).join(' ')}</p>`;
+    h += `<div class="bv-why"><h4>Why this pair</h4><p>${E(P.why)}</p><p class="src">${E(P.src)}</p></div>`;
+    h += `<p class="say">What comparison are you leaning on right now? Find the plank that gives way.</p>`;
+    h += `<p class="bv-ai">In the app, Noesis builds a fresh pair every time, often from a comparison in one of your own positions, and says where each fact comes from.</p>`;
+    h += `<div class="ctrl"><button class="btn" id="bvAgain">Rebuild this bridge</button><button class="btn go" id="bvNext">Another pair</button></div>`; }
+  el.innerHTML = h;
+  if (st.phase === 'build' || st.phase === 'done') NOE.box(el, { id: 'bridge', label: 'What comparison are you leaning on? Noesis builds the bridge between your two ideas, with planks that hold, flex and give.', placeholder: 'e.g. Running a startup is like raising a child', button: 'Ask Noesis to build it', redraw: draw,
+    run: async (text, signal) => {
+      const r = await NOE.ask(`Analogy testing. The comparison: "${text}". Identify the two ideas A and B. Write 8 planks, each a claim "Both ..." about what A and B share: 4 or 5 that HOLD (a real shared mechanism or structure), 2 that FLEX (true but superficial, a shared word or surface feature), and 2 that GIVE (sound true but are false for one of them, and are where the comparison misleads). For each, a one-sentence reason. Then "why": two sentences on where people lean on this comparison, and "src": a real, checkable source for one fact you used, or "" if none.\nReply with only JSON: {"a":"A, capitalised","b":"B, capitalised","planks":[["hold|flex|give","Both ...","reason"], ...],"why":"...","src":"..."}`, { signal });
+      const planks = (r && r.planks || []).map(p => [String(p && p[0]).toLowerCase(), NOE.str(p && p[1], 140), NOE.str(p && p[2], 240)]).filter(p => ['hold', 'flex', 'give'].includes(p[0]) && p[1]);
+      const holds = planks.filter(p => p[0] === 'hold').length;
+      if (planks.length < 6 || holds < 3 || !r.a || !r.b) throw { code: 'invalid_json' };
+      PAIRS.push({ a: NOE.str(r.a, 50), b: NOE.str(r.b, 50), span: holds, why: NOE.str(r.why, 400) || 'Your own comparison.', src: NOE.str(r.src, 240) || 'Written by Noesis from your comparison.', planks });
+      st.p = PAIRS.length - 1; st.laid = []; st.phase = 'build'; st.step = -1; st.res = null; draw();
+      return 'Your bridge is ready to build.';
+    } });
+  el.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => { const k = +btn.dataset.k, at = st.laid.indexOf(k);
+    if (at >= 0) st.laid.splice(at, 1); else if (st.laid.length < MAX) st.laid.push(k); draw(); const q = el.querySelector(`[data-k="${k}"]`); q && q.focus(); });
+  const w = document.getElementById('bvWalk'); if (w) w.onclick = walk;
+  const c = document.getElementById('bvClear'); if (c) c.onclick = () => { st.laid = []; draw(); };
+  const a = document.getElementById('bvAgain'); if (a) a.onclick = () => { st.phase = 'build'; st.step = -1; st.res = null; draw(); };
+  const n = document.getElementById('bvNext'); if (n) n.onclick = () => { st.p = (st.p + 1) % PAIRS.length; st.laid = []; st.phase = 'build'; st.step = -1; st.res = null; draw(); }; }
+
+function walk() { st.res = result(); st.phase = 'walking'; st.step = -1; panel();
+  const end = st.res.fall >= 0 ? st.res.fall : PAIRS[st.p].span - 1, slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+  const stepOn = () => { st.step++; svg(); if (st.step < end) setTimeout(stepOn, slow); else setTimeout(() => { st.phase = 'done'; draw(); }, slow + 180); };
+  setTimeout(stepOn, slow ? 200 : 0); }
+
+function draw() { svg(); panel(); }
+return draw;
+})();
+function drawBridge() { BV(); }
+</script>

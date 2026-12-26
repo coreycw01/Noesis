@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noesis AI · three workspace concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Spectral:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#12131c; --night2:#1a1c28; --card:#20222f; --line:#34374a; --ink:#ece6da; --mute:#a29fae;
+  --accent:#e7b75f; --revise:#c58cf0;
+  --k-source:#e8c35a; --k-annotation:#e58f6f; --k-concept:#8fb4ff; --k-inquiry:#b79cff; --k-position:#f07d84; --k-practice:#7fd6a8; --k-work:#7ec8e3;
+  --paper:#efe6d2; --paper-ink:#2b2520;
+  --spring:cubic-bezier(.2,.9,.25,1.15);
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 30% -10%,#23253a,var(--night) 60%) fixed;color:var(--ink);font:16px/1.6 Spectral,Georgia,serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 18%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 68% 8%,#fff6 50%,transparent 51%),radial-gradient(1.4px 1.4px at 84% 42%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 40% 70%,#fff5 50%,transparent 51%),radial-gradient(1px 1px at 22% 88%,#fff6 50%,transparent 51%),radial-gradient(1.2px 1.2px at 92% 80%,#fff5 50%,transparent 51%)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{max-width:1180px;margin:0 auto;padding:2.2rem 1.5rem 1rem}
+h1{font:italic 700 2.6rem/1.05 "Playfair Display",Georgia,serif;margin:0}
+header p{color:var(--mute);margin:.4rem 0 1.2rem;max-width:62ch}
+.mono{font:500 .68rem/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+nav.pick{display:flex;flex-wrap:wrap;gap:.5rem}
+nav.pick button{border:1px solid var(--line);background:var(--night2);border-radius:999px;padding:.55rem 1rem;display:flex;gap:.6rem;align-items:baseline}
+nav.pick button[aria-pressed=true]{border-color:var(--accent);background:#2a2618}
+nav.pick b{font:italic 600 1.05rem "Playfair Display",serif}
+nav.pick small{color:var(--mute)}
+main{max-width:1180px;margin:0 auto;padding:0 1.5rem 4rem}
+section.concept{display:none}
+section.concept.on{display:block;animation:rise .5s var(--spring)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin:1.2rem 0 1.4rem;color:var(--mute);font-size:.92rem}
+.why div{border-left:2px solid var(--line);padding-left:.8rem}
+.why strong{color:var(--ink);font-weight:500;display:block}
+.sample{color:var(--mute);font-size:.8rem;font-style:italic}
+
+/* ───────── A · The reading table ───────── */
+.table{position:relative;min-height:640px;border-radius:22px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#3a2d22,#241b15 70%),#241b15;box-shadow:inset 0 0 120px #0008,0 30px 60px -30px #000}
+.table::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;background:repeating-linear-gradient(92deg,#0000 0 22px,#ffffff06 22px 24px),repeating-linear-gradient(88deg,#0000 0 60px,#00000014 60px 63px)}
+.lamp{position:absolute;inset:-30% -10% auto;height:120%;background:radial-gradient(ellipse at 50% 30%,#ffd9902a,#0000 55%);pointer-events:none;z-index:1}
+.qcard{position:absolute;left:50%;top:50%;width:min(420px,86%);transform:translate(-50%,-50%);z-index:3;background:var(--paper);color:var(--paper-ink);
+  border-radius:6px;padding:1.4rem 1.5rem 1.1rem;box-shadow:0 18px 40px -12px #000c,0 2px 0 #fff6 inset;
+  background-image:repeating-linear-gradient(#0000 0 1.7rem,#a8302c22 1.7rem calc(1.7rem + 1px));background-position:0 3.1rem}
+.qcard::before{content:"";position:absolute;left:2.4rem;top:0;bottom:0;width:1px;background:#c9463f55}
+.qcard label{font:600 .66rem "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#8a5a3a}
+.qcard textarea{display:block;width:100%;min-height:5.1rem;border:0;background:none;resize:none;font:italic 400 1.35rem/1.7rem "Playfair Display",serif;color:var(--paper-ink);padding:.3rem 0 0 1.4rem;outline:none}
+.qcard .row{display:flex;align-items:center;gap:.6rem;margin-top:.6rem}
+.qcard .reads{font:500 .7rem "JetBrains Mono",monospace;color:#7a6a5a}
+.stamp{margin-left:auto;border:2px solid #9b2f2a;color:#9b2f2a;background:none;border-radius:4px;padding:.35rem .9rem;font:700 .78rem "JetBrains Mono",monospace;letter-spacing:.18em;transform:rotate(-3deg);transition:transform .2s var(--spring),background .2s}
+.stamp:hover{transform:rotate(-1deg) scale(1.05);background:#9b2f2a12}
+.stamp:active{transform:rotate(-6deg) scale(.94)}
+.index{position:absolute;z-index:2;width:190px;background:#fbf6ea;color:#3a3029;border-radius:3px;padding:.7rem .8rem .8rem;font-size:.9rem;line-height:1.35;text-align:left;border:0;
+  box-shadow:0 10px 20px -10px #000b;transform:rotate(var(--r));transition:transform .35s var(--spring),box-shadow .3s;border-top:6px solid var(--tab,#b84a3e)}
+.index span{display:block;font:500 .6rem "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#9a8a7a;margin-bottom:.3rem}
+.index:hover{transform:rotate(0) translateY(-6px) scale(1.04);box-shadow:0 22px 30px -14px #000c;z-index:4}
+.index.flying{transition:transform .55s var(--spring),opacity .55s;opacity:0}
+.shelf{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:.6rem;overflow-x:auto;padding:1rem 1.2rem 1.1rem;background:linear-gradient(#0000,#0009 40%)}
+.chip{flex:none;display:flex;gap:.5rem;align-items:center;border:1px solid #ffffff22;background:#00000055;border-radius:999px;padding:.35rem .8rem;font-size:.85rem;transition:transform .2s var(--spring)}
+.chip i,.pin i,.orb i{width:.55rem;height:.55rem;border-radius:50%;background:var(--k);flex:none}
+.chip:hover{transform:translateY(-3px)}
+.pin{position:absolute;z-index:3;width:170px;background:#fffdf5;color:#2b2520;padding:.6rem .7rem .7rem;font-size:.82rem;line-height:1.3;border-radius:2px;box-shadow:0 10px 18px -8px #000c;
+  transform:rotate(var(--r));animation:pinIn .55s var(--spring) both}
+.pin::before{content:"";position:absolute;left:50%;top:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8f7a,#a8302c);box-shadow:0 2px 3px #0008}
+.pin small{display:flex;gap:.4rem;align-items:center;font:500 .58rem "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#8a7a6a;margin-bottom:.25rem}
+.pin button{position:absolute;right:.2rem;top:.1rem;border:0;background:none;color:#a99;font-size:1rem}
+@keyframes pinIn{from{transform:translateY(40px) rotate(0) scale(.7);opacity:0}}
+svg.threads{position:absolute;inset:0;z-index:2;pointer-events:none}
+svg.threads path{fill:none;stroke:#c9463f;stroke-width:1.3;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:thread .7s .15s ease forwards;opacity:.75}
+@keyframes thread{to{stroke-dashoffset:0}}
+.reply{position:absolute;z-index:6;left:50%;top:50%;width:min(520px,90%);transform:translate(-50%,-50%);background:var(--paper);color:var(--paper-ink);border-radius:6px;padding:1.5rem 1.6rem;box-shadow:0 30px 60px -20px #000;display:none;animation:unfold .6s var(--spring)}
+.reply.on{display:block}
+@keyframes unfold{from{transform:translate(-50%,-30%) rotateX(70deg);opacity:0}}
+.reply h3{font:italic 700 1.3rem "Playfair Display",serif;margin:0 0 .5rem}
+.reply p{margin:.4rem 0}
+.reply sup{background:#a8302c;color:#fff;border-radius:3px;padding:0 .25rem;font:600 .6rem "JetBrains Mono",monospace;margin-left:1px}
+.reply .acts{display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
+.reply .acts button{border:1px solid #2b252033;background:none;border-radius:999px;padding:.35rem .9rem;font-size:.85rem}
+
+/* ───────── B · The lens ───────── */
+.sky{position:relative;height:660px;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#1d2036,#0d0e18 70%)}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed #ffffff1c;transform:translate(-50%,-50%)}
+.lens{position:absolute;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);border-radius:50%;z-index:3;display:grid;place-items:center;text-align:center;padding:2.2rem;
+  background:radial-gradient(circle at 40% 35%,#ffffff14,#ffffff05 50%,#0000 70%);border:1px solid #e7b75f66;box-shadow:0 0 0 10px #e7b75f0a,0 0 80px #e7b75f22 inset,0 0 60px #e7b75f14}
+.lens::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid #e7b75f33;border-top-color:#e7b75fbb;animation:spin 14s linear infinite;pointer-events:none}
+.lens>div{position:relative;z-index:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lens textarea{width:100%;border:0;background:none;resize:none;text-align:center;color:var(--ink);font:italic 600 1.25rem/1.45 "Playfair Display",serif;outline:none;min-height:6.5rem}
+.lens .mono{color:var(--accent)}
+.lens .go{margin-top:.4rem;border:1px solid var(--accent);background:#e7b75f18;color:#ffe2a8;border-radius:999px;padding:.4rem 1.1rem;font-size:.85rem;transition:transform .2s var(--spring),background .2s}
+.lens .go:hover{background:#e7b75f30;transform:scale(1.05)}
+.orb{position:absolute;z-index:2;display:flex;gap:.45rem;align-items:center;max-width:min(210px,44%);border:1px solid #ffffff1f;background:#151726cc;backdrop-filter:blur(4px);border-radius:999px;padding:.35rem .8rem .35rem .55rem;font-size:.82rem;line-height:1.2;
+  transform:translate(-50%,-50%);transition:left .9s var(--spring),top .9s var(--spring),border-color .3s,box-shadow .3s,background .3s}
+.orb i{box-shadow:0 0 10px var(--k)}
+.orb:hover{border-color:#ffffff55}
+.orb[aria-pressed=true]{border-color:var(--k);background:#1d1f33;box-shadow:0 0 18px -4px var(--k)}
+.qstar{position:absolute;z-index:2;max-width:200px;transform:translate(-50%,-50%);border:0;background:none;color:#cfc8ea;font:italic 400 .9rem/1.3 Spectral,serif;text-align:center;opacity:.8;transition:opacity .2s,transform .3s var(--spring)}
+.qstar::before{content:"✦";display:block;color:var(--revise);font-style:normal;margin-bottom:.15rem}
+.qstar:hover{opacity:1;transform:translate(-50%,-50%) scale(1.06)}
+svg.beams{position:absolute;inset:0;z-index:1;pointer-events:none}
+svg.beams line{stroke-width:1.2;stroke-dasharray:3 5;animation:beam 1.2s linear infinite}
+@keyframes beam{to{stroke-dashoffset:-16}}
+.qrow{display:none;gap:.5rem;overflow-x:auto;padding:.8rem 0}
+.qrow button{flex:none;max-width:15rem;border:1px dashed #c58cf066;background:#c58cf00d;border-radius:10px;padding:.5rem .7rem;font-style:italic;font-size:.88rem;text-align:left}
+.answer{position:absolute;z-index:5;right:1rem;top:1rem;bottom:1rem;width:min(360px,calc(100% - 2rem));background:#191b2bf2;border:1px solid var(--line);border-radius:16px;padding:1.2rem 1.3rem;overflow:auto;transform:translateX(calc(100% + 2rem));visibility:hidden;transition:transform .6s var(--spring),visibility 0s .6s;transition:transform .6s var(--spring)}
+.answer.on{transform:none;visibility:visible;transition:transform .6s var(--spring)}
+.answer h3{font:italic 700 1.2rem "Playfair Display",serif;margin:.2rem 0 .6rem}
+.answer p{margin:.5rem 0;font-size:.95rem}
+.answer .cite{color:var(--accent);font:500 .65rem "JetBrains Mono",monospace}
+.answer .close{float:right;border:0;background:none;color:var(--mute);font-size:1.2rem}
+
+/* ───────── C · The letter ───────── */
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.4rem;align-items:start}
+.letter{position:relative;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:2.4rem 2.6rem 2rem;box-shadow:0 30px 60px -28px #000,0 0 0 1px #0000000d;min-height:560px;
+  background-image:radial-gradient(ellipse at 80% 0%,#fff8,#0000 50%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E")}
+.letter .date{font:500 .68rem "JetBrains Mono",monospace;letter-spacing:.14em;color:#8a7a6a;text-align:right}
+.letter .salute{font:italic 600 1.5rem "Playfair Display",serif;margin:1rem 0 .4rem}
+.letter textarea{width:100%;min-height:7rem;border:0;background:none;resize:vertical;font:400 1.15rem/1.9rem Spectral,serif;color:var(--paper-ink);outline:none;background-image:repeating-linear-gradient(#0000 0 1.85rem,#2b252018 1.85rem 1.9rem)}
+.letter .enclosed{margin-top:1.2rem;font:500 .66rem "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a7a6a}
+.clips{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0 1.2rem;min-height:3rem}
+.clip{position:relative;background:#fffdf7;border:1px solid #2b252022;border-radius:3px;padding:.45rem .7rem .45rem 1.4rem;font-size:.85rem;max-width:15rem;box-shadow:0 4px 8px -6px #0006;animation:clip .45s var(--spring) both}
+.clip::before{content:"";position:absolute;left:.45rem;top:-.45rem;width:.55rem;height:1.5rem;border:2px solid #8b8f99;border-radius:.4rem;border-bottom-color:transparent}
+.clip i{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--k);margin-right:.35rem}
+.clip button{border:0;background:none;color:#a99;margin-left:.3rem}
+@keyframes clip{from{transform:translateY(-14px) rotate(-4deg);opacity:0}}
+.seal{display:flex;align-items:center;gap:1rem;margin-top:.6rem}
+.wax{width:64px;height:64px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#d4544a,#8e1f1a 70%);color:#ffd9cf;font:italic 700 1.4rem "Playfair Display",serif;box-shadow:0 4px 0 #6a1410,0 10px 16px -6px #000a;transition:transform .25s var(--spring)}
+.wax:hover{transform:rotate(-8deg) scale(1.06)}
+.wax:active{transform:scale(.9)}
+.seal small{color:#7a6a5a;font-size:.85rem}
+.drawer{background:var(--night2);border:1px solid var(--line);border-radius:14px;padding:1rem}
+.drawer h4{margin:.2rem 0 .6rem}
+.drawer .rec{display:flex;gap:.5rem;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:.45rem .5rem;font-size:.88rem}
+.drawer .rec:hover{background:#ffffff0a}
+.drawer .rec i{width:.55rem;height:.55rem;border-radius:50%;background:var(--k);flex:none}
+.drawer .rec[aria-pressed=true]{opacity:.4}
+.drawer .prompts{display:grid;gap:.4rem;margin-top:1rem}
+.drawer .prompts button{border:1px dashed #c58cf066;background:#c58cf00d;border-radius:8px;padding:.5rem .6rem;text-align:left;font-style:italic;font-size:.88rem}
+.envelope{display:none;margin-top:1.4rem;background:#fffaf0;color:var(--paper-ink);border-radius:4px;padding:1.6rem 1.8rem;border-left:4px solid #8e1f1a;animation:clip .6s var(--spring)}
+.envelope.on{display:block}
+.envelope h3{font:italic 700 1.3rem "Playfair Display",serif;margin:0 0 .4rem}
+.margin{display:grid;grid-template-columns:minmax(0,1fr) 11rem;gap:1.2rem}
+.margin aside{font-size:.78rem;color:#7a6a5a;border-left:1px solid #2b252022;padding-left:.8rem;font-style:italic}
+
+@media (max-width:820px){
+  .desk{grid-template-columns:1fr}
+  /* Phone: the table stacks. Question first, then the cards to pick up, then what is pinned. */
+  .table{display:flex;flex-direction:column;gap:.8rem;padding:1rem 1rem 0;min-height:0}
+  .table .qcard{position:relative;left:auto;top:auto;transform:none;width:100%;order:1}
+  #cardsA{order:2;display:flex;gap:.6rem;overflow-x:auto;padding:.4rem .2rem .8rem;margin:0 -1rem;padding-left:1rem}
+  #cardsA .index{position:relative;left:auto!important;top:auto!important;flex:none;width:170px}
+  #pinsA{order:3;display:grid;grid-template-columns:1fr 1fr;gap:.9rem .6rem;padding-top:.4rem}
+  #pinsA .pin{position:relative;left:auto!important;top:auto!important;width:auto}
+  svg.threads{display:none}
+  .table .shelf{position:relative;order:4;margin:0 -1rem}
+  .sky{height:740px}
+  .lens{width:220px;height:220px;padding:1.6rem}
+  .lens textarea{font-size:1.05rem;min-height:5rem}
+  .qstar{display:none}
+  #qrowB{display:flex}
+  .margin{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <p class="mono" style="color:var(--accent);margin:0 0 .5rem">Noesis AI · Ask · concepts</p>
+  <h1>Three ways to ask</h1>
+  <p>The same request in each: one question, the records it reads, and an answer you can keep. Click around: the index cards, records and send buttons all respond. Every answer here is a sample.</p>
+  <nav class="pick" aria-label="Concepts">
+    <button aria-pressed="true" data-c="a"><b>A · The reading table</b><small>cards on a lamplit desk</small></button>
+    <button aria-pressed="false" data-c="b"><b>B · The lens</b><small>records orbit the question</small></button>
+    <button aria-pressed="false" data-c="c"><b>C · The letter</b><small>write to Noesis, enclose records</small></button>
+  </nav>
+</header>
+<main>
+
+<!-- ───────── A ───────── -->
+<section class="concept on" id="a" aria-label="The reading table">
+  <div class="why">
+    <div><strong>The question is the card in the middle.</strong>It sits under the lamp, on lined index paper, like the thing you're working on.</div>
+    <div><strong>Suggested questions are index cards.</strong>Pick one up and it flies into the question card.</div>
+    <div><strong>Records get pinned beside it.</strong>A red thread ties each one to the question, so you can see what it'll read.</div>
+  </div>
+  <div class="table" id="tableA">
+    <div class="lamp"></div>
+    <svg class="threads" id="threadsA" aria-hidden="true"></svg>
+    <div class="qcard" id="qA">
+      <label for="qtA">The question</label>
+      <textarea id="qtA" placeholder="What should Noesis look at?"></textarea>
+      <div class="row"><span class="reads" id="readsA">Reads 0 records</span><button class="stamp" id="askA">ASK</button></div>
+    </div>
+    <div id="cardsA"></div>
+    <div id="pinsA"></div>
+    <div class="shelf" id="shelfA" aria-label="Your records"></div>
+    <div class="reply" id="replyA" role="dialog" aria-label="Sample answer"></div>
+  </div>
+</section>
+
+<!-- ───────── B ───────── -->
+<section class="concept" id="b" aria-label="The lens">
+  <div class="why">
+    <div><strong>The question is a lens.</strong>This is the Artifacts sky's twin: your records float around it like stars.</div>
+    <div><strong>Pick a record and it drifts into the lens's orbit.</strong>Whatever circles the lens gets read, with a light beam joining it to the question.</div>
+    <div><strong>Suggested questions shine at the edge.</strong>Click one and the lens takes it up. The answer slides in from the side with citations.</div>
+  </div>
+  <div class="sky" id="skyB">
+    <div class="ring" style="width:470px;height:470px"></div>
+    <div class="ring" style="width:720px;height:720px"></div>
+    <svg class="beams" id="beamsB" aria-hidden="true"></svg>
+    <div class="lens">
+      <div>
+        <p class="mono" style="margin:0 0 .4rem">Through the lens</p>
+        <textarea id="qtB" aria-label="Your question" placeholder="Ask anything of your records"></textarea>
+        <p class="sample" id="readsB" style="margin:.2rem 0">Nothing in orbit yet</p>
+        <button class="go" id="askB">Focus</button>
+      </div>
+    </div>
+    <div id="orbsB"></div>
+    <aside class="answer" id="ansB" aria-label="Sample answer"></aside>
+  </div>
+  <div class="qrow" id="qrowB" aria-label="Suggested questions"></div>
+</section>
+
+<!-- ───────── C ───────── -->
+<section class="concept" id="c" aria-label="The letter">
+  <div class="why">
+    <div><strong>The question is a letter to Noesis.</strong>Write in full sentences on real paper, because a slower question makes a better one.</div>
+    <div><strong>Records are clipped on as enclosures.</strong>You can tell at a glance what you're sending.</div>
+    <div><strong>Seal it with wax to send.</strong>The reply comes back as a letter with notes in the margin pointing to your records.</div>
+  </div>
+  <div class="desk">
+    <div>
+      <article class="letter">
+        <p class="date" id="dateC"></p>
+        <p class="salute">Dear Noesis,</p>
+        <textarea id="qtC" aria-label="Your letter" placeholder="I've been wondering…"></textarea>
+        <p class="enclosed">Enclosed</p>
+        <div class="clips" id="clipsC"><p class="sample" id="noneC">Nothing enclosed yet. Choose records from the drawer.</p></div>
+        <div class="seal"><button class="wax" id="askC" aria-label="Seal and send">N</button><small id="readsC">Seal to send. It'll read 0 enclosures.</small></div>
+      </article>
+      <div class="envelope" id="replyC" aria-live="polite"></div>
+    </div>
+    <div class="drawer">
+      <p class="mono" style="color:var(--mute)">The drawer</p>
+      <h4>Your records</h4>
+      <div id="recsC"></div>
+      <div class="prompts" id="promptsC"><p class="mono" style="color:var(--revise);margin:.4rem 0 0">Ways to begin</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const RECORDS=[
+ {id:'r1',type:'source',label:'Nicomachean Ethics',by:'Aristotle'},
+ {id:'r2',type:'source',label:'Meditations',by:'Marcus Aurelius'},
+ {id:'r3',type:'annotation',label:'“We are what we repeatedly do.”'},
+ {id:'r4',type:'concept',label:'Discipline'},
+ {id:'r5',type:'position',label:'Freedom comes through constraint'},
+ {id:'r6',type:'inquiry',label:'Is habit the opposite of choice?'},
+ {id:'r7',type:'practice',label:'Morning review, 14 days'},
+ {id:'r8',type:'work',label:'Essay: The quiet hour'},
+];
+const PROMPTS=['Where do these records contradict one another?','Which claim has the weakest support?','What perspective is missing here?','What test should come next?'];
+const TAB=['#b84a3e','#3e7cb8','#7a4ab8','#3e9a6a'];
+const kind=t=>`var(--k-${t})`;
+const motionOK=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('nav.pick button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.pick button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.concept').forEach(s=>s.classList.toggle('on',s.id===b.dataset.c));if(b.dataset.c==='b')layoutB();if(b.dataset.c==='a')threadsA();});
+const sampleAnswer=(picked,q)=>{const names=picked.map(r=>r.label);const a=names[0]||'your sources',b=names[1]||'your notes';
+ return {title:q||'What your records say',paras:[`Your records agree on one thing: practice comes before character. <b>${a}</b> says it outright<sup>1</sup>, and <b>${b}</b> leans on it too<sup>2</sup>.`,`They pull apart on freedom. One treats constraint as what makes freedom possible; another reads it as giving in. That gap is worth an inquiry of its own<sup>3</sup>.`,`Next step: run a two-week test that writes down where habit felt like choosing, and where it didn't.`]}};
+
+/* ── A ── */
+const tableA=document.getElementById('tableA'),pickedA=[];
+const cardSpots=[[2.5,5,-6],[80,4,5],[2.5,50,4],[80,48,-5]];
+const pinSpots=[[25,9,-4],[58,8,3],[24,66,3],[58,66,-3],[42,2,1],[42,74,-2]];
+function renderCardsA(){const box=document.getElementById('cardsA');box.innerHTML='';PROMPTS.forEach((p,i)=>{const b=document.createElement('button');b.className='index';b.style.cssText=`left:${cardSpots[i][0]}%;top:${cardSpots[i][1]}%;--r:${cardSpots[i][2]}deg;--tab:${TAB[i]}`;b.innerHTML=`<span>Suggested question</span>${p}`;
+ b.onclick=()=>{const q=document.getElementById('qA').getBoundingClientRect(),r=b.getBoundingClientRect();b.style.transform=`translate(${q.left+q.width/2-r.left-r.width/2}px,${q.top+q.height/2-r.top-r.height/2}px) rotate(0) scale(.5)`;b.classList.add('flying');setTimeout(()=>{document.getElementById('qtA').value=p;b.remove();},motionOK?450:0);};box.appendChild(b);});}
+function renderShelfA(){const s=document.getElementById('shelfA');s.innerHTML='<span class="mono" style="align-self:center;color:#ffffff88;flex:none">Your records</span>';RECORDS.filter(r=>!pickedA.includes(r)).forEach(r=>{const c=document.createElement('button');c.className='chip';c.style.setProperty('--k',kind(r.type));c.innerHTML=`<i></i>${r.label}`;c.onclick=()=>{if(pickedA.length>=6)return;pickedA.push(r);renderA();};s.appendChild(c);});}
+function renderPinsA(){const box=document.getElementById('pinsA');box.innerHTML='';pickedA.forEach((r,i)=>{const p=document.createElement('div');p.className='pin';const [x,y,rot]=pinSpots[i];p.style.cssText=`left:${x}%;top:${y}%;--r:${rot}deg;--k:${kind(r.type)}`;p.dataset.i=i;p.innerHTML=`<small><i></i>${r.type}</small>${r.label}<button aria-label="Unpin ${r.label}">×</button>`;p.querySelector('button').onclick=()=>{pickedA.splice(pickedA.indexOf(r),1);renderA();};box.appendChild(p);});document.getElementById('readsA').textContent=`Reads ${pickedA.length} record${pickedA.length===1?'':'s'}`;}
+function threadsA(){const svg=document.getElementById('threadsA'),t=tableA.getBoundingClientRect(),q=document.getElementById('qA').getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${t.width} ${t.height}`);svg.innerHTML='';
+ document.querySelectorAll('#pinsA .pin').forEach(p=>{const r=p.getBoundingClientRect();const x1=r.left+r.width/2-t.left,y1=r.top-t.top,x2=q.left+q.width/2-t.left+(x1-(q.left+q.width/2-t.left))*.3,y2=q.top+q.height/2-t.top;const mx=(x1+x2)/2,my=Math.max(y1,y2)+40;const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`);svg.appendChild(path);const len=path.getTotalLength();path.style.setProperty('--len',len);});}
+function renderA(){renderShelfA();renderPinsA();requestAnimationFrame(threadsA);}
+document.getElementById('askA').onclick=()=>{const rep=document.getElementById('replyA');const a=sampleAnswer(pickedA,document.getElementById('qtA').value.trim());rep.innerHTML=`<p class="mono" style="color:#8a5a3a">Noesis replies · sample answer</p><h3>${a.title}</h3>${a.paras.map(p=>`<p>${p}</p>`).join('')}<div class="acts"><button>Keep as a Work</button><button>Open an inquiry</button><button id="closeA">Back to the table</button></div>`;rep.classList.add('on');rep.querySelector('#closeA').onclick=()=>rep.classList.remove('on');};
+renderCardsA();pickedA.push(RECORDS[0],RECORDS[4]);renderA();addEventListener('resize',threadsA);
+
+/* ── B ── */
+const pickedB=new Set();
+function layoutB(){const sky=document.getElementById('skyB');const w=sky.clientWidth,h=sky.clientHeight,cx=w/2,cy=h/2;const box=document.getElementById('orbsB');
+ if(!box.children.length){RECORDS.forEach(r=>{const o=document.createElement('button');o.className='orb';o.dataset.id=r.id;o.style.setProperty('--k',kind(r.type));o.innerHTML=`<i></i>${r.label}`;o.setAttribute('aria-pressed','false');o.onclick=()=>{pickedB.has(r.id)?pickedB.delete(r.id):pickedB.add(r.id);layoutB();};box.appendChild(o);});
+  PROMPTS.forEach((p,i)=>{const s=document.createElement('button');s.className='qstar';s.dataset.q=i;s.textContent=p;s.onclick=()=>{const t=document.getElementById('qtB');t.value=p;t.animate?.([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:motionOK?400:0,easing:'cubic-bezier(.2,.9,.25,1.15)'});};box.appendChild(s);});}
+ const inner=[...pickedB],outer=RECORDS.filter(r=>!pickedB.has(r.id));const small=w<700;const R1=small?135:215,R1y=small?.95:.8,R2x=w*.33,R2y=h*.42;
+ box.querySelectorAll('.orb').forEach(o=>{const id=o.dataset.id;let a,x,y;if(pickedB.has(id)){const i=inner.indexOf(id);a=-Math.PI/2+i*(Math.PI*2/Math.max(inner.length,1));if(small){/* Phone: picked records stack above and below the lens. */x=cx;y=cy+(i%2?1:-1)*(138+Math.floor(i/2)*58);}else{x=cx+Math.cos(a)*R1;y=cy+Math.sin(a)*R1*R1y;}}else{const i=outer.findIndex(r=>r.id===id);
+   if(small){/* Phone: unpicked records wait in bands above and below the lens. */const top=i<Math.ceil(outer.length/2),row=top?i:i-Math.ceil(outer.length/2),per=Math.ceil(outer.length/2);x=w*(.27+.46*(row%2));y=top?h*(.06+.09*Math.floor(row/2)):h*(.94-.09*Math.floor(row/2));if(per===1)x=cx;}
+   else{a=Math.PI*.12+i*(Math.PI*2/outer.length);x=cx+Math.cos(a)*R2x;y=cy+Math.sin(a)*R2y;}}o.style.left=x+'px';o.style.top=y+'px';o.setAttribute('aria-pressed',pickedB.has(id));});
+ box.querySelectorAll('.qstar').forEach((s,i)=>{const pos=small?[[.5,.06],[.5,.94],[.14,.5],[.86,.5]]:[[.1,.07],[.9,.07],[.1,.93],[.9,.93]];s.style.left=pos[i][0]*w+'px';s.style.top=pos[i][1]*h+'px';});
+ const svg=document.getElementById('beamsB');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);setTimeout(()=>{svg.innerHTML=inner.map(id=>{const o=box.querySelector(`[data-id=${id}]`);const r=RECORDS.find(x=>x.id===id);return `<line x1="${parseFloat(o.style.left)}" y1="${parseFloat(o.style.top)}" x2="${cx}" y2="${cy}" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--k-'+r.type)}" stroke-opacity=".5"/>`}).join('');},motionOK?700:0);
+ document.getElementById('readsB').textContent=inner.length?`${inner.length} in orbit, all of them read`:'Nothing in orbit yet';}
+document.getElementById('askB').onclick=()=>{const picked=RECORDS.filter(r=>pickedB.has(r.id));const a=sampleAnswer(picked,document.getElementById('qtB').value.trim());const el=document.getElementById('ansB');
+ el.innerHTML=`<button class="close" aria-label="Close answer">×</button><p class="mono" style="color:var(--accent)">Sample answer</p><h3>${a.title}</h3>${a.paras.map(p=>`<p>${p}</p>`).join('')}${picked.map((r,i)=>`<p class="cite">${i+1} · ${r.label}</p>`).join('')}`;el.classList.add('on');el.querySelector('.close').onclick=()=>el.classList.remove('on');};
+PROMPTS.forEach(p=>{const b=document.createElement('button');b.textContent=p;b.onclick=()=>{document.getElementById('qtB').value=p;};document.getElementById('qrowB').appendChild(b);});
+pickedB.add('r2');pickedB.add('r6');addEventListener('resize',layoutB);
+
+/* ── C ── */
+const pickedC=[];document.getElementById('dateC').textContent=new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+function renderC(){const recs=document.getElementById('recsC');recs.innerHTML='';RECORDS.forEach(r=>{const b=document.createElement('button');b.className='rec';b.style.setProperty('--k',kind(r.type));b.setAttribute('aria-pressed',pickedC.includes(r));b.innerHTML=`<i></i>${r.label}`;b.onclick=()=>{if(!pickedC.includes(r)){pickedC.push(r);renderC();}};recs.appendChild(b);});
+ const clips=document.getElementById('clipsC');clips.innerHTML=pickedC.length?'':'<p class="sample">Nothing enclosed yet. Choose records from the drawer.</p>';pickedC.forEach(r=>{const c=document.createElement('span');c.className='clip';c.style.setProperty('--k',kind(r.type));c.innerHTML=`<i></i>${r.label}<button aria-label="Remove ${r.label}">×</button>`;c.querySelector('button').onclick=()=>{pickedC.splice(pickedC.indexOf(r),1);renderC();};clips.appendChild(c);});
+ document.getElementById('readsC').textContent=`Seal to send. It'll read ${pickedC.length} enclosure${pickedC.length===1?'':'s'}.`;}
+PROMPTS.forEach(p=>{const b=document.createElement('button');b.textContent=p;b.onclick=()=>{const t=document.getElementById('qtC');t.value=(t.value?t.value+' ':'')+p;t.focus();};document.getElementById('promptsC').appendChild(b);});
+document.getElementById('askC').onclick=()=>{const a=sampleAnswer(pickedC,document.getElementById('qtC').value.trim());const el=document.getElementById('replyC');
+ el.innerHTML=`<p class="mono" style="color:#8e1f1a">From Noesis · sample reply</p><h3>${a.title}</h3>${a.paras.map((p,i)=>`<div class="margin"><p>${p}</p><aside>${pickedC[i]?`↳ ${pickedC[i].label}`:''}</aside></div>`).join('')}`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');el.scrollIntoView({behavior:motionOK?'smooth':'auto',block:'nearest'});};
+pickedC.push(RECORDS[1],RECORDS[2]);renderC();
+</script>
+</body>
+</html>

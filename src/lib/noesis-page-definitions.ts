@@ -276,7 +276,8 @@ export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDa
   labs: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings', 'goal'],
   evolution: ['media', 'vault', 'timeline', 'thinkingEvents', 'unknowns', 'thinkingPatterns', 'aiSettings'],
   profile: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'thinkingEvents', 'beliefProfiles', 'unknowns', 'thinkingPatterns', 'thinkingMetrics', 'legacyProfile', 'workspace', 'profileDocs', 'aiSettings'],
-  goals: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'goal'],
+  // The same as Practices: a commitment opens inside that page, so leaving it must not drop a read the page needs.
+  goals: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings', 'goal'],
   exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links', 'drafts'],
   settings: ['preferences', 'legacyProfile', 'workspace', 'allSettings'],
 };
@@ -288,7 +289,8 @@ export const NOESIS_DETAIL_DATA_REQUIREMENTS: Record<NoesisRouteTargetType, Noes
   annotation: NOESIS_PAGE_DATA_REQUIREMENTS.annotations,
   position: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'timeline', 'links', 'beliefProfiles', 'unknowns', 'aiSettings'],
   work: NOESIS_PAGE_DATA_REQUIREMENTS.writing,
-  practice: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings'],
+  // 'goal' too, so going back from a routine to Practices does not read the commitments again.
+  practice: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings', 'goal'],
 };
 
 export const NOESIS_SHELL_SUMMARY_REQUIREMENTS: NoesisWorkspaceDataKey[] = [

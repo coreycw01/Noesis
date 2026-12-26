@@ -3,9 +3,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { terminate } from 'firebase/firestore';
+import { signOutOfDevice } from '@/firebase/sign-out';
+import { beginSignOut } from '@/lib/device-records';
 import { Download, LogOut, Network, RefreshCw, Save, Shield, Trash2, Wrench } from 'lucide-react';
 import { NOESIS_LOOP_LABELS, NOESIS_NAV_SECTIONS, NOESIS_NAV_SECTION_TONE, NOESIS_PAGE_DEFINITIONS, noesisPageTone } from '@/lib/noesis-page-definitions';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { ExperienceSettingsRow } from '@/components/Settings/NoesisExperienceSetup';
 import { NotionConnectionCard } from '@/components/Settings/NotionConnectionCard';
@@ -190,7 +193,7 @@ const SETTINGS_IMPACT_COPY: Record<SettingsPanelId, SettingsImpact> = {
   data: {
     current: 'Download saved workspace records or recover recently deleted items.',
     affects: ['Workspace export', 'Recently deleted items', 'Demo refresh'],
-    limitations: ['Firestore rules must allow the active user to write their own path before demo refresh can persist.'],
+    limitations: ['The account must be allowed to change its own workspace before a demo refresh can be saved.'],
   },
   integrations: {
     current: 'Shows which external systems are actually connected. The Notion check is live and read-only; the remaining cards are informational.',
@@ -198,7 +201,7 @@ const SETTINGS_IMPACT_COPY: Record<SettingsPanelId, SettingsImpact> = {
     limitations: ['The Notion check reports schema drift and unshared databases but changes nothing. The other cards stay informational until OAuth, storage, or provider keys are connected server-side.'],
   },
   terminology: {
-    current: 'Documents user-facing language without changing existing Firestore collection names.',
+    current: 'Documents user-facing language without changing how existing records are stored.',
     affects: ['Conceptual clarity for Positions, Inquiries, Works, and Sources', 'Future migration planning'],
     limitations: ['Custom renaming is not editable until navigation, exports, and the command palette can stay consistent.'],
   },
@@ -233,6 +236,7 @@ export function SettingsPage({
   profileSummary,
 }: SettingsPageProps) {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [drafts, setDrafts] = useState<SettingsState>(() => {
     const cached = draftCache.current;
@@ -423,7 +427,7 @@ export function SettingsPage({
       await sendPasswordResetEmail(auth, user.email);
       toast({ title: 'Reset email sent', description: 'Check your inbox for the password reset link.' });
     } catch {
-      toast({ variant: 'destructive', title: 'Reset failed', description: 'Firebase could not send the reset email.' });
+      toast({ variant: 'destructive', title: 'Reset failed', description: 'Noesis could not send the reset email. Check your connection and try again.' });
     } finally {
       setSaving(null);
     }
@@ -445,13 +449,31 @@ export function SettingsPage({
   const deleteAccount = async () => {
     if (!user || reviewMode || deletingAccount) return;
     setDeletingAccount(true);
+    let listenersStopped = false;
     try {
+      // First ask the server whether the delete can run (recent sign-in), without deleting anything.
+      const check = await authenticatedFetch('/api/account/delete?check=1', { method: 'POST' });
+      const checked = await check.json().catch(() => ({}));
+      if (!check.ok) throw new Error(checked.error || 'Account deletion failed.');
+      // Stop every live listener and queued write, so nothing in this tab
+      // recreates workspace records while the server is deleting them.
+      await terminate(firestore);
+      listenersStopped = true;
       const response = await authenticatedFetch('/api/account/delete', { method: 'POST' });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Account deletion failed.');
       setDeleteAccountOpen(false);
+      beginSignOut();
       await signOut(auth).catch(() => undefined);
       toast({ title: 'Account deleted', description: 'Your Noesis workspace and sign-in account were deleted.' });
+      // The stopped database can't be reused, so start fresh at the sign-in page.
+      window.setTimeout(() => window.location.assign('/'), 1500);
+    } catch (error) {
+      if (listenersStopped) {
+        // Nothing was deleted or the delete was rolled back; reload to reconnect the workspace.
+        window.setTimeout(() => window.location.reload(), 2500);
+      }
+      throw error;
     } finally {
       setDeletingAccount(false);
     }
@@ -487,7 +509,7 @@ export function SettingsPage({
                   <Download className="mr-2 size-4" />
                   {exporting ? 'Preparing export...' : 'Export Workspace JSON'}
                 </Button>
-                <Button variant="ghost" onClick={() => signOut(auth)} className="rounded-full text-destructive hover:text-destructive">
+                <Button variant="ghost" onClick={() => void signOutOfDevice(auth, firestore).catch(() => toast({ variant: 'destructive', title: 'Sign out failed', description: 'Noesis could not sign you out right now.' }))} className="rounded-full text-destructive hover:text-destructive">
                   <LogOut className="mr-2 size-4" />
                   Sign Out
                 </Button>
@@ -526,6 +548,26 @@ export function SettingsPage({
                       <SelectItem value="amber">Amber</SelectItem>
                       <SelectItem value="rose">Rose</SelectItem>
                       <SelectItem value="mono">Mono</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Look">
+                  <Select value={drafts.appearance.look || 'noesis'} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, look: value as AppearanceSettings['look'] } }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="noesis">Noesis: ink plates, ruled leaves, sky behind the page</SelectItem>
+                      <SelectItem value="study">Study: plain paper, square corners</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Accent strength">
+                  <Select value={drafts.appearance.accentStrength || 'minor'} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, accentStrength: value as AppearanceSettings['accentStrength'] } }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">Default: Noesis colours, every page in its own colour</SelectItem>
+                      <SelectItem value="minor">Minor: your accent on My Desk, Settings and the top bar</SelectItem>
+                      <SelectItem value="moderate">Moderate: also on buttons, tabs and links on every page</SelectItem>
+                      <SelectItem value="intense">Intense: your accent nearly everywhere</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
@@ -573,6 +615,17 @@ export function SettingsPage({
               <div className="mt-5 grid gap-3">
                 <ThemeKitRow />
                 <SwitchRow label="Reduced motion" checked={drafts.appearance.reducedMotion} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, reducedMotion: checked } }))} />
+                <Field label="Motion">
+                  <Select value={drafts.appearance.motionLevel || (drafts.appearance.reducedMotion ? 'off' : 'full')} onValueChange={(value) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, motionLevel: value as NonNullable<AppearanceSettings['motionLevel']>, reducedMotion: value === 'off' } }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="full">Full: everything moves, the room and the sky too</SelectItem>
+                      <SelectItem value="calm">Calm: cards, pages and instruments, nothing moving on its own</SelectItem>
+                      <SelectItem value="hover">Hover only: motion only under your pointer</SelectItem>
+                      <SelectItem value="off">Off: no motion</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <SwitchRow label="High contrast mode" checked={drafts.appearance.highContrastMode} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, highContrastMode: checked } }))} />
                 <LoopNavigationRow />
                 <MobileDrawerRow />

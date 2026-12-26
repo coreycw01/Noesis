@@ -57,3 +57,21 @@ export function positionReviewCue(confidence: number, support: number, challenge
   const gap = confidence - evidenceBalance(support, challenges)!;
   return hasConfidenceGap(confidence, support, challenges) ? `Review confidence: ${Math.abs(gap)} points ${gap > 0 ? 'above' : 'below'} evidence balance` : '';
 }
+
+/**
+ * Reads confidence against its grounds in one line. A confidence more than
+ * 15 points past the share of recorded grounds that support it is
+ * *flaring*: more fire than its fuel can hold. The Position fire
+ * (ConfidenceEmber) draws the flare; this gives the words for it.
+ */
+export function flameState(confidence: number, supports: number, challenges: number) {
+  const value = Math.max(0, Math.min(100, Math.round(confidence)));
+  const ground = evidenceBalance(supports, challenges);
+  const gap = ground === null ? 0 : Math.max(0, value - ground);
+  const flaring = gap > 15;
+  const name = flaring ? 'flaring' : value < 25 ? 'coals' : value < 70 ? 'burning' : 'a steady blaze';
+  const line = flaring ? `${value}% · flaring, ${gap} points past its grounds`
+    : ground === null ? `${value}% · no grounds recorded yet`
+    : `${value}% · ${name}, held by its grounds`;
+  return { value, gap, flaring, name, line };
+}

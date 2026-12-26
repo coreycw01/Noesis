@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { requestDemoProduct, type DemoReflection } from '@/lib/demo-product-client';
 import { commitDemoChanges, demoSessionVersion, readDemoSession } from '@/lib/demo-session';
+import { motionIsCalm } from '@/lib/motion';
 import { viewToPath } from '@/lib/noesis-routes';
 import { checkApproval, profileVersionHash, proposalHash, readProfileField, type ProfileProposal, type ProfileRevisionRecord } from '@/lib/notion/profile-proposal';
 import { profileProposalInput, reflectionInput } from '@/lib/product-records';
@@ -50,6 +51,11 @@ export function MirrorDemo({ uid, offline, reviewMode, concepts, practices, posi
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [values, setValues] = useState<string[]>([]);
+  /* The mirror arrives fogged, and you wipe it. Starting clear whenever
+     motion is turned down, because a blur that never lifts is not a nice
+     effect, it is an unreadable page. */
+  const [cleared, setCleared] = useState(true);
+  useEffect(() => { setCleared(motionIsCalm()); }, []);
   const positionsById = new Map(positions.map((position) => [position.id, position]));
   const observations = practices.flatMap((practice) => {
     const outcome = practice.observedOutcome?.trim() || practice.conclusion?.whatHappened?.trim();
@@ -282,7 +288,13 @@ export function MirrorDemo({ uid, offline, reviewMode, concepts, practices, posi
           <Button type="button" variant="ghost" disabled={busy || !values.length} onClick={() => setValues([])}>Start over</Button>
         </div>
       </section>
-      <section className="space-y-3" aria-label="Practice observations">
+      <section className="noesis-mirror-surface relative space-y-3 rounded-2xl" aria-label="Practice observations"
+        data-clear={cleared || !observations.length || undefined}>
+        {Boolean(observations.length) && !cleared && (
+          <div className="noesis-mirror-wipe absolute inset-0 z-[3] grid place-items-center">
+            <Button type="button" variant="outline" onClick={() => setCleared(true)}>Wipe the mirror</Button>
+          </div>
+        )}
         {!observations.length && <p className="text-sm text-muted-foreground">A practice with a check-in or an observed outcome and a linked position will appear here.</p>}
         {observations.map(({ practice, position, observation, checkIns }) => (
           <details key={`${practice.id}:${position.id}`} className="rounded-lg border border-border px-4 py-2">
