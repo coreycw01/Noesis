@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 
-/** How high up the loop a page sits: the sky gets denser from Atlas (none) to Artifacts (full). */
+/** How high up the loop a page sits: the sky gets denser going up. Artifacts is the Atlas's twin, so it shares the Atlas's. */
 const ALTITUDE: Record<string, number> = {
   // A commitment opens inside Practices, so it shares Practices' sky: a different density redrew the stars and read as a new page loading.
   atlas: 0, settings: 20, profile: 20, goals: 105, home: 50, library: 55, 'source-index': 55, annotations: 60,
   concepts: 65, questions: 80, vault: 95, labs: 105, exercises: 105, 'context-desk': 70, writing: 115,
-  worlds: 120, evolution: 125, artifacts: 140,
+  worlds: 120, evolution: 125, artifacts: 0,
 };
 
 const WISPS = [0, 1, 2, 3].map((i) => {

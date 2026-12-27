@@ -1141,17 +1141,14 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
   background-position: 0 1rem;
 }
 
-.noesis-artifact-map.noesis-territory:not(.noesis-territory--fullscreen) {
-  height: clamp(26rem, 65dvh, 55rem);
-}
-.noesis-artifact-map.noesis-territory--fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-}
-.noesis-artifact-map__field {
-  background: radial-gradient(ellipse at 45% 32%, #20253b, #111726 55%, #0a0e17);
-}
+/* The search results drop out of the header over the map, so the header sits above it. */
+.noesis-page-header[data-noesis-route="artifacts"] { z-index: 1; }
+/* The sky's inks. At night they are the ones the figures were drawn in; on the
+   day ground the same marks take the page's own ink so they stay legible. */
+.noesis-artifact-map { --sky-ink: #e9ddc5; --sky-ink-lit: #f3e3bd; --sky-muted: #9aa3bd; --sky-line: #cdd6f4; --sky-halo: #0a0e17; --sky-label: #0a0e17e6; }
+:root:not(.dark) .noesis-artifact-map { --sky-ink: hsl(var(--foreground)); --sky-ink-lit: hsl(var(--foreground)); --sky-muted: hsl(var(--muted-foreground)); --sky-line: hsl(var(--foreground)); --sky-halo: transparent; --sky-label: hsl(var(--canvas-ground-far) / .92); }
+:root:not(.dark) .noesis-artifact-map__figure svg { filter: brightness(.55) saturate(1.5); }
+:root:not(.dark) .noesis-artifact-map__star { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 45%, black) 0 34%, transparent 72%); }
 .noesis-artifact-map__field:active { cursor: grabbing; }
 .noesis-artifact-map__figure, .noesis-artifact-map__point {
   position: absolute;
@@ -1173,29 +1170,11 @@ button.noesis-artifact-map__figure:hover { filter: brightness(1.25); }
   white-space: nowrap;
   border-radius: var(--radius-xs);
   padding: 2px 5px;
-  background: #0a0e17e6;
-  color: #e9ddc5;
+  background: var(--sky-label);
+  color: var(--sky-ink);
   font-size: var(--text-xs);
   pointer-events: none;
 }
 .noesis-artifact-map__point:not(:hover):not(:focus-visible):not([aria-pressed='true']) .noesis-artifact-map__name { display: none; }
-.noesis-artifact-map__point[aria-pressed='true'] { border: 1px solid #e9ddc5; }
+.noesis-artifact-map__point[aria-pressed='true'] { border: 1px solid var(--sky-ink); }
 .noesis-artifact-map__point:hover, .noesis-artifact-map__point:focus-visible { z-index: 1; }
-.noesis-artifact-map__selection {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: min(18rem, 37%);
-  max-height: calc(100% - 82px);
-  overflow: auto;
-}
-@media (max-width: 767px) {
-  .noesis-artifact-map__selection {
-    top: auto;
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    width: auto;
-    max-height: 42%;
-  }
-}

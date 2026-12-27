@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { Info, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ArtifactSigilFigure } from '@/components/Artifacts/ArtifactSigil';
+import { SkyMove, SkyRename } from '@/components/Artifacts/ArtifactSkies';
 import { TerritoryMapControls } from '@/components/Atlas/TerritoryMapControls';
 import { Button } from '@/components/ui/button';
 import type { ArtifactSigil as Sigil } from '@/lib/artifact-sigil';
@@ -29,13 +31,23 @@ export interface SkyArtifact {
   title: string;
   sigil: Sigil;
   pinned: boolean;
-  /** The constellation it shows in: the person's choice, or the suggested Atlas region. */
+  /** The sky it hangs in: the person's choice, or the suggested Atlas region. */
   constellation: string;
 }
 
 type Point = { x: number; y: number };
 type View = Point & { zoom: number };
-const LEVELS = ['Constellations', 'Artifacts', 'Records'] as const;
+const LEVELS = ['Constellations', 'Artifact', 'Records'] as const;
+
+/* Said in the side panel: how to read today's figures. */
+const FIGURE_KEY = [
+  ['Star', 'one record. Its mark says the kind: square Concept, triangle Position, ring Inquiry, disc Praxis, diamond Work, arc Source, open diamond Annotation'],
+  ['Colour', 'the kind used most, unless you chose an ink'],
+  ['Outline', 'the line that holds the stars together'],
+  ['Inner lines', 'the connections you wrote'],
+  ['Rings and centre', 'drawn from the kinds of record inside'],
+  ['Sky', 'Artifacts that share an Atlas region, or that you put together'],
+] as const;
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
 function groupSky(artifacts: readonly SkyArtifact[]) {
@@ -47,6 +59,7 @@ function groupSky(artifacts: readonly SkyArtifact[]) {
 /** The whole sky as one sheet, the Artifacts' twin of the Atlas export: constellations, their lines, every Artifact's figure and name. */
 async function exportArtifacts(artifacts: readonly SkyArtifact[], format: MapExportFormat) {
   const layout = groupSky(artifacts);
+  if (!layout.length) return;
   const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
   const W = 2400, H = 1600, top = 150, pad = 70;
   const left = Math.min(...layout.map((g) => g.x - g.radius)), right = Math.max(...layout.map((g) => g.x + g.radius));
@@ -65,17 +78,27 @@ async function exportArtifacts(artifacts: readonly SkyArtifact[], format: MapExp
     const label = `<text x="${px(group.members.reduce((sum, m) => sum + m.x, 0) / group.members.length)}" y="${py(Math.min(...group.members.map((m) => m.y))) - size / 2 - 22}" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="26" fill="#e9ddc5" letter-spacing="1">${escapeXml(group.name)}</text>`;
     return `<g>${lines}${stars}${label}</g>`;
   }).join('');
-  await exportMap({ svg: mapSheet({ width: W, height: H, title: 'My Artifacts', subtitle: `${artifacts.length} ${artifacts.length === 1 ? 'Artifact' : 'Artifacts'} in ${layout.length} ${layout.length === 1 ? 'constellation' : 'constellations'}`, body }), width: W, height: H, title: 'My Artifacts', format });
+  await exportMap({ svg: mapSheet({ width: W, height: H, title: 'My Artifacts', subtitle: `${artifacts.length} ${artifacts.length === 1 ? 'Artifact' : 'Artifacts'} in ${layout.length} ${layout.length === 1 ? 'sky' : 'skies'}`, body }), width: W, height: H, title: 'My Artifacts', format });
 }
 
-export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, onMove, onRename }: {
+export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading, error, emptyText, focus, fullScreen, onToggleFullScreen, onNew, onLoadMore, onOpen, onMove, onRename }: {
   artifacts: readonly SkyArtifact[];
   records: ReadonlyMap<string, ArtifactSource>;
   reviewMode: boolean;
   disabled?: boolean;
+  loading?: boolean;
+  error?: string;
+  /** What the panel says when there is nothing to show. */
+  emptyText: string;
+  /** An Artifact, or one record in it, to glide to: a search result. */
+  focus?: { id: string; key?: string } | null;
+  fullScreen: boolean;
+  onToggleFullScreen: () => void;
+  onNew: () => void;
+  onLoadMore?: () => void;
   onOpen: (id: string) => void;
-  /** Put an Artifact in another constellation (or a new one). */
-  onMove?: (id: string, constellation: string) => void;
+  /** Put an Artifact in another sky (or a new one). */
+  onMove?: (id: string, sky: string) => void;
   onRename?: (from: string, to: string) => void;
 }) {
   const field = useRef<HTMLDivElement>(null);
@@ -89,9 +112,8 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
   const [focusedId, setFocusedId] = useState('');
   const [focusedKey, setFocusedKey] = useState('');
   const [focusedGroup, setFocusedGroup] = useState('');
-  const [naming, setNaming] = useState<'' | 'new' | 'rename'>('');
-  const [draftName, setDraftName] = useState('');
-  const [fullScreen, setFullScreen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
 
   useEffect(() => {
     const element = field.current;
@@ -105,6 +127,9 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const { width, height } = bounds;
+  /* Wide maps keep the side panel over their right edge: the sky centres in the space left of it. */
+  const inset = width >= 760 ? Math.min(300, width * 0.4) + 12 : 0;
+  const room = width - inset;
   const layout = useMemo(() => groupSky(artifacts), [artifacts]);
   const places = useMemo(() => {
     const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
@@ -118,9 +143,10 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
     left: Math.min(...layout.map((g) => g.x - g.radius)), right: Math.max(...layout.map((g) => g.x + g.radius)),
     top: Math.min(...layout.map((g) => g.y - g.radius)), bottom: Math.max(...layout.map((g) => g.y + g.radius)),
   } : { left: -200, right: 200, top: -200, bottom: 200 };
-  const overviewZoom = Math.min(0.6, (width - 40) / Math.max(1, extent.right - extent.left), (height - 90) / Math.max(1, extent.bottom - extent.top)) || 0.2;
+  /* The overview keeps sky names clear of the zoom levels on the left and, on a phone, the controls on the right. */
+  const overviewZoom = Math.min(0.6, (room - (inset ? 280 : 170)) / Math.max(1, extent.right - extent.left), (height - 90) / Math.max(1, extent.bottom - extent.top)) || 0.2;
   const home: View = { x: (extent.left + extent.right) / 2, y: (extent.top + extent.bottom) / 2 + 20 / (overviewZoom || 1), zoom: overviewZoom };
-  const sigilZoom = Math.max(0.8, Math.min(width, height) / 360);
+  const sigilZoom = Math.max(0.8, Math.min(room, height) / 360);
   const recordsZoom = sigilZoom * 2.4;
   const maximumZoom = sigilZoom * 12;
   const view = camera ?? home;
@@ -133,10 +159,23 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
   const star = focused?.sigil.stars.find(({ key }) => key === focusedKey);
   const record = star ? records.get(star.key) : undefined;
   const group = layout.find(({ name }) => name === (focusedGroup || focused?.group));
-  const constellationNames = layout.map(({ name }) => name);
+  const skyNames = layout.map(({ name }) => name);
+  const artifactSelected = focused && level > 0 ? focused : undefined;
+  const skySelected = !artifactSelected && focusedGroup ? group : undefined;
+  const selectionName = artifactSelected ? artifactSelected.title || 'Untitled Artifact' : skySelected?.name;
+
+  /* On a phone the panel is a sheet: it opens when something is picked, and
+     when it holds the only thing to do. */
+  const hadSelection = useRef(false);
+  if (Boolean(selectionName) !== hadSelection.current) {
+    hadSelection.current = Boolean(selectionName);
+    if (selectionName && !sheetOpen) setSheetOpen(true);
+  }
+  const needsAttention = Boolean(error) || (!loading && !artifacts.length);
+  useEffect(() => { if (needsAttention) setSheetOpen(true); }, [needsAttention]);
 
   const screen = (point: Point) => ({
-    x: (point.x - view.x) * view.zoom + width / 2,
+    x: (point.x - view.x) * view.zoom + room / 2,
     y: (point.y - view.y) * view.zoom + height / 2,
   });
   const starPoint = (artifact: (typeof places)[number], star: Point) => ({
@@ -171,11 +210,11 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
   }
   function stopGlide() { cancelAnimationFrame(frame.current); goal.current = null; }
 
-  function zoomAt(factor: number, x = width / 2, y = height / 2, dx = 0, dy = 0, glide = false) {
+  function zoomAt(factor: number, x = room / 2, y = height / 2, dx = 0, dy = 0, glide = false) {
     const current = glide && goal.current ? goal.current : view;
     const zoom = Math.max(overviewZoom * 0.55, Math.min(maximumZoom, current.zoom * factor));
     const next = {
-      x: current.x + (x - width / 2) * (1 / current.zoom - 1 / zoom) - dx / zoom,
+      x: current.x + (x - room / 2) * (1 / current.zoom - 1 / zoom) - dx / zoom,
       y: current.y + (y - height / 2) * (1 / current.zoom - 1 / zoom) - dy / zoom,
       zoom,
     };
@@ -195,14 +234,14 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
     return () => element.removeEventListener('wheel', wheel);
   });
 
-  function clearFocus() { setFocusedId(''); setFocusedKey(''); setFocusedGroup(''); setNaming(''); }
+  function clearFocus() { setFocusedId(''); setFocusedKey(''); setFocusedGroup(''); }
   function reset() { clearFocus(); glideTo(home); }
 
   function focusConstellation(name: string) {
     const target = layout.find((g) => g.name === name);
     if (!target) return;
-    setFocusedGroup(name); setFocusedId(''); setFocusedKey(''); setNaming('');
-    const zoom = Math.max(overviewZoom, Math.min(sigilZoom * 0.9, (Math.min(width, height) - 60) / (target.radius * 2)));
+    setFocusedGroup(name); setFocusedId(''); setFocusedKey('');
+    const zoom = Math.max(overviewZoom, Math.min(sigilZoom * 0.9, (Math.min(room, height) - 60) / (target.radius * 2)));
     glideTo({ x: target.x, y: target.y, zoom });
   }
 
@@ -217,7 +256,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
   }
 
   function focusArtifact(artifact: (typeof places)[number]) {
-    setFocusedId(artifact.id); setFocusedKey(''); setFocusedGroup(''); setNaming('');
+    setFocusedId(artifact.id); setFocusedKey(''); setFocusedGroup('');
     glideTo({ x: artifact.x, y: artifact.y, zoom: Math.max(sigilZoom, Math.min(recordsZoom, view.zoom)) });
   }
 
@@ -226,6 +265,15 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
     setFocusedId(artifact.id); setFocusedKey(node.key); setFocusedGroup('');
     glideTo({ ...point, zoom: Math.max(recordsZoom * 1.12, view.zoom) });
   }
+
+  useEffect(() => {
+    const artifact = focus && width ? places.find(({ id }) => id === focus.id) : undefined;
+    if (!artifact) return;
+    const node = artifact.sigil.stars.find(({ key }) => key === focus!.key);
+    if (node) focusStar(artifact, node); else focusArtifact(artifact);
+    // Only a new pick moves the camera; a resize or a saved change leaves it where it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus]);
 
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -248,7 +296,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
     if (!other) {
       const now = performance.now(), dt = Math.max(8, now - velocity.current.at);
       velocity.current = { x: velocity.current.x * 0.6 + dx / dt * 0.4, y: velocity.current.y * 0.6 + dy / dt * 0.4, at: now };
-      zoomAt(1, width / 2, height / 2, dx, dy);
+      zoomAt(1, undefined, undefined, dx, dy);
       return;
     }
     const { left, top } = event.currentTarget.getBoundingClientRect();
@@ -266,18 +314,12 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
     glideTo({ x: view.x - x * 260 / view.zoom, y: view.y - y * 260 / view.zoom, zoom: view.zoom });
   }
 
-  function submitName() {
-    const name = draftName.trim();
-    if (name && naming === 'new' && focused) onMove?.(focused.id, name);
-    if (name && naming === 'rename' && group) { onRename?.(group.name, name); setFocusedGroup(focusedGroup ? name : ''); }
-    setNaming(''); setDraftName('');
-  }
-
   return (
-    <div className={`noesis-territory noesis-artifact-map${fullScreen ? ' noesis-territory--fullscreen' : ''}`}
-      onKeyDown={(event) => { if (event.key === 'Escape' && fullScreen) setFullScreen(false); }}>
+    <div className={`noesis-territory noesis-artifact-map${fullScreen ? ' noesis-territory--fullscreen' : ''}`}>
       <div ref={field} className="noesis-territory__canvas noesis-artifact-map__field" role="group"
-        aria-label="Artifact map. Scroll or pinch to zoom, drag to pan, or select a constellation, Artifact or record."
+        aria-label="Artifact map. Scroll or pinch to zoom, drag to pan, or select a sky, Artifact or record."
+        /* The Atlas ground: lit from the horizon up, in the same theme tones. */
+        style={{ background: `radial-gradient(circle ${Math.hypot(width, height) * 1.05 || 1}px at 50% 100%, hsl(var(--canvas-ground-near)) 0%, hsl(var(--canvas-ground-mid)) 56%, hsl(var(--canvas-ground-far)) 100%)` }}
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}
         onPointerCancel={(event) => { pointers.current.delete(event.pointerId); }}
         onPointerLeave={(event) => {
@@ -302,7 +344,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
           return (
             <button key={g.name} type="button" className="noesis-artifact-map__constellation"
               style={{ left: at.x, top: at.y, opacity: skyFade * (level === 0 ? 1 : 0.7) }}
-              aria-pressed={focusedGroup === g.name} aria-label={`Focus the ${g.name} constellation, ${g.members.length} ${g.members.length === 1 ? 'Artifact' : 'Artifacts'}`}
+              aria-pressed={focusedGroup === g.name} aria-label={`Focus the ${g.name} sky, ${g.members.length} ${g.members.length === 1 ? 'Artifact' : 'Artifacts'}`}
               onClick={() => focusConstellation(g.name)}>
               {g.name}<small>{g.members.length}</small>
             </button>
@@ -350,66 +392,86 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, onOpen, 
         })}
       </div>
       <TerritoryMapControls names={LEVELS} level={level} goLevel={goLevel} zoom={(factor) => zoomAt(factor, undefined, undefined, 0, 0, true)} recentre={reset}
-        recentreLabel="Recentre the Artifact map" onExport={(format) => exportArtifacts(artifacts, format)} exportLabel="Export the Artifact map" fullScreen={fullScreen} onToggleFullScreen={() => setFullScreen(!fullScreen)} />
-      {(focused && level > 0) || (focusedGroup && group) ? (
-        <aside className="noesis-artifact-map__selection noesis-territory__card" aria-label="Artifact map selection">
-          <div className="flex items-start justify-between gap-2">
-            <h2 className="min-w-0 [overflow-wrap:anywhere]">{focused ? focused.title || 'Untitled Artifact' : group?.name}</h2>
-            <Button variant="ghost" size="sm" aria-label="Clear selection" onClick={clearFocus}>×</Button>
+        recentreLabel="Recentre the Artifact map" onExport={(format) => exportArtifacts(artifacts, format)} exportLabel="Export the Artifact map" fullScreen={fullScreen} onToggleFullScreen={onToggleFullScreen} />
+      <aside className="noesis-territory__panel" aria-label="Selection" data-open={sheetOpen ? 'true' : 'false'}>
+        <button type="button" className="noesis-territory__handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen((open) => !open)}>
+          <span>{selectionName ?? 'Map key'}</span>
+          <i aria-hidden="true">{sheetOpen ? '▾' : '▴'}</i>
+        </button>
+        {error && <div className="noesis-territory__card"><p role="alert" className="text-destructive">{error}</p></div>}
+        {skySelected && (
+          <div className="noesis-territory__card">
+            <div className="flex items-center justify-between gap-2">
+              <span className="noesis-territory__eyebrow">Sky</span>
+              <Button variant="ghost" size="sm" onClick={clearFocus}>Close</Button>
+            </div>
+            <h2 className="[overflow-wrap:anywhere]">{skySelected.name}</h2>
+            <p>{skySelected.members.length} {skySelected.members.length === 1 ? 'Artifact' : 'Artifacts'} in this sky.</p>
+            <ul className="grid gap-1">
+              {skySelected.members.map(({ id }) => { const place = placeById.get(id); return place ? (
+                <li key={id}><button type="button" className="text-left underline-offset-2 [overflow-wrap:anywhere] hover:underline" onClick={() => focusArtifact(place)}>{place.title || 'Untitled Artifact'}</button></li>
+              ) : null; })}
+            </ul>
+            {onRename && <SkyRename key={skySelected.name} name={skySelected.name} onRename={(to) => { onRename(skySelected.name, to); setFocusedGroup(to); }} />}
           </div>
-          {!focused && group && (
-            <>
-              <p>{group.members.length} {group.members.length === 1 ? 'Artifact' : 'Artifacts'} in this constellation.</p>
-              <ul className="grid gap-1">
-                {group.members.map(({ id }) => { const place = placeById.get(id); return place ? (
-                  <li key={id}><button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => focusArtifact(place)}>{place.title || 'Untitled Artifact'}</button></li>
-                ) : null; })}
-              </ul>
-              {onRename && (naming === 'rename' ? (
-                <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); submitName(); }}>
-                  <input autoFocus className="min-h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2" aria-label="New name for the constellation" value={draftName} onChange={(event) => setDraftName(event.target.value)} />
-                  <Button size="sm" type="submit">Rename</Button>
-                </form>
-              ) : <Button variant="outline" size="sm" onClick={() => { setNaming('rename'); setDraftName(group.name); }}>Rename constellation</Button>)}
-            </>
-          )}
-          {focused && star && <p aria-live="polite">{artifactRecordKind[star.kind]} · {record?.title || 'Unavailable record'}</p>}
-          {focused && (
+        )}
+        {artifactSelected && (
+          <div className="noesis-territory__card">
+            <div className="flex items-center justify-between gap-2">
+              <span className="noesis-territory__eyebrow">Artifact</span>
+              <Button variant="ghost" size="sm" onClick={clearFocus}>Close</Button>
+            </div>
+            <h2 className="[overflow-wrap:anywhere]">{selectionName}</h2>
+            {star && <p aria-live="polite">{artifactRecordKind[star.kind]} · {record?.title || 'Unavailable record'}</p>}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" disabled={disabled} onClick={() => onOpen(focused.id)}>Open Artifact</Button>
-              {level === 1 && focused.sigil.stars.length > 0 && <Button size="sm" onClick={() => goLevel(2)}>Explore records</Button>}
+              <Button variant="outline" size="sm" disabled={disabled} onClick={() => onOpen(artifactSelected.id)}>Open Artifact</Button>
+              {level === 1 && artifactSelected.sigil.stars.length > 0 && <Button size="sm" onClick={() => goLevel(2)}>Explore records</Button>}
               {record && <Button size="sm" asChild><Link href={pathForNoesisRouteTarget(record, { reviewMode })}>Open record</Link></Button>}
             </div>
-          )}
-          {focused && onMove && (naming === 'new' ? (
-            <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); submitName(); }}>
-              <input autoFocus className="min-h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2" aria-label="Name the new constellation" value={draftName} onChange={(event) => setDraftName(event.target.value)} />
-              <Button size="sm" type="submit">Move</Button>
-            </form>
-          ) : (
-            <label className="grid gap-1 text-sm">
-              <span className="text-muted-foreground">Constellation</span>
-              <select className="min-h-9 max-w-full rounded-md border border-input bg-background px-2" value={focused.group}
-                onChange={(event) => { if (event.target.value === '\u0000new') { setNaming('new'); setDraftName(''); } else onMove(focused.id, event.target.value); }}>
-                {constellationNames.map((name) => <option key={name} value={name}>{name}</option>)}
-                <option value={'\u0000new'}>New constellation…</option>
+            {onMove && <SkyMove key={artifactSelected.id} sky={artifactSelected.group} skies={skyNames} onMove={(to) => onMove(artifactSelected.id, to)} />}
+            {level === 2 && artifactSelected.sigil.stars.length > 0 && (
+              <select className="min-h-9 max-w-full rounded-md border border-input bg-background px-2 text-foreground" aria-label="Focus an Artifact record"
+                value={focusedKey} onChange={(event) => {
+                  const next = artifactSelected.sigil.stars.find(({ key }) => key === event.target.value);
+                  if (next) focusStar(artifactSelected, next);
+                }}>
+                <option value="" disabled>Choose a record</option>
+                {artifactSelected.sigil.stars.map((node) => <option key={node.key} value={node.key}>
+                  {records.get(node.key)?.title || `Unavailable ${artifactRecordKind[node.kind]}`}
+                </option>)}
               </select>
-            </label>
-          ))}
-          {focused && level === 2 && focused.sigil.stars.length > 0 && (
-            <select className="min-h-9 max-w-full rounded-md border border-input bg-background px-2" aria-label="Focus an Artifact record"
-              value={focusedKey} onChange={(event) => {
-                const next = focused.sigil.stars.find(({ key }) => key === event.target.value);
-                if (next) focusStar(focused, next);
-              }}>
-              <option value="" disabled>Choose a record</option>
-              {focused.sigil.stars.map((node) => <option key={node.key} value={node.key}>
-                {records.get(node.key)?.title || `Unavailable ${artifactRecordKind[node.kind]}`}
-              </option>)}
-            </select>
+            )}
+          </div>
+        )}
+        {!selectionName && (
+          <div className="noesis-territory__card">
+            <span className="noesis-territory__eyebrow">Nothing selected</span>
+            {loading ? <p role="status">Loading Artifacts…</p> : artifacts.length
+              ? <p>Scroll or pinch to zoom anywhere. Far out, Artifacts gather in their skies; closer in, each shows its figure; closer still, its records. Nothing here is shared until you publish it.</p>
+              : emptyText ? <p>{emptyText}</p> : null}
+            <Button size="sm" className="justify-self-start" disabled={disabled || loading} onClick={onNew}><Plus className="size-4" aria-hidden="true" />New artifact</Button>
+          </div>
+        )}
+        {onLoadMore && <div className="noesis-territory__card"><Button variant="outline" size="sm" disabled={disabled} onClick={onLoadMore}>Load more Artifacts</Button></div>}
+        <div>
+          <button type="button" className="noesis-territory__keybutton" aria-expanded={keyOpen} aria-controls="artifact-key"
+            onClick={() => setKeyOpen((open) => !open)}>
+            <Info className="size-4" aria-hidden="true" />
+            <span>{keyOpen ? 'Hide the key' : 'What the figures mean'}</span>
+          </button>
+          {keyOpen && (
+            <div id="artifact-key" className="noesis-territory__card mt-2">
+              <span className="noesis-territory__eyebrow">What the figures mean</span>
+              <dl className="grid gap-1.5 text-xs">
+                {FIGURE_KEY.map(([name, text]) => (
+                  <div key={name}><dt className="inline font-mono text-label font-bold uppercase tracking-wider">{name}</dt><dd className="inline"> — {text}</dd></div>
+                ))}
+              </dl>
+            </div>
           )}
-        </aside>
-      ) : null}
+        </div>
+        {selectionName && <button type="button" className="noesis-territory__clear" onClick={clearFocus}>Clear selection</button>}
+      </aside>
     </div>
   );
 }
