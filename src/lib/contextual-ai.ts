@@ -47,7 +47,11 @@ export type ContextualAiAction =
   | 'crucible_challenge_reason'
   | 'crucible_rival_explanation'
   | 'crucible_settling_clues'
-  | 'crucible_own_question';
+  | 'crucible_own_question'
+  | 'ladder_check_split'
+  | 'ladder_another_reading'
+  | 'ladder_what_to_check'
+  | 'ladder_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -245,6 +249,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   crucible_rival_explanation: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
   crucible_settling_clues: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
   crucible_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  ladder_check_split: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  ladder_another_reading: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  ladder_what_to_check: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  ladder_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -357,6 +365,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   crucible_rival_explanation: 'Give me a rival explanation',
   crucible_settling_clues: 'What could settle this?',
   crucible_own_question: 'Ask my own question',
+  ladder_check_split: 'Check my split',
+  ladder_another_reading: 'Show another reading',
+  ladder_what_to_check: 'What should I check?',
+  ladder_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -511,6 +523,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   crucible_rival_explanation: [],
   crucible_settling_clues: [],
   crucible_own_question: [],
+  ladder_check_split: [],
+  ladder_another_reading: [],
+  ladder_what_to_check: [],
+  ladder_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -669,6 +685,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   crucible_rival_explanation: { targetType: 'thought_draft', scope: 'current_item' },
   crucible_settling_clues: { targetType: 'thought_draft', scope: 'current_item' },
   crucible_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_check_split: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_another_reading: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_what_to_check: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

@@ -87,6 +87,10 @@ test('exposes only the approved contextual assistance tools', () => {
     'generate_position_counterargument',
     'identify_missing_position_evidence',
     'identify_practice_obstacles',
+    'ladder_another_reading',
+    'ladder_check_split',
+    'ladder_own_question',
+    'ladder_what_to_check',
     'propose_inquiry_prompts',
     'refine_concept_definition',
     'reflect_on_source',
@@ -134,8 +138,8 @@ test('provides a concise editable question set for every contextual action', () 
       assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
       continue;
     }
-    if (action.startsWith('crucible_')) {
-      assert.deepEqual(prompts, [], 'The Crucible shows its own short menu on the board');
+    if (/^(crucible|ladder)_/.test(action)) {
+      assert.deepEqual(prompts, [], 'An instrument shows its own short menu on the board');
       continue;
     }
     assert.ok(prompts.length >= 4 && prompts.length <= 6, `${action} should expose four to six suggested questions`);

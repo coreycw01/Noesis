@@ -77,6 +77,8 @@ interface AnnotationsIndexProps {
   focusedAnnotationId?: string | null;
   onOpenAnnotation?: (sourceId: string, annotationId: string) => void;
   onCloseAnnotation?: () => void;
+  /** Opens the Ladder on this passage. */
+  onCheckReading?: (sourceId: string, annotationId: string) => void;
 }
 
 type FlatAnnotation = Annotation & { source: Media };
@@ -162,6 +164,7 @@ export function AnnotationsIndex({
   focusedAnnotationSourceId,
   focusedAnnotationId,
   onOpenAnnotation,
+  onCheckReading,
   onCloseAnnotation,
 }: AnnotationsIndexProps) {
   const [search, setSearch] = useState('');
@@ -1565,7 +1568,7 @@ export function AnnotationsIndex({
                 status={annotationLabel(annotationStatus(editing))}
                 title={editing.source.title} subtitle={editing.source.creator || undefined}
                 tags={annotationTags(editing)} tagAction={<div data-tone="concept">{conceptTagAction(editing)}</div>}
-                trailing={<>{annotationAi}<DropdownMenu modal={false}>
+                trailing={<>{onCheckReading && editing.text.trim() && <Button type="button" variant="outline" id="check-my-reading" onClick={() => onCheckReading(editing.source.id, editing.id)}>Check my reading</Button>}{annotationAi}<DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild><IconButton ref={annotationMenuTrigger} label="Annotation actions" variant="outline"><MoreHorizontal className="size-4" /></IconButton></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => setEditDraft({ ...editing })}><Pencil className="mr-2 size-4" /> Edit the passage</DropdownMenuItem>

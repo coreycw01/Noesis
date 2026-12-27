@@ -9,6 +9,7 @@ import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/component
 import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
 import { changeMindApproval, FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
 import { CrucibleBoard } from '@/components/Exercises/CrucibleBoard';
+import { LadderSheet } from '@/components/Exercises/LadderSheet';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { pieceRecords } from '@/lib/record-pieces';
 import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
@@ -145,6 +146,7 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
   // The room is the way in. Its desk drawers hold your records: the games made from what you saved.
   const [place, setPlace] = useState<'room' | 'records'>('room');
+  const [ladderOpen, setLadderOpen] = useState(false);
   const [crucibleOpen, setCrucibleOpen] = useState(false);
   const crucibleRecords = useMemo(() => pieceRecords({ positions, inquiries, media, concepts, practices, works: drafts }), [positions, inquiries, media, concepts, practices, drafts]);
   const backToRoom = <div><Button variant="outline" className="min-h-11" onClick={() => setPlace('room')}><ArrowLeft className="size-4" aria-hidden="true" /> Back to the room</Button></div>;
@@ -323,7 +325,9 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : !subject && place === 'room' ? <div className="grid gap-3">
-        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} onOpenLadder={() => setLadderOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        {ladderOpen && <LadderSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onApprove={saveFieldGameApproval}
+          onClose={() => setLadderOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         <Dialog open={crucibleOpen} onOpenChange={setCrucibleOpen}>
           <DialogContent className="noesis-forge-sheet max-w-5xl" onCloseAutoFocus={(event) => { event.preventDefault(); document.querySelector<HTMLElement>('.noesis-room-frame__view')?.focus(); }}>
             <DialogHeader>

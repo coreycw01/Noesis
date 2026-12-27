@@ -3,7 +3,8 @@ import { CONTEXTUAL_AI_POLICIES } from './contextual-ai';
 import type { PositionBlank } from './field-games';
 import type { CollectionReference } from './product-records';
 import { ROOM_FINDING_PROMPT_LIMIT, ROOM_FINDING_TEXT_LIMIT, type RoomFinding } from './room-findings';
-import { pieceLines, type PieceRecord, type PieceRole, type RecordPiece } from './record-pieces';
+import { answersFor, clip, fromRecord, same, readBoardReplies, sameSource, type BoardReply, type PieceOrigin, type RoundPiece, type RoundRecord } from './instrument-round';
+import type { PieceRecord, PieceRole } from './record-pieces';
 
 /**
  * One round of the Crucible: what would make me revise this?
@@ -19,19 +20,13 @@ import { pieceLines, type PieceRecord, type PieceRole, type RecordPiece } from '
  */
 export const CRUCIBLE_GAME = 'The crucible';
 export const CRUCIBLE_CHALLENGE_GAME = 'The crucible, a challenge from Ask Noesis';
-export const ROUND_TEXT_LIMIT = 280;
 export const ROUND_GROUND_LIMIT = 6;
 /** How many saved reasons are laid out at the start, leaving room for new ones. */
 export const ROUND_OPENING_GROUNDS = 4;
 export const ROUND_CLUE_LIMIT = 8;
 
-export type PieceOrigin = 'you' | 'record' | 'example' | 'noesis';
+export { ROUND_TEXT_LIMIT, fromRecord, lookByDay, lookByLine, roundRecords } from './instrument-round';
 export type ClueSide = 'mine' | 'rival' | 'both';
-export interface RoundPiece {
-  id: string; text: string; from: PieceOrigin;
-  /** The box it was written in, when it came from a saved item. */
-  role?: PieceRole;
-}
 export interface RoundClue extends RoundPiece {
   side: ClueSide | null;
   /** The rival it was sorted against. A different rival means a second look. */
@@ -57,11 +52,6 @@ export interface CrucibleRound {
   saved?: boolean;
 }
 
-const clip = (value: string, limit = ROUND_TEXT_LIMIT) => {
-  const line = value.replace(/\s+/g, ' ').trim();
-  return line.length <= limit ? line : `${line.slice(0, limit - 1).trimEnd()}…`;
-};
-
 export const emptyRound = (claim = ''): CrucibleRound => ({
   claim: clip(claim), grounds: [], pulled: null, rival: '', rivalFrom: 'you', clues: [], test: null,
 });
@@ -78,9 +68,6 @@ export function exampleRound(): CrucibleRound {
 }
 
 const GROUND_ROLES: readonly PieceRole[] = ['support', 'evidence', 'assumption'];
-
-export const fromRecord = (piece: Pick<RecordPiece, 'role' | 'text'>, id: string): RoundPiece =>
-  ({ id, text: clip(piece.text), from: 'record', role: piece.role });
 
 /**
  * A saved item opens with its own claim and the reasons already written for
@@ -116,7 +103,6 @@ export function rewordClue(round: CrucibleRound, id: string, text: string): Cruc
   return { ...round, clues: round.clues.map((entry) => entry.id === id ? { id, text: line, from: 'you', side: null } : entry), test: round.test === id ? null : round.test };
 }
 
-const same = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Sorted clues that were placed against a rival that has since changed. */
 export const staleClues = (round: CrucibleRound) =>
   round.clues.filter((clue) => clue.side && clue.against !== undefined && same(clue.against) !== same(round.rival));
@@ -181,9 +167,6 @@ export function joinedCriterion(current: string | undefined, line: string, repla
   return held.includes(line) ? held : `${held}\n\n${line}`;
 }
 
-const sameSource = (finding: RoomFinding, source: CollectionReference) =>
-  finding.source?.type === source.type && finding.source.id === source.id;
-
 /** Tests set on this record before now, newest first. */
 export const earlierTests = (findings: readonly RoomFinding[], source: CollectionReference) =>
   findings.filter((finding) => finding.game === CRUCIBLE_GAME && finding.kind === 'challenge' && sameSource(finding, source));
@@ -196,17 +179,12 @@ export const TEST_RESULTS = [
 
 /** An answer names its test, so a claim typed in the room can find its own. */
 export const answerPrompt = (test: RoomFinding, day: string) => `The test set on ${day}: ${test.text}`.slice(0, ROOM_FINDING_PROMPT_LIMIT);
-export const answersTo = (findings: readonly RoomFinding[], test: RoomFinding) => findings.filter((finding) =>
-  finding.game === CRUCIBLE_GAME && finding.kind === 'answer' && finding.source?.id === test.source?.id && finding.prompt.includes(test.text.slice(0, 400)));
+export const answersTo = (findings: readonly RoomFinding[], test: RoomFinding) => answersFor(findings, test, CRUCIBLE_GAME);
 
 /** Every test still waiting for an answer that settles it, newest first. */
 export const waitingTests = (findings: readonly RoomFinding[]) => findings.filter((finding) =>
   finding.game === CRUCIBLE_GAME && finding.kind === 'challenge'
   && !answersTo(findings, finding).some((answer) => TEST_RESULTS.some((result) => result.id !== 'unsure' && answer.text.startsWith(result.label))));
-
-export const lookByLine = (day: string) => `I’ll look by ${day}.`;
-/** The day promised when the test was kept, if one was. */
-export const lookByDay = (test: RoomFinding) => test.text.match(/I’ll look by ([^.]+)\.$/)?.[1];
 
 /** The claim a kept test was about, read back from its own line. */
 export const testClaim = (test: RoomFinding) => test.prompt.replace(/^Claim:\s*/, '').replace(/ The (?:rival|clue|rival and clue) came from Ask Noesis\.$/, '');
@@ -237,17 +215,6 @@ export function askWaitsFor(ask: CrucibleAsk, round: CrucibleRound, stuck: boole
   return null;
 }
 
-/** One record Noesis may read, only when the person ticks it. */
-export interface RoundRecord { key: string; label: string; href: string; lines: string[] }
-
-/** This item and the ones linked to it, each with its boxes named. */
-export function roundRecords(key: string, all: readonly PieceRecord[], href: (record: PieceRecord) => string): RoundRecord[] {
-  const own = all.find((record) => record.key === key);
-  if (!own) return [];
-  return [own, ...own.linked.flatMap((other) => all.find((record) => record.key === other) ?? [])].slice(0, 8)
-    .map((record) => ({ key: record.key, label: record.title, href: href(record), lines: pieceLines(record) }));
-}
-
 const SIDE_LABEL: Record<ClueSide, string> = { mine: 'only if my claim is right', rival: 'only if the rival is right', both: 'either way' };
 
 /** Exactly what is sent, line for line, so the person can read it first. */
@@ -273,42 +240,9 @@ export function crucibleEnvelope(ask: CrucibleAsk, round: CrucibleRound, records
   };
 }
 
-export type ReplyKind = 'record' | 'example' | 'idea';
-export interface CrucibleReply { kind: ReplyKind; text: string; quote?: string; href?: string; label?: string }
-
 const REPLY_CAP: Record<CrucibleAsk, number> = { challenge: 1, rival: 2, settle: 3, ask: 1 };
-const flat = (value: string) => value.toLowerCase().replace(/[“”"‘’']/g, '').replace(/\s+/g, ' ').trim();
-const plain = (value: string) => value.replace(/\*\*|__|`/g, '').replace(/^[-*+#>\s]+/, '').trim();
-
-/**
- * Reads what came back into notes for the board. "From your records" is only
- * ever said when the words quoted are really in a record that was sent; a
- * quote that is not there is dropped and the note becomes an idea.
- */
-export function readCrucibleReplies(ask: CrucibleAsk, content: string, records: readonly RoundRecord[]): CrucibleReply[] {
-  const replies = content.split('\n').flatMap((line): CrucibleReply[] => {
-    const match = plain(line).match(/^KIND:\s*(RECORD|EXAMPLE|IDEA)\s*\|\|\s*TEXT:\s*(.+?)(?:\s*\|\|\s*QUOTE:\s*(.*))?$/i);
-    if (!match) return [];
-    const text = clip(plain(match[2]), 480);
-    if (!text) return [];
-    const claimed = match[1].toUpperCase();
-    if (claimed === 'EXAMPLE') return [{ kind: 'example', text }];
-    const quote = (match[3] || '').trim().replace(/^[“”"'‘’]+|[“”"'‘’]+$/g, '').trim();
-    const wanted = flat(quote);
-    const home = wanted.length >= 12 && claimed === 'RECORD'
-      ? records.find((record) => record.lines.some((item) => flat(item).includes(wanted))) : undefined;
-    return [home ? { kind: 'record', text, quote, href: home.href, label: home.label } : { kind: 'idea', text }];
-  });
-  if (replies.length) return replies.slice(0, REPLY_CAP[ask]);
-  const text = clip(content.split('\n').map(plain).filter(Boolean).join(' '), 480);
-  return text && !/\|\|/.test(text) ? [{ kind: 'idea', text }] : [];
-}
-
-export const REPLY_LABELS: Record<ReplyKind, string> = {
-  record: 'From your records',
-  example: 'A made-up example',
-  idea: 'An idea, not evidence',
-};
+export const readCrucibleReplies = (ask: CrucibleAsk, content: string, records: readonly RoundRecord[]): BoardReply[] =>
+  readBoardReplies(REPLY_CAP[ask], content, records);
 
 /** A round kept in this tab, read back only if it still has its shape. */
 export function readRound(value: string | null): CrucibleRound | null {

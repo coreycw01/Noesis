@@ -1,28 +1,23 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, GripVertical, Loader2, Pencil, X } from 'lucide-react';
-import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
-import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
+import { Pencil, X } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CrucibleFire, CruciblePour } from '@/components/Exercises/CrucibleFire';
+import { AddLine, AskNoesis, BoardNote, LOOK_BY, longDate, ORIGIN, PieceText, recordPath, RecordPicker, Reword, Tray } from '@/components/Exercises/forge-parts';
 import { usePieceDrag } from '@/components/Exercises/use-piece-drag';
-import { aiDepthFor } from '@/lib/ai-depth';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
-import { AI_USER_PROMPT_LIMIT, boundedAiContext } from '@/lib/contextual-ai';
-import { requestContextualAi } from '@/lib/contextual-ai-client';
 import {
-  CRUCIBLE_ASKS, CRUCIBLE_CHALLENGE_GAME, CRUCIBLE_GAME, REPLY_LABELS, ROUND_CLUE_LIMIT, ROUND_GROUND_LIMIT, ROUND_TEXT_LIMIT, TEST_RESULTS,
+  CRUCIBLE_ASKS, CRUCIBLE_CHALLENGE_GAME, CRUCIBLE_GAME, ROUND_CLUE_LIMIT, ROUND_GROUND_LIMIT, ROUND_TEXT_LIMIT, TEST_RESULTS,
   answerPrompt, answersTo, askWaitsFor, blankQuestion, canSettle, crucibleEnvelope, earlierTests, emptyRound, exampleRound, fromRecord, joinedCriterion, lookByDay, lookByLine, placeClue, pullGround, pulledGround,
   readCrucibleReplies, readRound, recheckClues, rewordClue, roundFromRecord, roundRecords, roundStep, settlingContext, settlingLine, staleClues, testClaim, waitingTests,
-  type BlankQuestion, type ClueSide, type CrucibleAsk, type CrucibleReply, type CrucibleRound, type PieceOrigin, type RoundPiece,
+  type BlankQuestion, type ClueSide, type CrucibleAsk, type CrucibleRound,
 } from '@/lib/crucible-round';
 import type { PositionBlank } from '@/lib/field-games';
+import { REPLY_LABELS, type BoardReply, type RoundPiece } from '@/lib/instrument-round';
 import { motionResponds } from '@/lib/motion';
-import { viewToPath } from '@/lib/noesis-routes';
-import { PIECE_RECORD_LABELS, PIECE_ROLE_LABELS, type PieceRecord, type RecordPiece } from '@/lib/record-pieces';
+import { PIECE_RECORD_LABELS, type PieceRecord } from '@/lib/record-pieces';
 import { ROOM_FINDING_TEXT_LIMIT, type RoomFinding } from '@/lib/room-findings';
 import type { RoomFindingDraft } from '@/lib/use-room-findings';
 import type { AiSettings } from '@/lib/types';
@@ -32,32 +27,7 @@ const SIDES: { id: ClueSide; label: string; short: string; empty: string }[] = [
   { id: 'both', label: 'Either way', short: 'Either way', empty: 'The ash bucket. These can’t settle it.' },
   { id: 'rival', label: 'Only if the rival is right', short: 'The rival', empty: 'You’d see this if the rival is right' },
 ];
-type Note = CrucibleReply & { id: string; ask: CrucibleAsk; about?: string };
-const selectClass = 'min-h-11 w-full min-w-0 rounded-[var(--button-radius)] border border-border bg-background px-3 text-sm text-foreground';
-
-const recordPath = (reviewMode: boolean) => ({ type, id }: PieceRecord) =>
-  type === 'position' ? viewToPath('vault', { reviewMode, positionId: id })
-    : type === 'inquiry' ? viewToPath('questions', { reviewMode, questionId: id })
-    : type === 'concept' ? viewToPath('concepts', { reviewMode, conceptId: id })
-    : type === 'practice' ? viewToPath('labs', { reviewMode, practiceId: id })
-    : type === 'work' ? viewToPath('writing', { reviewMode, workId: id })
-    : viewToPath('library', { reviewMode, sourceId: id });
-
-const ORIGIN: Record<PieceOrigin, string> = { you: '', record: 'Your saved words', example: 'Example', noesis: 'From Noesis' };
-const pieceTag = (piece: RoundPiece) => piece.role ? PIECE_ROLE_LABELS[piece.role] : ORIGIN[piece.from];
-const longDate = (value?: string) => {
-  const date = new Date(value || '');
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'an earlier day';
-};
-
-function AddLine({ label, placeholder, button, spot, onAdd }: { label: string; placeholder: string; button: string; spot: string; onAdd: (text: string) => void }) {
-  const [text, setText] = useState('');
-  const field = useRef<HTMLInputElement>(null);
-  return <form className="noesis-forge__add" onSubmit={(event) => { event.preventDefault(); if (text.trim()) { onAdd(text.trim()); setText(''); field.current?.focus(); } }}>
-    <Input ref={field} data-spot={spot} value={text} maxLength={ROUND_TEXT_LIMIT} aria-label={label} placeholder={placeholder} onChange={(event) => setText(event.target.value)} />
-    <Button type="submit" variant="outline" className="min-h-11" disabled={!text.trim()}>{button}</Button>
-  </form>;
-}
+type Note = BoardReply & { id: string; ask: CrucibleAsk; about?: string };
 
 /**
  * The Crucible, played with your own words. The claim rests on the reasons
@@ -183,7 +153,7 @@ export function CrucibleBoard({ records, findings, findingsLoading, onKeep, onSa
   const saidLine = said && <p className="noesis-forge__said" aria-hidden="true">{said}</p>;
   const clueCard = (clue: CrucibleRound['clues'][number]) => (
     <li key={clue.id} className="noesis-forge__piece" data-from={clue.from} {...piece(`clue:${clue.id}`)}>
-      {rewording === clue.id ? <Reword text={clue.text} onDone={(text) => {
+      {rewording === clue.id ? <Reword label="Reword this clue" text={clue.text} onDone={(text) => {
         setRewording(null);
         const next = text === null ? round : rewordClue(round, clue.id, text);
         if (next !== round) { change(next); setSaid(''); }
@@ -249,7 +219,8 @@ export function CrucibleBoard({ records, findings, findingsLoading, onKeep, onSa
           </div>
         </div>
       </section>
-      {aiSettings?.aiAssistanceEnabled && <AskNoesis key={`ask:${itemKey}`} round={round} records={itemKey ? roundRecords(itemKey, records, recordPath(reviewMode)) : []} aiSettings={aiSettings}
+      {aiSettings?.aiAssistanceEnabled && <AskNoesis key={`ask:${itemKey}`} asks={CRUCIBLE_ASKS} own="ask" waits={(ask, stuck) => askWaitsFor(ask, round, stuck)}
+        envelope={(ask, reading, question, depth) => crucibleEnvelope(ask, round, reading, question, depth)} read={readCrucibleReplies} records={itemKey ? roundRecords(itemKey, records, recordPath(reviewMode)) : []} aiSettings={aiSettings}
         onReplies={(ask, replies) => {
           setNotes((list) => [...list.filter((note) => note.ask !== ask), ...replies.map((reply) => ({ ...reply, ask, id: crypto.randomUUID(), about: round.pulled ?? undefined }))]);
           setSaid({ challenge: 'Noesis left a challenge beside your reason.', rival: 'Noesis left a rival to consider.', settle: 'Noesis left clues for you to place.', ask: 'Noesis answered.' }[ask]);
@@ -284,54 +255,12 @@ export function CrucibleBoard({ records, findings, findingsLoading, onKeep, onSa
       {filled && !blank && <p className="noesis-forge__filled" data-spot="filled" tabIndex={-1}>Saved on your Position. It’s in your saved words now.</p>}
       </div>
       {tray && <Tray record={tray} records={records} itemKey={itemKey} item={item} onPick={setTrayKey} piece={piece} used={[round.claim, round.rival, ...round.grounds.map((entry) => entry.text), ...round.clues.map((entry) => entry.text)]}
-        canRival={Boolean(ground)} canClue={Boolean(ground && round.rival.trim())} onAdd={(entry, to) => add(fromRecord(entry, crypto.randomUUID()), to)} />}
+        targets={[{ id: 'grounds', label: 'Reason' }, ...(ground ? [{ id: 'rival', label: 'Rival' }] : []), ...(ground && round.rival.trim() ? [{ id: 'clues', label: 'Clue' }] : [])]}
+        onAdd={(entry, to) => add(fromRecord(entry, crypto.randomUUID()), to as 'grounds' | 'rival' | 'clues')} />}
       {!tray && records.length > 0 && <div className="noesis-forge__tray"><RecordPicker id={`${id}-tray`} label="Use something you saved" records={records} value="" onPick={setTrayKey} /></div>}
       </div>
     </div>
   );
-}
-
-/** New words for a clue. Enter is done, Escape leaves it as it was. */
-function Reword({ text, onDone }: { text: string; onDone: (text: string | null) => void }) {
-  const field = useRef<HTMLTextAreaElement>(null);
-  const leave = useRef(onDone);
-  leave.current = onDone;
-  useEffect(() => {
-    field.current?.focus();
-    // Caught before the sheet around the board hears it and closes.
-    const key = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault(); event.stopPropagation(); leave.current(null);
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, []);
-  const done = () => { if (field.current?.value.trim()) onDone(field.current.value); };
-  return <form className="noesis-forge__reword" onSubmit={(event) => { event.preventDefault(); done(); }}>
-    <Textarea ref={field} rows={2} maxLength={ROUND_TEXT_LIMIT} defaultValue={text} aria-label="Reword this clue"
-      onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); done(); } }} />
-    <div className="flex gap-2"><button type="submit">Done</button><button type="button" onClick={() => onDone(null)}>Keep the old words</button></div>
-  </form>;
-}
-
-function PieceText({ piece }: { piece: RoundPiece }) {
-  const tag = pieceTag(piece);
-  return <div className="noesis-forge__text">
-    <span data-grip className="noesis-forge__grip" aria-hidden="true"><GripVertical className="size-4" /></span>
-    <p>{tag && <span className="noesis-forge__tag" data-role={piece.role}>{tag}</span>}{piece.text}</p>
-  </div>;
-}
-
-function RecordPicker({ id, label, records, value, onPick }: { id: string; label: string; records: PieceRecord[]; value: string; onPick: (key: string) => void }) {
-  const types = [...new Set(records.map((record) => record.type))];
-  return <label className="grid gap-1.5 text-sm font-medium" htmlFor={id}>{label}
-    <select id={id} className={selectClass} value={value} onChange={(event) => onPick(event.target.value)}>
-      {!value && <option value="">Choose a saved item</option>}
-      {types.map((type) => <optgroup key={type} label={PIECE_RECORD_LABELS[type]}>
-        {records.filter((record) => record.type === type).map((record) => <option key={record.key} value={record.key}>{record.title}</option>)}
-      </optgroup>)}
-    </select>
-  </label>;
 }
 
 function Bring({ id, records, onBegin, asked, onUndo, findings, onKeep }: { id: string; records: PieceRecord[]; onBegin: (round: CrucibleRound | null) => void; asked: boolean; onUndo?: () => void; findings: RoomFinding[]; onKeep: (draft: RoomFindingDraft) => Promise<void> }) {
@@ -365,39 +294,6 @@ function Bring({ id, records, onBegin, asked, onUndo, findings, onKeep }: { id: 
   </div>;
 }
 
-function Tray({ record, records, itemKey, item, onPick, piece, used, canRival, canClue, onAdd }: {
-  record: PieceRecord; records: PieceRecord[]; itemKey: string; item?: PieceRecord;
-  onPick: (key: string) => void;
-  piece: ReturnType<typeof usePieceDrag>['piece'];
-  used: string[]; canRival: boolean; canClue: boolean;
-  onAdd: (piece: RecordPiece, to: 'grounds' | 'rival' | 'clues') => void;
-}) {
-  const id = useId();
-  const [open, setOpen] = useState(true);
-  // This item and its links come first, then everything else that was saved.
-  const near = new Set(item ? [itemKey, ...item.linked] : []);
-  const ordered = [...records.filter((entry) => near.has(entry.key)), ...records.filter((entry) => !near.has(entry.key))];
-  const left = record.pieces.filter((entry) => !used.some((text) => text === entry.text || (text.endsWith('…') && entry.text.startsWith(text.slice(0, -1)))));
-  return <section className="noesis-forge__tray" aria-label="Your saved words">
-    <button type="button" className="noesis-forge__traytop" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)}>
-      <span>Your saved words</span><ChevronDown className="size-4" aria-hidden="true" data-open={open || undefined} />
-    </button>
-    {open && <div id={`${id}-body`} className="grid gap-3">
-      <RecordPicker id={`${id}-from`} label="Taken from" records={ordered} value={record.key} onPick={onPick} />
-      {left.length ? <ul className="noesis-forge__loose">
-        {left.map((entry) => <li key={entry.id} className="noesis-forge__piece" data-from="record" {...piece(`tray:${entry.id}`)}>
-          <PieceText piece={{ id: entry.id, text: entry.text, from: 'record', role: entry.role }} />
-          <div className="noesis-forge__moves" role="group" aria-label={`Use “${entry.text.slice(0, 80)}” as`}>
-            <button type="button" onClick={() => onAdd(entry, 'grounds')}>Reason</button>
-            {canRival && <button type="button" onClick={() => onAdd(entry, 'rival')}>Rival</button>}
-            {canClue && <button type="button" onClick={() => onAdd(entry, 'clues')}>Clue</button>}
-          </div>
-        </li>)}
-      </ul> : <p className="noesis-forge__empty">Everything written here is on the board.</p>}
-    </div>}
-  </section>;
-}
-
 /** A box still blank on the Position, asked while the thinking is fresh. */
 function BlankCard({ question, onSave, onSkip }: { question: BlankQuestion; onSave: (text: string) => Promise<void>; onSkip: () => void }) {
   const [text, setText] = useState(question.draft);
@@ -417,98 +313,6 @@ function BlankCard({ question, onSave, onSkip }: { question: BlankQuestion; onSa
       <Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={onSkip}>Not now</Button></div>
     {error && <p role="alert" className="text-sm">{error}</p>}
   </form>;
-}
-
-function BoardNote({ note, onUse, useLabel, onDismiss, onKeep }: { note: Note; onUse?: () => void; useLabel: string; onDismiss: () => void; onKeep?: () => Promise<void> }) {
-  const [kept, setKept] = useState<'no' | 'saving' | 'yes' | 'failed'>('no');
-  const spot = useRef<HTMLElement>(null);
-  // The reply lands where it belongs, which may be off the screen.
-  useEffect(() => { spot.current?.scrollIntoView({ block: 'nearest' }); }, []);
-  return <aside ref={spot} className="noesis-forge__note" data-kind={note.kind} aria-label="From Noesis AI">
-    <p className="noesis-forge__noteby"><NoesisAiMark className="size-4" /> {REPLY_LABELS[note.kind]}</p>
-    <p>{note.text}</p>
-    {note.quote && note.href && <blockquote>“{note.quote}” <a href={note.href} target="_blank" rel="noopener">Open {note.label}</a></blockquote>}
-    <div className="flex flex-wrap items-center gap-2">
-      {onUse && <Button type="button" size="sm" variant="outline" onClick={onUse}>{useLabel}</Button>}
-      {onKeep && <Button type="button" size="sm" variant="outline" disabled={kept === 'saving' || kept === 'yes'} onClick={async () => {
-        setKept('saving');
-        try { await onKeep(); setKept('yes'); } catch { setKept('failed'); }
-      }}>{kept === 'yes' ? 'Kept on your shelf' : kept === 'saving' ? 'Keeping…' : 'Keep this challenge'}</Button>}
-      <Button type="button" size="sm" variant="ghost" onClick={onDismiss}>Set aside</Button>
-      <ReportAiResponse content={note.text} />
-    </div>
-    {kept === 'failed' && <p role="alert" className="text-sm text-destructive">That could not be kept. Try again.</p>}
-  </aside>;
-}
-
-function AskNoesis({ round, records, aiSettings, onReplies }: {
-  round: CrucibleRound; records: ReturnType<typeof roundRecords>; aiSettings: AiSettings;
-  onReplies: (ask: CrucibleAsk, replies: CrucibleReply[]) => void;
-}) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const [stuck, setStuck] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [checking, setChecking] = useState<CrucibleAsk | null>(null);
-  const [busy, setBusy] = useState<CrucibleAsk | null>(null);
-  const [error, setError] = useState('');
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
-  const reading = records.filter((record) => chosen.includes(record.key));
-  const envelope = (ask: CrucibleAsk) => boundedAiContext(crucibleEnvelope(ask, round, reading, question, aiDepthFor(aiSettings, 'positions')));
-  const preview = envelope(checking ?? 'challenge');
-
-  const send = async (ask: CrucibleAsk) => {
-    if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(ask); setError(''); setChecking(null);
-    try {
-      const result = await requestContextualAi(envelope(ask), controller.signal);
-      const replies = readCrucibleReplies(ask, result.content, reading);
-      if (!replies.length) throw new Error('Noesis sent back something the board could not read. Try again.');
-      onReplies(ask, replies);
-      if (ask === 'ask') setQuestion('');
-      setOpen(false);
-    } catch (cause) {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Noesis could not respond. Your round is still here.');
-    } finally {
-      if (request.current === controller) { request.current = null; setBusy(null); }
-    }
-  };
-  const press = (ask: CrucibleAsk) => aiSettings.showContextBeforeSending ? setChecking(ask) : void send(ask);
-  const waits = (['challenge', 'rival', 'settle'] as const).map((ask) => ({ ask, why: askWaitsFor(ask, round, stuck) }));
-  const stuckHelps = !stuck && waits.some(({ ask, why }) => why && !askWaitsFor(ask, round, true));
-
-  return <div className="noesis-forge__noesis">
-    <Button type="button" variant="outline" className="min-h-11" aria-expanded={open} aria-controls={`${id}-menu`} onClick={() => setOpen(!open)}>
-      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <NoesisAiMark className="size-5" />} {busy ? 'Noesis is thinking…' : 'Ask Noesis'} <ChevronDown className="size-4" aria-hidden="true" />
-    </Button>
-    {open && <div id={`${id}-menu`} className="noesis-forge__menu">
-      <ul>{waits.map(({ ask, why }) => <li key={ask}>
-        <button type="button" disabled={Boolean(why) || Boolean(busy)} aria-describedby={why ? `${id}-${ask}` : undefined} onClick={() => press(ask)}>
-          {CRUCIBLE_ASKS[ask].label}{why && <small id={`${id}-${ask}`}>{why}</small>}
-        </button></li>)}</ul>
-      {stuckHelps && <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setStuck(true)}>I’m stuck, let Noesis go first</Button>}
-      <form className="noesis-forge__add" onSubmit={(event) => { event.preventDefault(); if (question.trim().length > 1) press('ask'); }}>
-        <Input value={question} maxLength={AI_USER_PROMPT_LIMIT} aria-label="Ask my own question" placeholder="Ask my own question" onChange={(event) => setQuestion(event.target.value)} />
-        <Button type="submit" variant="outline" className="min-h-11" disabled={question.trim().length < 2 || Boolean(busy)}>Ask</Button>
-      </form>
-      {records.length > 0 && <fieldset className="noesis-forge__reads"><legend>Let Noesis also read</legend>
-        {records.map((record) => <label key={record.key}><input type="checkbox" checked={chosen.includes(record.key)} onChange={(event) => setChosen(event.target.checked ? [...chosen, record.key] : chosen.filter((key) => key !== record.key))} />
-          <span>{record.label} <small>{record.lines.length} {record.lines.length === 1 ? 'note' : 'notes'}</small></span></label>)}
-      </fieldset>}
-      <details open={checking ? true : undefined}><summary>What Noesis will read</summary>
-        <ul className="noesis-forge__lines">{[...preview.itemMemory, ...preview.linkedMemory, ...(checking === 'ask' ? [`Your question: ${question.trim()}`] : [])].map((line, index) => <li key={index}>{line}</li>)}</ul>
-      </details>
-      {checking && <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={() => void send(checking)}>Send: {CRUCIBLE_ASKS[checking].label}</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setChecking(null)}>Not yet</Button>
-      </div>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    </div>}
-  </div>;
 }
 
 function Settle({ round, held, kept, onChoose, onEdit, onSaved, onKeep, onSavePosition }: {
@@ -586,8 +390,6 @@ function Settle({ round, held, kept, onChoose, onEdit, onSaved, onKeep, onSavePo
   </section>;
 }
 
-const LOOK_BY = [{ label: 'Within a week', days: 7 }, { label: 'Within a month', days: 30 }, { label: 'Within six months', days: 182 }];
-
 /** The test set last time, waiting beside whatever has turned up since. */
 function Earlier({ test, findings, onKeep, change }: { test: RoomFinding; findings: RoomFinding[]; onKeep: (draft: RoomFindingDraft) => Promise<void>; change?: ReactNode }) {
   const id = useId();
@@ -598,7 +400,7 @@ function Earlier({ test, findings, onKeep, change }: { test: RoomFinding; findin
   const answer = async (choice: (typeof TEST_RESULTS)[number]) => {
     setBusy(true); setResult(null);
     try {
-      await onKeep({ kind: 'answer', text: `${choice.label}. ${seen.trim()}`, prompt: answerPrompt(test, longDate(test.dateCreated)), game: CRUCIBLE_GAME, source: test.source });
+      await onKeep({ kind: 'answer', text: `${choice.label}. ${seen.trim()}`, prompt: answerPrompt(test, longDate(test.dateCreated)), game: CRUCIBLE_GAME, source: test.source, answers: test.id });
       setSeen('');
       setResult(choice.id === 'against' ? <>Kept. You said this would make you revise it, so what needs to change? {change}</> : 'Kept beside the test.');
     } catch (cause) { setResult(cause instanceof Error ? cause.message : 'That could not be saved. Try again.'); }

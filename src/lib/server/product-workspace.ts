@@ -158,7 +158,7 @@ export function saveProductReflection(db: Firestore, uid: string, input: z.infer
    kept line still reads after the record is renamed. */
 function saveRoomFinding(db: Firestore, uid: string, input: z.infer<typeof roomFindingInput>) {
   return saveProduct(db, uid, 'thoughtgames', input, async (transaction, current) => {
-    const { form, kind, text, prompt, game, source } = input;
+    const { form, kind, text, prompt, game, source, answers, round } = input;
     if (current && current.form !== 'finding') throw stale();
     let anchor = typeof current?.anchor === 'string' ? current.anchor : '';
     if (source) {
@@ -166,7 +166,7 @@ function saveRoomFinding(db: Firestore, uid: string, input: z.infer<typeof roomF
       if (!resolved?.available) throw unavailable();
       anchor = resolved.title;
     }
-    return { form, kind, text, prompt, game, ...(source ? { source, anchor } : {}) };
+    return { form, kind, text, prompt, game, ...(source ? { source, anchor } : {}), ...(answers ? { answers } : {}), ...(round ? { round } : {}) };
   });
 }
 
@@ -246,7 +246,8 @@ export async function listProduct(db: Firestore, uid: string, area: ProductArea,
        round keeps the shape it had. */
     if (area === 'thoughtgames') return data.form === 'finding'
       ? { ...common, form: data.form, kind: data.kind, text: data.text, prompt: data.prompt, game: data.game,
-          ...(data.source ? { source: data.source, anchor: data.anchor ?? '' } : {}) }
+          ...(data.source ? { source: data.source, anchor: data.anchor ?? '' } : {}),
+          ...(data.answers ? { answers: data.answers } : {}), ...(data.round ? { round: data.round } : {}) }
       : { ...common, source: data.source, complete: data.complete };
     if (area === 'echoes') return { ...common, eventId: data.eventId, summary: data.summary, occurredAt: data.occurredAt };
     if (area === 'capsules') return { ...common, title: data.title, revisitDate: data.revisitDate, timeZone: data.timeZone, ready: capsuleReady(data.revisitDate, data.timeZone, new Date()) };

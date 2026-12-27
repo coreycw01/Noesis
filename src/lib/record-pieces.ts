@@ -1,3 +1,4 @@
+import { annotationGameCards } from './annotation-game';
 import type { Concept, Draft, Media, Practice, Question, VaultEntry } from './types';
 
 /**
@@ -8,7 +9,7 @@ import type { Concept, Draft, Media, Practice, Question, VaultEntry } from './ty
  * One list for every instrument, so none of them has to guess what a field
  * means, and the AI is told the same names the person sees.
  */
-export type PieceRole = 'claim' | 'support' | 'evidence' | 'assumption' | 'challenge' | 'missing' | 'follows' | 'test' | 'example' | 'result' | 'note';
+export type PieceRole = 'claim' | 'support' | 'evidence' | 'assumption' | 'challenge' | 'missing' | 'follows' | 'test' | 'example' | 'result' | 'passage' | 'note';
 
 export const PIECE_ROLE_LABELS: Record<PieceRole, string> = {
   claim: 'Claim',
@@ -21,23 +22,26 @@ export const PIECE_ROLE_LABELS: Record<PieceRole, string> = {
   test: 'What would change it',
   example: 'Example',
   result: 'What happened',
+  passage: 'Passage',
   note: 'Note',
 };
 
-export type PieceRecordType = 'position' | 'inquiry' | 'concept' | 'practice' | 'work' | 'source';
+export type PieceRecordType = 'position' | 'inquiry' | 'concept' | 'practice' | 'work' | 'source' | 'annotation';
 export interface RecordPiece { id: string; role: PieceRole; text: string }
 export interface PieceRecord {
   key: string;
   type: PieceRecordType;
   id: string;
   title: string;
+  /** The source an annotation was taken from. */
+  parent?: string;
   pieces: RecordPiece[];
   /** Keys of the records this one is linked to, in either direction. */
   linked: string[];
 }
 
 export const PIECE_RECORD_LABELS: Record<PieceRecordType, string> = {
-  position: 'Position', inquiry: 'Inquiry', concept: 'Concept', practice: 'Practice', work: 'Work', source: 'Source',
+  position: 'Position', inquiry: 'Inquiry', concept: 'Concept', practice: 'Practice', work: 'Work', source: 'Source', annotation: 'Annotation',
 };
 
 type Entry = [PieceRole, string | undefined | null | ReadonlyArray<string | undefined>];
@@ -131,6 +135,24 @@ export function sourcePieces(source: Media): RecordPiece[] {
     ]),
   ]);
 }
+
+/**
+ * A saved passage on its own, for the instruments that start from the exact
+ * words. Kept apart from `pieceRecords`, where it arrives inside its source.
+ */
+export function annotationRecords(media: readonly Media[]): PieceRecord[] {
+  return annotationGameCards([...media]).map((note) => ({
+    key: annotationRecordKey(note.source.id, note.id), type: 'annotation' as const, id: note.id, parent: note.source.id,
+    title: note.text.trim().length > 90 ? `${note.text.trim().slice(0, 89)}…` : note.text.trim(),
+    pieces: pieces([
+      ['claim', note.consequenceNote],
+      ['passage', note.text],
+      ['note', [note.context, note.savedReason, note.answer]],
+    ]),
+    linked: [`source:${note.source.id}`],
+  }));
+}
+export const annotationRecordKey = (sourceId: string, id: string) => `annotation:${sourceId}:${id}`;
 
 export interface PieceWorkspace {
   positions: readonly VaultEntry[];

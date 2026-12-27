@@ -1,7 +1,7 @@
 import { annotationConceptTags, annotationGameCards, annotationPassageKey, isGameClaim, isGameConcept } from '@/lib/annotation-game';
 import { addConceptBoundaryExample, type BoundaryZone } from '@/lib/concept-boundary-findings';
 import { conceptLabelKey } from '@/lib/readex';
-import type { Concept, Draft, Media, Practice, VaultEntry } from '@/lib/types';
+import type { Annotation, Concept, Draft, Media, Practice, VaultEntry } from '@/lib/types';
 
 export const FIELD_GAMES = {
   savedReason: { title: 'Why Did You Save This?', field: 'Why did you save this?', hint: 'Recall what made you stop at a saved passage.', prompt: 'What caught your attention? Name a question it raised, a belief it unsettled, or something it made you want to try.' },
@@ -29,6 +29,8 @@ export type FieldGameApproval = {
   boundary: BoundaryZone | 'distinction' | '';
   /** A box left blank on a Position, answered from a round. Reconsider only. */
   blank?: PositionBlank;
+  /** “Your interpretation” on an annotation, and what it said when the round read it. Why saved only. */
+  interpretation?: { was: string };
 };
 
 export type PositionBlank = 'assumptions' | 'evidenceAgainst' | 'missingEvidence';
@@ -92,6 +94,22 @@ export function changeMindApproval(positions: VaultEntry[], positionId: string, 
   const card = buildFieldGameCards('reconsider', { positions, media: [], concepts: [], practices: [], drafts: [] }).find(item => item.id === positionId);
   if (!card) throw new Error('This Position is no longer available.');
   return { game: 'reconsider', key: card.key, baseline: fieldGameBaseline(card), text, targetId: '', targetLabel: '', note: '', boundary: '', ...(blank && { blank }) };
+}
+
+/** Saves a reading from the Ladder as the annotation's own interpretation. */
+export function interpretationApproval(media: Media[], sourceId: string, annotationId: string, text: string): FieldGameApproval {
+  const card = buildFieldGameCards('savedReason', { media, positions: [], concepts: [], practices: [], drafts: [] }).find(item => item.key === annotationPassageKey(sourceId, annotationId));
+  if (!card) throw new Error('This annotation is no longer available.');
+  const was = media.find(item => item.id === sourceId)?.annotations?.find(item => item.id === annotationId)?.consequenceNote?.trim() || '';
+  return { game: 'savedReason', key: card.key, baseline: fieldGameBaseline(card), text, targetId: '', targetLabel: '', note: '', boundary: '', interpretation: { was } };
+}
+
+/** The annotation with its new interpretation, or an error if the box moved on meanwhile. */
+export function withInterpretation(annotation: Annotation, approval: FieldGameApproval): Annotation {
+  const text = approval.text.trim();
+  if ((annotation.consequenceNote?.trim() || '') !== approval.interpretation?.was) throw new Error('This interpretation changed. Reopen it and review it again.');
+  if (!text || text === annotation.consequenceNote?.trim()) throw new Error('Write something new to save.');
+  return { ...annotation, consequenceNote: text };
 }
 
 export function fieldGameConceptChoices(concepts: Concept[], card: FieldGameCard, query: string) {

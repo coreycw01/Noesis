@@ -1126,6 +1126,99 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
 .noesis-forge .noesis-forge__plaque textarea { min-height: 0; overflow: hidden; resize: none; }
 @media (min-width: 48rem) { .noesis-forge__pair { grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) minmax(0, 1fr); } .noesis-forge__fire { order: 0; } }
 @media (max-width: 47.99rem) { .noesis-forge__scene { padding: var(--space-4) .75rem; } .noesis-forge__fire { width: 11rem; } }
+/* The Ladder. A library wall after dark: brass signs, an oak ladder, and the
+   floorboards everything has to stand on. Same pieces as the forge. */
+.noesis-ladder { --hot: 38 90% 66%; }
+.noesis-ladder .noesis-forge__scene {
+  background:
+    radial-gradient(70% 46% at 50% 0, rgb(255 217 138 / .2), transparent 72%),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgb(0 0 0 / .13) 22px 24px, transparent 24px 37px, rgb(255 240 210 / .045) 37px 51px, rgb(0 0 0 / .13) 51px 53px),
+    repeating-linear-gradient(transparent 0 104px, #17292a 104px 112px, rgb(0 0 0 / .24) 112px 118px),
+    #274344;
+}
+.noesis-ladder .noesis-forge__scene .noesis-forge__hint { color: #d5dfd6; }
+.noesis-ladder .noesis-forge__scene > header { width: fit-content; max-width: 100%; padding: .2rem .7rem .4rem; margin: -.2rem -.7rem 0; border-radius: 8px; background: rgb(20 38 39 / .82); }
+.noesis-ladder__wall { display: grid; gap: 0 var(--space-5); min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-areas: "mine" "rungs" "floor" "hand" "pocket"; }
+.noesis-ladder__wall[data-two] { gap: 0 .6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "mine other" "rungs otherrungs" "floor floor" "hand hand" "pocket pocket"; }
+.noesis-ladder__top { grid-area: mine; position: relative; z-index: 1; display: grid; align-content: end; gap: .6rem; min-width: 0; } .noesis-ladder__top[data-side="other"] { grid-area: other; } .noesis-ladder__wall[data-two] .noesis-ladder__top { align-content: start; }
+.noesis-ladder__hand { grid-area: hand; display: grid; align-content: start; min-width: 0; padding: .9rem 0; border-radius: 8px; }
+.noesis-ladder__sign { display: grid; gap: .25rem; width: 100%; padding: .75rem 1rem .8rem; border: 2.5px solid #1d1517; border-radius: 6px; color: #21130c; background: linear-gradient(rgb(255 255 255 / .32), transparent 45%), var(--brass); box-shadow: inset 0 0 0 3px var(--brass), inset 0 0 0 4px rgb(29 21 23 / .4), 0 6px 12px rgb(0 0 0 / .35); font-family: var(--font-headline, Georgia, serif); font-size: 1.15rem; line-height: 1.35; }
+.noesis-ladder__sign > span, .noesis-ladder__slip > span { font-family: var(--font-body, inherit); font-size: .875rem; font-weight: 600; }
+.noesis-ladder__top[data-side="other"] .noesis-ladder__sign { --brass: #cbd5dc; }
+.noesis-forge .noesis-ladder__sign textarea, .noesis-forge .noesis-ladder__slip textarea { min-height: 0; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; color: inherit !important; font: inherit !important; resize: none; field-sizing: content; }
+.noesis-forge .noesis-ladder__sign textarea::placeholder { color: #4a2f18; opacity: 1; } .noesis-ladder__top[data-side="other"] textarea::placeholder { color: #39444c !important; }
+.noesis-ladder__sure { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; } .noesis-ladder__sure legend { margin-bottom: .35rem; font-size: .9rem; font-weight: 600; }
+.noesis-ladder__sure button { min-height: 2.75rem; padding: 0 .55rem; border: 1.5px solid #a9b7a9; border-radius: 6px; background: rgb(20 38 39 / .7); color: #f6ecdc; font-size: .875rem; } .noesis-ladder__sure button[aria-pressed="true"] { background: #ffd98a; border-color: #1d1517; color: #21130c; font-weight: 600; } .noesis-ladder__sure button:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+/* Two rails and the rungs between them. What was added is nailed on as a rung. */
+.noesis-ladder__rails {
+  grid-area: rungs; position: relative; display: grid; align-content: space-evenly; gap: .6rem; min-width: 0; min-height: 13rem; padding: 1rem 1.6rem;
+  background:
+    linear-gradient(90deg, #1d1517 0 2px, #b98247 2px 6px, #dcae76 6px 11px, #a06c38 11px 14px, #1d1517 14px 16px, transparent 16px calc(100% - 16px), #1d1517 calc(100% - 16px) calc(100% - 14px), #b98247 calc(100% - 14px) calc(100% - 10px), #dcae76 calc(100% - 10px) calc(100% - 5px), #a06c38 calc(100% - 5px) calc(100% - 2px), #1d1517 calc(100% - 2px)),
+    repeating-linear-gradient(transparent 0 38px, #1d1517 38px 40px, #dcae76 40px 44px, #a06c38 44px 48px, #1d1517 48px 50px);
+  transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.3, 1.6, .45, 1);
+}
+.noesis-ladder__rails > ul { display: grid; gap: .8rem; } .noesis-ladder__rails > h4 { width: fit-content; }
+.noesis-ladder__rails > :is(h4, p), .noesis-ladder__pocket > :is(h4, p) { justify-self: center; padding: .1rem .6rem; border-radius: 5px; background: #1b3031; color: #f6ecdc; text-align: center; } .noesis-ladder :is(.noesis-ladder__rails, .noesis-ladder__floor, .noesis-ladder__pocket) > h4 { font-size: .9rem; font-weight: 600; }
+.noesis-forge .noesis-ladder__rails .noesis-forge__piece { margin-inline: -.5rem; border-radius: 4px; background: radial-gradient(circle at 9px 50%, #57504d 0 2.5px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) 50%, #57504d 0 2.5px, transparent 3.2px), repeating-linear-gradient(178deg, transparent 0 9px, rgb(90 50 20 / .13) 9px 10px), linear-gradient(#e5bd8a, #cf9e67); padding-inline: 1.2rem; box-shadow: 0 4px 0 -1px #6e4825, 0 7px 10px rgb(0 0 0 / .35); }
+/* With nothing on the floor, the ladder hangs. */
+.noesis-ladder__wall[data-hanging] .noesis-ladder__rails { transform: translateY(-20px) rotate(-1.2deg); animation: ladder-sway .9s ease-in-out 3 alternate; } .noesis-ladder__wall[data-hanging] .noesis-ladder__rails { margin-top: 2.2rem; } .noesis-ladder__wall[data-hanging] .noesis-ladder__floor { margin-top: 1.4rem; }
+@keyframes ladder-sway { from { transform: translateY(-20px) rotate(1.3deg); } to { transform: translateY(-20px) rotate(-1.2deg); } }
+.noesis-ladder__rails[data-side="other"] { grid-area: otherrungs; animation: ladder-swing .8s cubic-bezier(.3, 1.4, .45, 1) both; } .noesis-ladder__rails[data-bare] { opacity: .55; }
+.noesis-ladder__sign > span { display: flex; flex-wrap: wrap; gap: .1rem .5rem; } .noesis-ladder__lamps { display: inline-flex; gap: .25rem; margin-left: auto; align-self: center; } .noesis-ladder__lamps i { width: .75rem; height: .75rem; border: 1.5px solid #1d1517; border-radius: 50% 50% 45% 45%; background: #fff6c9; box-shadow: 0 0 8px 2px #ffe79a; animation: ladder-land .4s both; }
+.noesis-ladder__left { display: none; } .noesis-ladder__said { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; }
+.noesis-ladder .noesis-forge__medal small { display: block; margin-top: .2rem; font-size: .875rem; }
+.noesis-forge .noesis-ladder__swap { background: transparent; border-color: #cdbcab; color: #f6ecdc; }
+.noesis-forge-sheet .noesis-page-title { text-align: left; }
+.noesis-ladder__floor {
+  grid-area: floor; position: relative; z-index: 1; display: grid; gap: .7rem; min-width: 0; padding: .9rem; border: 2.5px solid #1d1517; border-top-width: 7px; border-radius: 4px; color: #1d1210;
+  background: repeating-linear-gradient(90deg, transparent 0 118px, rgb(60 30 10 / .3) 118px 120px), repeating-linear-gradient(1deg, transparent 0 13px, rgb(90 50 20 / .14) 13px 14.5px), linear-gradient(#d0a069, #b07a45);
+}
+.noesis-ladder__floor .noesis-forge__empty { color: inherit; font-size: .9375rem; }
+.noesis-ladder__floor > ul, .noesis-ladder__pocket > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .6rem; align-items: start; }
+.noesis-forge :is(.noesis-ladder__floor, .noesis-ladder__hand, .noesis-ladder__pocket) .noesis-forge__piece { background: linear-gradient(#fffaf0, var(--paper)); border-width: 1.5px; border-radius: 3px; box-shadow: 0 3px 6px rgb(29 21 23 / .3); }
+.noesis-ladder__hand .noesis-forge__piece:nth-child(odd):not([data-lifted]) { rotate: -.6deg; } .noesis-ladder__hand .noesis-forge__piece:nth-child(even):not([data-lifted]) { rotate: .5deg; }
+.noesis-forge .noesis-ladder__floor .noesis-forge__piece { animation: ladder-land .45s cubic-bezier(.3, 1.5, .5, 1) both; } @keyframes ladder-land { from { transform: translateY(-14px) rotate(1.5deg); } to { transform: none; } }
+/* A fact that leans takes the colour of the sign it leans toward. */
+.noesis-forge .noesis-ladder__floor .noesis-forge__piece[data-fit="mine"] { background: linear-gradient(90deg, var(--brass) 0 9px, transparent 9px), #fff0c4; } .noesis-forge .noesis-ladder__floor .noesis-forge__piece[data-fit="other"] { background: linear-gradient(270deg, #9fb1bd 0 9px, transparent 9px), #e6eef3; } .noesis-forge .noesis-ladder__floor .noesis-forge__piece[data-fit="both"] { background: #d8d2c8; } .noesis-ladder__floor .noesis-forge__piece[data-fit] { padding-inline: 1.1rem; }
+.noesis-ladder__floor .noesis-forge__add input { border-color: #6e4825; background: #fbf3e2 !important; color: #21130c !important; } .noesis-ladder__floor .noesis-forge__add input::placeholder { color: #5e4a38; } .noesis-forge .noesis-ladder__floor .noesis-forge__add button { border-color: #1d1517; background: transparent; color: #1d1210; opacity: 1; }
+.noesis-ladder__pocket { grid-area: pocket; display: grid; gap: .5rem; min-width: 0; margin-top: .9rem; padding: .7rem .9rem; border: 2px dashed #a9b7a9; border-radius: 6px 6px 20px 20px; background: rgb(20 38 39 / .55); color: #f6ecdc; } .noesis-ladder__pocket > :is(h4, p) { background: none; padding: 0; } .noesis-ladder__pocket .noesis-forge__empty { color: #d5dfd6; }
+.noesis-ladder__fits { align-items: center; } .noesis-ladder__fits > span { font-size: .8125rem; font-weight: 600; }
+.noesis-forge .noesis-ladder__fits > button:not([aria-label]) { padding-inline: .6rem; }
+/* On the floor and in the pocket, Change sits in the corner of the card. */
+.noesis-ladder :is(.noesis-ladder__floor, .noesis-ladder__pocket) .noesis-forge__piece { position: relative; } .noesis-ladder.noesis-forge :is(.noesis-ladder__floor, .noesis-ladder__pocket) .noesis-forge__piece .noesis-ladder__lift { position: absolute; top: .1rem; right: .6rem; } .noesis-ladder :is(.noesis-ladder__floor, .noesis-ladder__pocket) .noesis-forge__piece:has(.noesis-ladder__lift) .noesis-forge__text { padding-right: 3.4rem; }
+.noesis-ladder.noesis-forge .noesis-forge__piece .noesis-ladder__leave { border-color: transparent; background: none; text-decoration: underline; }
+.noesis-ladder__wall[data-two] .noesis-ladder__hand { padding: .9rem 0; } .noesis-ladder__wall[data-two] .noesis-ladder__hand > ul { width: min(100%, 28rem); margin-inline: auto; }
+.noesis-ladder__tools { flex-wrap: wrap; display: flex; margin-left: auto; }
+.noesis-forge .noesis-ladder__tools button { min-width: 2.25rem; min-height: 2.25rem; border: 0; background: transparent; color: var(--ink); } @media (pointer: coarse) { .noesis-forge .noesis-ladder__tools button { min-width: 2.75rem; min-height: 2.75rem; } }
+.noesis-ladder.noesis-forge .noesis-forge__piece .noesis-ladder__lift { justify-self: start; align-self: flex-start; min-height: 2rem; padding: 0; border: 0; background: none; font-size: .8rem; text-decoration: underline; } @media (pointer: coarse) { .noesis-ladder.noesis-forge .noesis-forge__piece .noesis-ladder__lift { min-height: 2.75rem; } }
+.noesis-forge .noesis-forge__piece .noesis-ladder__lift:hover { text-decoration-thickness: 2px; }
+.noesis-ladder .noesis-forge__reword label { display: grid; gap: .2rem; font-size: .85rem; font-weight: 600; } .noesis-forge .noesis-ladder__second button, .noesis-ladder .noesis-forge__reword button[type="submit"] { background: var(--ink); color: #fff; } .noesis-ladder .noesis-forge__reword button:disabled { opacity: .55; }
+.noesis-ladder__second { display: grid; gap: .4rem; padding: .8rem 1rem; border: 1.5px solid #1d1517; border-radius: 3px; background: #fbf0b9; color: var(--ink); font-size: .9375rem; line-height: 1.5; }
+.noesis-ladder :is(.noesis-forge__settle, .noesis-forge__earlier) { background: repeating-linear-gradient(179deg, transparent 0 17px, rgb(0 0 0 / .16) 17px 18.5px), linear-gradient(#5b3d2c, #46301f); }
+.noesis-ladder__verdict { font-family: var(--font-headline, Georgia, serif); font-size: 1.25rem; line-height: 1.35; } .noesis-ladder .noesis-ladder__verdict:focus { outline: none; }
+.noesis-ladder .noesis-forge__settle > label textarea { border-color: #a08778; background: #2a1c15 !important; color: #f6ecdc !important; } .noesis-ladder .noesis-forge__settle > label textarea::placeholder { color: #cdbcab; opacity: 1; }
+/* What is kept is a catalogue card, slid into its drawer. */
+.noesis-ladder__slip { display: grid; gap: .45rem; width: 100%; padding: 1rem 1.2rem 1.6rem; border: 2px solid #1d1517; border-radius: 4px; background: radial-gradient(circle at 50% calc(100% - 12px), #46301f 0 5px, #8c7a62 5.5px 6.5px, transparent 7px), linear-gradient(transparent 2.6rem, #c96a5a 2.6rem calc(2.6rem + 1.5px), transparent calc(2.6rem + 1.5px)), linear-gradient(#fffaf0, var(--paper)); color: var(--ink); font-family: var(--font-headline, Georgia, serif); font-size: 1.1rem; line-height: 1.5; box-shadow: 0 7px 14px rgb(0 0 0 / .3); animation: ladder-card .5s cubic-bezier(.3, 1.4, .5, 1) both; } .noesis-ladder__slip > textarea { margin-top: .5rem; }
+.noesis-ladder__slip[data-kept] { outline: 3px solid var(--brass); outline-offset: 3px; }
+@keyframes ladder-card { from { opacity: 0; transform: translateY(26px) rotate(-1.4deg); } to { opacity: 1; transform: none; } }
+@keyframes ladder-swing { from { transform: rotate(16deg) translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.noesis-ladder.noesis-forge__bring .noesis-forge__scene { grid-template-columns: minmax(0, 1fr); } .noesis-ladder.noesis-forge__bring .noesis-ladder__rails--door { grid-area: auto; } .noesis-ladder.noesis-forge__bring .noesis-ladder__sign { max-width: 34rem; } .noesis-ladder.noesis-forge__bring .noesis-ladder__sign textarea { text-align: center; } .noesis-ladder__rails--door { width: 9rem; min-height: 9rem; margin-top: calc(var(--space-4) * -1); } .noesis-ladder__rails--door[data-hanging] { transform: translateY(-4px) rotate(-3deg); }
+@media (min-width: 48rem) {
+  .noesis-ladder__wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "mine hand" "rungs hand" "floor floor" "pocket pocket"; grid-template-rows: auto 1fr; }
+  .noesis-ladder__wall[data-two] { gap: 0 var(--space-5); grid-template-areas: "mine other" "rungs otherrungs" "hand hand" "floor floor" "pocket pocket"; grid-template-rows: auto auto; }
+  .noesis-ladder__hand { padding: 0; } .noesis-ladder__hand .noesis-forge__loose { grid-template-columns: minmax(0, 1fr); }
+  .noesis-ladder__wall:not([data-two]) .noesis-ladder__rails { max-width: 27rem; width: 100%; }
+}
+@media (max-width: 47.99rem) {
+  .noesis-ladder .noesis-forge__ask { scroll-margin-top: .5rem; } .noesis-ladder .noesis-forge__scene { gap: .7rem; } .noesis-ladder .noesis-forge__scene > header .noesis-forge__ask { font-size: 1.2rem; } .noesis-ladder__floor { padding: .6rem; } .noesis-ladder__floor .noesis-forge__grip { display: none; }
+  .noesis-ladder__rails { min-height: 5.5rem; padding: .6rem 1.2rem; } .noesis-ladder__wall[data-two] .noesis-ladder__sign { padding: .55rem .65rem; font-size: 1rem; }
+  .noesis-ladder__wall[data-two] .noesis-ladder__rails { padding-inline: 1rem; } .noesis-forge .noesis-ladder__wall[data-two] .noesis-ladder__rails .noesis-forge__piece { padding-inline: .7rem; font-size: .9rem; } .noesis-ladder__wall[data-two] .noesis-ladder__rails .noesis-forge__grip { display: none; }
+  .noesis-ladder__fits > span { flex-basis: 100%; } .noesis-ladder__wall[data-two] .noesis-ladder__top .noesis-forge__next { padding-inline: .6rem; font-size: .9rem; }
+  /* The stack is dealt one card at a time, so the floor stays in sight. */
+  .noesis-ladder__hand .noesis-forge__loose > li:nth-child(n+2) { display: none; } .noesis-ladder__left { display: block; margin-top: .4rem; font-size: .875rem; text-align: center; }
+  .noesis-ladder__sure { display: grid; grid-template-columns: repeat(4, auto); } .noesis-ladder__sure button { padding: 0 .3rem; font-size: .8125rem; }
+}
+html:not([data-motion="full"]) .noesis-ladder__wall[data-hanging] .noesis-ladder__rails { animation: none; }
 html:not([data-motion="full"]) :is(.noesis-forge__tongue, .noesis-forge__spark) { animation: none; } html:not([data-motion="full"]) .noesis-forge__spark { opacity: .8; }
-html[data-motion="off"] :is(.noesis-forge__tip, .noesis-forge__stream, .noesis-forge__beam, .noesis-forge__plaque, .noesis-forge__metal > p, .noesis-forge__burst, .noesis-forge__piece) { animation: none; transition: none; }
+html[data-motion="off"] :is(.noesis-forge__tip, .noesis-forge__stream, .noesis-forge__beam, .noesis-forge__plaque, .noesis-forge__metal > p, .noesis-forge__burst, .noesis-forge__piece, .noesis-ladder__rails, .noesis-ladder__slip, .noesis-ladder__lamps i) { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .noesis-forge * { animation: none !important; transition: none !important; } }

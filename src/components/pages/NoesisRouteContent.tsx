@@ -454,6 +454,8 @@ export function NoesisRouteContent({
     case 'annotations':
       return (
         <AnnotationsRoutePage
+          ladder={{ uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onApprove: saveFieldGameApproval,
+            workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } }}
           aiSettings={aiSettings}
           media={media}
           concepts={concepts}

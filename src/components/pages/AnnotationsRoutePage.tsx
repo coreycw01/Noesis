@@ -1,11 +1,19 @@
 "use client";
 
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { AnnotationsIndex } from '@/components/Library/AnnotationsIndex';
 import type { AiSettings, Annotation, Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
+import type { FieldGameApproval } from '@/lib/field-games';
+import type { PieceWorkspace } from '@/lib/record-pieces';
 import type { NoesisView } from '@/lib/noesis-routes';
 import type { AnnotationMarkTransfer } from '@/lib/collection-integrity';
 
+const AnnotationLadder = dynamic(() => import('@/components/Exercises/LadderSheet').then((module) => module.AnnotationLadder), { ssr: false });
+
 export interface AnnotationsRoutePageProps {
+  /** What the Ladder needs to open on a passage: who is asking, what they saved, and how to save. */
+  ladder?: { uid: string; offline: boolean; reviewMode: boolean; workspace: PieceWorkspace; onApprove: (approval: FieldGameApproval) => Promise<void> };
   media: Media[];
   concepts: Concept[];
   positions: VaultEntry[];
@@ -41,6 +49,7 @@ export interface AnnotationsRoutePageProps {
 }
 
 export function AnnotationsRoutePage({
+  ladder,
   media,
   concepts,
   positions,
@@ -57,8 +66,10 @@ export function AnnotationsRoutePage({
   focusedAnnotationSourceId,
   focusedAnnotationId,
 }: AnnotationsRoutePageProps) {
+  const [reading, setReading] = useState<{ sourceId: string; id: string } | null>(null);
   return (
-    <AnnotationsIndex
+    <><AnnotationsIndex
+      onCheckReading={ladder && ((sourceId, id) => setReading({ sourceId, id }))}
       media={media}
       concepts={concepts}
       positions={positions}
@@ -86,5 +97,6 @@ export function AnnotationsRoutePage({
       }}
       aiSettings={aiSettings}
     />
+    {ladder && reading && <AnnotationLadder {...ladder} annotation={reading} aiSettings={aiSettings} onClose={() => setReading(null)} returnTo={() => document.getElementById('check-my-reading')} />}</>
   );
 }

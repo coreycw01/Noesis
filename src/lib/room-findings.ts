@@ -48,6 +48,7 @@ export const ROOM_FINDING_DIRECTION: Record<RoomFindingKind, InquiryEvidence['di
 export const ROOM_FINDING_TEXT_LIMIT = 1000;
 export const ROOM_FINDING_PROMPT_LIMIT = 500;
 export const ROOM_FINDING_GAME_LIMIT = 120;
+export const ROOM_FINDING_ROUND_LIMIT = 6000;
 
 export interface RoomFinding {
   id: string;
@@ -61,6 +62,10 @@ export interface RoomFinding {
   game: string;
   /** The record the card was about, where it had one. */
   source?: CollectionReference;
+  /** The kept line this one answers. */
+  answers?: string;
+  /** The round it came out of, so the board can be laid out again. Only its own game reads it. */
+  round?: string;
   /** That record's title at the time, so a renamed record still reads. */
   anchor?: string;
   recordRevision?: number;
