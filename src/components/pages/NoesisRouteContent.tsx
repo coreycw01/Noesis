@@ -332,6 +332,7 @@ export function NoesisRouteContent({
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
   const chairs = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onUpdateInquiry: updateQuestion,
     workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } };
+  const sieve = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, aiSettings, onUpdatePosition: updateVaultEntry, workspace: chairs.workspace };
   const { routeState: { cruciblePositionId, crucibleIndex, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
@@ -505,7 +506,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} updateInquiry={updateQuestion} updateConcept={updateConcept} />;
+      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} updateInquiry={updateQuestion} updatePosition={updateVaultEntry} updateConcept={updateConcept} />;
     case 'goals':
     case 'labs': {
       /* Commitments live under Practices. A commitment's page used to be its
@@ -514,7 +515,7 @@ export function NoesisRouteContent({
          addresses now render this one tree, so React keeps the page and opening
          a commitment is as quick as opening a routine. */
       const onCommitment = activeView === 'goals';
-      return <PracticesRoutePage forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage
+      return <PracticesRoutePage sieve={sieve} forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
         positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
         onSaveCheckIn={saveGoalCheckIn} focusedGoalId={onCommitment ? focusedGoalId : null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })}
@@ -565,6 +566,7 @@ export function NoesisRouteContent({
       }
       return (
         <PositionsRoutePage
+          sieve={sieve}
           aiSettings={aiSettings}
           entries={vault}
           media={media}

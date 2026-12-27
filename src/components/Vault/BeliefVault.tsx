@@ -104,6 +104,8 @@ interface BeliefVaultProps {
   onOpenWork?: (id: string) => void;
   focusedEntryId?: string | null;
   showCrucible?: boolean;
+  /** The way into the Sieve from one Position. */
+  sieveDoor?: (positionId: string) => React.ReactNode;
   onFocusedEntryHandled?: () => void;
   onOpenEntryRoute?: (id: string | null) => void;
 }
@@ -410,7 +412,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
   ];
 }
 
-export function BeliefVault({ aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
+export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
   const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1069,11 +1071,13 @@ export function BeliefVault({ aiSettings, entries, media, drafts, practices, que
             onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />}
           about={[
             { label: 'Crucible', text: 'Takes the claim to its own page and puts it through five heats, one question at a time.' },
+            ...(sieveDoor ? [{ label: 'Sift new evidence', text: 'Sort what’s new into what you’d see either way and what points somewhere, then say how sure you are now.' }] : []),
             { label: 'Test one angle', text: 'One stress question at a time. What you write is saved to Grounds or Calibrate.' },
             { label: 'Scope check', text: 'Narrows the claim until it says only what you can hold: who, when, and under what conditions.' },
             { label: 'Tensions', text: 'The positions this one pulls against, and a place to say how you resolve each.' },
             { label: 'Make from this record', text: 'Starts an inquiry, a practice or a work from this position, linked back to it.' },
           ]}>
+          {sieveDoor?.(selected.id)}
           <Tool label="Test one angle" icon={Gauge}>
             <label className="grid gap-1 text-sm font-medium">Test this claim from one angle
               <select aria-label="Stress test prompt" className="min-h-11 w-fit max-w-full rounded-md border border-border bg-background px-2" value={stressStageIndex} onChange={event => setStressStageIndex(Number(event.target.value))}>

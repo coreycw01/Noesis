@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import type { SievePage } from '@/components/Exercises/SieveSheet';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import type { PraxisMethod } from '@/components/Practices/PraxisMethodPicker';
 import { PracticesWorkspace } from '@/components/Practices/PracticesWorkspace';
@@ -8,7 +10,11 @@ import { practicePraxisMethod } from '@/lib/practice-state';
 import type { AiSettings, Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
+const ExperimentSieve = dynamic(() => import('@/components/Exercises/SieveSheet').then((module) => module.ExperimentSieve), { ssr: false });
+
 export interface PracticesRoutePageProps {
+  /** What the Sieve needs to open on an Experiment. */
+  sieve?: SievePage;
   aiSettings: AiSettings;
   renderCommitments: (pick: (method: 'practices' | 'experiments') => void) => ReactNode;
   practices: Practice[];
@@ -31,6 +37,7 @@ export interface PracticesRoutePageProps {
 }
 
 export function PracticesRoutePage({
+  sieve,
   aiSettings,
   renderCommitments,
   practices,
@@ -69,6 +76,7 @@ export function PracticesRoutePage({
   if (active === 'commitments') return <>{renderCommitments(setMethod)}</>;
   return (
     <PracticesWorkspace
+      sieveDoor={sieve && ((id) => <ExperimentSieve key={id} page={sieve} practiceId={id} />)}
       labTool={active}
       onPickMethod={next => { setMethod(next); if (focusedPracticeId) onNavigate('labs'); }}
       aiSettings={aiSettings}

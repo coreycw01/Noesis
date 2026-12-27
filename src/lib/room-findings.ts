@@ -79,9 +79,9 @@ export const KEPT_AGAIN = 'Kept again in new words';
 export function wallFindings(findings: readonly RoomFinding[]): RoomFinding[] {
   const replaced = new Set(findings.filter((finding) => finding.answers && finding.text.startsWith(KEPT_AGAIN)).map((finding) => finding.answers));
   // Words put right after they were kept leave an older line behind. Only the newest goes up.
-  const heard = (finding: RoomFinding) => finding.answers && finding.text.startsWith('Heard back.');
+  const heard = (finding: RoomFinding) => finding.answers && /^(Heard back\.|(It happened|It didn’t happen|Can’t tell)\. I’d said )/.test(finding.text);
   const outdated = (finding: RoomFinding) => heard(finding) && findings.some((other) => heard(other) && other.answers === finding.answers && (other.dateCreated || '') > (finding.dateCreated || ''));
-  return findings.filter((finding) => !replaced.has(finding.id) && !outdated(finding) && !(finding.answers && new RegExp(`^(${KEPT_AGAIN}|Left unasked\\.|Not yet\\. I’ll )`).test(finding.text)));
+  return findings.filter((finding) => !replaced.has(finding.id) && !outdated(finding) && !(finding.answers && new RegExp(`^(${KEPT_AGAIN}|Left unasked\\.|Set aside unanswered\\.|Not yet\\. I’ll )`).test(finding.text)));
 }
 
 export function isRoomFinding(record: { form?: unknown }): record is RoomFinding {

@@ -71,6 +71,8 @@ import { isReviewModePath, recordHref, type NoesisView } from '@/lib/noesis-rout
 import { usePathname } from 'next/navigation';
 
 interface PracticesWorkspaceProps {
+  /** The forecast for one Experiment, beside its prediction and result. */
+  sieveDoor?: (practiceId: string) => React.ReactNode;
   labTool: 'practices' | 'experiments';
   onPickMethod: (method: PraxisMethod) => void;
   aiSettings: import('@/lib/types').AiSettings;
@@ -166,7 +168,7 @@ function practiceExperimentShape(practice: Practice, linkedQuestions: Question[]
   return { hypothesis, observation, nextStep, needsOutcome, needsConsequence, designGaps, readinessScore, hasBasis, logCount };
 }
 
-export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practices, concepts, media, questions, positions, drafts, links, onAddPractice, onUpdatePractice: persistPractice, onDeletePractice, onAddConcept, onCreateLink, focusedPracticeId, onOpenPracticeRoute, onNavigateTarget, onAddQuestion }: PracticesWorkspaceProps) {
+export function PracticesWorkspace({ sieveDoor, labTool, onPickMethod, aiSettings, practices, concepts, media, questions, positions, drafts, links, onAddPractice, onUpdatePractice: persistPractice, onDeletePractice, onAddConcept, onCreateLink, focusedPracticeId, onOpenPracticeRoute, onNavigateTarget, onAddQuestion }: PracticesWorkspaceProps) {
   const [sortOrder, setSortOrder] = useState<CollectionOrder>('newest');
   const localDay = useLocalDay();
   const { toast } = useToast();
@@ -486,6 +488,7 @@ export function PracticesWorkspace({ labTool, onPickMethod, aiSettings, practice
       />}
       </>)}
       <PracticeEditor
+        sieveDoor={sieveDoor}
         busy={savingPractice}
         aiSettings={aiSettings}
         open={editorShown}
@@ -911,7 +914,8 @@ function PracticeCard({ practice, questions, positions, onEdit, onUpdatePractice
   );
 }
 
-function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord, onDelete, onSetStatus }: {
+function PracticeEditor({ sieveDoor, aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord, onDelete, onSetStatus }: {
+  sieveDoor?: (practiceId: string) => React.ReactNode;
   onConclude: () => void;
   /** Delete, or abandon, this record: the confirmation lives with the index. */
   onDelete?: () => void;
@@ -1274,9 +1278,10 @@ function PracticeEditor({ aiSettings, open, onOpenChange, draft, savedRecord, se
             </fieldset>
         </Tabs>
             ),
-            'prx-instrument': (
+            'prx-instrument': (<>
               <PraxisInstrument practice={savedRecord || draft} kind={kind} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} />
-            ),
+              {experiment && savedRecord && sieveDoor?.(savedRecord.id)}
+            </>),
             'prx-schedule': (<>
               {savedRecord && <PracticeRunHistory key={savedRecord.id} practice={savedRecord} experiment={experiment} busy={busy || logging}
                 onEnd={async () => { await onEndRun(); selectStep('review'); }}

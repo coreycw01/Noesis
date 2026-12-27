@@ -59,7 +59,11 @@ export type ContextualAiAction =
   | 'chairs_strongest_case'
   | 'chairs_compare_guess'
   | 'chairs_draft_question'
-  | 'chairs_own_question';
+  | 'chairs_own_question'
+  | 'sieve_show_numbers'
+  | 'sieve_find_comparison'
+  | 'sieve_moving_evidence'
+  | 'sieve_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -269,6 +273,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   chairs_compare_guess: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
   chairs_draft_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
   chairs_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  sieve_show_numbers: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  sieve_find_comparison: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  sieve_moving_evidence: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  sieve_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -393,6 +401,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   chairs_compare_guess: 'Compare my guess with what they actually said',
   chairs_draft_question: 'Draft a question I could ask',
   chairs_own_question: 'Ask my own question',
+  sieve_show_numbers: 'Show the numbers behind this',
+  sieve_find_comparison: 'Find a useful comparison',
+  sieve_moving_evidence: 'What evidence should move my estimate?',
+  sieve_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -559,6 +571,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   chairs_compare_guess: [],
   chairs_draft_question: [],
   chairs_own_question: [],
+  sieve_show_numbers: [],
+  sieve_find_comparison: [],
+  sieve_moving_evidence: [],
+  sieve_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -729,6 +745,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   chairs_compare_guess: { targetType: 'thought_draft', scope: 'current_item' },
   chairs_draft_question: { targetType: 'thought_draft', scope: 'current_item' },
   chairs_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_show_numbers: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_find_comparison: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_moving_evidence: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

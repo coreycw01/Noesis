@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import { ChevronDown, GripVertical, Loader2, X } from 'lucide-react';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
@@ -37,8 +38,14 @@ export const longDate = (value?: string) => {
   return Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'an earlier day';
 };
 
-export function AddLine({ label, placeholder, button, spot, onAdd }: { label: string; placeholder: string; button: string; spot: string; onAdd: (text: string) => boolean | void }) {
-  const [text, setText] = useState('');
+/** Words still being typed. They survive the sheet being closed, and go once they are used. */
+export function useDraft(key: string | null | undefined): [string, (text: string) => void] {
+  const [text, setText] = useState(() => (key && readBrowserPreference(key, 'sessionStorage')) || '');
+  return [text, (now) => { setText(now); if (key) writeBrowserPreference(key, now, 'sessionStorage'); }];
+}
+
+export function AddLine({ label, placeholder, button, spot, draftKey, onAdd }: { /** Where to keep words that have not been added yet. */ draftKey?: string | null; label: string; placeholder: string; button: string; spot: string; onAdd: (text: string) => boolean | void }) {
+  const [text, setText] = useDraft(draftKey);
   const field = useRef<HTMLInputElement>(null);
   return <form className="noesis-forge__add" onSubmit={(event) => { event.preventDefault(); if (text.trim()) { if (onAdd(text.trim()) !== false) setText(''); field.current?.focus(); } }}>
     <Input ref={field} data-spot={spot} value={text} maxLength={ROUND_TEXT_LIMIT} aria-label={label} placeholder={placeholder} onChange={(event) => setText(event.target.value)} />

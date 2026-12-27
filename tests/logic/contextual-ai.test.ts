@@ -103,6 +103,10 @@ test('exposes only the approved contextual assistance tools', () => {
     'refine_concept_definition',
     'reflect_on_source',
     'review_selected_context',
+    'sieve_find_comparison',
+    'sieve_moving_evidence',
+    'sieve_own_question',
+    'sieve_show_numbers',
     'socratic_inquiry_challenge',
     'suggest_annotation_effect',
     'summarize_source',
@@ -146,7 +150,7 @@ test('provides a concise editable question set for every contextual action', () 
       assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
       continue;
     }
-    if (/^(crucible|ladder|caliper|chairs)_/.test(action)) {
+    if (/^(crucible|ladder|caliper|chairs|sieve)_/.test(action)) {
       assert.deepEqual(prompts, [], 'An instrument shows its own short menu on the board');
       continue;
     }
