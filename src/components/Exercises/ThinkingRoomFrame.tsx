@@ -71,7 +71,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
 
   const dockCover = () => {
     let cover = 0;
-    for (const dock of document.querySelectorAll<HTMLElement>('.noesis-belt, .noesis-mobile-nav')) {
+    for (const dock of document.querySelectorAll<HTMLElement>('.noesis-loop, .noesis-mobile-nav')) {
       const rect = dock.getBoundingClientRect();
       if (rect.height && getComputedStyle(dock).display !== 'none') cover = Math.max(cover, window.innerHeight - rect.top);
     }

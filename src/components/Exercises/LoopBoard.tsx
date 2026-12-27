@@ -12,7 +12,7 @@ import { clip, ROUND_TEXT_LIMIT, roundRecords, whose, type BoardReply } from '@/
 import {
   KIND_WORDS, LOOP_ASKS, LOOP_DAY_LIMIT, LOOP_GAME, LOOP_LINE_LIMIT, LOOP_STEP_LIMIT, RIVAL, TURNED,
   addDay, addStep, asideDraft, backTo, beltsOff, beltsReady, chainWords, checked, dayLabel, dayPassed, daysReady, drawAgain, drawnKind, dropDay, dropStep, earlierLoops, emptyLoop, laterDraft, loopAskWaits, loopContext, loopDue, loopEnvelope, loopFindingKind, loopFromRecord, loopLine, loopMove, loopShelfRound, loopSource, loopTrace,
-  markDay, moveStep, nextLoopShelf, packLoop, putDayBack, putWordsBack, readLoop, readLoopReplies, reading, readingWords, ringReady, setAside, setDay, setStep, settle, shelfLoop, storyKind, takeIdea, tally, turnedDraft, turnedNote, turnedOf, waitingLoops, writeIn,
+  isMissing, logDays, markDay, moveStep, nextLoopShelf, packLoop, putDayBack, putWordsBack, readLoop, readLoopReplies, reading, readingWords, ringReady, sameAnswers, setAside, setDay, setStep, settle, shelfLoop, storyKind, takeIdea, tally, turnedDraft, turnedNote, turnedOf, waitingLoops, writeIn,
   type LoopAsk, type LoopFacts, type LoopRound, type Turned,
 } from '@/lib/loop-round';
 import { LOOP_SHELF, type LoopBeltRound } from '@/lib/loop-shelf';
@@ -28,6 +28,7 @@ import type { AiSettings } from '@/lib/types';
 type Keep = (draft: RoomFindingDraft) => Promise<unknown>;
 type Note = BoardReply & { ask: LoopAsk; id: string };
 const DAYS = [{ label: 'In a week', days: 7 }, { label: 'In a month', days: 30 }, { label: 'In three months', days: 91 }];
+const SAME_DAY = 'You already have that day. Reword it to add more.';
 const short = (text: string) => text.length > 46 ? `${text.slice(0, 45).trimEnd()}…` : text;
 
 /**
@@ -82,7 +83,7 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
     return () => window.clearTimeout(timer);
   }, [turn, stops]);
 
-  const breakAt = round?.use && loopMove(round) === 'keep' ? round.steps.findIndex((entry) => entry.id === round.cut) : -1;
+  const breakAt = round?.use && loopMove(round) === 'keep' ? breakLink(round) : -1;
   useEffect(() => {
     if (ran >= breakAt) return;
     const timer = window.setTimeout(() => setRan(ran + 1), motionResponds() ? 950 : 0);
@@ -143,7 +144,7 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
   const placed: LoopAsk[] = step === 'check' ? ['cause'] : step === 'change' ? ['track'] : [];
   const shell = (body: ReactNode, after?: ReactNode, trayTarget?: { id: string; label: string }) => <div ref={root} className="noesis-forge noesis-belt" data-dragging={dragging || undefined}>
     {top}<p className="sr-only" role="status">{said}</p>
-    {waiting.map((kept) => <Kept key={kept.id} draftKey={storageKey && `${storageKey}:came:${kept.id}`} kept={kept} findings={findings} facts={facts[itemKey]} onKeep={onKeep} onAgain={(now) => begin({ ...now, source: round.source, days: fromItem(home ?? item ?? { type: round.source!.type, id: round.source!.id, title: round.source!.title, key: itemKey, pieces: [], linked: [] }).days })} />)}
+    {waiting.map((kept) => <Kept key={kept.id} draftKey={storageKey && `${storageKey}:came:${kept.id}`} kept={kept} findings={findings} facts={facts[itemKey]} onKeep={onKeep} onAgain={(now) => begin({ ...now, source: round.source, days: logDays(facts[itemKey]?.logs ?? [], isMissing(now.pattern)) })} />)}
     <div className="noesis-forge__cols"><div className="noesis-forge__main"><div className="noesis-forge__scene" data-step={step}>{body}{askNoesis}{noteList(...(['cause', 'delay', 'track', 'ask'] as LoopAsk[]).filter((ask) => !placed.includes(ask)))}</div>{after}</div>
       {trayTarget && (tray ? <Tray record={tray} records={records} itemKey={itemKey} item={item} onPick={setTrayKey} piece={piece} used={[round.pattern, ...round.steps.map((entry) => entry.text)]} targets={[trayTarget]} onAdd={put} />
         : records.length > 0 && <div className="noesis-forge__tray"><RecordPicker id={`${id}-tray`} label="Use something you saved" records={records} value="" onPick={setTrayKey} /></div>)}</div>
@@ -166,7 +167,7 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
       <p className="noesis-belt__slip">{shelf.setup}</p>
       {guessing ? <div className="noesis-belt__choices" role="group" aria-label={shelf.ask}>{shelf.choices.map((choice) => <button key={choice} type="button" onClick={() => move(settle({ ...round, guess: choice }, 'guess'), `You said: ${choice}.`)}>{choice}</button>)}</div> : <>
         <Ring key={turning ? 'on' : 'off'} label="The stops, in order" gaps={open ? [last] : []} slow={shelf.belts.flatMap((belt, index) => belt.slow ? [index] : [])} crate={sent}
-          centre={step === 'after' ? <figure className="noesis-belt__shape"><Trace line={loopTrace(kind, shelf.down)} label={`The first wheel over time. ${KIND_WORDS[kind]}`} /><figcaption>{shelf.wheels[0]}, over time. Only the shape, if these links were all there was.</figcaption></figure> : <p className="noesis-belt__said">You said: {round.guess}</p>}
+          centre={step === 'after' ? <figure className="noesis-belt__shape"><Trace line={loopTrace(kind, shelf.down, Boolean(shelf.starter))} label={`The first wheel over time. ${KIND_WORDS[kind]}`} /><figcaption>{shelf.wheels[0]}, over time. {kind === 'feeds' ? 'With nothing but these links, it would never level off. In life, something else stops it.' : kind === 'chain' ? shelf.starter ? 'Each push comes from outside, then passes.' : 'One push, and then it’s over.' : 'Only the shape, if these links were all there was.'}</figcaption></figure> : <p className="noesis-belt__said">You said: {round.guess}</p>}
           stops={shelf.wheels.map((wheel, index): Stop => { const belt = shelf.belts[index], went = sent && (index <= sent.at || round.turned); return { id: `${index}`, props: { 'data-went': went ? ways[index] : undefined }, body: <>
             <b>{wheel}{went && <span className="noesis-belt__went">{ways[index] === 'up' ? 'more ↑' : 'less ↓'}</span>}</b>
             {step === 'belts' ? <fieldset><legend>{belt.more}</legend>{([[false, belt.up], [true, belt.down]] as [boolean, string][]).map(([less, words]) => <button key={words} type="button" aria-pressed={round.belts[index] === less && !(index === last && open)} onClick={() => change({ ...round, belts: round.belts.map((now, at) => at === index ? less : now), ...(index === last && { closes: true }) })}>{words}</button>)}
@@ -200,14 +201,15 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
     {header('When did it happen, and when didn’t it?', 'Notes from the day beat memory. The days it didn’t happen are what you’ll compare with.')}
     {sentence}
     {round.days.length > 0 && <ul className="noesis-belt__days">{round.days.map((entry) => <li key={entry.id} data-happened={entry.happened ?? undefined} data-spot={`day:${entry.id}`} tabIndex={-1}>
-      {rewording === entry.id ? <Reword text={entry.text} label="Change this day" onDone={(text) => { if (text) change(setDay(round, entry.id, { text: clip(text), from: 'you' })); setRewording(''); go(`day:${entry.id}`); }} /> : <>
+      {rewording === entry.id ? <Reword draftKey={storageKey && `${storageKey}:reword:${entry.id}`} text={entry.text} label="Change this day" onDone={(text) => { if (text) change(setDay(round, entry.id, { text: clip(text), from: 'you' })); setRewording(''); go(`day:${entry.id}`); }} /> : <>
         <b>{dayLabel(entry)}</b><p>{entry.text}</p>
         <div role="group" aria-label={`${dayLabel(entry)}: did it happen?`}><button type="button" aria-pressed={entry.happened === true} onClick={() => change(setDay(round, entry.id, { happened: true }))}>It happened</button><button type="button" aria-pressed={entry.happened === false} onClick={() => change(setDay(round, entry.id, { happened: false }))}>It didn’t</button></div>
         <div className="noesis-belt__tools"><button type="button" onClick={() => setRewording(entry.id)}>Reword</button><button type="button" onClick={() => { change(dropDay(round, entry.id)); setSaid('Taken out.'); go('newday'); }}>Take out</button></div></>}
     </li>)}</ul>}
-    {round.daysOut?.map((entry) => <button key={entry.id} type="button" className="noesis-belt__small" onClick={() => { change(putDayBack(round, entry.id)); go(`day:${entry.id}`); }}>Put back {dayLabel(entry)}: “{short(entry.text)}”</button>)}
-    {round.days.length < LOOP_DAY_LIMIT ? <NewDay key={round.started} id={`${id}-new`} draftKey={storageKey && `${storageKey}:day:${round.started}`} onAdd={(entry) => { const now = addDay(round, { ...entry, from: 'you' }); if (now === round) { setSaid('That day is already here.'); return false; } change(now); setSaid('Added.'); return true; }} /> : <p className="noesis-forge__hint">Ten days is plenty. Take one out to add another.</p>}
-    {said2('That day is already here.')}
+    {round.before && <div className="noesis-belt__ear"><p>You’ve changed what keeps happening, so each day is asked again.</p><button type="button" className="noesis-belt__small" onClick={() => { change(sameAnswers(round)); setSaid('Your answers are back.'); go('head'); }}>My answers are still the same</button></div>}
+    {round.daysOut?.map((entry) => <button key={entry.id} type="button" className="noesis-belt__small" onClick={() => { const now = putDayBack(round, entry.id); if (now === round) { setSaid(SAME_DAY); return; } change(now); go(`day:${entry.id}`); }}>Put back {dayLabel(entry)}: “{short(entry.text)}”</button>)}
+    {round.days.length < LOOP_DAY_LIMIT ? <NewDay key={round.started} id={`${id}-new`} draftKey={storageKey && `${storageKey}:day:${round.started}`} onAdd={(entry) => { const now = addDay(round, { ...entry, from: 'you' }); if (now === round) { setSaid(SAME_DAY); return false; } change(now); setSaid('Added.'); return true; }} /> : <p className="noesis-forge__hint">Ten days is plenty. Take one out to add another.</p>}
+    {said2(SAME_DAY)}
     <div className="grid gap-1"><button type="button" className="noesis-forge__next" disabled={!daysReady(round) || Boolean(rewording)} onClick={() => {
       // Half a day typed in is finished or cleared, never dropped.
       const typed = root.current?.querySelector<HTMLTextAreaElement>('[data-spot="newday"]');
@@ -228,7 +230,7 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
       {was && !round.steps.length && <button type="button" className="noesis-belt__small" onClick={() => { change({ ...round, steps: was.steps, closes: was.closes, starter: was.starter }); go('step'); }}>Start from the one you drew last time</button>}
       <div {...zone('step')} className="noesis-belt__yard">
         {round.steps.length === 1 && <ol className="noesis-belt__single"><li className="noesis-belt__stop"><span className="noesis-belt__no" aria-hidden="true">1</span><b>{round.steps[0].text}</b><div className="noesis-belt__tools"><button type="button" onClick={() => { change(dropStep(round, round.steps[0].id)); go('step'); }}>Take out</button></div></li></ol>}
-        {round.steps.length > 1 && <Ring label="Your loop, in order" gaps={gaps} slow={slow} stops={cards((entry, index) => rewording === entry.id ? <Reword text={entry.text} label="Change this stop" onDone={(text) => { if (text) { const now = setStep(round, entry.id, { text, from: whose({ text: entry.text, from: entry.from }, text) }); if (now === round) setSaid('That one is already on the belt.'); change(now); } setRewording(''); go(`stop:${entry.id}`); }} />
+        {round.steps.length > 1 && <Ring label="Your loop, in order" gaps={gaps} slow={slow} stops={cards((entry, index) => rewording === entry.id ? <Reword draftKey={storageKey && `${storageKey}:reword:${entry.id}`} text={entry.text} label="Change this stop" onDone={(text) => { if (text) { const now = setStep(round, entry.id, { text, from: whose({ text: entry.text, from: entry.from }, text) }); if (now === round) setSaid('That one is already on the belt.'); change(now); } setRewording(''); go(`stop:${entry.id}`); }} />
           : <div className="noesis-belt__tools">
             <button type="button" disabled={index === 0} aria-label={`Move “${short(entry.text)}” earlier`} onClick={() => { change(moveStep(round, entry.id, index - 1)); setSaid(`Now stop ${index}.`); go(`stop:${entry.id}`); }}>Earlier</button>
             <button type="button" disabled={index === round.steps.length - 1} aria-label={`Move “${short(entry.text)}” later`} onClick={() => { change(moveStep(round, entry.id, index + 1)); setSaid(`Now stop ${index + 2}.`); go(`stop:${entry.id}`); }}>Later</button>
@@ -272,7 +274,7 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
   }
 
   const dots = (key: string) => <span className="noesis-belt__dots" aria-hidden="true">{[true, false].map((side) => <span key={`${side}`} data-side={side}>{round.days.filter((entry) => entry.happened === side).map((entry) => <i key={entry.id} data-there={round.marks[key]?.[entry.id] ?? 'blank'} />)}</span>)}</span>;
-  const cutAt = round.steps.findIndex((entry) => entry.id === round.cut);
+  const picked = round.steps.findIndex((entry) => entry.id === round.cut), cutAt = breakLink(round);
   const results = <><Ring label="Your loop, and what the days say" gaps={gaps} slow={slow} cut={cutAt < 0 ? undefined : cutAt} crate={step === 'keep' && cutAt >= 0 ? { at: Math.min(ran, cutAt), moving: ran < cutAt, fell: ran >= cutAt } : undefined} stops={cards((entry) => <>{round.days.length > 0 && <>{dots(entry.id)}<small>{readingWords(tally(round, entry.id))}</small></>}
     {step === 'change' && <button type="button" className="noesis-belt__pick" aria-pressed={round.cut === entry.id} onClick={() => change({ ...round, cut: round.cut === entry.id ? null : entry.id })}>{round.cut === entry.id ? 'I’ll change this one' : 'Change this one'}</button>}</>, (entry) => ({ 'data-lit': round.days.length ? ({ missing: false, fits: true } as Record<string, boolean>)[reading(tally(round, entry.id))] : undefined }))} />
     {round.rival?.trim() && <div className="noesis-belt__other"><span>Or it could be{round.rivalFrom === 'noesis' ? ' (Noesis’s idea)' : ''}</span><b>{round.rival}</b>{round.days.length > 0 && <>{dots(RIVAL)}<small>{readingWords(tally(round, RIVAL))}</small></>}</div>}
@@ -281,7 +283,7 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
     {header('Pick one place to break it', round.days.length ? 'Days can rule something out. They can’t prove what causes it, so try one small change and see.' : 'Try one small change and see.')}
     {sentence}{results}
     <div className="noesis-belt__paper">
-      <label>One small change to try<Textarea rows={2} data-spot="change" maxLength={ROUND_TEXT_LIMIT} value={round.change} placeholder="Walk before I open chat" onChange={(event) => change({ ...round, change: event.target.value })} />{cutAt < 0 && round.rival?.trim() && <small>It can be about the other explanation too.</small>}</label>
+      <label>One small change to try<Textarea rows={2} data-spot="change" maxLength={ROUND_TEXT_LIMIT} value={round.change} placeholder="Walk before I open chat" onChange={(event) => change({ ...round, change: event.target.value })} />{picked < 0 && round.rival?.trim() && <small>It can be about the other explanation too.</small>}</label>
       {shelf ? <p>In your own life, you’d now pick what to look for next time, and a day to look.</p> : <>
         <label>What will you look for next time?<Textarea rows={2} data-spot="track" maxLength={ROUND_TEXT_LIMIT} value={round.track} placeholder="Whether a meeting ran over, even on days I walk" onChange={(event) => change(writeIn(round, 'track', event.target.value))} />{round.trackFrom === 'noesis' && round.track.trim() && <small>From Noesis</small>}</label>
         {round.swapped?.track?.at(-1)?.text && <button type="button" className="noesis-belt__small" onClick={() => { change(putWordsBack(round, 'track')); go('track'); }}>Put back “{short(round.swapped.track.at(-1)!.text!)}”</button>}
@@ -304,6 +306,8 @@ export function LoopBoard({ records, bare, facts, findings, findingsLoading, onK
   </>, keep);
 }
 
+/** Where the belt breaks: after the stop they'd change, or before it when it's the end of a chain and nothing follows. */
+const breakLink = (round: LoopRound) => { const at = round.steps.findIndex((entry) => entry.id === round.cut); return round.closes === false && at === round.steps.length - 1 ? at - 1 : at; };
 const backTo2 = (round: LoopRound): LoopRound => ({ ...round, turned: false, done: round.done.filter((entry) => entry !== 'belts') });
 
 /** The old map beside the new one. It points out what moved, and leaves the meaning to them. */
@@ -328,6 +332,7 @@ function NewDay({ id, draftKey, onAdd }: { id: string; draftKey: string | null; 
     <label>What was going on that day?<Textarea ref={field} rows={2} data-spot="newday" maxLength={ROUND_TEXT_LIMIT} value={text} placeholder="Meeting ran to 1:15, ate at my desk" onChange={(event) => setText(event.target.value)} /></label>
     <div className="noesis-belt__date"><label htmlFor={`${id}-date`}>Which day?</label><Input id={`${id}-date`} type="date" max={dayFrom(0)} value={date} onChange={(event) => setDate(event.target.value)} /><div role="group" aria-label="Pick a day">{[0, 1, 2, 3].map((back) => { const day = dayFrom(-back); return <button key={back} type="button" aria-pressed={date === day} onClick={() => setDate(day)}>{back === 0 ? 'Today' : back === 1 ? 'Yesterday' : dayLabel({ label: day })}</button>; })}</div></div>
     <div className="flex flex-wrap gap-2"><button type="button" className="noesis-belt__yes" disabled={!ready} onClick={() => add(true)}>Add: it happened</button><button type="button" className="noesis-belt__no-day" disabled={!ready} onClick={() => add(false)}>Add: it didn’t</button>{text.trim() && <button type="button" className="noesis-belt__small" onClick={() => { setText(''); field.current?.focus(); }}>Clear</button>}</div>
+    {!ready && (text.trim() || date) && <p role="status" className="noesis-forge__hint">{!text.trim() ? 'Say what was going on.' : !isDay(date) ? 'Pick which day it was.' : 'That day hasn’t come yet. Pick one that has.'}</p>}
   </form>;
 }
 
@@ -350,7 +355,7 @@ function Door({ id, draftKey, records, played, findings, facts, onKeep, onBegin,
     {onUndo && <div className="noesis-forge__wide"><Button type="button" variant="outline" className="min-h-11" onClick={onUndo}>Bring back the last round</Button></div>}
     {open.length > 0 && <section className="noesis-forge__wide noesis-forge__waiting" aria-labelledby={`${id}-waiting`}><h3 id={`${id}-waiting`} className="noesis-forge__ask">{due.length ? 'Time to look again' : 'Still going round'}</h3>
       <ul>{open.map((entry) => { const day = loopDue(findings, entry), ready = day <= today; return medal(entry, ready ? 'Did it come back?' : `Look on ${dayWords(day)}`, ready); })}</ul></section>}
-    {kept && <div className="noesis-forge__wide"><Kept key={kept.id} draftKey={draftKey && `${draftKey}:came:${kept.id}`} kept={kept} findings={findings} facts={home(kept) ? facts[home(kept)!.key] : undefined} onKeep={onKeep} onClose={() => setOpened(null)} onAgain={(now) => { const from = home(kept); onBegin({ ...now, ...(from && { source: { type: from.type, id: from.id, title: from.title }, days: loopFromRecord(from, facts[from.key]).days }) }); }} /></div>}
+    {kept && <div className="noesis-forge__wide"><Kept key={kept.id} draftKey={draftKey && `${draftKey}:came:${kept.id}`} kept={kept} findings={findings} facts={home(kept) ? facts[home(kept)!.key] : undefined} onKeep={onKeep} onClose={() => setOpened(null)} onAgain={(now) => { const from = home(kept); onBegin({ ...now, ...(from && { source: { type: from.type, id: from.id, title: from.title }, days: logDays(facts[from.key]?.logs ?? [], isMissing(now.pattern)) }) }); }} /></div>}
     <form className="noesis-forge__scene" onSubmit={(event) => { event.preventDefault(); if (pattern.trim()) { setPattern(''); onBegin(emptyLoop(pattern)); } }}>
       <h3 className="noesis-forge__ask">What keeps happening?</h3>
       <p className="noesis-forge__hint">Draw what you think keeps it going, try it on real days, then pick one place to break it.</p>
@@ -383,7 +388,7 @@ export function Kept({ draftKey, kept, findings, facts, onKeep, onAgain, onClose
   if (!round) return null;
   const save = async (draft: RoomFindingDraft, then: () => void) => { setBusy(true); setError(''); try { await onKeep(draft); then(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'That could not be saved. Try again.'); } finally { setBusy(false); } };
   // What the dated entries say since, when this came from a Practice.
-  const drawn = localDateKey(new Date(kept.dateCreated || 0)), since = round.patternFrom === 'record' ? (facts?.logs ?? []).filter((log) => practiceCalendarDate(log.date) > drawn) : [];
+  const drawn = localDateKey(new Date(kept.dateCreated || 0)), since = isMissing(round.pattern) ? (facts?.logs ?? []).filter((log) => practiceCalendarDate(log.date) > drawn) : [];
   const missed = since.filter((log) => !log.actionCompleted).length;
   const map = <><blockquote>{round.pattern}</blockquote><p>{chainWords(round)}</p>{round.rival?.trim() && <p>Or it could be: {round.rival}</p>}{round.change.trim() && <p>You meant to: {round.change}</p>}{round.track.trim() && <p>You meant to look for: {round.track}</p>}
     {since.length > 0 && <p>Since you drew this, you’ve logged {since.length === 1 ? 'one day' : `${since.length} days`} and missed {missed}.</p>}</>;
@@ -412,6 +417,9 @@ function Shelve({ round, findings, onChange, onKeep, onSaved, more }: { round: L
   const text = line.trim() && [line.trim(), credit].filter(Boolean).join(' '), packed = packLoop(round), late = dayPassed(round, dayFrom(-1));
   const [busy, setBusy] = useState(false);
   const [pressed, setPressed] = useState(false);
+  // A second press on Keep must not land on the button that takes its place.
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => { if (!fresh) return; const timer = window.setTimeout(() => setFresh(false), 700); return () => window.clearTimeout(timer); }, [fresh]);
   const [error, setError] = useState('');
   const slip = useRef<HTMLTextAreaElement>(null), done = useRef<HTMLParagraphElement>(null);
   // What is on the shelf decides this, not a memory of having pressed the button.
@@ -419,9 +427,9 @@ function Shelve({ round, findings, onChange, onKeep, onSaved, more }: { round: L
   useEffect(() => { if (saved && !round.saved) onSaved(); }, [saved, round.saved, onSaved]);
   useEffect(() => { const box = slip.current; if (box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; } }, [line]);
   useEffect(() => { if (saved && pressed) done.current?.focus(); }, [saved, pressed]);
-  const save = async () => { setBusy(true); setError(''); setPressed(true); try { if (!copy) await onKeep({ kind: loopFindingKind(round), text, prompt: loopContext(round), game: LOOP_GAME, source: loopSource(round), round: packed }); } catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : 'This could not be saved. Your round is still here.'); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); setError(''); setPressed(true); setFresh(true); try { if (!copy) await onKeep({ kind: loopFindingKind(round), text, prompt: loopContext(round), game: LOOP_GAME, source: loopSource(round), round: packed }); } catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : 'This could not be saved. Your round is still here.'); } finally { setBusy(false); } };
   return <section aria-label="What you’ll keep" data-spot="keep" tabIndex={-1} className="noesis-forge__settle">{saved ? <>
-    <blockquote className="noesis-belt__slip">{copy!.text}</blockquote><p ref={done} tabIndex={-1} role="status" className="noesis-forge__done">Kept on your shelf.{round.use === 'own' && isDay(round.by) ? ` The loop will ask you about it on ${dayWords(round.by)}.` : ''}</p>{more}</> : <>
+    <blockquote className="noesis-belt__slip">{copy!.text}</blockquote><p ref={done} tabIndex={-1} role="status" className="noesis-forge__done">Kept on your shelf.{round.use === 'own' && isDay(round.by) ? ` The loop will ask you about it on ${dayWords(round.by)}.` : ''}</p><fieldset disabled={fresh} className="contents">{more}</fieldset></> : <>
     <label className="noesis-belt__paper"><b>What you’ll keep</b><Textarea ref={slip} rows={2} maxLength={LOOP_LINE_LIMIT} value={line} onChange={(event) => onChange({ ...round, edit: { from: drafted, text: event.target.value } })} />{credit && <small>{credit}</small>}</label>
     {(outdated || (edit && !line.trim())) && <div className="noesis-forge__recheck"><p>{line.trim() ? 'The round changed after you edited this.' : 'There’s nothing here to keep.'}</p><Button type="button" size="sm" className="min-h-11" onClick={() => onChange({ ...round, edit: undefined })}>Write a fresh one</Button></div>}
     {late && <p>The day you picked has passed. Change what you’ll try, and pick a new one.</p>}

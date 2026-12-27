@@ -30,8 +30,11 @@ export function LoopSheet({ room, workspace, startWith, aiSettings, reviewMode, 
   // A Practice with nothing but check-ins still has days to lay out.
   const bare = useMemo(() => (practices ?? []).map((item): PieceRecord => ({ key: `practice:${item.id}`, type: 'practice', id: item.id, title: item.title.trim() || 'Untitled', pieces: [], linked: [] })).filter((item) => !records.some((record) => record.key === item.key)), [practices, records]);
   const facts = useMemo(() => Object.fromEntries((practices ?? []).map((item): [string, LoopFacts] => [`practice:${item.id}`, { logs: savedPracticeCheckIns(item) }])), [practices]);
+  const pressed = useRef(0);
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="noesis-forge-sheet max-w-5xl" onCloseAutoFocus={(event) => { event.preventDefault(); returnTo()?.focus(); }}>
+    <DialogContent className="noesis-forge-sheet max-w-5xl" onPointerDownCapture={() => { pressed.current = Date.now(); }}
+      // The sheet can shrink under a double press. The second one isn't a wish to leave.
+      onPointerDownOutside={(event) => { if (Date.now() - pressed.current < 700) event.preventDefault(); }} onCloseAutoFocus={(event) => { event.preventDefault(); returnTo()?.focus(); }}>
       <DialogHeader>
         <DialogTitle className="font-headline text-2xl">The loop</DialogTitle>
         <DialogDescription>Why does this keep happening?</DialogDescription>

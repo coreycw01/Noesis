@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LOOP_SHELF } from '../../src/lib/loop-shelf';
-import { addDay, addStep, backTo, beltsOff, beltsReady, dropStep, earlierLoops, emptyLoop, KIND_WORDS, LOOP_GAME, LOOP_LINE_LIMIT, loopAskWaits, loopEnvelope, loopFromRecord, loopKind, loopLine, loopMove, loopShelfRound, loopTrace, markDay, moveStep, packLoop, putWordsBack, readLoop, reading, readingWords, RIVAL, setStep, settle, shelfLoop, storyKind, takeIdea, tally, turnedDraft, turnedOf, waitingLoops, writeIn, type LoopRound } from '../../src/lib/loop-round';
+import { addDay, addStep, backTo, beltsOff, beltsReady, drawAgain, dropStep, earlierLoops, emptyLoop, isMissing, KIND_WORDS, logDays, loopMemory, LOOP_GAME, LOOP_LINE_LIMIT, loopAskWaits, loopEnvelope, loopFromRecord, loopKind, loopLine, loopMove, loopShelfRound, loopTrace, markDay, moveStep, packLoop, putWordsBack, readLoop, reading, readingWords, RIVAL, sameAnswers, setStep, settle, shelfLoop, storyKind, takeIdea, tally, turnedDraft, turnedOf, waitingLoops, writeIn, type LoopRound } from '../../src/lib/loop-round';
 import { ROOM_FINDING_ROUND_LIMIT, wallFindings, type RoomFinding } from '../../src/lib/room-findings';
 
 const day = (n: number) => `2026-05-${String(n).padStart(2, '0')}`;
@@ -24,6 +24,9 @@ test('an odd number of crossed links pushes back, and an even number feeds itsel
 test('the sketch matches the words', () => {
   const feeds = loopTrace('feeds'), settles = loopTrace('settles'), swings = loopTrace('swings');
   assert.ok(feeds.slice(1).every((value, index) => value >= feeds[index]) && feeds.at(-1)! <= 1);
+  // Nothing in the links makes it level off, and a chain is one push unless something outside repeats it.
+  assert.ok(feeds.at(-1)! - feeds.at(-2)! > feeds.at(-5)! - feeds.at(-6)!);
+  assert.equal(loopTrace('chain').filter((value) => value === 1).length, 1); assert.equal(loopTrace('chain', false, true).filter((value) => value === 1).length, 3);
   assert.ok(settles.every((value) => value >= 0) && Math.abs(settles.at(-1)!) < .01);
   assert.ok(swings.some((value) => value < 0) && swings.every((value) => Math.abs(value) <= 1) && Math.abs(swings.at(-1)!) < Math.abs(Math.min(...swings)));
   assert.ok(loopTrace('feeds', true).at(-1)! < 0);
@@ -57,9 +60,13 @@ test('counting says what isn’t needed or isn’t enough, never what caused it'
   on(chat.id, [false, false, true, false, false]);
   round = { ...round, rival: 'Meetings ran over' }; on(RIVAL, [true, false, true, false, true]);
   assert.equal(reading(tally(round, messages.id)), 'also'); assert.equal(reading(tally(round, chat.id)), 'missing'); assert.equal(reading(tally(round, RIVAL)), 'fits');
-  assert.match(readingWords(tally(round, chat.id)), /There on 1 of the 3 days it happened, and 0 of the 2 days it didn’t. It can happen without this/);
+  assert.match(readingWords(tally(round, chat.id)), /There: on 1 of the 3 days it happened, and on 0 of the 2 days it didn’t. It can happen without this/);
   assert.match(readingWords(tally(round, RIVAL)), /could be chance/);
-  assert.equal(reading({ bad: 3, ofBad: 3, good: 0, ofGood: 0 }), 'alone'); assert.equal(reading({ bad: 0, ofBad: 0, good: 1, ofGood: 1 }), 'nothing');
+  assert.match(loopLine(round), /But it can happen without “I open chat”\./);
+  assert.equal(reading({ bad: 3, ofBad: 3, allBad: 3, good: 0, ofGood: 0, allGood: 0 }), 'alone'); assert.equal(reading({ bad: 0, ofBad: 0, allBad: 0, good: 1, ofGood: 1, allGood: 1 }), 'never');
+  // Days they couldn't tell are said, and nothing is claimed over them.
+  const partly = readingWords({ bad: 1, ofBad: 1, allBad: 4, good: 0, ofGood: 0, allGood: 1 });
+  assert.match(partly, /on 1 of the 4 days it happened \(can’t tell on 3\), and can’t tell on the one day it didn’t/); assert.doesNotMatch(partly, /no other days|That fits|all the time/);
   // A second press takes a mark away again.
   assert.equal(markDay(round, chat.id, round.days[0].id, false).marks[chat.id][round.days[0].id], undefined);
 });
@@ -69,8 +76,26 @@ test('a Practice brings its days, and saying the pattern another way asks about 
   assert.equal(round.pattern, 'I miss “Walk at lunch”');
   assert.deepEqual(round.days.map((entry) => [entry.label, entry.happened, entry.text]), [[day(1), false, 'Kept it. Nothing else noted.'], [day(2), true, 'Meeting ran over']]);
   assert.deepEqual(settle(round, 'pattern').days.map((entry) => entry.happened), [false, true]);
-  assert.deepEqual(settle({ ...round, pattern: 'I get cross', patternFrom: 'you' }, 'pattern').days.map((entry) => entry.happened), [null, null]);
+  for (const patternFrom of ['you', 'record'] as const) { const other = settle({ ...round, pattern: 'I get cross', patternFrom }, 'pattern'); assert.deepEqual(other.days.map((entry) => entry.happened), [null, null]); assert.equal(other.before, undefined); }
+  assert.ok(isMissing(round.pattern) && !isMissing('I enjoy the quiet'));
+  // Two entries for one date are one day, missed only if every one was.
+  const twice = logDays([{ id: 'a', date: day(1), actionCompleted: false, observations: 'Late' }, { id: 'b', date: day(1), actionCompleted: true, observations: 'Then went' }], true);
+  assert.deepEqual(twice.map((entry) => [entry.text, entry.happened]), [['Late Then went', false]]);
   assert.deepEqual(loopFromRecord({ type: 'practice', id: 'p', title: 'x' }, { logs: [{ id: 'a', date: day(1), actionCompleted: true }] }).days[0].happened, null);
+});
+
+test('changing the sentence asks each day again, and the old answers can come back', () => {
+  const round = week(), now = settle({ ...round, pattern: 'I walk at lunch' }, 'pattern');
+  assert.ok(now.days.every((entry) => entry.happened === null));
+  assert.deepEqual(sameAnswers(now).days.map((entry) => entry.happened), round.days.map((entry) => entry.happened));
+  assert.deepEqual(settle({ ...round, pattern: 'I skip my walk!' }, 'pattern').days, round.days);
+  assert.equal(addDay(round, { label: day(1), text: 'Something else', from: 'you', happened: false }), round);
+});
+
+test('leading back is asked again when the first or last stop changes', () => {
+  const round = week(), [a, b, c] = round.steps;
+  assert.equal(addStep(round, 'Tired', 'you').closes, null); assert.equal(moveStep(round, a.id, 1).closes, null); assert.equal(dropStep(round, c.id).closes, null);
+  assert.equal(dropStep(round, b.id).closes, true); assert.equal(setStep(round, b.id, { text: 'I open email' }).closes, true);
 });
 
 test('stops move, come off, come back and never repeat', () => {
@@ -95,6 +120,11 @@ test('an idea keeps its credit and gives the person’s words back', () => {
   round = markDay(round, RIVAL, round.days[0].id, true);
   round = takeIdea(round, 'rival', 'Eating too early in the day');
   assert.equal(round.marks[RIVAL], undefined);
+  assert.ok(putWordsBack(round, 'rival').marks[RIVAL]);
+  assert.ok(loopMemory(round).some((line) => /Noesis suggested/.test(line)));
+  let typed = writeIn(week(), 'rival', 'Hunger'); typed = markDay(typed, RIVAL, typed.days[0].id, true);
+  typed = writeIn(writeIn(typed, 'rival', 'H'), 'rival', 'Headache'); assert.equal(typed.marks[RIVAL], undefined);
+  assert.ok(writeIn(typed, 'rival', 'Hunger').marks[RIVAL]);
   assert.match(loopLine(writeIn(round, 'rival', 'Eating too early in the day, maybe')), /Noesis’s idea/);
   assert.equal(putWordsBack(round, 'rival').rival, 'Meetings');
   assert.doesNotMatch(loopLine(putWordsBack(round, 'rival')), /Noesis/);
@@ -120,6 +150,8 @@ test('a kept loop waits for its day, and is answered once', () => {
   assert.equal(waitingLoops(all).length, 0); assert.equal(turnedOf(all, kept), 'back');
   assert.deepEqual(wallFindings(all).map((entry) => entry.id), ['k', '2']);
   assert.deepEqual(earlierLoops(all, { pattern: 'I skip my walk.', started: 'now' }).map((entry) => entry.id), ['k']);
+  const redrawn: RoomFinding = { ...kept, id: 'n', round: packLoop({ ...drawAgain(kept)!, by: '2026-07-01' }) };
+  assert.deepEqual(waitingLoops([kept, redrawn]).map((entry) => entry.id), ['n']);
   const made: RoomFinding = { ...kept, id: 'm', kind: 'answer', round: packLoop(shelfLoop(LOOP_SHELF[0])) };
   assert.equal(waitingLoops([made]).length, 0); assert.equal(earlierLoops([made], { pattern: LOOP_SHELF[0].mode === 'days' ? LOOP_SHELF[0].pattern : '', started: 'now' }).length, 0);
 });

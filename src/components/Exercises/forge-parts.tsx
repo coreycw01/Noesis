@@ -54,10 +54,11 @@ export function AddLine({ label, placeholder, button, spot, draftKey, onAdd }: {
 }
 
 /** New words for a piece. Enter is done, Escape leaves it as it was. */
-export function Reword({ text, label, onDone }: { text: string; label: string; onDone: (text: string | null) => void }) {
+export function Reword({ draftKey, text, label, onDone }: { /** Where to keep words that aren't finished. */ draftKey?: string | null; text: string; label: string; onDone: (text: string | null) => void }) {
+  const [draft, setDraft] = useDraft(draftKey);
   const field = useRef<HTMLTextAreaElement>(null);
   const leave = useRef(onDone);
-  leave.current = onDone;
+  leave.current = (words) => { setDraft(''); onDone(words); };
   useEffect(() => {
     field.current?.focus();
     field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
@@ -69,11 +70,11 @@ export function Reword({ text, label, onDone }: { text: string; label: string; o
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   }, []);
-  const done = () => { if (field.current?.value.trim()) onDone(field.current.value); };
+  const done = () => { if (field.current?.value.trim()) leave.current(field.current.value); };
   return <form className="noesis-forge__reword" onSubmit={(event) => { event.preventDefault(); done(); }}>
-    <Textarea ref={field} rows={2} maxLength={ROUND_TEXT_LIMIT} defaultValue={text} aria-label={label}
+    <Textarea ref={field} rows={2} maxLength={ROUND_TEXT_LIMIT} defaultValue={draft || text} aria-label={label} onChange={(event) => setDraft(event.target.value)}
       onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); done(); } }} />
-    <div className="flex gap-2"><button type="submit">Done</button><button type="button" onClick={() => onDone(null)}>Keep the old words</button></div>
+    <div className="flex gap-2"><button type="submit">Done</button><button type="button" onClick={() => leave.current(null)}>Keep the old words</button></div>
   </form>;
 }
 

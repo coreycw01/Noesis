@@ -22,7 +22,7 @@ export const LOOP_STEP_LIMIT = 6;
 /** The other explanation is checked against the days like any step. */
 export const RIVAL = 'rival';
 
-export interface LoopDay { id: string; label: string; text: string; from: PieceOrigin; happened: boolean | null; /** Taken from what the log says, not said by the person. */ auto?: boolean }
+export interface LoopDay { id: string; label: string; text: string; from: PieceOrigin; happened: boolean | null }
 export interface LoopStep { id: string; text: string; from: PieceOrigin; /** It takes a while to reach the next. */ slow?: boolean }
 type Settled = 'pattern' | 'days' | 'ring' | 'check' | 'change' | 'guess' | 'belts';
 export type LoopMove = 'pattern' | 'days' | 'ring' | 'check' | 'change' | 'keep' | 'guess' | 'belts' | 'turn' | 'after';
@@ -32,6 +32,8 @@ export interface LoopRound {
   shelf?: string;
   pattern: string; patternFrom?: PieceOrigin;
   days: LoopDay[]; daysOut?: LoopDay[];
+  /** The sentence the days were answered for, and the answers put by when it changed. */
+  asked?: string; before?: Record<string, boolean | null>;
   steps: LoopStep[]; stepsOut?: LoopStep[];
   /** Whether the last step leads back to the first. */
   closes: boolean | null;
@@ -39,6 +41,8 @@ export interface LoopRound {
   starter: string;
   /** What was there on each day: step id, then day id. */
   marks: Record<string, Record<string, boolean>>;
+  /** Days checked for other wordings of the rival, so words put back bring their days. */
+  rivalMarks?: Record<string, Record<string, boolean>>;
   /** What else could explain it. Null once they've said they can't think of one. */
   rival: string | null; rivalFrom?: PieceOrigin;
   /** The step they mean to change. */
@@ -60,7 +64,7 @@ export interface LoopRound {
 }
 
 const newId = () => crypto.randomUUID().slice(0, 8);
-export const emptyLoop = (pattern = ''): LoopRound => ({ use: 'own', pattern: clip(pattern), days: [], steps: [], closes: null, starter: '', marks: {}, rival: '', cut: null, change: '', track: '', by: '', since: '', guess: '', belts: [], turned: false, done: pattern.trim() ? ['pattern'] : [], started: new Date().toISOString() });
+export const emptyLoop = (pattern = ''): LoopRound => ({ use: 'own', pattern: clip(pattern), asked: clip(pattern) || undefined, days: [], steps: [], closes: null, starter: '', marks: {}, rival: '', cut: null, change: '', track: '', by: '', since: '', guess: '', belts: [], turned: false, done: pattern.trim() ? ['pattern'] : [], started: new Date().toISOString() });
 export const loopShelfRound = (round: Pick<LoopRound, 'shelf'>): LoopShelfRound | undefined => LOOP_SHELF.find((entry) => entry.id === round.shelf);
 export const nextLoopShelf = (played: readonly string[]) => LOOP_SHELF.find((entry) => !played.includes(entry.id)) ?? LOOP_SHELF[played.length % LOOP_SHELF.length];
 export function shelfLoop(shelf: LoopShelfRound): LoopRound {
@@ -74,14 +78,18 @@ export function shelfLoop(shelf: LoopShelfRound): LoopRound {
 /** What a saved item already says that this instrument needs. */
 export interface LoopFacts { logs?: PracticeLog[]; experiment?: boolean }
 const logText = (log: PracticeLog) => clip([log.observations, log.outcome, log.unexpectedResult, log.context].map((text) => text?.trim()).filter((text) => text && !/^(kept|missed)$/i.test(text)).join(' ') || (log.actionCompleted ? 'Kept it. Nothing else noted.' : 'Missed it. Nothing else noted.'));
-/** Dated entries as days, newest last. Days missed count as "it happened" only while the pattern is about missing it. */
+/** Whether the pattern is the one the app wrote about missing a Practice. Only then does a missed day answer it. */
+export const isMissing = (pattern: string) => /^I miss “.+”$/.test(pattern.trim());
+/** Dated entries as days, one for each date, newest last. */
 export function logDays(logs: readonly PracticeLog[], missing: boolean): LoopDay[] {
-  return [...logs].map((log) => ({ log, day: practiceCalendarDate(log.date) })).filter(({ day }) => isDay(day)).sort((a, b) => a.day!.localeCompare(b.day!)).slice(-LOOP_DAY_LIMIT)
-    .map(({ log, day }) => ({ id: `l${log.id}`.slice(0, 40), label: day!, text: logText(log), from: 'record', happened: missing ? !log.actionCompleted : null, ...(missing && { auto: true }) }));
+  const dates = new Map<string, PracticeLog[]>();
+  logs.forEach((log) => { const day = practiceCalendarDate(log.date); if (isDay(day)) dates.set(day, [...dates.get(day) ?? [], log]); });
+  return [...dates].sort(([a], [b]) => a.localeCompare(b)).slice(-LOOP_DAY_LIMIT)
+    .map(([day, entries]) => ({ id: `l${day}`, label: day, text: clip([...new Set(entries.map(logText))].join(' ')), from: 'record', happened: missing ? entries.every((log) => !log.actionCompleted) : null }));
 }
 export function loopFromRecord(record: Pick<PieceRecord, 'type' | 'id' | 'title'>, facts: LoopFacts = {}): LoopRound {
-  const source = { type: record.type, id: record.id, title: record.title }, logs = facts.logs ?? [], missed = record.type === 'practice' && logs.some((log) => !log.actionCompleted);
-  return { ...emptyLoop(), source, pattern: missed ? clip(`I miss “${record.title}”`) : '', patternFrom: missed ? 'record' : undefined, days: logDays(logs, missed) };
+  const source = { type: record.type, id: record.id, title: record.title }, logs = facts.logs ?? [], missed = record.type === 'practice' && logs.some((log) => !log.actionCompleted), pattern = missed ? `I miss “${clip(record.title, 200)}”` : '';
+  return { ...emptyLoop(), source, pattern, asked: pattern || undefined, patternFrom: missed ? 'record' : undefined, days: logDays(logs, missed) };
 }
 export const loopSource = (round: Pick<LoopRound, 'source'>): CollectionReference | undefined => round.source && round.source.type !== 'annotation' ? { type: round.source.type, id: round.source.id } : undefined;
 /** A day the way it reads on a card: a real date, or a weekday in a made-up diary. */
@@ -100,42 +108,50 @@ export function loopMove(round: LoopRound): LoopMove {
 }
 export const settle = (round: LoopRound, step: Settled): LoopRound => {
   const now = { ...round, done: [...round.done.filter((entry) => entry !== step), step] };
-  // Whether a day counts was read from the log for one sentence. Said another way, it has to be asked.
-  return step === 'pattern' && round.patternFrom !== 'record' ? { ...now, days: now.days.map(({ auto, ...day }) => auto ? { ...day, happened: null } : day) } : now;
+  // The days were answered for one sentence. Said another way, they have to be asked again.
+  if (step !== 'pattern' || same(round.asked ?? '') === same(round.pattern)) return now;
+  const answered = round.days.some((day) => day.happened !== null);
+  return { ...now, asked: round.pattern, days: round.days.map((day) => ({ ...day, happened: null })), before: answered && round.asked && !isMissing(round.asked) ? Object.fromEntries(round.days.map((day) => [day.id, day.happened])) : undefined };
 };
 const ORDER: Settled[] = ['pattern', 'days', 'ring', 'check', 'change'];
 /** Going back to a move undoes the ones after it. What was written stays. */
 export const backTo = (round: LoopRound, step: Settled): LoopRound => ({ ...round, done: round.done.filter((entry) => ORDER.indexOf(entry) < ORDER.indexOf(step)) });
 
+/** The sentence changed but the answers didn't. */
+export const sameAnswers = (round: LoopRound): LoopRound => ({ ...round, before: undefined, days: round.days.map((day) => ({ ...day, happened: day.happened ?? round.before?.[day.id] ?? null })) });
+const dated = (round: LoopRound, label: string) => isDay(label) && round.days.some((day) => day.label === label);
 export function addDay(round: LoopRound, day: Pick<LoopDay, 'label' | 'text' | 'from' | 'happened'>): LoopRound {
   const text = clip(day.text);
-  if (!text || round.days.length >= LOOP_DAY_LIMIT || round.days.some((entry) => entry.label === day.label && same(entry.text) === same(text))) return round;
+  if (!text || round.days.length >= LOOP_DAY_LIMIT || dated(round, day.label)) return round;
   const days = [...round.days, { ...day, text, id: newId() }];
   return { ...round, days: days.every((entry) => isDay(entry.label)) ? days.sort((a, b) => a.label.localeCompare(b.label)) : days };
 }
-export const setDay = (round: LoopRound, id: string, patch: Partial<Pick<LoopDay, 'text' | 'happened' | 'label' | 'from'>>): LoopRound => ({ ...round, days: round.days.map(({ auto, ...day }) => day.id === id ? { ...day, ...patch } : { ...day, ...(auto && { auto }) }) });
+export const setDay = (round: LoopRound, id: string, patch: Partial<Pick<LoopDay, 'text' | 'happened' | 'label' | 'from'>>): LoopRound => ({ ...round, days: round.days.map((day) => day.id === id ? { ...day, ...patch } : day) });
 export const dropDay = (round: LoopRound, id: string): LoopRound => ({ ...round, days: round.days.filter((day) => day.id !== id), daysOut: [...round.daysOut ?? [], ...round.days.filter((day) => day.id === id)].slice(-6) });
 export const putDayBack = (round: LoopRound, id: string): LoopRound => {
   const day = round.daysOut?.find((entry) => entry.id === id);
-  return !day || round.days.length >= LOOP_DAY_LIMIT ? round : { ...round, days: [...round.days, day].sort((a, b) => isDay(a.label) && isDay(b.label) ? a.label.localeCompare(b.label) : 0), daysOut: round.daysOut!.filter((entry) => entry.id !== id) };
+  return !day || dated(round, day.label) || round.days.length >= LOOP_DAY_LIMIT ? round : { ...round, days: [...round.days, day].sort((a, b) => isDay(a.label) && isDay(b.label) ? a.label.localeCompare(b.label) : 0), daysOut: round.daysOut!.filter((entry) => entry.id !== id) };
 };
 export const daysReady = (round: LoopRound) => round.days.every((day) => day.happened !== null);
 
+/** "Does it lead back?" names the first and last stops, so it is asked again when either changes. */
+const ends = (steps: readonly LoopStep[]) => `${same(steps[0]?.text ?? '')}|${same(steps.at(-1)?.text ?? '')}`;
+const reseat = (round: LoopRound, now: LoopRound): LoopRound => ends(round.steps) === ends(now.steps) ? now : { ...now, closes: null };
 export function addStep(round: LoopRound, text: string, from: PieceOrigin): LoopRound {
   const words = clip(text, 160), out = round.stepsOut?.find((step) => same(step.text) === same(words));
   if (!words || round.steps.length >= LOOP_STEP_LIMIT || round.steps.some((step) => same(step.text) === same(words))) return round;
-  return { ...round, steps: [...round.steps, out ?? { id: newId(), text: words, from }], stepsOut: round.stepsOut?.filter((step) => step !== out) };
+  return reseat(round, { ...round, steps: [...round.steps, out ?? { id: newId(), text: words, from }], stepsOut: round.stepsOut?.filter((step) => step !== out) });
 }
 export const setStep = (round: LoopRound, id: string, patch: Partial<Pick<LoopStep, 'text' | 'slow' | 'from'>>): LoopRound => {
   if (patch.text !== undefined && (!patch.text.trim() || round.steps.some((step) => step.id !== id && same(step.text) === same(patch.text!)))) return round;
   const was = round.steps.find((step) => step.id === id);
   const marks = was && patch.text !== undefined && same(patch.text) !== same(was.text) ? Object.fromEntries(Object.entries(round.marks).filter(([key]) => key !== id)) : round.marks;
-  return { ...round, marks, steps: round.steps.map((step) => step.id === id ? { ...step, ...patch, ...(patch.text !== undefined && { text: clip(patch.text, 160) }) } : step) };
+  return reseat(round, { ...round, marks, steps: round.steps.map((step) => step.id === id ? { ...step, ...patch, ...(patch.text !== undefined && { text: clip(patch.text, 160) }) } : step) });
 };
-export const dropStep = (round: LoopRound, id: string): LoopRound => ({ ...round, cut: round.cut === id ? null : round.cut, steps: round.steps.filter((step) => step.id !== id), stepsOut: [...round.stepsOut ?? [], ...round.steps.filter((step) => step.id === id)].slice(-8) });
+export const dropStep = (round: LoopRound, id: string): LoopRound => reseat(round, { ...round, cut: round.cut === id ? null : round.cut, steps: round.steps.filter((step) => step.id !== id), stepsOut: [...round.stepsOut ?? [], ...round.steps.filter((step) => step.id === id)].slice(-8) });
 export function moveStep(round: LoopRound, id: string, to: number): LoopRound {
   const step = round.steps.find((entry) => entry.id === id), rest = round.steps.filter((entry) => entry.id !== id), at = Math.max(0, Math.min(rest.length, to));
-  return step ? { ...round, steps: [...rest.slice(0, at), step, ...rest.slice(at)] } : round;
+  return step ? reseat(round, { ...round, steps: [...rest.slice(0, at), step, ...rest.slice(at)] }) : round;
 }
 export const ringReady = (round: LoopRound) => round.steps.length >= 2 && round.closes !== null;
 
@@ -150,11 +166,15 @@ export const KIND_WORDS: Record<LoopKind, string> = {
   swings: 'It comes back flipped, but late. By then you’ve gone too far, so it swings before it settles.',
   chain: 'It doesn’t come back. This is a chain, and something outside starts it again.',
 };
-/** A sketch of one wheel over time, worked out from the links. It shows a shape, not an amount: -1 to 1. */
-export function loopTrace(kind: LoopKind, down = false): number[] {
+/**
+ * A sketch of one wheel over time, worked out from the links. It shows a shape,
+ * not an amount: -1 to 1. A chain is one push that passes through, and only
+ * comes again when something outside it is known to.
+ */
+export function loopTrace(kind: LoopKind, down = false, again = false): number[] {
   const line = [0];
-  if (kind === 'chain') for (let turn = 1; turn <= 24; turn += 1) line.push(turn % 8 === 1 ? 1 : line.at(-1)! * .45);
-  else if (kind === 'feeds') for (let turn = 1; turn <= 24; turn += 1) { const was = line.at(-1)! || .04; line.push(was + .38 * was * (1 - was)); }
+  if (kind === 'chain') for (let turn = 1; turn <= 24; turn += 1) line.push(turn === 1 || (again && turn % 8 === 1) ? 1 : line.at(-1)! * .45);
+  else if (kind === 'feeds') for (let turn = 1; turn <= 24; turn += 1) line.push(1.16 ** (turn - 24));
   else { line.push(1); for (let turn = 2; turn <= 24; turn += 1) line.push(line.at(-1)! - .5 * (kind === 'swings' ? line[Math.max(0, turn - 3)] : line.at(-1)!)); }
   return line.map((value) => down ? -value : value);
 }
@@ -169,47 +189,55 @@ export const markDay = (round: LoopRound, step: string, day: string, there: bool
   const { [day]: was, ...rest } = round.marks[step] ?? {};
   return { ...round, marks: { ...round.marks, [step]: was === there ? rest : { ...rest, [day]: there } } };
 };
-export interface Tally { /** Days it happened with this there, out of the ones they could tell. */ bad: number; ofBad: number; good: number; ofGood: number; /** It never happened on any day laid out. */ never?: boolean }
+export interface Tally { /** Days it happened with this there, out of the ones they could tell, out of all of them. */ bad: number; ofBad: number; allBad: number; good: number; ofGood: number; allGood: number }
 export function tally(round: LoopRound, step: string): Tally {
-  const marks = round.marks[step] ?? {}, count = (happened: boolean, there?: boolean) => round.days.filter((day) => day.happened === happened && marks[day.id] !== undefined && (there === undefined || marks[day.id] === there)).length;
-  return { bad: count(true, true), ofBad: count(true), good: count(false, true), ofGood: count(false), never: !round.days.some((day) => day.happened) };
+  const marks = round.marks[step] ?? {}, count = (happened: boolean, there?: boolean) => round.days.filter((day) => day.happened === happened && marks[day.id] !== undefined && (there === undefined || marks[day.id] === there)).length, all = (happened: boolean) => round.days.filter((day) => day.happened === happened).length;
+  return { bad: count(true, true), ofBad: count(true), allBad: all(true), good: count(false, true), ofGood: count(false), allGood: all(false) };
 }
-export type Finding = 'nothing' | 'missing' | 'also' | 'alone' | 'fits';
+export type Finding = 'never' | 'nothing' | 'missing' | 'also' | 'partly' | 'alone' | 'fits';
 export function reading(count: Tally): Finding {
+  if (!count.allBad) return 'never';
   if (!count.ofBad) return 'nothing';
+  // One clear day is enough for these two. The rest need every day.
   if (count.bad < count.ofBad) return 'missing';
   if (count.good > 0) return 'also';
-  return count.ofGood ? 'fits' : 'alone';
+  if (count.ofBad < count.allBad || count.ofGood < count.allGood) return 'partly';
+  return count.allGood ? 'fits' : 'alone';
 }
-const times = (count: number) => count === 1 ? '1 day' : `${count} days`;
+/** Out of every day of that kind, with the ones they couldn't tell said out loud. */
+const outOf = (there: number, told: number, all: number, tail: string) => `${all === 1 ? there ? `on the one day ${tail}` : told ? `not on the one day ${tail}` : `can’t tell on the one day ${tail}` : `on ${there} of the ${all} days ${tail}${told < all ? ` (can’t tell on ${all - told})` : ''}`}`;
+export const countWords = (count: Tally) => [count.allBad > 0 && outOf(count.bad, count.ofBad, count.allBad, 'it happened'), count.allGood > 0 && outOf(count.good, count.ofGood, count.allGood, 'it didn’t')].filter(Boolean).join(', and ');
 export function readingWords(count: Tally): string {
-  const kind = reading(count);
-  if (count.never) return 'You have no days it happened, so there’s nothing to check yet.';
+  const kind = reading(count), seen = `There: ${countWords(count)}.`;
+  if (kind === 'never') return 'You have no days it happened, so there’s nothing to check yet.';
   if (kind === 'nothing') return 'You couldn’t tell on any day it happened.';
-  const seen = `There on ${count.bad} of the ${times(count.ofBad)} it happened${count.ofGood ? `, and ${count.good} of the ${times(count.ofGood)} it didn’t` : ''}.`;
-  if (kind === 'missing') return `${seen} ${count.bad ? 'It can happen without this.' : 'It happened without this every time.'}`;
+  if (kind === 'missing') return `${seen} It can happen without this.`;
   if (kind === 'also') return `${seen} So this isn’t enough by itself.`;
+  if (kind === 'partly') return `${seen} Nothing rules it out yet, but there are days you couldn’t tell.`;
   if (kind === 'alone') return `${seen} You have no other days to compare, so this could be there all the time.`;
-  return `${seen} That fits. ${count.ofBad + count.ofGood < 10 ? 'With this few days it could be chance, so it’s worth testing.' : 'It still doesn’t show what causes what.'}`;
+  return `${seen} That fits. ${count.allBad + count.allGood < 10 ? 'With this few days it could be chance, so it’s worth testing.' : 'It still doesn’t show what causes what.'}`;
 }
 export const checked = (round: LoopRound) => [...round.steps.map((step) => step.id), ...(round.rival?.trim() ? [RIVAL] : [])];
 
 /* ---------- Ideas ---------- */
+/** Another explanation is another thing to look for. Its days are put by, and come back with its words. */
+function setRival(round: LoopRound, text: string | null): LoopRound {
+  const [was, now] = [same(round.rival ?? ''), same(text ?? '')];
+  if (was === now) return { ...round, rival: text };
+  const { [RIVAL]: marked, ...marks } = round.marks, rivalMarks = marked && was ? { ...round.rivalMarks, [was]: marked } : round.rivalMarks;
+  return { ...round, rival: text, rivalMarks, marks: now && rivalMarks?.[now] ? { ...marks, [RIVAL]: rivalMarks[now] } : marks };
+}
+const setField = (round: LoopRound, field: 'rival' | 'track', text: string | null): LoopRound => field === 'rival' ? setRival(round, text) : { ...round, track: text ?? '' };
 export function takeIdea(round: LoopRound, field: 'rival' | 'track', text: string): LoopRound {
   const own = round[field]?.trim() && round[`${field}From`] !== 'noesis';
-  const marks = field === 'rival' ? Object.fromEntries(Object.entries(round.marks).filter(([key]) => key !== RIVAL)) : round.marks;
-  return { ...round, marks, [field]: clip(text), [`${field}From`]: 'noesis', ideas: { ...round.ideas, [field]: { text: clip(text), from: 'noesis' } },
+  return { ...setField(round, field, clip(text)), [`${field}From`]: 'noesis', ideas: { ...round.ideas, [field]: { text: clip(text), from: 'noesis' } },
     ...(own && { swapped: { ...round.swapped, [field]: [...round.swapped?.[field] ?? [], { text: round[field], from: round[`${field}From`] }] } }) };
 }
 export function putWordsBack(round: LoopRound, field: 'rival' | 'track'): LoopRound {
   const last = round.swapped?.[field]?.at(-1);
-  return last ? { ...round, [field]: last.text ?? '', [`${field}From`]: last.from, swapped: { ...round.swapped, [field]: round.swapped![field]!.slice(0, -1) }, ...(field === 'rival' && { marks: Object.fromEntries(Object.entries(round.marks).filter(([key]) => key !== RIVAL)) }) } : round;
+  return last ? { ...setField(round, field, last.text ?? ''), [`${field}From`]: last.from, swapped: { ...round.swapped, [field]: round.swapped![field]!.slice(0, -1) } } : round;
 }
-export const writeIn = (round: LoopRound, field: 'rival' | 'track', text: string): LoopRound => {
-  // Another explanation is another thing to look for, so its days are asked again.
-  const marks = field === 'rival' && same(text) !== same(round.rival ?? '') && !same(text).startsWith(same(round.rival ?? '') || '\n') && !same(round.rival ?? '').startsWith(same(text) || '\n') ? Object.fromEntries(Object.entries(round.marks).filter(([key]) => key !== RIVAL)) : round.marks;
-  return { ...round, marks, [field]: text, [`${field}From`]: whose(round.ideas?.[field], text) };
-};
+export const writeIn = (round: LoopRound, field: 'rival' | 'track', text: string): LoopRound => ({ ...setField(round, field, text), [`${field}From`]: whose(round.ideas?.[field], text) });
 
 /* ---------- What is kept ---------- */
 const bare = (text: string) => text.trim().replace(/[.\s]+$/, '');
@@ -221,10 +249,12 @@ export function loopLine(round: LoopRound): string {
 }
 function lineAt(round: LoopRound, scale: number): string {
   const cut = (text: string, limit: number) => clip(bare(text), Math.floor(limit * scale)), shelf = loopShelfRound(round);
-  if (shelf?.mode === 'belts') return `A made-up round, ${lower(shelf.name)}. I said: ${lower(round.guess)}. As I drew it, ${{ feeds: 'it feeds itself', settles: 'it pushes back and settles', swings: 'it pushes back late, so it swings', chain: 'it’s a chain, not a circle' }[drawnKind(round, shelf)]}.`;
-  const seen = (id: string) => { const count = tally(round, id); return count.ofBad ? ` (there ${count.bad} of ${count.ofBad} times it happened${count.ofGood ? `, ${count.good} of ${count.ofGood} it didn’t` : ''})` : ''; };
+  if (shelf?.mode === 'belts') return `A made-up round, ${lower(shelf.name)}. I said “${bare(round.guess)}”. As I drew it, ${{ feeds: 'it feeds itself', settles: 'it pushes back and settles', swings: 'it pushes back late, so it swings', chain: 'it’s a chain, not a circle' }[drawnKind(round, shelf)]}.`;
+  const seen = (id: string) => { const count = tally(round, id); return count.ofBad ? ` (there ${countWords(count)})` : ''; };
+  // Their own guess is held to the same days as the other one.
+  const without = round.steps.filter((step) => reading(tally(round, step.id)) === 'missing').map((step) => `“${cut(step.text, 80)}”`);
   const cutStep = round.steps.find((step) => step.id === round.cut), rival = round.rival?.trim();
-  return [shelf && `A made-up round, ${lower(shelf.name)}.`, `Why this keeps happening: ${cut(round.pattern, 200)}.`, `My guess: ${round.steps.map((step) => cut(step.text, 110)).join(' → ')}${round.closes ? ' → and round again' : ''}.`,
+  return [shelf && `A made-up round, ${lower(shelf.name)}.`, `Why this keeps happening: ${cut(round.pattern, 200)}.`, `My guess: ${round.steps.map((step) => cut(step.text, 110)).join(' → ')}${round.closes ? ' → and round again' : ''}.`, without.length > 0 && `But it can happen without ${without.join(' or ')}.`,
     !round.closes && round.starter.trim() && `What starts it: ${cut(round.starter, 120)}.`,
     rival && `Or it could be: ${cut(rival, 200)}${credit(round.rivalFrom)}${seen(RIVAL)}.`,
     round.change.trim() && `I’ll change${cutStep ? ` “${cut(cutStep.text, 80)}”` : ' one thing'}: ${cut(round.change, 200)}.`,
@@ -269,7 +299,9 @@ export const turnedNote = (findings: readonly RoomFinding[], kept: RoomFinding):
 const replacedBy = (findings: readonly RoomFinding[], kept: RoomFinding) => loopAnswers(findings, kept).some((entry) => entry.text.startsWith(KEPT_AGAIN));
 export const setAside = (findings: readonly RoomFinding[], kept: RoomFinding): boolean => loopAnswers(findings, kept).find((entry) => entry.text === SET_ASIDE || verdict(entry).by || verdict(entry).turned)?.text === SET_ASIDE;
 export const loopDue = (findings: readonly RoomFinding[], kept: RoomFinding) => loopAnswers(findings, kept).map((entry) => verdict(entry).by).find(Boolean) ?? readLoop(kept.round)?.by ?? '';
-export const waitingLoops = (findings: readonly RoomFinding[]) => findings.filter((finding) => isLoopMap(finding) && finding.kind === 'question' && !turnedOf(findings, finding) && !replacedBy(findings, finding) && !setAside(findings, finding)).sort((a, b) => loopDue(findings, a).localeCompare(loopDue(findings, b)));
+/** Drawn again since, so the newer one does the waiting. */
+const drawnSince = (findings: readonly RoomFinding[], kept: RoomFinding) => findings.some((finding) => isLoopMap(finding) && readLoop(finding.round)?.after === kept.id);
+export const waitingLoops = (findings: readonly RoomFinding[]) => findings.filter((finding) => isLoopMap(finding) && !drawnSince(findings, finding) && finding.kind === 'question' && !turnedOf(findings, finding) && !replacedBy(findings, finding) && !setAside(findings, finding)).sort((a, b) => loopDue(findings, a).localeCompare(loopDue(findings, b)));
 /** Every map of the same thing, oldest first: the same saved item, or the same words. */
 export const earlierLoops = (findings: readonly RoomFinding[], round: Pick<LoopRound, 'source' | 'pattern' | 'started'>): RoomFinding[] => {
   const source = loopSource(round);
@@ -282,7 +314,7 @@ export const asideDraft = (kept: RoomFinding) => ({ ...base(kept), text: SET_ASI
 /** The same pattern, mapped again: the old steps to start from, and new days. */
 export function drawAgain(kept: RoomFinding): LoopRound | null {
   const was = readLoop(kept.round);
-  return was && { ...emptyLoop(was.pattern), patternFrom: was.patternFrom, steps: was.steps, closes: was.closes, starter: was.starter, rival: was.rival, rivalFrom: was.rivalFrom, after: kept.id };
+  return was && { ...emptyLoop(was.pattern), asked: was.pattern, patternFrom: was.patternFrom, steps: was.steps, closes: was.closes, starter: was.starter, rival: was.rival, rivalFrom: was.rivalFrom, after: kept.id };
 }
 
 /* ---------- Ask Noesis on the board ---------- */
@@ -303,12 +335,12 @@ export function loopAskWaits(ask: LoopAsk, round: LoopRound, stuck: boolean): st
 export function loopMemory(round: LoopRound): string[] {
   const shelf = loopShelfRound(round);
   if (shelf?.mode === 'belts') return [`A made-up practice round: ${shelf.setup}`, `The user's first answer to "${shelf.ask}": ${round.guess || 'none yet'}`, round.turned ? `They have turned it: ${KIND_WORDS[drawnKind(round, shelf)]}` : 'The user has not turned it yet.'];
-  const seen = (id: string) => { const count = tally(round, id); return count.ofBad || count.ofGood ? ` [there on ${count.bad} of ${count.ofBad} days it happened, ${count.good} of ${count.ofGood} days it did not]` : ' [not checked against the days]'; };
+  const seen = (id: string) => { const count = tally(round, id); return count.ofBad || count.ofGood ? ` [there: ${countWords(count)}]` : ' [not checked against the days]'; };
   return [...(shelf ? ['This is a made-up practice round.'] : []), `What keeps happening: ${round.pattern}`,
     ...round.days.map((day) => `${dayLabel(day)} (${day.happened === null ? 'not said' : day.happened ? 'it happened' : 'it did not happen'}): ${day.text}`),
     round.steps.length ? `The user's own guess at what keeps it going: ${round.steps.map((step) => `${step.text}${seen(step.id)}${step.slow ? ' [takes a while]' : ''}`).join(' → ')}` : 'The user has not made their own guess yet.',
     ...(round.closes === null ? [] : [round.closes ? 'They think it leads back to the start.' : `They think it does not lead back. What starts it: ${round.starter || 'not said'}`]),
-    ...(round.rival?.trim() ? [`What else the user thinks could explain it: ${round.rival}${seen(RIVAL)}`] : []), ...(round.change.trim() ? [`The change they mean to try: ${round.change}`] : []), ...(round.track.trim() ? [`What they mean to look for: ${round.track}`] : [])];
+    ...(round.rival?.trim() ? [`${round.rivalFrom === 'noesis' ? 'Another explanation Noesis suggested, which the user took up' : 'What else the user thinks could explain it'}: ${round.rival}${seen(RIVAL)}`] : []), ...(round.change.trim() ? [`The change they mean to try: ${round.change}`] : []), ...(round.track.trim() ? [`What they mean to look for${round.trackFrom === 'noesis' ? ' (suggested by Noesis)' : ''}: ${round.track}`] : [])];
 }
 export function loopEnvelope(ask: LoopAsk, round: LoopRound, records: readonly RoundRecord[], question = '', depth?: AiContextEnvelope['reasoningDepth']): AiContextEnvelope {
   const { action } = LOOP_ASKS[ask];

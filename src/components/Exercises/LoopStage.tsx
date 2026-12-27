@@ -50,7 +50,7 @@ export function Ring({ stops, label, gaps = [], cut, slow = [], crate, centre }:
 }) {
   const list = useRef<HTMLOListElement>(null);
   const [track, setTrack] = useState<Track | null>(null);
-  const count = stops.length;
+  const count = stops.length, order = stops.map((stop) => stop.id).join();
   useLayoutEffect(() => {
     const box = list.current;
     if (!box) return;
@@ -59,7 +59,7 @@ export function Ring({ stops, label, gaps = [], cut, slow = [], crate, centre }:
     const watch = new ResizeObserver(draw);
     [box, ...box.children].forEach((part) => watch.observe(part));
     return () => watch.disconnect();
-  }, [count]);
+  }, [order]);
   const rows = Math.max(1, Math.ceil(count / 2)), along = !crate || !track ? null : crate.at < 0 ? 0 : track.mids[crate.at]?.at ?? null;
   return <div className="noesis-belt__ring" data-few={count < 3 || undefined}>
     {centre && <div className="noesis-belt__centre">{centre}</div>}

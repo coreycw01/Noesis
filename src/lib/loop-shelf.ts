@@ -54,7 +54,7 @@ export const LOOP_SHELF: readonly LoopShelfRound[] = [
     setup: 'His room is always half a mess. More mess brings more nagging from you. More nagging brings more tidying from him. More tidying brings less mess.',
     wheels: ['Mess', 'Your nagging', 'His tidying'],
     belts: [{ more: 'More mess brings', up: 'more nagging', down: 'less nagging', less: false }, { more: 'More nagging brings', up: 'more tidying', down: 'less tidying', less: false }, { more: 'More tidying brings', up: 'more mess', down: 'less mess', less: true }],
-    ask: 'Left alone, what will the mess do?', choices: ['Get worse', 'Get better', 'Stay about the same'],
+    ask: 'If you both carry on like this, what will the mess do?', choices: ['Get worse', 'Get better', 'Stay about the same'],
     after: 'It works like a thermostat, and your patience is the setting. He tidies when you nag, so the room stays just below your limit. Nagging harder might lower the level, but it keeps you in the job. To change that, tidying needs a trigger that isn’t you.' },
   { id: 'january', mode: 'belts', topic: 'Money', name: 'Broke every January', closes: false, starter: 'December comes round again',
     setup: 'Every January you’re broke. December’s gifts bring an overdraft in January. The overdraft brings a careful February. The careful February brings a normal March. Then it’s December again.',
