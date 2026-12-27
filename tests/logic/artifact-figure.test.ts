@@ -271,6 +271,11 @@ test('the look and the records choose the figure, ink and line', () => {
   assert.equal(artifactFigure(artifact({ look: { line: 'geometric' } })).bold, false);
 });
 
+test('a stored figure this version does not know falls back to the suggested one', () => {
+  const stored = artifact({ look: { figure: 'tree' as never } });
+  assert.deepEqual(artifactFigure(stored), artifactFigure(artifact()));
+});
+
 test('a figure is suggested by the most common kind', () => {
   const suggested = { concept: 'owl', inquiry: 'owl', annotation: 'owl', position: 'key', work: 'key', practice: 'ship', source: 'ship' };
   for (const kind of KINDS) assert.equal(suggestedFigure([kind]), suggested[kind]);

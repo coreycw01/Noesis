@@ -51,8 +51,10 @@ export interface ArtifactLook {
   /** The record whose star is the main one, instead of the most connected. */
   mainStar?: string;
   /** The poster's frame. */
-  frame?: 'plain' | 'double' | 'ring';
+  frame?: typeof ARTIFACT_FRAMES[number];
 }
+
+export const ARTIFACT_FRAMES = ['plain', 'double', 'ring'] as const;
 
 export type ArtifactRecordType = ArtifactRecord['type'];
 export const ARTIFACT_BASE_SHAPES = ['circle', 'shield', 'tablet', 'diamond', 'spiral'] as const;
@@ -129,11 +131,16 @@ export function artifactLinkKey({ from, to }: Pick<ArtifactLink, 'from' | 'to'>)
   return JSON.stringify([from, to].sort());
 }
 
+function withoutMainStar({ mainStar: _dropped, ...look }: ArtifactLook): ArtifactLook {
+  return look;
+}
+
 export function removeArtifactNode(artifact: Artifact, nodeKey: string): Artifact {
   return {
     ...artifact,
     nodes: artifact.nodes.filter(({ record }) => artifactRecordKey(record) !== nodeKey),
     links: artifact.links.filter(({ from, to }) => from !== nodeKey && to !== nodeKey),
+    ...(artifact.look?.mainStar === nodeKey ? { look: withoutMainStar(artifact.look) } : {}),
   };
 }
 
@@ -152,15 +159,23 @@ export function prepareArtifactSave(artifact: Artifact, now: string): Artifact {
     from === to || !nodeKeys.has(from) || !nodeKeys.has(to) || !explanation || explanation.length > ARTIFACT_EXPLANATION_LIMIT,
   )) throw new Error('Each connection needs two different records and an explanation.');
   const nodes = artifact.crescentMode === 'balanced' ? balanceCrescentNodes(artifact.id, artifact.nodes) : artifact.nodes;
-  const look = artifact.look && Object.values(artifact.look).some((value) => value !== undefined)
-    ? artifact.look
-    : undefined;
+  const chosen = artifact.look?.mainStar && !nodeKeys.has(artifact.look.mainStar)
+    ? withoutMainStar(artifact.look)
+    : artifact.look;
+  const look = chosen && Object.values(chosen).some((value) => value !== undefined) ? chosen : undefined;
   const { look: _dropped, ...rest } = artifact;
   return {
     ...rest, title, nodes, links,
     ...(look ? { look } : {}),
     dateCreated: artifact.dateCreated || now, dateUpdated: now,
   };
+}
+
+/* The demo stores a save by merging it over the old record. A look that was
+   sent but came to nothing is named, so the merge removes the old one; a save
+   with no look at all keeps it, as the server does. */
+export function demoArtifactData(draft: Artifact, saved: Artifact): Artifact {
+  return draft.look && !saved.look ? { ...saved, look: undefined } : saved;
 }
 
 /** Stable variations in the crescent's opening, tilt and curvature. */

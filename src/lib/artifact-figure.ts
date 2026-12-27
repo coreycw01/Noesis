@@ -136,7 +136,8 @@ export function artifactFigure({ id, nodes, links, look }: Pick<Artifact, 'id' |
   const kinds = nodes.map(({ record }) => record.type);
   const common = commonKind(kinds);
   return growFigure({
-    figure: look?.figure ?? suggestedFigure(kinds),
+    // A later release may have stored a figure this one cannot draw.
+    figure: ARTIFACT_FIGURES.find((figure) => figure === look?.figure) ?? suggestedFigure(kinds),
     parts: nodes.map(({ record }) => {
       const key = artifactRecordKey(record);
       return { key, kind: record.type, degree: degree.get(key)! };

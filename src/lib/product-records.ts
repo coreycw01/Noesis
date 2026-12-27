@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { ARTIFACT_FIGURES } from './artifact-figure';
 import {
-  ARTIFACT_BASE_SHAPES, ARTIFACT_CRESCENT_MODES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_INKS, ARTIFACT_LINK_LIMIT,
-  ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT,
+  ARTIFACT_BASE_SHAPES, ARTIFACT_CRESCENT_MODES, ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_FRAMES, ARTIFACT_INKS,
+  ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT,
 } from './artifacts';
 import { CRUCIBLE_INPUT_LIMIT } from './crucible';
 import { PROTECTED_PROFILE_FIELDS } from './notion/profile-proposal';
@@ -40,6 +41,9 @@ export const artifactInput = z.object({
     rings: z.number().int().min(0).max(ARTIFACT_RING_LIMIT).optional(),
     core: z.enum(['concept', 'inquiry', 'position', 'practice', 'work', 'source', 'annotation']).optional(),
     line: z.enum(['geometric', 'organic']).optional(),
+    figure: z.enum(ARTIFACT_FIGURES).optional(),
+    mainStar: text(1500).optional(),
+    frame: z.enum(ARTIFACT_FRAMES).optional(),
   }).strict().optional(),
   praxisIds: z.array(recordId).max(24).optional(),
 }).strict();

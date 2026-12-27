@@ -23,7 +23,7 @@ import {
   ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT, ARTIFACT_ZOOM_MAX,
   ARTIFACT_ZOOM_MIN, clampArtifactZoom,
   artifactLinkKey, artifactRecordKey, artifactRecordKind, balanceCrescentNodes, clampArtifactPosition, layoutArtifactNodes,
-  moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
+  demoArtifactData, moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
   type Artifact, type ArtifactCrescentMode, type ArtifactLayout, type ArtifactLook, type ArtifactSource,
 } from '@/lib/artifacts';
 import { artifactSigil } from '@/lib/artifact-sigil';
@@ -309,7 +309,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...co
     if (offline) {
       updated = prepareArtifactSave(artifact, new Date().toISOString());
       const path = `users/${uid}/artifacts/${artifact.id}`;
-      commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
+      commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: demoArtifactData(artifact, updated) }]);
     } else {
       const { id, title, nodes, links, crescentMode, look, recordRevision } = artifact;
       updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
