@@ -54,7 +54,7 @@ export function drawKey({ by, pen: page, rand }: FigureDrawing) {
 
   // What cannot move takes its place first; stars at the end of a blade can slide along it.
   drawOverhead(pen, by.annotation, reach, crowned);
-  drawRibbons(pen, by.source, collar, rowsOfTeeth, sway, hand);
+  drawRibbons(pen, by.source, { collar, rows: rowsOfTeeth, sway, hand, w });
   drawShaft(pen, hub, collar, foot, shaftStyle, end, w);
   drawBow(pen, by.concept, { reach, hub, fewest, petal, firstPetal, crowned });
 
@@ -115,8 +115,9 @@ function drawShaft(pen: Pen, hub: number, collar: number, foot: number, style: n
   if (style === 1) pen.faint(range(Math.floor((foot - from) / 9)).map((index) => `M${-w} ${from + index * 9 + 7}Q0 ${from + index * 9 + 5} ${w} ${from + index * 9}`).join(''), 0.42);
   if (style === 2) pen.faint(line({ x: 0, y: from }, { x: 0, y: foot }) + range(Math.floor((foot - from) / 12)).map((index) => closed(
     { x: 0, y: from + index * 12 }, { x: 2.4, y: from + index * 12 + 4 }, { x: 0, y: from + index * 12 + 8 }, { x: -2.4, y: from + index * 12 + 4 })).join(''), 0.42);
-  pen.bone({ x: 0, y: top }, { x: 0, y: collar }, { x: 0, y: foot + 6 });
-  pen.joint({ x: 0, y: collar }, { x: 0, y: foot + 6 });
+  // Two sides and a blunt end: a bar of metal, even far away
+  pen.bone({ x: -w, y: top }, { x: -w, y: foot + 3 }, { x: 0, y: foot + 11 }, { x: w, y: foot + 3 }, { x: w, y: top });
+  pen.joint({ x: 0, y: foot + 11 });
 }
 
 /* Up to ten petals make one whorl; more make two, the inner set between the outer. */
@@ -180,23 +181,27 @@ function drawTeeth(pen: Pen, parts: FigurePart[], { foot, pitch, hand, ward, cut
     if (part) {
       const bands = range(bandsOf(part)).map((band) => line(at(5 + band * 3.6, -h * 0.6), at(5 + band * 3.6, h * 0.6))).join('');
       pen.lit(part, closed(...outline) + bands, 0.32);
-      pen.star(part, [1, 0.88, 0.76, 0.64, 0.52].map((u) => at(long * u, 0)), { x: 0, y });
+      pen.star(part, [1, 0.88, 0.76, 0.64, 0.52].map((u) => at(long * u, 0)));
     } else {
       pen.faint(closed(...outline), 0.6, 0.1);
-      pen.bone({ x: 0, y }, at(long, 0));
       pen.joint(at(long, 0));
     }
+    // A tooth is a block, not a stroke.
+    pen.bone(at(0, -h), at(long, -h), at(long, 0), at(long, h), at(0, h));
   });
 }
 
-function drawRibbons(pen: Pen, parts: FigurePart[], collar: number, rows: number, sway: number, hand: number) {
-  const perSide = Math.ceil(parts.length / 2);
+function drawRibbons(pen: Pen, parts: FigurePart[], { collar, rows, sway, hand, w }: { collar: number; rows: number; sway: number; hand: number; w: number }) {
+  // A few stream to one side, away from the teeth: one on each side would look like arms.
+  const windy = parts.length < 6;
+  const perSide = windy ? parts.length : Math.ceil(parts.length / 2);
   const low = rows > 3 ? 0.76 : rows > 2 ? 0.9 : rows > 1 && parts.length > 2 ? 0.96 : 1.1;
   const step = perSide > 1 ? Math.min(0.3, (low - 0.02) / (perSide - 1)) : 0;
   const middle = Math.min(low - (perSide - 1) / 2 * step, 0.95);
   const longest = perSide > 3 ? 128 : 108;
   // The bow they are tied in
   for (const side of [-1, 1]) pen.faint(`M0 ${collar}C${side * 10} ${collar - 13} ${side * 27} ${collar - 9} ${side * 24} ${collar + 1}C${side * 22} ${collar + 9} ${side * 9} ${collar + 6} 0 ${collar}Z`, 0.5, 0.06);
+  pen.bone({ x: -w - 4, y: collar }, { x: w + 4, y: collar });
   const ribbon = (side: number, angle: number, length: number, part?: FigurePart) => {
     const heading = side > 0 ? angle : PI - angle;
     const root = ray(side * 3, collar, heading, perSide > 5 ? 11 : 4);
@@ -224,14 +229,18 @@ function drawRibbons(pen: Pen, parts: FigurePart[], collar: number, rows: number
     if (!part) { pen.faint(d, 0.45, 0.05); return; }
     pen.lit(part, d + range(bandsOf(part)).map((index) => line(off(0.82 - index * 0.06, 1), off(0.82 - index * 0.06, -1))).join(''), 0.28);
     pen.faint(curve(steps.slice(1, 10).map(along)), 0.45);
-    pen.bone({ x: 0, y: collar }, along(0.36), along(0.7), pen.star(part, range(12).map((index) => along(0.95 - index * 0.045))));
+    const star = pen.star(part, range(12).map((index) => along(0.95 - index * 0.045)));
+    // Both edges and the cut end, so that far away it is a ribbon and not a limb. A full fan needs only one line each.
+    if (!windy) pen.bone({ x: 0, y: collar }, along(0.36), along(0.7), star);
+    else for (const sign of [1, -1]) pen.bone(...[0, 0.25, 0.5, 0.75, 1].map((t) => off(t, sign)), star);
   };
   parts.forEach((part, index) => {
-    const side = index % 2 ? hand : -hand;
-    const angle = middle + (Math.floor(index / 2) - (perSide - 1) / 2) * step + (perSide < 5 ? sway * side : 0);
-    ribbon(side, angle, pen.room(side * 6, collar + 4, side > 0 ? angle : PI - angle, longest - (Math.floor(index / 2) % 2) * 9) * grown(part), part);
+    const side = !windy && index % 2 ? hand : -hand;
+    const place = windy ? index : Math.floor(index / 2);
+    const angle = middle + (place - (perSide - 1) / 2) * step + (perSide < 5 ? sway * side : 0);
+    ribbon(side, angle, pen.room(side * 6, collar + 4, side > 0 ? angle : PI - angle, longest - (place % 2) * 9) * grown(part), part);
   });
-  for (const side of [-hand, hand].slice(parts.length)) ribbon(side, 0.95 + sway * side, 58);
+  for (const angle of [1.1, 0.5].slice(parts.length)) ribbon(-hand, angle + sway * -hand, 58);
 }
 
 /* The finials stand on the rim of the bow, long and short in turn. */

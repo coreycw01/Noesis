@@ -60,13 +60,14 @@ export function drawShip({ by, pen: page, rand }: FigureDrawing) {
   range(square).forEach((index) => byHeight[index % count].sails.push(by.concept[index]));
 
   drawGulls(pen, by.annotation, byHeight[0].top);
-  drawWaves(pen, by.source, DECK + depth, swell);
+  const oars = placeOars(pen, by.practice.length, hull);
+  drawWaves(pen, by.source, DECK + depth, swell, oarWater(oars));
   drawRigging(pen, masts, bow, stern);
   drawJibs(pen, by.concept.slice(square), masts[count - 1], bow);
   for (const mast of masts) drawSails(pen, mast, { width: count === 1 ? 54 : Math.min(47, 0.66 * half / (count - 1)), cut, belly });
   drawPennants(pen, by.inquiry, masts, bow, stern);
   drawHull(pen, hull, build);
-  drawOars(pen, by.practice, hull);
+  drawOars(pen, by.practice, oars);
   drawFigurehead(pen, by.work, bow);
 }
 
@@ -99,9 +100,9 @@ function drawHull(pen: Pen, { half, rail, at }: Hull, build: number) {
     if (build === 2) deck(0.94, 0.66, 10);
   }
   // The outline, so the far view reads as a ship from its lines alone
-  pen.bone(stern, at(-0.93 * half, 0.86), at(-0.55 * half, 1), at(0.45 * half, 1), at(0.86 * half, 0.86), bow);
+  pen.bone(stern, at(-0.93 * half, 0.86), at(-0.68 * half, 1), at(-0.3 * half, 1), at(0.3 * half, 1), at(0.7 * half, 1), at(0.93 * half, 0.86), bow);
   pen.bone(stern, { x: -0.45 * half, y: rail(-0.45 * half) }, { x: 0.35 * half, y: rail(0.35 * half) }, bow);
-  pen.joint(stern, bow, at(-0.55 * half, 1), at(0.45 * half, 1));
+  pen.joint(stern, bow, at(-0.68 * half, 1), at(0.7 * half, 1));
 }
 
 function drawRigging(pen: Pen, masts: Mast[], bow: Point, stern: Point) {
@@ -247,44 +248,84 @@ function drawShields(pen: Pen, parts: FigurePart[], { half, at }: Hull, kite: bo
   }
 }
 
-function drawOars(pen: Pen, parts: FigurePart[], { half, at }: Hull) {
-  const count = parts.length;
-  const pitch = count > 1 ? Math.min(25, 1.42 * half / (count - 1)) : 0;
-  parts.forEach((part, index) => {
-    const root = at((index - (count - 1) / 2) * pitch + 12.5, 0.72);
+/* The oars leave the hull along its level middle and open like a fan, so no two
+   meet however long they grow. */
+interface Oar { root: Point; angle: number; long: number; blade: number }
+function placeOars(pen: Pen, count: number, { half, at }: Hull): Oar[] {
+  const pitch = count > 1 ? Math.min(25, 1.26 * half / (count - 1)) : 25;
+  const lean = lerp(0.42, 0.18, Math.max(0, count - 1) / 23);
+  const fan = Math.min(0.3, 0.013 * count);
+  return range(count).map((index) => {
+    const u = count > 1 ? index / (count - 1) * 2 - 1 : 0;
+    const x = u * (count - 1) / 2 * pitch + 31 * sin(lean);
+    const root = { x, y: at(0, 0.67).y - 5 * (x / half) * (x / half) };
+    const angle = PI / 2 + lean - u * fan;
     // Two banks once they stand close, so the blades do not touch.
-    const long = pitch && pitch < 15 && index % 2 ? 44 : 62;
-    const angle = PI * 0.5 + 0.42;
-    const length = pen.room(root.x, root.y, angle, long) * grown(part);
-    const along = (distance: number, side = 0) => ({ x: root.x + cos(angle) * distance - sin(angle) * side, y: root.y + sin(angle) * distance + cos(angle) * side });
-    const neck = length - 17;
-    const d = `${line(along(0, -0.8), along(neck, -0.9), along(neck + 5, -3.6), along(length, -3), along(length + 1.5, 0), along(length, 3), along(neck + 5, 3.6), along(neck, 0.9), along(0, 0.8))}Z`;
-    const bands = range(bandsOf(part)).map((band) => line(along(neck - 3 - band * 3.2, -2.4), along(neck - 3 - band * 3.2, 2.4))).join('');
-    pen.lit(part, d + bands, 0.45);
-    pen.star(part, range(30).map((step) => along(length - 1 - step * 1.3)), along(9));
-    pen.faint(circle(root.x, root.y, 2.4), 0.8);
+    const long = pen.room(root.x, root.y, angle, pitch < 15 && index % 2 ? 44 : 62);
+    return { root, angle, long, blade: Math.min(3.6, (pitch * 0.9 - 0.4) / 2) };
   });
 }
 
-/* Waves run under the whole ship; from ten, a second line of them in front. */
-function drawWaves(pen: Pen, parts: FigurePart[], keel: number, swell: number) {
+/** The stretch of water the oars reach at their longest. Waves leave it to them. */
+function oarWater(oars: Oar[]): [number, number] | undefined {
+  if (!oars.length) return undefined;
+  const xs = oars.flatMap(({ root, angle, long }) => [root.x, ray(root.x, root.y, angle, long * 1.35).x]);
+  return [Math.min(...xs) - 5, Math.max(...xs) + 5];
+}
+
+function drawOars(pen: Pen, parts: FigurePart[], oars: Oar[]) {
+  parts.forEach((part, index) => {
+    const { root, angle, long, blade: w } = oars[index];
+    const length = long * grown(part);
+    const along = (distance: number, side = 0) => ({ x: root.x + cos(angle) * distance - sin(angle) * side, y: root.y + sin(angle) * distance + cos(angle) * side });
+    const neck = length - 17;
+    const d = `${line(along(0, -0.8), along(neck, -0.9), along(neck + 5, -w), along(length, -w * 0.83), along(length + 1.5, 0), along(length, w * 0.83), along(neck + 5, w), along(neck, 0.9), along(0, 0.8))}Z`;
+    const bands = range(bandsOf(part)).map((band) => line(along(neck - 3 - band * 3.2, -w * 0.67), along(neck - 3 - band * 3.2, w * 0.67))).join('');
+    pen.lit(part, d + bands, 0.45);
+    pen.star(part, range(30).map((step) => along(length - 1 - step * 1.3)), root);
+    pen.faint(circle(root.x, root.y, Math.min(2.4, w * 0.8)), 0.8);
+  });
+}
+
+/* Waves run under the whole ship, or on both sides of its oars; from ten, a
+   second line of them in front. */
+function drawWaves(pen: Pen, parts: FigurePart[], keel: number, swell: number, oars?: [number, number]) {
   const back = parts.length > 9 ? Math.ceil(parts.length / 2) : parts.length;
-  const slots = Math.max(5, back);
+  const [from, to] = [-158, 158];
+  // Each slot is where a wave may stand: its left edge, its width, and whether it is open water.
+  let slots: { x: number; w: number; open: boolean }[];
+  if (oars && parts.length) {
+    const sides = [oars[0] - from, to - oars[1]];
+    let w = 57;
+    while (Math.floor(sides[0] / w) + Math.floor(sides[1] / w) < back) w -= 0.5;
+    const fit = (room: number) => Math.max(Math.floor(room / w), Math.round(room / 57));
+    const run = (x: number, room: number, count: number, open: boolean) => range(count).map((index) => ({ x: x + index * room / count, w: room / count, open }));
+    slots = [
+      ...run(from, sides[0], fit(sides[0]), true),
+      ...run(oars[0], oars[1] - oars[0], Math.max(1, Math.round((oars[1] - oars[0]) / 57)), false),
+      ...run(oars[1], sides[1], fit(sides[1]), true),
+    ];
+  } else {
+    const count = Math.max(5, back);
+    slots = range(count).map((index) => ({ x: from + index * 316 / (count + 0.5), w: 316 / (count + 0.5), open: true }));
+  }
   const rows = [{ parts: parts.slice(0, back), y: keel + 14, shift: 0 }];
   if (back < parts.length) rows.push({ parts: parts.slice(back), y: keel + 33, shift: 0.5 });
   for (const { parts: row, y, shift } of rows) {
-    const width = 316 / (slots + 0.5);
-    const lit = new Map(spread(row.length, slots, swell > 0.5 ? 0.85 : 0.15).map((slot, index) => [slot, row[index]]));
+    const open = slots.filter((slot) => slot.open);
+    const lit = new Map(spread(row.length, open.length, swell > 0.5 ? 0.85 : 0.15).map((place, index) => [open[place], row[index]]));
     const crests: Point[] = [];
-    for (const slot of range(slots)) {
+    slots.forEach((slot, place) => {
       const part = lit.get(slot);
-      const x = -158 + (slot + shift) * width;
-      const w = width;
-      const base = y + sin(swell * 6 + slot * 1.1) * 2;
+      const { w } = slot;
+      // The front line stands half a wave along, and never nearer to the oars.
+      const x = slot.x + w * (oars && slot.x < oars[0] ? -shift : slot.open ? shift : 0) * (oars ? 0.7 : 1);
+      const base = y + sin(swell * 6 + place * 1.1) * 2;
       const h = (part ? Math.min(23, 11 + w * 0.22) : 11) * grown(part);
       const p = (u: number, v: number) => `${x + w * u} ${base + 5 - h * v}`;
       // Up the long back, over the crest, and down inside the curl
       const roll = `M${p(0, 0)}C${p(0.3, 0)} ${p(0.36, 1)} ${p(0.64, 1)}C${p(0.82, 1)} ${p(0.92, 0.78)} ${p(0.85, 0.5)}C${p(0.82, 0.72)} ${p(0.72, 0.76)} ${p(0.67, 0.58)}C${p(0.6, 0.3)} ${p(0.76, 0.02)} ${p(1, 0)}`;
+      crests.push({ x, y: base + 5 });
       if (part) {
         const crest = { x: x + w * 0.64, y: base + 5 - h };
         const ribs = range(bandsOf(part)).map((band) => {
@@ -292,11 +333,11 @@ function drawWaves(pen: Pen, parts: FigurePart[], keel: number, swell: number) {
           return arc({ x: x + w * (0.5 - t * 0.36), y: base + 5 - h * 0.1 }, { x: x + w * (0.56 - t * 0.2), y: base + 5 - h * t * 0.9 }, { x: x + w * (0.68 - t * 0.1), y: base + 5 - h * (0.34 + t * 0.6) });
         }).join('');
         pen.lit(part, `${roll}Q${p(0.5, -0.32)} ${p(0, 0)}Z${ribs}`, 0.24);
-        const star = pen.star(part, [crest, ...range(10).map((step) => ({ x: crest.x - (step + 1) * w * 0.035, y: crest.y + (step + 1) * (step + 1) * h * 0.007 }))]);
-        crests.push({ x, y: base + 5 }, star);
-      } else { pen.faint(roll, 0.42); crests.push({ x, y: base + 5 }); }
-    }
-    pen.bone(...crests, { x: -158 + (slots + shift) * width, y: y + 5 });
+        crests.push(pen.star(part, [crest, ...range(10).map((step) => ({ x: crest.x - (step + 1) * w * 0.035, y: crest.y + (step + 1) * (step + 1) * h * 0.007 }))]));
+      } else pen.faint(roll, 0.42);
+    });
+    const last = slots[slots.length - 1];
+    pen.bone(...crests, { x: last.x + last.w * (1 + shift * (oars ? 0.7 : 1)), y: y + 5 });
   }
 }
 

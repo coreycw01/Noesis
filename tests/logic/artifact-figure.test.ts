@@ -129,6 +129,49 @@ test('any number of one kind keeps its stars apart', () => {
   }
 });
 
+/* The outline of a part, without its bands: the points of its first closed path. */
+const outline = (d: string) => d.slice(0, d.indexOf('Z')).split(/[ML]/).filter(Boolean).map((pair) => pair.trim().split(' ').map(Number));
+const between = (a: number[][], b: number[][]) => {
+  const edges = (points: number[][]) => points.map((point, index) => [point, points[(index + 1) % points.length]]);
+  const turn = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const off = ([x, y]: number[], [[ax, ay], [bx, by]]: number[][]) => {
+    const size = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = size ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / size)) : 0;
+    return Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y);
+  };
+  let least = Infinity;
+  for (const one of edges(a)) for (const two of edges(b)) {
+    if (turn(one[0], one[1], two[0]) * turn(one[0], one[1], two[1]) < 0 && turn(two[0], two[1], one[0]) * turn(two[0], two[1], one[1]) < 0) return 0;
+    least = Math.min(least, off(one[0], two), off(one[1], two), off(two[0], one), off(two[1], one));
+  }
+  return least;
+};
+
+test('oars never touch each other', () => {
+  for (const id of IDS) for (const degree of DEGREES) for (const count of [2, 5, 9, 15, 20, 24]) {
+    const oars = growFigure({ figure: 'ship', parts: parts(only('practice', count), degree), seed: figureSeed(id), ink: '#c4a66e', bold: false })
+      .lit.map(({ d }) => outline(d));
+    oars.slice(1).forEach((oar, index) => {
+      const gap = between(oars[index], oar);
+      assert.ok(gap >= 0.4, `${id}, ${count} oars: ${index} and ${index + 1} are ${gap.toFixed(2)} apart`);
+    });
+  }
+});
+
+test('oars stay clear of the waves', () => {
+  const mixes = [mixed(15), mixed(24), [...only('practice', 12), ...only('source', 12)], [...only('practice', 4), ...only('source', 20)], [...only('practice', 20), ...only('source', 4)]];
+  for (const id of IDS) for (const kinds of mixes) for (const degree of DEGREES) {
+    const { lit } = growFigure({ figure: 'ship', parts: parts(kinds, degree), seed: figureSeed(id), ink: '#c4a66e', bold: false });
+    const drawn = new Map(lit.map(({ key, d }) => [key, d]));
+    const of = (kind: ArtifactRecordType) => kinds.flatMap((each, index) => each === kind ? [drawn.get(`record-${index}`)!] : []);
+    // A wave's own outline is curved, so its line is followed through the points it is drawn with.
+    const waves = of('source').map((d) => (d.slice(0, d.indexOf('Z')).match(/-?[\d.]+ -?[\d.]+/g) ?? []).map((pair) => pair.split(' ').map(Number)));
+    for (const oar of of('practice').map(outline)) for (const wave of waves) {
+      assert.ok(between(oar, wave) > 0, `${id}, ${kinds.length} records (${kinds[0]} first)`);
+    }
+  }
+});
+
 test('the same Artifact draws the same way', () => {
   for (const figure of ARTIFACT_FIGURES) {
     const drawn = artifact({ look: { figure }, links: [link(0, 1)] });
