@@ -99,6 +99,10 @@ test('exposes only the approved contextual assistance tools', () => {
     'ladder_check_split',
     'ladder_own_question',
     'ladder_what_to_check',
+    'loop_another_cause',
+    'loop_own_question',
+    'loop_what_to_track',
+    'loop_where_delay',
     'propose_inquiry_prompts',
     'refine_concept_definition',
     'reflect_on_source',
@@ -150,7 +154,7 @@ test('provides a concise editable question set for every contextual action', () 
       assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
       continue;
     }
-    if (/^(crucible|ladder|caliper|chairs|sieve)_/.test(action)) {
+    if (/^(crucible|ladder|caliper|chairs|sieve|loop)_/.test(action)) {
       assert.deepEqual(prompts, [], 'An instrument shows its own short menu on the board');
       continue;
     }

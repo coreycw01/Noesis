@@ -63,7 +63,11 @@ export type ContextualAiAction =
   | 'sieve_show_numbers'
   | 'sieve_find_comparison'
   | 'sieve_moving_evidence'
-  | 'sieve_own_question';
+  | 'sieve_own_question'
+  | 'loop_another_cause'
+  | 'loop_where_delay'
+  | 'loop_what_to_track'
+  | 'loop_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -277,6 +281,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   sieve_find_comparison: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
   sieve_moving_evidence: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
   sieve_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  loop_another_cause: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  loop_where_delay: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  loop_what_to_track: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  loop_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -405,6 +413,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   sieve_find_comparison: 'Find a useful comparison',
   sieve_moving_evidence: 'What evidence should move my estimate?',
   sieve_own_question: 'Ask my own question',
+  loop_another_cause: 'Suggest another cause',
+  loop_where_delay: 'Show where a delay might matter',
+  loop_what_to_track: 'What should I track next time?',
+  loop_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -575,6 +587,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   sieve_find_comparison: [],
   sieve_moving_evidence: [],
   sieve_own_question: [],
+  loop_another_cause: [],
+  loop_where_delay: [],
+  loop_what_to_track: [],
+  loop_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -749,6 +765,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   sieve_find_comparison: { targetType: 'thought_draft', scope: 'current_item' },
   sieve_moving_evidence: { targetType: 'thought_draft', scope: 'current_item' },
   sieve_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_another_cause: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_where_delay: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_what_to_track: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

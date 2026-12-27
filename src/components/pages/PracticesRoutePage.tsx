@@ -11,9 +11,10 @@ import type { AiSettings, Concept, Draft, Media, PhilosophicalLink, Practice, Qu
 import type { NoesisView } from '@/lib/noesis-routes';
 
 const ExperimentSieve = dynamic(() => import('@/components/Exercises/SieveSheet').then((module) => module.ExperimentSieve), { ssr: false });
+const PracticeLoop = dynamic(() => import('@/components/Exercises/LoopSheet').then((module) => module.PracticeLoop), { ssr: false });
 
 export interface PracticesRoutePageProps {
-  /** What the Sieve needs to open on an Experiment. */
+  /** What the Sieve needs to open on an Experiment, and the Loop on a Practice. */
   sieve?: SievePage;
   aiSettings: AiSettings;
   renderCommitments: (pick: (method: 'practices' | 'experiments') => void) => ReactNode;
@@ -76,6 +77,7 @@ export function PracticesRoutePage({
   if (active === 'commitments') return <>{renderCommitments(setMethod)}</>;
   return (
     <PracticesWorkspace
+      loopDoor={sieve && ((id) => <PracticeLoop key={id} page={sieve} practiceId={id} />)}
       sieveDoor={sieve && ((id) => <ExperimentSieve key={id} page={sieve} practiceId={id} />)}
       labTool={active}
       onPickMethod={next => { setMethod(next); if (focusedPracticeId) onNavigate('labs'); }}
