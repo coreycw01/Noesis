@@ -63,20 +63,20 @@ const kits = {
 <p class="small"><b>"Asked" means</b> they put their question, or one close to it, to the person, in speech or writing. It still counts if the person wouldn't answer. "I never got the chance" counts as not asked.</p></div>
 ${recruit('<li>Each person needs a real, ordinary disagreement with someone they can safely ask. Exclude anyone they fear, and anyone who has asked not to be contacted.</li>')}
 <h2>Print for each person</h2>
-<p>Sheets A, B and C, <b>twice</b>. One set is the spare. Bring an envelope and a pen.</p>
+<p>Sheets A, B and C, <b>twice</b>. One set is the spare. Print on one side only. Bring two envelopes (one is for the spare set) and a pen.</p>
 <h2>Run the session (about 25 minutes)</h2>
 <ol><li>Read this aloud:</li></ol>
 ${intro('25 minutes today, and a few minutes at home', 'I\'ll send one reminder, then get in touch after a week and again after two.')}
 <ol start="2"><li>Hand over sheet A. Start your timer. Stay quiet while they work.</li>
 <li>When they finish, stop the timer. They fold sheet A, seal it in the envelope and keep it.</li>
 <li>Give them sheets B and C, then the spare set. Say:</li></ol>
-${say('<p>"Fill in sheet B after you\'ve asked. Open the envelope only when sheet C tells you to. This other set is spare. It\'s yours, and you don\'t need to do anything with it."</p>')}
+${say('<p>"Fill in sheet B after you\'ve asked. Open the envelope only when sheet B tells you to. This other set is spare. It\'s yours, and you don\'t need to do anything with it."</p>')}
 <p>Don't say you hope they'll ask. Don't offer to help them word the question.</p>`],
 ['Tester', `<h1>Two chairs: stuck, reminders and safety</h1>
 ${helpRule}
 <h2>Stop the round if</h2>
 <ul><li>they can't tick all three safety boxes on sheet A and have nobody else to choose</li><li>they become upset, or describe being hurt, threatened or controlled</li></ul>
-<p>Put the sheets away and don't suggest contacting the person. If someone may be in danger, help them reach local emergency or support services. Replace them with a new tester and don't count the round.</p>
+<p>Put the sheets away and don't suggest contacting the person. If someone may be in danger, help them reach local emergency or support services. Replace them with a new person and don't count the round.</p>
 <h2>Messages to send</h2>
 <table><tr><th style="width:17%">When</th><th>Send exactly this</th></tr>
 <tr><td><b>Day 4</b><br>one reminder</td><td>"Hi. This is the one reminder about the paper game. Your sheet B is there if you want it. No reply needed."</td></tr>
@@ -84,7 +84,7 @@ ${helpRule}
 <tr><td><b>Day 14</b><br>last question</td><td>"Hi. Last question about the paper game: what happened to the spare sheets?"</td></tr></table>
 <h2>Ask on day 8, in this order</h2>
 <ol><li>"What happened with the question?" <span class="small">Wait. Don't ask "Did you ask it?" first, because people may say yes to please you.</span></li>
-<li><i>If they asked:</i> "How did you put it?" and "What did you do first when you got home: write their words or open the envelope?"</li>
+<li><i>If they asked:</i> "How did you put it?" and "What did you do first afterward: write their words or open the envelope?"</li>
 <li><i>If they asked:</i> "Has anything changed in how you see the disagreement? It's fine if not."</li>
 <li><i>If they didn't:</i> "What got in the way?"</li>
 <li>"Was there anything in the sheets that felt unfair or unpleasant?"</li></ol>
@@ -192,20 +192,20 @@ ${verdict}`],
 <div class="fail"><p><b>It fails if any of these happens:</b></p><ul><li>three of the five need help to finish</li><li>three of the five never try their cut within two weeks</li><li><b>anyone</b> says the map blamed them. Stop testing and fix it.</li></ul>
 <p class="small" style="margin-top:6px"><b>"Tried" means</b> they did what they wrote on sheet C at least once. If the annoyance never came up, write "no chance". Two or more of those means no result on this point, so test two more people.</p></div>
 ${recruit('<li>Each person needs an ordinary annoyance that happens at least once a week, such as late starts or a messy kitchen. <b>Exclude anything involving fear, harm, control or illness.</b></li>')}
-<h2>Print for each person</h2><p>Sheets A, B and C, <b>twice</b>. One set is the spare. Print one set of result cards (the last page) for yourself and cut them out. Bring scissors and a pen.</p>
+<h2>Print for each person</h2><p>Sheets A, B and C, <b>twice</b>. One set is the spare. Print on one side only, because the strips get cut out. Print the result cards (the last page) once for yourself and cut them out. Print one more copy to go with each spare set. Bring scissors and a pen.</p>
 <h2>Run the session (about 25 minutes)</h2>
 <ol><li>Read this aloud:</li></ol>
 ${intro('25 minutes today', 'I\'ll send one reminder, then get in touch after two weeks.')}
 <ol start="2"><li>Hand over sheet A. When they finish, give them the answer from the next page.</li><li>Hand over sheet B and the scissors. Start your timer. When they've laid out the strips, count the "less" ticks and hand them the matching result card.</li><li>Hand over sheet C. When they've filled in the top half, they cut the strip. Stop the timer.</li><li>Give them the spare set. Say: "This is spare. It's yours, and you don't need to do anything with it."</li></ol>`],
 ['Tester', `<h1>Loop: answers, stuck and safety</h1>
 <h2>Answer to sheet A</h2>
-<p><b>Strip 2 is wrong.</b> More time hunting for things leaves <b>less</b> time to tidy. Fixed, the circle has two "less" links, so the clutter feeds itself. Say only that, whether or not they found it.</p>
+<p><b>Arrow 2 is wrong.</b> More time hunting for things leaves <b>less</b> time to tidy. Fixed, the circle has two "less" links, so the clutter feeds itself. Say only that, whether or not they found it.</p>
 <h2>Which result card to hand over for sheet B</h2>
 <table><tr><th>What you see</th><th>Card</th></tr><tr><td>The last strip leads back to the first, with 0, 2 or 4 "less" ticks</td><td><b>It feeds itself</b></td></tr><tr><td>The last strip leads back to the first, with 1, 3 or 5 "less" ticks</td><td><b>It pushes back</b></td></tr><tr><td>They ticked "no" to the last question on sheet B</td><td><b>It doesn't close</b></td></tr></table>
 <p>Handing over a card isn't help. Don't say whether you think their map is right.</p>
 ${helpRule}
-<h2>Stop the round if</h2>
-<p>they become upset, or the annoyance turns out to involve being hurt, threatened or controlled. Put the strips away. Don't discuss their part in it. If someone may be in danger, help them reach local emergency or support services. Replace them with a new person and don't count the round.</p>
+<h2>When to stop the round</h2>
+<p>Stop if they become upset, or if the annoyance turns out to involve being hurt, threatened or controlled. Put the strips away. Don't discuss their part in it. If someone may be in danger, help them reach local emergency or support services. Replace them with a new person and don't count the round.</p>
 <h2>Messages to send</h2>
 <table><tr><th style="width:17%">When</th><th>Send exactly this</th></tr>
 <tr><td><b>Day 7</b><br>one reminder</td><td>"Hi. This is the one reminder about the paper loop. Sheet C is there if you want it. No reply needed."</td></tr>
@@ -222,13 +222,13 @@ ${helpRule}
 <p class="small"><b>Also watch for:</b> more than five minutes on sheets B and C; bending a link just to close the circle; treating the map as proof of the cause.</p>
 ${verdict}`],
 ['Player sheet A', `<h1>One link is wrong</h1>
-<p>This is someone's guess about why their desk is always a mess. Each strip leads to the next, and the last leads back to the first.</p>
+<p>This is someone's guess about why their desk is always a mess. Each arrow leads to the next, and the last leads back to the first.</p>
 <svg viewBox="0 0 640 430" style="width:100%;height:4.55in;margin:4px 0" font-family="Inter, Arial" font-size="15" text-anchor="middle">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
 <g fill="none" stroke="#000" stroke-width="2.2"><circle cx="320" cy="75" r="62"/><circle cx="520" cy="335" r="62"/><circle cx="120" cy="335" r="62"/>
 <path d="M382 85Q480 130 510 270" marker-end="url(#a)"/><path d="M456 355Q320 400 186 355" marker-end="url(#a)"/><path d="M130 272Q160 130 256 86" marker-end="url(#a)"/></g>
 <text x="320" y="72">Clutter on</text><text x="320" y="91">the desk</text><text x="520" y="325">Time spent</text><text x="520" y="344">hunting for</text><text x="520" y="363">things</text><text x="120" y="332">Time left</text><text x="120" y="351">to tidy</text>
-<g font-weight="700"><text x="528" y="160">1. More brings MORE</text><text x="320" y="412">2. More brings MORE</text><text x="112" y="160">3. More brings LESS</text></g></svg>
+<g font-weight="700"><text x="570" y="150">1. More brings</text><text x="570" y="170">MORE</text><text x="320" y="412">2. More brings MORE</text><text x="70" y="150">3. More brings</text><text x="70" y="170">LESS</text></g></svg>
 ${s(1, `<p><b>Read each arrow aloud.</b> For example: "More clutter brings more time spent hunting."</p>`)}
 ${s(2, `<p><b>Which arrow is wrong?</b> &nbsp;${b('1', '2', '3')}</p>`)}
 ${s(3, `<p><b>Fix it.</b> Cross out one word on that arrow and write the right one.</p>`)}
@@ -239,7 +239,7 @@ ${s(4, `<p><b>Now go around once more.</b> If the clutter goes up, what happens 
 <p style="margin-top:9px">Start strip 1 with the annoyance. Ask "then what?" and write the answer at the start of the next strip. Use three to five strips. Then cut them out and lay them in a circle.</p>
 ${[1, 2, 3, 4, 5].map(n => `<div class="strip"><div><b>${n}. More of this</b>${l(1)}</div><div>brings<br>${b('more')}<br>${b('less')}</div><div>of what's on the <b>${n === 5 ? 'first' : 'next'}</b> strip${n === 5 || n < 3 ? '' : ' <span class="small">(or the first, if this is your last)</span>'}<br><span class="small">${b("I've seen this", "I'm guessing")}<br><span class="b"></span>Not mine to fix</span></div></div>`).join('')}
 <p style="margin-top:4px"><b>Does the last strip really lead back to the first?</b> &nbsp;${b('Yes', 'No')} <span class="small">"No" is a full answer. Don't force it.</span></p>
-<p><b>Tell the tester you're ready for your result card.</b></p>`],
+<p><b>Now get your result card.</b> If a tester is with you, tell them you're ready.</p>`],
 ['Player sheet C', `<h1>Cut one link</h1>
 <p>Your map is a guess. This is how you check it.</p>
 ${s(1, `<p><b>Which strip will you cut?</b> Strip number: ______ &nbsp; <span class="small">Choose one you can reach. Skip any marked "not mine to fix".</span></p><p>If your loop didn't close, choose the strip where a small change would help most.</p>`)}
@@ -252,10 +252,10 @@ ${s(5, `<p><b>Did you try it?</b> &nbsp;${b('Yes', 'No', 'It never came up')}</p
 ${s(6, `<p><b>The annoyance happened</b> &nbsp;${b('less', 'the same', 'more', "can't tell")}</p>`)}
 ${s(7, `<p><b>Which link do you trust least now, and why?</b></p>${l(2)}`)}
 <p class="small">If things changed, the cut may have done it, or something else may have. Two weeks can't settle that.</p>`],
-['Result cards (tester keeps)', `<h1>Result cards</h1><p>Cut these out. Hand over one card after sheet B.</p>
-<div class="card"><h1>It feeds itself</h1><p>If your map is right, each turn makes the next one stronger. A little more leads to more, and a little less leads to less.</p><p>That means it can also run backward. One change may be enough to start it.</p><p>No strip is "the" cause. Look at the one you blamed first. It's one part of the circle.</p><p><b>This is your guess</b> about what's going on. Go to sheet C to check one link.</p></div>
-<div class="card"><h1>It pushes back</h1><p>If your map is right, something in the circle pulls things back toward where they were. That's why it neither gets much worse nor goes away.</p><p>Pushing harder on one strip may just make the others push back.</p><p>Look for the strip that does the pulling back. What would happen without it?</p><p><b>This is your guess</b> about what's going on. Go to sheet C to check one link.</p></div>
-<div class="card"><h1>It doesn't close</h1><p>Your map is a line, not a circle. That's a real result.</p><p>Something outside the map may be starting it each time, such as a day of the week, a deadline or another person.</p><p>What was happening just before strip 1, the last time?</p><p><b>This is your guess</b> about what's going on. Go to sheet C to check one link.</p></div>`],
+['Result cards', `<h1>Result cards</h1><p>Use one card after sheet B. Count the "less" ticks on your strips to find it.</p>
+<div class="card"><p class="small">The circle closes, with 0, 2 or 4 "less" ticks.</p><h1>It feeds itself</h1><p>If your map is right, each turn makes the next one stronger. A little more leads to more, and a little less leads to less.</p><p>That means it can also run backward. One change may be enough to start it.</p><p>No strip is "the" cause. Look at the one you blamed first. It's one part of the circle.</p><p><b>This is your guess</b> about what's going on. Go to sheet C to check one link.</p></div>
+<div class="card"><p class="small">The circle closes, with 1, 3 or 5 "less" ticks.</p><h1>It pushes back</h1><p>If your map is right, something in the circle pulls things back toward where they were. That's why it neither gets much worse nor goes away.</p><p>Pushing harder on one strip may just make the others push back.</p><p>Look for the strip that does the pulling back. What would happen without it?</p><p><b>This is your guess</b> about what's going on. Go to sheet C to check one link.</p></div>
+<div class="card"><p class="small">The last strip doesn't lead back to the first.</p><h1>It doesn't close</h1><p>Your map is a line, not a circle. That's a real result.</p><p>Something outside the map may be starting it each time, such as a day of the week, a deadline or another person.</p><p>What was happening just before strip 1, the last time?</p><p><b>This is your guess</b> about what's going on. Go to sheet C to check one link.</p></div>`],
 ]},
 };
 
@@ -264,7 +264,7 @@ ${s(7, `<p><b>Which link do you trust least now, and why?</b></p>${l(2)}`)}
   const page = await browser.newPage({ viewport: { width: 816, height: 1056 } });
   for (const [slug, kit] of Object.entries(kits)) {
     const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>${kit.name} test kit</title><style>${css}</style><body>${kit.pages.map(([who, h], i) =>
-      `<section class="page"><header><b>${kit.name} test kit</b><span>${who}</span></header><div class="c">${h}</div><footer><span>${who.startsWith('Player') ? 'Yours to keep' : 'Tester only'}</span><span>${i + 1} of ${kit.pages.length}</span></footer></section>`).join('')}</body></html>`;
+      `<section class="page"><header><b>${kit.name} test kit</b><span>${who}</span></header><div class="c">${h}</div><footer><span>${who.startsWith('Player') ? 'Yours to keep' : who === 'Tester' ? 'Tester only' : 'One set for the tester, one with each spare set'}</span><span>${i + 1} of ${kit.pages.length}</span></footer></section>`).join('')}</body></html>`;
     await page.setContent(html);
     await page.evaluate(() => document.fonts.ready);
     const over = await page.$$eval('.page', ps => ps.map((p, i) => [i + 1, Math.round(p.querySelector('footer').getBoundingClientRect().top - p.querySelector('.c').getBoundingClientRect().bottom), p.scrollWidth > p.clientWidth]));
