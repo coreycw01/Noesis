@@ -5,13 +5,17 @@ import { useState } from 'react';
 import { AnnotationsIndex } from '@/components/Library/AnnotationsIndex';
 import type { AiSettings, Annotation, Concept, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { FieldGameApproval } from '@/lib/field-games';
-import type { PieceWorkspace } from '@/lib/record-pieces';
+import type { ChairsPage } from '@/components/Exercises/ChairsSheet';
+import { annotationRecordKey, type PieceWorkspace } from '@/lib/record-pieces';
 import type { NoesisView } from '@/lib/noesis-routes';
 import type { AnnotationMarkTransfer } from '@/lib/collection-integrity';
 
+const PageChairs = dynamic(() => import('@/components/Exercises/ChairsSheet').then((module) => module.PageChairs), { ssr: false });
 const AnnotationLadder = dynamic(() => import('@/components/Exercises/LadderSheet').then((module) => module.AnnotationLadder), { ssr: false });
 
 export interface AnnotationsRoutePageProps {
+  /** What Two Chairs needs to open on a highlighted passage. */
+  chairs?: ChairsPage;
   /** What the Ladder needs to open on a passage: who is asking, what they saved, and how to save. */
   ladder?: { uid: string; offline: boolean; reviewMode: boolean; workspace: PieceWorkspace; onApprove: (approval: FieldGameApproval) => Promise<void> };
   media: Media[];
@@ -50,6 +54,7 @@ export interface AnnotationsRoutePageProps {
 
 export function AnnotationsRoutePage({
   ladder,
+  chairs,
   media,
   concepts,
   positions,
@@ -66,9 +71,11 @@ export function AnnotationsRoutePage({
   focusedAnnotationSourceId,
   focusedAnnotationId,
 }: AnnotationsRoutePageProps) {
+  const [sitting, setSitting] = useState<string | null>(null);
   const [reading, setReading] = useState<{ sourceId: string; id: string } | null>(null);
   return (
     <><AnnotationsIndex
+      onTakeChair={chairs && ((sourceId, id) => setSitting(annotationRecordKey(sourceId, id)))}
       onCheckReading={ladder && ((sourceId, id) => setReading({ sourceId, id }))}
       media={media}
       concepts={concepts}
@@ -97,6 +104,7 @@ export function AnnotationsRoutePage({
       }}
       aiSettings={aiSettings}
     />
+    {chairs && sitting && <PageChairs {...chairs} startWith={sitting} aiSettings={aiSettings} onClose={() => setSitting(null)} returnTo={() => document.getElementById('take-their-chair')} />}
     {ladder && reading && <AnnotationLadder {...ladder} annotation={reading} aiSettings={aiSettings} onClose={() => setReading(null)} returnTo={() => document.getElementById('check-my-reading')} />}</>
   );
 }

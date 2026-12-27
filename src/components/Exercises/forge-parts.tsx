@@ -12,6 +12,7 @@ import { aiDepthFor } from '@/lib/ai-depth';
 import { AI_USER_PROMPT_LIMIT, boundedAiContext, type AiContextEnvelope } from '@/lib/contextual-ai';
 import { requestContextualAi } from '@/lib/contextual-ai-client';
 import { REPLY_LABELS, ROUND_TEXT_LIMIT, type BoardReply, type PieceOrigin, type RoundPiece, type RoundRecord } from '@/lib/instrument-round';
+import { SURE, type Sure } from '@/lib/ladder-round';
 import { viewToPath } from '@/lib/noesis-routes';
 import { PIECE_RECORD_LABELS, PIECE_ROLE_LABELS, type PieceRecord, type RecordPiece } from '@/lib/record-pieces';
 import type { AiSettings } from '@/lib/types';
@@ -119,11 +120,12 @@ export function Tray({ record, records, itemKey, item, onPick, piece, used, targ
   </section>;
 }
 
-export function BoardNote({ note, onUse, useLabel, onDismiss, onKeep }: { note: BoardReply; onUse?: () => void; useLabel: string; onDismiss: () => void; onKeep?: () => Promise<void> }) {
+export function BoardNote({ note, still, onUse, useLabel, onDismiss, onKeep }: { note: BoardReply; /** Already seen, and only moved: it must not pull the screen to itself. */ still?: boolean; onUse?: () => void; useLabel: string; onDismiss: () => void; onKeep?: () => Promise<void> }) {
   const [kept, setKept] = useState<'no' | 'saving' | 'yes' | 'failed'>('no');
   const spot = useRef<HTMLElement>(null);
   // The reply lands where it belongs, which may be off the screen.
-  useEffect(() => { spot.current?.scrollIntoView({ block: 'nearest' }); }, []);
+  const seen = useRef(still);
+  useEffect(() => { if (!seen.current) spot.current?.scrollIntoView({ block: 'nearest' }); }, []);
   return <aside ref={spot} className="noesis-forge__note" data-kind={note.kind} aria-label="From Noesis AI">
     <p className="noesis-forge__noteby"><NoesisAiMark className="size-4" /> {REPLY_LABELS[note.kind]}</p>
     <p>{note.text}</p>
@@ -224,3 +226,8 @@ export function AskNoesis<Ask extends string>({ asks, own, waits, envelope, read
 
 export const LOOK_BY = [{ label: 'Within a week', days: 7 }, { label: 'Within a month', days: 30 }, { label: 'Within six months', days: 182 }];
 
+export function Sureness({ label, value, onChange }: { label: string; value: Sure | null; onChange: (sure: Sure) => void }) {
+  return <fieldset className="noesis-ladder__sure"><legend>{label}</legend>
+    {SURE.map((sure) => <button key={sure} type="button" aria-pressed={value === sure} onClick={() => onChange(sure)}>{sure}</button>)}
+  </fieldset>;
+}

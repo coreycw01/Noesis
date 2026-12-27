@@ -1316,6 +1316,71 @@ button.noesis-make:hover { border-color: hsl(var(--make-ink)); background: hsl(v
 }
 html[data-motion="off"] :is(.noesis-gauge__sweep button, .noesis-gauge__mini i, .noesis-gauge__tool, .noesis-gauge .noesis-forge__piece) { animation: none; transition: none; }
 html:not([data-motion="full"]) .noesis-ladder__wall[data-hanging] .noesis-ladder__rails { animation: none; }
+
+/* Two chairs. A sitting room late in the evening, with one lamp. The light is on
+   whoever is being listened to, and paper colours say whose words are whose. */
+.noesis-chairs { --hot: 38 90% 66%; --red: #f3c9b8; --blue: #c5d8ee; }
+.noesis-chairs .noesis-forge__scene {
+  background:
+    radial-gradient(60% 40% at 50% 0, rgb(255 217 138 / .16), transparent 72%),
+    linear-gradient(transparent 0 calc(100% - 3.5rem), rgb(0 0 0 / .2) calc(100% - 3.5rem)),
+    repeating-linear-gradient(90deg, transparent 0 34px, rgb(255 230 200 / .045) 34px 36px),
+    #44303f;
+}
+.noesis-chairs__matter { justify-self: center; max-width: 40rem; padding: .35rem 1rem; border-block: 1.5px solid #b79a6a; font-family: var(--font-headline, Georgia, serif); font-size: 1.1rem; text-align: center; overflow-wrap: anywhere; }
+.noesis-chairs__stage { display: block; justify-self: center; width: min(100%, 31rem); margin-bottom: -.6rem; }
+.noesis-chairs .noesis-forge__scene:not([data-step="side"], [data-step="guess"]) .noesis-chairs__stage { width: min(100%, 21rem); }
+.noesis-chairs__bubble { animation: chairs-heard .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.noesis-chairs__light { transform: translateX(var(--at)); transition: transform .7s cubic-bezier(.4, .1, .2, 1); }
+.noesis-chairs__turn { transform: scaleX(1); transition: transform .7s cubic-bezier(.45, .05, .3, 1.15); } .noesis-chairs__turn[data-turned] { transform: scaleX(-1); }
+.noesis-chairs .noesis-forge__scene, .noesis-chairs__pair { grid-template-columns: minmax(0, 1fr); } .noesis-chairs .noesis-forge__scene > header { min-width: 0; } .noesis-chairs :is(.noesis-forge__ask, .noesis-forge__hint, .noesis-forge__earlier, .noesis-chairs__empty, .noesis-forge__next, .noesis-chairs__small) { min-width: 0; overflow-wrap: anywhere; }
+.noesis-chairs__pair { display: grid; gap: 1rem; min-width: 0; }
+.noesis-chairs__unsaid { font-size: .9375rem; line-height: 1.45; }
+.noesis-chairs[data-alone] { grid-template-columns: minmax(0, 1fr); }
+.noesis-chairs__side { display: grid; align-content: start; justify-items: start; gap: .7rem; min-width: 0; padding: .8rem; border: 2px solid rgb(255 255 255 / .14); border-top: 5px solid #cf7d61; border-radius: 8px; background: rgb(0 0 0 / .2); } .noesis-chairs__side[data-side="theirs"] { border-top-color: #6f93ba; }
+.noesis-chairs__side[data-on] { background: rgb(255 227 163 / .11); border-inline-color: rgb(255 227 163 / .5); border-bottom-color: rgb(255 227 163 / .5); }
+.noesis-chairs__side > h4 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .6rem; width: 100%; font-weight: 600; overflow-wrap: anywhere; } .noesis-chairs__side > h4 > span { padding: .1rem .55rem; border-radius: 99px; background: #ffd98a; color: #21130c; font-size: .8125rem; }
+.noesis-chairs .noesis-forge__settle:focus { outline: none; }
+.noesis-chairs__side .noesis-forge__empty { color: #dccdbb; }
+.noesis-chairs__card, .noesis-chairs__slip { display: grid; gap: .4rem; width: 100%; min-width: 0; padding: .75rem .9rem; border: 2px solid #1d1517; border-radius: 6px; background: var(--red); color: var(--ink); box-shadow: 0 5px 10px rgb(0 0 0 / .3); overflow-wrap: anywhere; }
+.noesis-chairs :is(.noesis-chairs__card, .noesis-chairs__slip) b { font-size: .875rem; font-weight: 600; } .noesis-chairs__card > p { font-family: var(--font-headline, Georgia, serif); font-size: 1.1rem; line-height: 1.4; }
+/* A guess is a dashed outline. Their real words are solid paper. */
+.noesis-chairs__card[data-guess] { background: #dfe6ee; border-style: dashed; box-shadow: none; }
+.noesis-chairs__heard { background: var(--blue); animation: chairs-heard .5s cubic-bezier(.3, 1.4, .5, 1) both; } .noesis-chairs__heard:not([data-exact]) { background: linear-gradient(var(--blue), #dfe6ee); }
+.noesis-chairs__heard small { font-size: .875rem; } .noesis-chairs__heard a { display: inline-flex; align-items: center; min-height: 2.75rem; width: fit-content; font-size: .9rem; text-decoration: underline; }
+.noesis-chairs__parts { display: flex; flex-wrap: wrap; gap: .4rem; font-family: var(--font-headline, Georgia, serif); }
+.noesis-chairs__parts button { max-width: 100%; min-height: 2.75rem; padding: .35rem .6rem; border: 1.5px solid rgb(43 32 48 / .4); border-radius: 5px; background: rgb(255 255 255 / .4); color: var(--ink); font-size: 1.05rem; line-height: 1.35; text-align: left; overflow-wrap: anywhere; } .noesis-chairs__parts button:hover { background: rgb(255 255 255 / .8); }
+.noesis-chairs__parts button { animation: chairs-heard .4s ease-out both; }
+.noesis-chairs__parts > span { padding: .1rem 0; font-size: 1.1rem; line-height: 1.45; } .noesis-chairs__parts > span[data-missed] { padding: .1rem .35rem; border-radius: 3px; background: #ffd98a; box-shadow: inset 0 -3px 0 #d9912f; }
+.noesis-chairs__parts button[aria-pressed="true"] { border-color: #1d1517; background: #ffd98a; box-shadow: inset 0 -4px 0 #d9912f; } .noesis-chairs__parts button[aria-pressed="true"]::before { content: "\2713  "; }
+.noesis-forge :is(.noesis-chairs__card, .noesis-chairs__slip) textarea { min-height: 0; padding: .2rem 0 !important; border: 0 !important; border-bottom: 1.5px solid rgb(43 32 48 / .45) !important; border-radius: 0; box-shadow: none !important; background: transparent !important; color: inherit !important; font-family: var(--font-headline, Georgia, serif); font-size: 1.1rem !important; line-height: 1.4; resize: none; field-sizing: content; }
+.noesis-forge :is(.noesis-chairs__card, .noesis-chairs__slip) textarea::placeholder { color: #54454c !important; opacity: 1; }
+.noesis-chairs__slip { background: linear-gradient(#fffaf0, var(--paper)); gap: .65rem; justify-items: start; } .noesis-chairs__slip > label { display: grid; gap: .25rem; width: 100%; } .noesis-chairs__slip[data-ask] { border-left: 7px solid #cf7d61; }
+.noesis-chairs__ear { font-size: .9375rem; line-height: 1.45; } .noesis-chairs__ear::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .45rem; border-radius: 50%; background: #a85c12; } .noesis-chairs__ear[data-shape="open"]::before, .noesis-chairs__ear[data-shape="check"]::before { background: #3c7a4e; }
+.noesis-chairs__nod { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; } .noesis-chairs__nod legend { margin-bottom: .35rem; font-size: .9rem; font-weight: 600; }
+.noesis-chairs .noesis-chairs__nod button { min-height: 2.75rem; padding: 0 .8rem; border: 1.5px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font-size: .9rem; } .noesis-chairs .noesis-chairs__nod button[aria-pressed="true"] { border-color: #1d1517; background: #ffd98a; color: #21130c; font-weight: 600; }
+.noesis-chairs__asks { display: grid; gap: .6rem; width: 100%; min-width: 0; } .noesis-chairs__asks legend { margin-bottom: .4rem; font-weight: 600; }
+.noesis-chairs__asks > button:not(.noesis-forge__next) { min-height: 3.5rem; padding: .7rem .9rem; border: 2px solid #1d1517; border-radius: 14px 14px 14px 3px; background: var(--red); color: var(--ink); font-family: var(--font-headline, Georgia, serif); font-size: 1.05rem; line-height: 1.35; text-align: left; box-shadow: 0 5px 0 rgb(0 0 0 / .25); transition: transform .15s; } .noesis-chairs__asks > button:not(.noesis-forge__next):hover { transform: translateY(-3px); }
+.noesis-chairs__empty { justify-self: start; min-height: 2.75rem; padding: 0 1.1rem; border: 2px dashed #b79a6a; border-radius: 999px; color: inherit; font-weight: 600; }
+.noesis-chairs__small { justify-self: start; text-align: left; min-height: 2.75rem; font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; color: inherit; }
+.noesis-chairs__pick { font-size: .9rem; font-weight: 600; } .noesis-chairs__pick select { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 .6rem; border: 1.5px solid rgb(43 32 48 / .5); border-radius: 5px; background: #fffaf0; color: var(--ink); font-weight: 400; }
+.noesis-chairs__noted { display: grid; gap: .3rem; width: 100%; min-width: 0; } .noesis-chairs__not { font-size: .875rem; color: #f6ecdc; }
+.noesis-chairs__slip .noesis-forge__note { width: 100%; }
+.noesis-chairs__past { display: grid; gap: .4rem; padding: .8rem 1rem; border: 1.5px dashed #b79a6a; border-radius: 6px; line-height: 1.5; overflow-wrap: anywhere; } .noesis-chairs__past span { color: #e2cfae; font-size: .875rem; } .noesis-chairs__past ul { display: grid; gap: .25rem; }
+.noesis-chairs__after ol { display: grid; gap: .2rem; padding-left: 1.3rem; list-style: decimal; } .noesis-chairs__after ol b { padding: .05rem .4rem; border-radius: 3px; background: #ffd98a; font-size: .8125rem; }
+.noesis-chairs__after { display: grid; gap: .4rem; padding: .9rem 1rem; border: 1.5px solid #1d1517; border-radius: 3px; background: #fbf0b9; color: var(--ink); line-height: 1.5; } .noesis-forge .noesis-chairs__after button { background: var(--ink); color: #fff; }
+.noesis-chairs__keep { background: linear-gradient(#fffaf0, var(--paper)); } .noesis-chairs__keep[data-kept] { box-shadow: inset 0 0 0 3px var(--brass), 0 5px 10px rgb(0 0 0 / .3); }
+.noesis-chairs__who { display: grid; gap: .8rem; width: min(100%, 34rem); text-align: left; } .noesis-chairs__who label { display: grid; gap: .3rem; font-weight: 600; } .noesis-forge .noesis-chairs__who :is(input, textarea) { min-height: 3rem; border: 2px solid #1d1517; background: var(--paper) !important; color: var(--ink) !important; font-size: 1.05rem; } .noesis-chairs__who textarea { padding: .65rem .75rem; resize: none; field-sizing: content; line-height: 1.4; } .noesis-chairs__who :is(input, textarea)::placeholder { color: #5e4f55; opacity: 1; }
+.noesis-chairs :is(.noesis-chairs__card, .noesis-chairs__slip, .noesis-chairs__side) button:focus-visible, .noesis-chairs :is(.noesis-chairs__card, .noesis-chairs__slip) :is(textarea, select, a):focus-visible { outline: 3px solid #1f4f8f; outline-offset: 2px; } .noesis-chairs__side > button:focus-visible { outline-color: #ffd98a !important; }
+@keyframes chairs-heard { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (min-width: 48rem) { .noesis-chairs__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } .noesis-chairs__who { grid-template-columns: 10rem minmax(0, 1fr); } }
+@media (max-width: 47.99rem) {
+  .noesis-chairs .noesis-forge__ask { scroll-margin-top: .5rem; } .noesis-chairs .noesis-forge__scene { gap: .8rem; } .noesis-chairs__stage { width: min(100%, 17rem); } .noesis-chairs .noesis-forge__scene:is([data-step="say"], [data-step="ask"], [data-step="keep"]) .noesis-chairs__stage { display: none; }  .noesis-chairs .noesis-forge__scene[data-step="say"] .noesis-chairs__mine, .noesis-chairs .noesis-forge__scene[data-step="compare"] .noesis-chairs__mine:not([data-guess]) { display: none; } .noesis-chairs__matter { font-size: 1rem; } .noesis-chairs__side { padding: .65rem; }
+  /* On a phone the chair being used comes first, with the other below it. */
+  .noesis-chairs .noesis-forge__scene:is([data-step="guess"], [data-step="hear"]:not(:has(.noesis-chairs__asks))) .noesis-chairs__side[data-side="theirs"] { order: -1; }
+}
+html:not([data-motion="full"]) .noesis-chairs :is(.noesis-chairs__light, .noesis-chairs__turn, .noesis-chairs__heard, .noesis-chairs__bubble, .noesis-chairs__parts button) { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .noesis-chairs :is(.noesis-chairs__light, .noesis-chairs__turn, .noesis-chairs__heard, .noesis-chairs__bubble, .noesis-chairs__parts button) { animation: none; transition: none; } }
 html:not([data-motion="full"]) :is(.noesis-forge__tongue, .noesis-forge__spark) { animation: none; } html:not([data-motion="full"]) .noesis-forge__spark { opacity: .8; }
 html[data-motion="off"] :is(.noesis-forge__tip, .noesis-forge__stream, .noesis-forge__beam, .noesis-forge__plaque, .noesis-forge__metal > p, .noesis-forge__burst, .noesis-forge__piece, .noesis-ladder__rails, .noesis-ladder__slip, .noesis-ladder__lamps i) { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .noesis-forge * { animation: none !important; transition: none !important; } }

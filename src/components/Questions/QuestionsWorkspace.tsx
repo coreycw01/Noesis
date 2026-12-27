@@ -69,6 +69,8 @@ import {
 const EMPTY_EVIDENCE: Omit<InquiryEvidence, 'id' | 'date'> = { claim: '', type: 'source excerpt', origin: '', candidateId: '', direction: 'supports', strength: 'moderate', reliability: 'moderate', notes: '' };
 
 interface QuestionsWorkspaceProps {
+  /** Opens Two Chairs on an Inquiry. */
+  onTakeChair?: (inquiryId: string) => void;
   roomFindings?: import('@/lib/room-findings').RoomFinding[];
   aiSettings: import('@/lib/types').AiSettings;
   questions: Question[];
@@ -172,7 +174,7 @@ function conceptReferenceLabel(reference: string, concepts: Concept[]) {
 
 const EMPTY_INQUIRY_DRAFT = { text: '', whyItMatters: '', uncertainty: '', sourceIds: [] as string[] };
 
-export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
+export function QuestionsWorkspace({ onTakeChair, roomFindings = [], aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
   const [search, setSearch] = useState('');
   const [sortOrder, setSortOrder] = usePersistentView<CollectionOrder>('noesis:inquiry-sort', 'newest', ['newest', 'oldest', 'name']);
   // Cards, Board or Table, and the page's own settings (⋯ beside the title).
@@ -284,6 +286,7 @@ export function QuestionsWorkspace({ roomFindings = [], aiSettings, questions, m
     return (
         <InquiryDetail
           roomFindings={roomFindings}
+          onTakeChair={onTakeChair}
           aiSettings={aiSettings}
           question={selected}
           sources={relatedSources}

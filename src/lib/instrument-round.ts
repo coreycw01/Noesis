@@ -26,7 +26,7 @@ export const fromRecord = (piece: Pick<RecordPiece, 'role' | 'text'>, id: string
 export const same = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export const lookByLine = (day: string) => `I’ll look by ${day}.`;
 /** The day promised when the test was kept, if one was. */
-export const lookByDay = (test: RoomFinding) => test.text.match(/I’ll look by ([^.]+)\.$/)?.[1];
+export const lookByDay = (test: RoomFinding) => test.text.match(/[\s\S]*I’ll look by (.+)\.$/)?.[1];
 
 export const sameSource = (finding: RoomFinding, source: CollectionReference) =>
   finding.source?.type === source.type && finding.source.id === source.id;

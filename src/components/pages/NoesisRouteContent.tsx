@@ -330,6 +330,8 @@ export function NoesisRouteContent({
 }: NoesisRouteContentProps) {
   const canonicalInquiries = allQuestions(media, questions);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
+  const chairs = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onUpdateInquiry: updateQuestion,
+    workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } };
   const { routeState: { cruciblePositionId, crucibleIndex, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
@@ -456,6 +458,7 @@ export function NoesisRouteContent({
     case 'annotations':
       return (
         <AnnotationsRoutePage
+          chairs={chairs}
           ladder={{ uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onApprove: saveFieldGameApproval,
             workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } }}
           aiSettings={aiSettings}
@@ -502,7 +505,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} updateConcept={updateConcept} />;
+      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} updateInquiry={updateQuestion} updateConcept={updateConcept} />;
     case 'goals':
     case 'labs': {
       /* Commitments live under Practices. A commitment's page used to be its
@@ -589,9 +592,9 @@ export function NoesisRouteContent({
         />
       );
     case 'questions':
-      return <InquiriesRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} aiSettings={aiSettings} questions={questions} media={media} vault={vault} drafts={drafts} practices={practices} concepts={concepts} onAddQuestion={addQuestion} onUpdateQuestion={updateQuestion} onSaveAiReview={saveInquiryAiReview} onDeleteQuestion={deleteQuestion} onAddVaultEntry={addVaultEntry} onAddDraft={addDraft} onLinkItem={linkInquiryItem} onAddPractice={addPractice} onFormPositionFromInquiry={formPositionFromInquiry} focusedQuestionId={focusedQuestionId} onNavigate={navigateToView} />;
+      return <InquiriesRoutePage chairs={chairs} uid={effectiveUid} offline={isOfflineReviewPreview} aiSettings={aiSettings} questions={questions} media={media} vault={vault} drafts={drafts} practices={practices} concepts={concepts} onAddQuestion={addQuestion} onUpdateQuestion={updateQuestion} onSaveAiReview={saveInquiryAiReview} onDeleteQuestion={deleteQuestion} onAddVaultEntry={addVaultEntry} onAddDraft={addDraft} onLinkItem={linkInquiryItem} onAddPractice={addPractice} onFormPositionFromInquiry={formPositionFromInquiry} focusedQuestionId={focusedQuestionId} onNavigate={navigateToView} />;
     case 'writing':
-      return <WorksRoutePage uid={effectiveUid} aiSettings={aiSettings} isReviewWorkspace={isOfflineReviewPreview} drafts={drafts} media={media} vault={vault} questions={questions} concepts={concepts} writingDefaults={preferences.writingDefaults} onAddDraft={addDraft} onUpdateDraft={updateDraft} onMarkDraftOpened={markDraftOpened} onDeleteDraft={deleteDraft} onAddConcept={addConcept} focusedDraftId={focusedWorkId} onNavigate={navigateToView} />;
+      return <WorksRoutePage chairs={chairs} uid={effectiveUid} aiSettings={aiSettings} isReviewWorkspace={isOfflineReviewPreview} drafts={drafts} media={media} vault={vault} questions={questions} concepts={concepts} writingDefaults={preferences.writingDefaults} onAddDraft={addDraft} onUpdateDraft={updateDraft} onMarkDraftOpened={markDraftOpened} onDeleteDraft={deleteDraft} onAddConcept={addConcept} focusedDraftId={focusedWorkId} onNavigate={navigateToView} />;
     case 'context-desk':
       return (
         <ContextDeskRoutePage

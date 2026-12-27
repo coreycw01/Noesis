@@ -10,6 +10,7 @@ import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
 import { changeMindApproval, FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
 import { CrucibleBoard } from '@/components/Exercises/CrucibleBoard';
 import { CaliperSheet } from '@/components/Exercises/CaliperSheet';
+import { ChairsSheet } from '@/components/Exercises/ChairsSheet';
 import { LadderSheet } from '@/components/Exercises/LadderSheet';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { pieceRecords } from '@/lib/record-pieces';
@@ -118,7 +119,7 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, aiSettings, reviewMode, saveAnnotationGameApproval, saveFieldGameApproval, updateConcept }: {
+export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, aiSettings, reviewMode, saveAnnotationGameApproval, saveFieldGameApproval, updateInquiry, updateConcept }: {
   uid: string;
   offline: boolean;
   concepts: Concept[];
@@ -133,6 +134,7 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   saveAnnotationGameApproval: (approval: AnnotationGameApproval) => Promise<void>;
   saveFieldGameApproval: (approval: FieldGameApproval) => Promise<void>;
   updateConcept: (concept: Concept) => void | Promise<void>;
+  updateInquiry: React.ComponentProps<typeof ChairsSheet>['onUpdateInquiry'];
 }) {
   const dayKey = thoughtGameDayKey();
   const room = useRoomFindings(uid, offline);
@@ -150,6 +152,7 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   const [place, setPlace] = useState<'room' | 'records'>('room');
   const [ladderOpen, setLadderOpen] = useState(false);
   const [caliperOpen, setCaliperOpen] = useState(false);
+  const [chairsOpen, setChairsOpen] = useState(false);
   const [crucibleOpen, setCrucibleOpen] = useState(false);
   const crucibleRecords = useMemo(() => pieceRecords({ positions, inquiries, media, concepts, practices, works: drafts }), [positions, inquiries, media, concepts, practices, drafts]);
   const backToRoom = <div><Button variant="outline" className="min-h-11" onClick={() => setPlace('room')}><ArrowLeft className="size-4" aria-hidden="true" /> Back to the room</Button></div>;
@@ -328,7 +331,9 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : !subject && place === 'room' ? <div className="grid gap-3">
-        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} onOpenLadder={() => setLadderOpen(true)} onOpenCaliper={() => setCaliperOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} onOpenLadder={() => setLadderOpen(true)} onOpenCaliper={() => setCaliperOpen(true)} onOpenChairs={() => setChairsOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        {chairsOpen && <ChairsSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateInquiry={updateInquiry}
+          onClose={() => setChairsOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         {caliperOpen && <CaliperSheet room={room} workspace={{ positions, inquiries, media, practices, works: drafts }} concepts={concepts} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateConcept={updateConcept}
           onClose={() => setCaliperOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         {ladderOpen && <LadderSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onApprove={saveFieldGameApproval}

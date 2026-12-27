@@ -1,11 +1,18 @@
 "use client";
 
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import type { ChairsPage } from '@/components/Exercises/ChairsSheet';
 import { QuestionsWorkspace } from '@/components/Questions/QuestionsWorkspace';
 import { useRoomFindings } from '@/lib/use-room-findings';
 import type { AiSettings, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
+const PageChairs = dynamic(() => import('@/components/Exercises/ChairsSheet').then((module) => module.PageChairs), { ssr: false });
+
 export interface InquiriesRoutePageProps {
+  /** What Two Chairs needs to open on an Inquiry. */
+  chairs?: ChairsPage;
   uid: string;
   offline: boolean;
   aiSettings: AiSettings;
@@ -29,6 +36,7 @@ export interface InquiriesRoutePageProps {
 }
 
 export function InquiriesRoutePage({
+  chairs,
   uid,
   offline,
   aiSettings,
@@ -53,8 +61,10 @@ export function InquiriesRoutePage({
   /* What the person kept in the Thinking Room, so an inquiry can pull a
      finding in as evidence beside its annotations and practice results. */
   const { findings } = useRoomFindings(uid, offline);
+  const [sitting, setSitting] = useState<string | null>(null);
   return (
-    <QuestionsWorkspace
+    <><QuestionsWorkspace
+      onTakeChair={chairs && ((id) => setSitting(`inquiry:${id}`))}
       roomFindings={findings}
       aiSettings={aiSettings}
       questions={questions}
@@ -79,5 +89,6 @@ export function InquiriesRoutePage({
       focusedQuestionId={focusedQuestionId}
       onOpenQuestionRoute={(questionId) => onNavigate('questions', { questionId })}
     />
+    {chairs && sitting && <PageChairs {...chairs} startWith={sitting} aiSettings={aiSettings} onClose={() => setSitting(null)} returnTo={() => document.getElementById('take-the-other-chair')} />}</>
   );
 }

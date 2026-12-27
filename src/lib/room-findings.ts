@@ -73,6 +73,17 @@ export interface RoomFinding {
   dateUpdated?: string;
 }
 
+/** The line that closes an earlier copy of a round kept again. */
+export const KEPT_AGAIN = 'Kept again in new words';
+/** The room's wall holds four notes. A date moved or an old copy closed is housekeeping, not something to pin up. */
+export function wallFindings(findings: readonly RoomFinding[]): RoomFinding[] {
+  const replaced = new Set(findings.filter((finding) => finding.answers && finding.text.startsWith(KEPT_AGAIN)).map((finding) => finding.answers));
+  // Words put right after they were kept leave an older line behind. Only the newest goes up.
+  const heard = (finding: RoomFinding) => finding.answers && finding.text.startsWith('Heard back.');
+  const outdated = (finding: RoomFinding) => heard(finding) && findings.some((other) => heard(other) && other.answers === finding.answers && (other.dateCreated || '') > (finding.dateCreated || ''));
+  return findings.filter((finding) => !replaced.has(finding.id) && !outdated(finding) && !(finding.answers && new RegExp(`^(${KEPT_AGAIN}|Left unasked\\.|Not yet\\. I’ll )`).test(finding.text)));
+}
+
 export function isRoomFinding(record: { form?: unknown }): record is RoomFinding {
   return record.form === 'finding';
 }

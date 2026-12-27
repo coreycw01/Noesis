@@ -55,7 +55,11 @@ export type ContextualAiAction =
   | 'caliper_boundary_case'
   | 'caliper_nearby_idea'
   | 'caliper_shorter_definition'
-  | 'caliper_own_question';
+  | 'caliper_own_question'
+  | 'chairs_strongest_case'
+  | 'chairs_compare_guess'
+  | 'chairs_draft_question'
+  | 'chairs_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -261,6 +265,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   caliper_nearby_idea: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
   caliper_shorter_definition: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
   caliper_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  chairs_strongest_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  chairs_compare_guess: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  chairs_draft_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  chairs_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -381,6 +389,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   caliper_nearby_idea: 'Compare this with a nearby idea',
   caliper_shorter_definition: 'Try a shorter definition',
   caliper_own_question: 'Ask my own question',
+  chairs_strongest_case: 'Give the other side its strongest case',
+  chairs_compare_guess: 'Compare my guess with what they actually said',
+  chairs_draft_question: 'Draft a question I could ask',
+  chairs_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -543,6 +555,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   caliper_nearby_idea: [],
   caliper_shorter_definition: [],
   caliper_own_question: [],
+  chairs_strongest_case: [],
+  chairs_compare_guess: [],
+  chairs_draft_question: [],
+  chairs_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -709,6 +725,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   caliper_nearby_idea: { targetType: 'thought_draft', scope: 'current_item' },
   caliper_shorter_definition: { targetType: 'thought_draft', scope: 'current_item' },
   caliper_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_strongest_case: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_compare_guess: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_draft_question: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

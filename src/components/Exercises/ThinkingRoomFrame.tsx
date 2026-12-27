@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motionLevel } from '@/lib/motion';
-import { ROOM_FINDING_KINDS, type RoomFinding, type RoomFindingKind } from '@/lib/room-findings';
+import { ROOM_FINDING_KINDS, wallFindings, type RoomFinding, type RoomFindingKind } from '@/lib/room-findings';
 import type { RoomFindingDraft } from '@/lib/use-room-findings';
 
 /** A line this browser kept in the room before kept lines were saved to the workspace. */
@@ -15,19 +15,20 @@ export type RoomLocalLine = { text: string; at: number; game: string; prompt: st
  * of the window, between the sidebar and the right edge. The app sends it Day
  * or Night, the motion level and how much of its bottom the app's dock covers,
  * so the room lifts its own walking bar above the dock. Pulling the desk
- * drawers asks the app to open your records, and the crucible, the ladder and the caliper
- * open as the app's own boards over the room, where each can reach Ask Noesis and your saved items.
+ * drawers asks the app to open your records, and the crucible, the ladder, the caliper
+ * and the two chairs open as the app's own boards over the room, where each can reach Ask Noesis and your saved items.
  *
  * The note board on the room's wall shows the same findings as the shelf
  * under Your records: the app sends them in, and a line kept in the room is
  * saved here, through the same `keep` as the shelf's own. There is one place
  * a kept line lives.
  */
-export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder, onOpenCaliper, findings, onKeep, onLocalLines }: {
+export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder, onOpenCaliper, onOpenChairs, findings, onKeep, onLocalLines }: {
   onOpenRecords?: () => void;
   onOpenCrucible?: () => void;
   onOpenLadder?: () => void;
   onOpenCaliper?: () => void;
+  onOpenChairs?: () => void;
   findings?: RoomFinding[];
   onKeep?: (draft: RoomFindingDraft) => Promise<void>;
   onLocalLines?: (lines: RoomLocalLine[]) => void;
@@ -43,6 +44,8 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
   openLadder.current = onOpenLadder;
   const openCaliper = useRef(onOpenCaliper);
   openCaliper.current = onOpenCaliper;
+  const openChairs = useRef(onOpenChairs);
+  openChairs.current = onOpenChairs;
   const keep = useRef(onKeep);
   keep.current = onKeep;
   const localLines = useRef(onLocalLines);
@@ -55,7 +58,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
     if (!target || !latest.current) return;
     target.postMessage({
       type: 'noesis-room:findings',
-      findings: latest.current.map((finding) => ({ text: finding.text, game: finding.game, at: Date.parse(finding.dateCreated || '') || 0 })),
+      findings: wallFindings(latest.current).map((finding) => ({ text: finding.text, game: finding.game, at: Date.parse(finding.dateCreated || '') || 0 })),
     }, window.location.origin);
   };
   useEffect(sendFindings, [findings]);
@@ -106,6 +109,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
       if (data?.type === 'noesis-room:open-crucible') openCrucible.current?.();
       if (data?.type === 'noesis-room:open-ladder') openLadder.current?.();
       if (data?.type === 'noesis-room:open-caliper') openCaliper.current?.();
+      if (data?.type === 'noesis-room:open-chairs') openChairs.current?.();
       if (data?.type === 'noesis-room:keep' && keep.current && typeof data.text === 'string' && data.text.trim()) {
         const kind: RoomFindingKind = (ROOM_FINDING_KINDS as readonly string[]).includes(data.kind) ? data.kind : 'answer';
         const reply = (ok: boolean, error?: string) => frame.current?.contentWindow?.postMessage({ type: 'noesis-room:kept', ok, error }, window.location.origin);

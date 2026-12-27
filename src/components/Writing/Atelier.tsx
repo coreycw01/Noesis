@@ -24,6 +24,7 @@ import {
   Maximize2,
   Minimize2,
   Grid3X3,
+  Armchair,
   History,
   Link2,
   ListTree,
@@ -128,6 +129,8 @@ interface AtelierProps {
   concepts: Concept[];
   writingDefaults: UserPreferences['writingDefaults'];
   aiSettings?: AiSettings;
+  /** Opens Two Chairs on this Work. */
+  onTakeChair?: (workId: string) => void;
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
   onUpdateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
   onDeleteDraft: (id: string) => void;
@@ -415,7 +418,7 @@ function workStatusLabel(draft: Draft) {
   return 'In progress';
 }
 
-export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, aiSettings, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
+export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, aiSettings, onTakeChair, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
   const [localActiveId, setActiveId] = useState<string | null>(null);
   const activeId = onOpenDraftRoute ? focusedDraftId : localActiveId;
   const [filter, setFilter] = useState<WorkFilter>('all');
@@ -1559,11 +1562,12 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                 )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="size-9" aria-label="More work actions">
+                    <Button variant="outline" size="icon" className="size-9" id="work-actions" aria-label="More work actions">
                       <MoreHorizontal className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
+                    {onTakeChair && <><DropdownMenuItem onSelect={() => onTakeChair(active.id)}><Armchair className="mr-2 size-4" /> Sit in the other chair</DropdownMenuItem><DropdownMenuSeparator /></>}
                     {activeCategory === 'writing' && (
                       <>
                         <DropdownMenuItem className="md:hidden" onSelect={() => setIsVersionHistoryOpen(true)}><History className="mr-2 size-4" /> Version history</DropdownMenuItem>

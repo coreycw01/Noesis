@@ -4,16 +4,16 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Pencil, Scissors, X } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { AddLine, AskNoesis, BoardNote, LOOK_BY, longDate, ORIGIN, PieceText, recordPath, RecordPicker, Reword, Tray } from '@/components/Exercises/forge-parts';
+import { AddLine, AskNoesis, BoardNote, LOOK_BY, longDate, ORIGIN, PieceText, recordPath, RecordPicker, Reword, Sureness, Tray } from '@/components/Exercises/forge-parts';
 import { usePieceDrag } from '@/components/Exercises/use-piece-drag';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import { fromRecord, lookByDay, lookByLine, whose, ROUND_TEXT_LIMIT, roundRecords, type BoardReply } from '@/lib/instrument-round';
 import {
-  CHECK_RESULTS, LADDER_ASKS, LADDER_GAME, LADDER_LINE_LIMIT, LADDER_NOTE_LIMIT, SURE,
+  CHECK_RESULTS, LADDER_ASKS, LADDER_GAME, LADDER_LINE_LIMIT, LADDER_NOTE_LIMIT,
   canClimb, climbAgain, checkAnswerPrompt, checkAnswers, checkReading, cutNote, earlierChecks, emptyLadder, fitNote, fitVerdict, holdsAlready, isHanging, isMadeUp, keptCheck, leaning, lookingAt, moveRung, packRound, sameTwice, swapReadings, joinedInterpretation,
   ladderAskWaits, ladderContext, ladderEnvelope, ladderFromRecord, ladderLine, ladderStep, nextShelf, placedAt, placeNote, readLadder, readLadderReplies, recheckFits, rewordNote,
   shelfDifferences, shelfLadder, shelfRound, sourceRef, staleFits, waitingChecks,
-  type Fit, type LadderAsk, type LadderNote, type LadderRound, type Rung, type Sure,
+  type Fit, type LadderAsk, type LadderNote, type LadderRound, type Rung,
 } from '@/lib/ladder-round';
 import { LADDER_SHELF } from '@/lib/ladder-shelf';
 import { motionResponds } from '@/lib/motion';
@@ -296,12 +296,6 @@ export function LadderBoard({ records, findings, findingsLoading, onKeep, onSave
 
 /** One lamp for each fact that leans this way. The verdict says the same in words. */
 const Lamps = ({ lit }: { lit: number }) => lit > 0 && <span className="noesis-ladder__lamps" aria-hidden="true">{Array.from({ length: lit }, (_, index) => <i key={index} />)}</span>;
-
-function Sureness({ label, value, onChange }: { label: string; value: Sure | null; onChange: (sure: Sure) => void }) {
-  return <fieldset className="noesis-ladder__sure"><legend>{label}</legend>
-    {SURE.map((sure) => <button key={sure} type="button" aria-pressed={value === sure} onClick={() => onChange(sure)}>{sure}</button>)}
-  </fieldset>;
-}
 
 /** One note, two halves. Escape leaves it whole without closing the sheet around the board. */
 function Cut({ note, sawLabel, onDone }: { note: LadderNote; sawLabel: string; onDone: (cut: [string, string] | null) => void }) {
