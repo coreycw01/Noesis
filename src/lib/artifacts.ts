@@ -1,3 +1,4 @@
+import type { ArtifactFigureId } from './artifact-figure';
 import type { NoesisRouteTarget, NoesisRouteTargetType } from './noesis-routes';
 import type { AtlasMapNodePosition } from './types';
 
@@ -45,6 +46,12 @@ export interface ArtifactLook {
   core?: ArtifactRecordType;
   /** The line through the stars, instead of what the records suggest. */
   line?: 'geometric' | 'organic';
+  /** The figure it is drawn as, instead of the one its records suggest. */
+  figure?: ArtifactFigureId;
+  /** The record whose star is the main one, instead of the most connected. */
+  mainStar?: string;
+  /** The poster's frame. */
+  frame?: 'plain' | 'double' | 'ring';
 }
 
 export type ArtifactRecordType = ArtifactRecord['type'];
