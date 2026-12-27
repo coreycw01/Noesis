@@ -59,7 +59,7 @@ function groupSky(artifacts: readonly SkyArtifact[]) {
 /** The whole sky as one sheet, the Artifacts' twin of the Atlas export: constellations, their lines, every Artifact's figure and name. */
 async function exportArtifacts(artifacts: readonly SkyArtifact[], format: MapExportFormat) {
   const layout = groupSky(artifacts);
-  if (!layout.length) return;
+  if (!layout.length) throw new Error('There are no Artifacts on the map.');
   const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
   const W = 2400, H = 1600, top = 150, pad = 70;
   const left = Math.min(...layout.map((g) => g.x - g.radius)), right = Math.max(...layout.map((g) => g.x + g.radius));
