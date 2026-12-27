@@ -1,6 +1,6 @@
 # Artifacts: Atlas's twin, with figures grown from records
 
-Status: waiting for Corey's approval. Nothing in the app has changed.
+Status: approved by Corey on 2026-12-27, with whole figures on shared links.
 Reference: `prototypes/artifact-figures/index.html`, a throwaway test on sample data. Open it in a browser.
 
 ## Why
@@ -125,10 +125,10 @@ The old crescent, freeform, layout, base shape, ring and centre-mark controls ar
 
 Only Concepts and published Works can be public today, and that stays. So most figures contain records a visitor may not read. The owner chooses:
 
-- **Whole figure (proposed default):** private records keep their star and body part, with no title, text, link or ID. A visitor can work out how many private records of each kind there are.
+- **Whole figure (default, approved by Corey):** private records keep their star and body part, with no title, text, link or ID. A visitor can work out how many private records of each kind there are.
 - **Public records only:** the figure is drawn from public records alone.
 
-The preview states this in plain words, for example "Visitors can tell there are 3 private Inquiries, but not what they say." **This needs Corey's decision,** because the December 10 handoff says public counts should reflect only public data.
+The preview states this in plain words, for example "Visitors can tell there are 3 private Inquiries, but not what they say." Corey approved this on 2026-12-27. It replaces the December 10 handoff's rule that public counts reflect only public data, for Artifacts only.
 
 The visitor page draws the same figure with the owner's look. Dragging, zooming and reading public records work as they do for the owner.
 
