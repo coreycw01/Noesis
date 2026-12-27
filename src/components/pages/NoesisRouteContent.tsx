@@ -412,6 +412,8 @@ export function NoesisRouteContent({
     case 'concepts':
       return (
         <ConceptsRoutePage
+          caliper={{ uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace,
+            workspace: { positions: vault, inquiries: questions, media, practices, works: drafts } }}
           aiSettings={aiSettings}
           concepts={concepts}
           media={media}
@@ -500,7 +502,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
+      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} updateConcept={updateConcept} />;
     case 'goals':
     case 'labs': {
       /* Commitments live under Practices. A commitment's page used to be its

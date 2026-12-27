@@ -52,6 +52,7 @@ export function Reword({ text, label, onDone }: { text: string; label: string; o
   leave.current = onDone;
   useEffect(() => {
     field.current?.focus();
+    field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
     // Caught before the sheet around the board hears it and closes.
     const key = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -68,8 +69,7 @@ export function Reword({ text, label, onDone }: { text: string; label: string; o
   </form>;
 }
 
-export function PieceText({ piece }: { piece: RoundPiece }) {
-  const tag = pieceTag(piece);
+export function PieceText({ piece, tag = pieceTag(piece) }: { piece: RoundPiece; tag?: string }) {
   return <div className="noesis-forge__text">
     <span data-grip className="noesis-forge__grip" aria-hidden="true"><GripVertical className="size-4" /></span>
     <p>{tag && <span className="noesis-forge__tag" data-role={piece.role}>{tag}</span>}{piece.text}</p>

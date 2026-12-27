@@ -3121,6 +3121,7 @@ pinNotes();
 /* Inside the app, the drawers hold your record games: pull them out, then hand over to the app. */
 const inApp = window.parent !== window;
 if (inApp) I.crucible.g = 'Pull out the reason you lean on most, lay a rival beside it, and find the one thing that would settle it.';
+if (inApp) I.distill.g = 'Say what you mean by a word, then see whether your own words let the right things in.';
 if (inApp) I.ladder.g = 'Sort what you saw from what you added, then see where else the same facts could lead.';
 function openRecords(o) { lastFocus = o; tag.classList.remove('on'); const d = o.querySelector('.drk'); if (d) d.style.transform = 'translateY(14px)';
   setTimeout(() => { if (d) d.style.transform = ''; window.parent.postMessage({ type: 'noesis-room:open-records' }, location.origin); }, 320); }
@@ -3175,6 +3176,7 @@ function open(id, o) {
   if (id === 'board') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
   /* The ladder too: in the app it is the app's own board. */
+  if (id === 'distill' && inApp) { lastFocus = o; tag.classList.remove('on'); played('distill'); window.parent.postMessage({ type: 'noesis-room:open-caliper' }, location.origin); return; }
   if (id === 'ladder' && inApp) { lastFocus = o; tag.classList.remove('on'); played('ladder'); window.parent.postMessage({ type: 'noesis-room:open-ladder' }, location.origin); return; }
   keepForm.querySelector('.kept').textContent = ''; suggestKind(id); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');

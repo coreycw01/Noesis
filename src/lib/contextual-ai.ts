@@ -51,7 +51,11 @@ export type ContextualAiAction =
   | 'ladder_check_split'
   | 'ladder_another_reading'
   | 'ladder_what_to_check'
-  | 'ladder_own_question';
+  | 'ladder_own_question'
+  | 'caliper_boundary_case'
+  | 'caliper_nearby_idea'
+  | 'caliper_shorter_definition'
+  | 'caliper_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -253,6 +257,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   ladder_another_reading: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
   ladder_what_to_check: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
   ladder_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  caliper_boundary_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  caliper_nearby_idea: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  caliper_shorter_definition: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  caliper_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -369,6 +377,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   ladder_another_reading: 'Show another reading',
   ladder_what_to_check: 'What should I check?',
   ladder_own_question: 'Ask my own question',
+  caliper_boundary_case: 'Give me a boundary case',
+  caliper_nearby_idea: 'Compare this with a nearby idea',
+  caliper_shorter_definition: 'Try a shorter definition',
+  caliper_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -527,6 +539,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   ladder_another_reading: [],
   ladder_what_to_check: [],
   ladder_own_question: [],
+  caliper_boundary_case: [],
+  caliper_nearby_idea: [],
+  caliper_shorter_definition: [],
+  caliper_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -689,6 +705,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   ladder_another_reading: { targetType: 'thought_draft', scope: 'current_item' },
   ladder_what_to_check: { targetType: 'thought_draft', scope: 'current_item' },
   ladder_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_boundary_case: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_nearby_idea: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_shorter_definition: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

@@ -15,7 +15,7 @@ export type RoomLocalLine = { text: string; at: number; game: string; prompt: st
  * of the window, between the sidebar and the right edge. The app sends it Day
  * or Night, the motion level and how much of its bottom the app's dock covers,
  * so the room lifts its own walking bar above the dock. Pulling the desk
- * drawers asks the app to open your records, and the crucible and the ladder
+ * drawers asks the app to open your records, and the crucible, the ladder and the caliper
  * open as the app's own boards over the room, where each can reach Ask Noesis and your saved items.
  *
  * The note board on the room's wall shows the same findings as the shelf
@@ -23,10 +23,11 @@ export type RoomLocalLine = { text: string; at: number; game: string; prompt: st
  * saved here, through the same `keep` as the shelf's own. There is one place
  * a kept line lives.
  */
-export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder, findings, onKeep, onLocalLines }: {
+export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder, onOpenCaliper, findings, onKeep, onLocalLines }: {
   onOpenRecords?: () => void;
   onOpenCrucible?: () => void;
   onOpenLadder?: () => void;
+  onOpenCaliper?: () => void;
   findings?: RoomFinding[];
   onKeep?: (draft: RoomFindingDraft) => Promise<void>;
   onLocalLines?: (lines: RoomLocalLine[]) => void;
@@ -40,6 +41,8 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
   openCrucible.current = onOpenCrucible;
   const openLadder = useRef(onOpenLadder);
   openLadder.current = onOpenLadder;
+  const openCaliper = useRef(onOpenCaliper);
+  openCaliper.current = onOpenCaliper;
   const keep = useRef(onKeep);
   keep.current = onKeep;
   const localLines = useRef(onLocalLines);
@@ -102,6 +105,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
       if (data?.type === 'noesis-room:open-records') openRecords.current?.();
       if (data?.type === 'noesis-room:open-crucible') openCrucible.current?.();
       if (data?.type === 'noesis-room:open-ladder') openLadder.current?.();
+      if (data?.type === 'noesis-room:open-caliper') openCaliper.current?.();
       if (data?.type === 'noesis-room:keep' && keep.current && typeof data.text === 'string' && data.text.trim()) {
         const kind: RoomFindingKind = (ROOM_FINDING_KINDS as readonly string[]).includes(data.kind) ? data.kind : 'answer';
         const reply = (ok: boolean, error?: string) => frame.current?.contentWindow?.postMessage({ type: 'noesis-room:kept', ok, error }, window.location.origin);
