@@ -4,7 +4,7 @@ import sanitizeHtml from 'sanitize-html';
 import type { z } from 'zod';
 import { artifactRecordKey, type Artifact } from '../artifacts';
 import {
-  publicViewport, scopeRegion, type Publication, type PublicPoint, type PublicProjection, type PublicSelection,
+  artifactProjection, publicViewport, scopeRegion, type Publication, type PublicPoint, type PublicProjection, type PublicSelection,
   type VisibleConnection, type VisiblePoint, type shareCommand,
 } from '../product-sharing';
 import { ApiError } from './api-error';
@@ -73,11 +73,7 @@ async function project(transaction: Transaction, db: Firestore, uid: string, pub
       return candidate ? [{ ...candidate, ...position, regionId: null }] : [];
     });
     const records = await visiblePoints(transaction, db, uid, points);
-    const keys = new Set(records.map(({ key }) => key));
-    const approvedExplanations = new Map(publication.explanations?.map(({ id, text }) => [id, text]));
-    const links = artifact.links.filter(({ id, from, to }) => publication.linkIds.includes(id) && keys.has(from) && keys.has(to))
-      .map(({ id, from, to, explanation }) => ({ id, from, to, label: approvedExplanations.get(id) === explanation ? explanation : '' }));
-    return { kind: publication.kind, title: artifact.title, records, links, viewport: publicViewport(records) };
+    return artifactProjection(publication, artifact, records);
   }
   let points: PublicPoint[];
   let linkIds = publication.linkIds;
@@ -182,7 +178,11 @@ export async function productProfileShares(db: Firestore, slug: string) {
   }, { readOnly: true });
 }
 
-export async function workspaceShares(db: Firestore, uid: string) {
+export async function workspaceShares(db: Firestore, uid: string, id?: string) {
+  if (id) {
+    const grant = (await shareRef(db, uid, id).get()).data() as Grant | undefined;
+    return grant ? [grant] : [];
+  }
   const { docs } = await workspaceCollection(db, uid, 'productShares').orderBy(FieldPath.documentId()).limit(100).get();
   return docs.map((snapshot) => snapshot.data() as Grant);
 }

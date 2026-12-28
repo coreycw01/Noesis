@@ -1,3 +1,5 @@
+import { visitorIntroduction } from '@/lib/artifact-editing';
+import { PublicArtifactMap } from './PublicArtifactMap';
 import { PublicHeader } from './PublicProfileView';
 import { PublicShareMap } from './PublicShareMap';
 import { ReportPublicPage } from './ReportPublicPage';
@@ -9,14 +11,23 @@ export function PublicShareView({ data, href, profileHref }: {
   profileHref?: string;
 }) {
   const map = 'records' in data;
+  const figure = map ? data.figure : undefined;
   return (
     <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
-      <div className="mx-auto max-w-5xl">
+      <div className={`mx-auto ${figure ? 'max-w-6xl' : 'max-w-5xl'}`}>
         <PublicHeader example={Boolean(profileHref)} />
         {!map ? <a href={href} className="inline-flex min-h-11 items-center text-sm text-accent underline">Back to shared map</a>
           : profileHref && <a href={profileHref} className="inline-flex min-h-11 items-center text-sm text-accent underline">Back to sample profile</a>}
-        <h1 className="break-words py-6 font-headline text-4xl font-semibold italic">{data.title}</h1>
-        {map ? <PublicShareMap projection={data} href={href} /> : (
+        {map && figure ? (
+          <>
+            <h1 className="pt-6 font-headline text-3xl font-semibold italic leading-tight [overflow-wrap:anywhere] sm:text-4xl">{data.title}</h1>
+            <p className="pb-5 pt-1.5 text-sm leading-6 text-muted-foreground">
+              {visitorIntroduction(figure, data.records.length)}
+            </p>
+            <PublicArtifactMap projection={{ ...data, figure }} href={href} />
+          </>
+        ) : <h1 className="break-words py-6 font-headline text-4xl font-semibold italic">{data.title}</h1>}
+        {map ? !figure && <PublicShareMap projection={data} href={href} /> : (
           <article className="max-w-2xl space-y-4 rounded-xl border border-border bg-card p-5">
             <p className="text-sm capitalize text-muted-foreground">{data.type}</p>
             {data.contentHtml ? <div className="space-y-3 break-words leading-7" dangerouslySetInnerHTML={{ __html: data.contentHtml }} />

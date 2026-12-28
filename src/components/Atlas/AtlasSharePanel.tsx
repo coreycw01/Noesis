@@ -134,7 +134,7 @@ export function AtlasSharePanel({ concepts, media, vault, practices, questions, 
     setError('');
     try {
       const body = publication();
-      const grants = await requestDemoProduct<Array<{ id: string; revision: number }>>('sharing/');
+      const grants = await requestDemoProduct<Array<{ id: string; revision: number }>>('sharing/?id=atlas-main');
       const current = grants.find(({ id }) => id === 'atlas-main');
       const preview = await requestDemoProduct<{ projection: PublicProjection; confirmation: string }>('sharing/', {
         method: 'POST', body: { action: 'preview', publication: body },
