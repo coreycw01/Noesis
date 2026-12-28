@@ -3123,9 +3123,10 @@ const inApp = window.parent !== window;
 if (inApp) I.crucible.g = 'Pull out the reason you lean on most, lay a rival beside it, and find the one thing that would settle it.';
 if (inApp) I.distill.g = 'Say what you mean by a word, then see whether your own words let the right things in.';
 if (inApp) I.chair.g = 'Guess what the other person would say, then hear what they really said and find what you missed.';
-if (inApp) { I.loop.n = 'The loop'; I.loop.g = 'Draw what keeps something happening, try it on real days, and pick one place to break it.'; }
+if (inApp) { I.loop.n = 'The loop'; I.loop.g = 'Draw what keeps something happening, try it on real days, and pick one place to break it.'; document.querySelector('.obj[data-i="loop"]')?.setAttribute('aria-label', I.loop.n); }
 if (inApp) I.sieve.g = 'Say how sure you are, let the weak evidence fall through, and seal your number until the day.';
 if (inApp) I.fuse.g = 'Lay out a plan, blow one fuse and see what goes dark, then pick a warning and a backup.';
+if (inApp) { I.bridge.n = 'The bridge'; I.bridge.g = 'Borrow from something you understand, and find out where it stops working.'; document.querySelector('.obj[data-i="bridge"]')?.setAttribute('aria-label', I.bridge.n); }
 if (inApp) I.ladder.g = 'Sort what you saw from what you added, then see where else the same facts could lead.';
 function openRecords(o) { lastFocus = o; tag.classList.remove('on'); const d = o.querySelector('.drk'); if (d) d.style.transform = 'translateY(14px)';
   setTimeout(() => { if (d) d.style.transform = ''; window.parent.postMessage({ type: 'noesis-room:open-records' }, location.origin); }, 320); }
@@ -3184,6 +3185,7 @@ function open(id, o) {
   if (id === 'loop' && inApp) { lastFocus = o; tag.classList.remove('on'); played('loop'); window.parent.postMessage({ type: 'noesis-room:open-loop' }, location.origin); return; }
   if (id === 'sieve' && inApp) { lastFocus = o; tag.classList.remove('on'); played('sieve'); window.parent.postMessage({ type: 'noesis-room:open-sieve' }, location.origin); return; }
   if (id === 'fuse' && inApp) { lastFocus = o; tag.classList.remove('on'); played('fuse'); window.parent.postMessage({ type: 'noesis-room:open-fuse' }, location.origin); return; }
+  if (id === 'bridge' && inApp) { lastFocus = o; tag.classList.remove('on'); played('bridge'); window.parent.postMessage({ type: 'noesis-room:open-bridge' }, location.origin); return; }
   if (id === 'distill' && inApp) { lastFocus = o; tag.classList.remove('on'); played('distill'); window.parent.postMessage({ type: 'noesis-room:open-caliper' }, location.origin); return; }
   if (id === 'ladder' && inApp) { lastFocus = o; tag.classList.remove('on'); played('ladder'); window.parent.postMessage({ type: 'noesis-room:open-ladder' }, location.origin); return; }
   keepForm.querySelector('.kept').textContent = ''; suggestKind(id); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);

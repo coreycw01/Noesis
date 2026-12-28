@@ -71,6 +71,8 @@ const EMPTY_EVIDENCE: Omit<InquiryEvidence, 'id' | 'date'> = { claim: '', type: 
 interface QuestionsWorkspaceProps {
   /** Opens Two Chairs on an Inquiry. */
   onTakeChair?: (inquiryId: string) => void;
+  /** Opens the Bridge on an Inquiry. */
+  onBuildBridge?: (inquiryId: string) => void;
   roomFindings?: import('@/lib/room-findings').RoomFinding[];
   aiSettings: import('@/lib/types').AiSettings;
   questions: Question[];
@@ -174,7 +176,7 @@ function conceptReferenceLabel(reference: string, concepts: Concept[]) {
 
 const EMPTY_INQUIRY_DRAFT = { text: '', whyItMatters: '', uncertainty: '', sourceIds: [] as string[] };
 
-export function QuestionsWorkspace({ onTakeChair, roomFindings = [], aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
+export function QuestionsWorkspace({ onTakeChair, onBuildBridge, roomFindings = [], aiSettings, questions, media, vault, drafts, practices, concepts, onAddQuestion, onUpdateQuestion, onSaveAiReview, onDeleteQuestion, onAddVaultEntry, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, focusedQuestionId, onFocusedQuestionHandled, onOpenQuestionRoute }: QuestionsWorkspaceProps) {
   const [search, setSearch] = useState('');
   const [sortOrder, setSortOrder] = usePersistentView<CollectionOrder>('noesis:inquiry-sort', 'newest', ['newest', 'oldest', 'name']);
   // Cards, Board or Table, and the page's own settings (⋯ beside the title).
@@ -287,6 +289,7 @@ export function QuestionsWorkspace({ onTakeChair, roomFindings = [], aiSettings,
         <InquiryDetail
           roomFindings={roomFindings}
           onTakeChair={onTakeChair}
+          onBuildBridge={onBuildBridge}
           aiSettings={aiSettings}
           question={selected}
           sources={relatedSources}

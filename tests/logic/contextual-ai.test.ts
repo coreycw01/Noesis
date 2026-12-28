@@ -58,6 +58,10 @@ test('exposes only the approved contextual assistance tools', () => {
   assert.deepEqual(Object.keys(CONTEXTUAL_AI_POLICIES).sort(), [
     'anticipate_work_objections',
     'apply_concept',
+    'bridge_breaking_case',
+    'bridge_own_question',
+    'bridge_parts_that_carry',
+    'bridge_suggest_analogy',
     'caliper_boundary_case',
     'caliper_nearby_idea',
     'caliper_own_question',
@@ -158,7 +162,7 @@ test('provides a concise editable question set for every contextual action', () 
       assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
       continue;
     }
-    if (/^(crucible|ladder|caliper|chairs|sieve|loop|fuse)_/.test(action)) {
+    if (/^(crucible|ladder|caliper|chairs|sieve|loop|fuse|bridge)_/.test(action)) {
       assert.deepEqual(prompts, [], 'An instrument shows its own short menu on the board');
       continue;
     }

@@ -16,14 +16,14 @@ export type RoomLocalLine = { text: string; at: number; game: string; prompt: st
  * or Night, the motion level and how much of its bottom the app's dock covers,
  * so the room lifts its own walking bar above the dock. Pulling the desk
  * drawers asks the app to open your records, and the crucible, the ladder, the caliper,
- * the two chairs, the sieve, the loop and the fuse box open as the app's own boards over the room, where each can reach Ask Noesis and your saved items.
+ * the two chairs, the sieve, the loop, the fuse box and the bridge open as the app's own boards over the room, where each can reach Ask Noesis and your saved items.
  *
  * The note board on the room's wall shows the same findings as the shelf
  * under Your records: the app sends them in, and a line kept in the room is
  * saved here, through the same `keep` as the shelf's own. There is one place
  * a kept line lives.
  */
-export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder, onOpenCaliper, onOpenChairs, onOpenSieve, onOpenLoop, onOpenFuse, findings, onKeep, onLocalLines }: {
+export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder, onOpenCaliper, onOpenChairs, onOpenSieve, onOpenLoop, onOpenFuse, onOpenBridge, findings, onKeep, onLocalLines }: {
   onOpenRecords?: () => void;
   onOpenCrucible?: () => void;
   onOpenLadder?: () => void;
@@ -32,6 +32,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
   onOpenSieve?: () => void;
   onOpenLoop?: () => void;
   onOpenFuse?: () => void;
+  onOpenBridge?: () => void;
   findings?: RoomFinding[];
   onKeep?: (draft: RoomFindingDraft) => Promise<void>;
   onLocalLines?: (lines: RoomLocalLine[]) => void;
@@ -55,6 +56,8 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
   openLoop.current = onOpenLoop;
   const openFuse = useRef(onOpenFuse);
   openFuse.current = onOpenFuse;
+  const openBridge = useRef(onOpenBridge);
+  openBridge.current = onOpenBridge;
   const keep = useRef(onKeep);
   keep.current = onKeep;
   const localLines = useRef(onLocalLines);
@@ -122,6 +125,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
       if (data?.type === 'noesis-room:open-sieve') openSieve.current?.();
       if (data?.type === 'noesis-room:open-loop') openLoop.current?.();
       if (data?.type === 'noesis-room:open-fuse') openFuse.current?.();
+      if (data?.type === 'noesis-room:open-bridge') openBridge.current?.();
       if (data?.type === 'noesis-room:keep' && keep.current && typeof data.text === 'string' && data.text.trim()) {
         const kind: RoomFindingKind = (ROOM_FINDING_KINDS as readonly string[]).includes(data.kind) ? data.kind : 'answer';
         const reply = (ok: boolean, error?: string) => frame.current?.contentWindow?.postMessage({ type: 'noesis-room:kept', ok, error }, window.location.origin);

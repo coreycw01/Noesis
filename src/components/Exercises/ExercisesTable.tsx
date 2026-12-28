@@ -14,6 +14,7 @@ import { ChairsSheet } from '@/components/Exercises/ChairsSheet';
 import { LoopSheet } from '@/components/Exercises/LoopSheet';
 import { FuseSheet } from '@/components/Exercises/FuseSheet';
 import { SieveSheet } from '@/components/Exercises/SieveSheet';
+import { BridgeSheet, type BridgePage } from '@/components/Exercises/BridgeSheet';
 import { LadderSheet } from '@/components/Exercises/LadderSheet';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { pieceRecords } from '@/lib/record-pieces';
@@ -122,7 +123,7 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, aiSettings, reviewMode, saveAnnotationGameApproval, saveFieldGameApproval, updateInquiry, updatePosition, updateConcept }: {
+export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, aiSettings, reviewMode, saveAnnotationGameApproval, saveFieldGameApproval, updateInquiry, updatePosition, updateConcept, updateWork, createLink }: {
   uid: string;
   offline: boolean;
   concepts: Concept[];
@@ -139,6 +140,8 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   updateConcept: (concept: Concept) => void | Promise<void>;
   updatePosition: React.ComponentProps<typeof SieveSheet>['onUpdatePosition'];
   updateInquiry: React.ComponentProps<typeof ChairsSheet>['onUpdateInquiry'];
+  updateWork: BridgePage['onUpdateWork'];
+  createLink: BridgePage['onCreateLink'];
 }) {
   const dayKey = thoughtGameDayKey();
   const room = useRoomFindings(uid, offline);
@@ -160,6 +163,7 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   const [sieveOpen, setSieveOpen] = useState(false);
   const [loopOpen, setLoopOpen] = useState(false);
   const [fuseOpen, setFuseOpen] = useState(false);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
   const [crucibleOpen, setCrucibleOpen] = useState(false);
   const crucibleRecords = useMemo(() => pieceRecords({ positions, inquiries, media, concepts, practices, works: drafts }), [positions, inquiries, media, concepts, practices, drafts]);
   const backToRoom = <div><Button variant="outline" className="min-h-11" onClick={() => setPlace('room')}><ArrowLeft className="size-4" aria-hidden="true" /> Back to the room</Button></div>;
@@ -338,7 +342,9 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : !subject && place === 'room' ? <div className="grid gap-3">
-        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} onOpenLadder={() => setLadderOpen(true)} onOpenCaliper={() => setCaliperOpen(true)} onOpenChairs={() => setChairsOpen(true)} onOpenSieve={() => setSieveOpen(true)} onOpenLoop={() => setLoopOpen(true)} onOpenFuse={() => setFuseOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} onOpenLadder={() => setLadderOpen(true)} onOpenCaliper={() => setCaliperOpen(true)} onOpenChairs={() => setChairsOpen(true)} onOpenSieve={() => setSieveOpen(true)} onOpenLoop={() => setLoopOpen(true)} onOpenFuse={() => setFuseOpen(true)} onOpenBridge={() => setBridgeOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        {bridgeOpen && <BridgeSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} links={links} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateInquiry={updateInquiry} onUpdateWork={updateWork} onCreateLink={createLink}
+          onClose={() => setBridgeOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         {loopOpen && <LoopSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode}
           onClose={() => setLoopOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         {fuseOpen && <FuseSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode}

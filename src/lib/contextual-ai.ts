@@ -71,7 +71,11 @@ export type ContextualAiAction =
   | 'fuse_plausible_snag'
   | 'fuse_knock_on'
   | 'fuse_early_warning'
-  | 'fuse_own_question';
+  | 'fuse_own_question'
+  | 'bridge_suggest_analogy'
+  | 'bridge_parts_that_carry'
+  | 'bridge_breaking_case'
+  | 'bridge_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -293,6 +297,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   fuse_knock_on: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
   fuse_early_warning: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
   fuse_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  bridge_suggest_analogy: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  bridge_parts_that_carry: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  bridge_breaking_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  bridge_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -429,6 +437,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   fuse_knock_on: 'Follow the knock-on effects',
   fuse_early_warning: 'Help me pick an early warning',
   fuse_own_question: 'Ask my own question',
+  bridge_suggest_analogy: 'Suggest an analogy',
+  bridge_parts_that_carry: 'Show which parts carry across',
+  bridge_breaking_case: 'Give me a case where it breaks',
+  bridge_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -607,6 +619,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   fuse_knock_on: [],
   fuse_early_warning: [],
   fuse_own_question: [],
+  bridge_suggest_analogy: [],
+  bridge_parts_that_carry: [],
+  bridge_breaking_case: [],
+  bridge_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -789,6 +805,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   fuse_knock_on: { targetType: 'thought_draft', scope: 'current_item' },
   fuse_early_warning: { targetType: 'thought_draft', scope: 'current_item' },
   fuse_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_suggest_analogy: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_parts_that_carry: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_breaking_case: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {
