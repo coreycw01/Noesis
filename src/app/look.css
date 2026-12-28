@@ -345,10 +345,20 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 /* The person's ink: as it is by night, deepened by day so it reads on the pale ground. */
 .noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf { --figure-ink: var(--ink); }
 :root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf) { --figure-ink: color-mix(in oklab, var(--ink) 48%, #14202a); }
+/* By day the ink keeps its own colour and only goes darker. */
+@supports (color: oklch(from red l c h)) {
+  :root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf) { --figure-ink: oklch(from var(--ink) .42 calc(c * 1.35) h); }
+}
 .noesis-artifact-map__figure { display: block; overflow: visible; pointer-events: none; color: var(--figure-ink); transition: opacity .3s ease; }
 .noesis-artifact-map__figure[data-quiet] { opacity: .4; }
 :root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-shelf) .noesis-figure-core { fill: var(--figure-ink); }
 :root:not(.dark) .noesis-artifact-map__figure .noesis-figure-link { stroke: hsl(var(--foreground)); }
+
+/* Far out, each main star breathes. Opacity alone, so nothing is drawn again. */
+.noesis-artifact-map__breath { width: 44px; height: 44px; margin: -22px; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 70%, transparent), transparent); }
+:root[data-motion="full"] .noesis-artifact-map__breath { animation: noesis-star-breath var(--tw, 6s) ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .noesis-artifact-map__breath { animation: none !important; } }
+@keyframes noesis-star-breath { 0%, 100% { opacity: 0; } 50% { opacity: .6; } }
 
 .noesis-artifact-map__hit { border-radius: 1.5rem; }
 .noesis-artifact-map__hit:focus-visible { outline: 2px solid var(--sky-ink); outline-offset: -2px; }
@@ -372,7 +382,10 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 }
 .noesis-artifact-map__icon svg { position: relative; display: block; }
 .noesis-artifact-map__icon[data-missing] { box-shadow: none; border: 1px dashed currentColor; }
-.noesis-artifact-map__icon:hover, .noesis-artifact-map__icon[data-selected] { background: var(--figure-ink); color: hsl(var(--canvas-ground-far)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--figure-ink) 32%, transparent); }
+/* Too small to hold a drawing, an icon is a plain star until the map comes closer. */
+.noesis-artifact-map__icon[data-dot] { background: radial-gradient(circle, var(--figure-ink) 0 34%, hsl(var(--canvas-ground-far)) 40%); }
+@media (hover: hover) { .noesis-artifact-map__icon:hover { background: var(--figure-ink); color: hsl(var(--canvas-ground-far)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--figure-ink) 32%, transparent); } }
+.noesis-artifact-map__icon[data-selected] { background: var(--figure-ink); color: hsl(var(--canvas-ground-far)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--figure-ink) 32%, transparent); }
 /* The main star keeps its four points behind its icon. */
 .noesis-artifact-map__icon[data-main]::before {
   content: ""; position: absolute; z-index: -1; inset: -55%; background: var(--figure-ink); opacity: .8;
@@ -406,9 +419,9 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
   .noesis-artifact-map .noesis-territory__panel[data-selection="artifact"] .noesis-artifact-map__heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .noesis-artifact-map__title { font-size: 13px; line-height: 16px; }
   .noesis-artifact-map__title small { font-size: 10px; line-height: 12px; }
-  .noesis-artifact-map__world .noesis-artifact-map__sky { min-height: 0; font-size: 10px; height: 20px; }
-  /* A small word with a finger's room around it. */
-  .noesis-artifact-map__sky::after { content: ""; position: absolute; inset: -12px 0; }
+  .noesis-artifact-map__world .noesis-artifact-map__sky { min-height: 0 !important; font-size: 10px; height: 20px; }
+  /* A small word with a finger's room above it, clear of the figure below. */
+  .noesis-artifact-map__sky::after { content: ""; position: absolute; inset: -22px 0 0; }
 }
 
 /* The shelf: each Artifact as an object, on the map's own ground. */

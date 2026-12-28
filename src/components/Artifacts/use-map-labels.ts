@@ -23,7 +23,7 @@ export interface MapMarks {
   /** Records close enough for a card whose card has not been measured yet. */
   unmeasured: { id: string; star: FigureStar; selected: boolean }[];
   titles: (Placed & { id: string; lines: string[]; count: string })[];
-  skies: (Placed & { name: string; count: number })[];
+  skies: (Placed & { name: string; count: number; short: boolean })[];
 }
 
 export const cardKey = (id: string, star: string, selected: boolean) => `${id}|${star}|${selected ? 1 : 0}`;
@@ -135,14 +135,13 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
     for (const place of seen) {
       // An Artifact being looked at has its name in the panel; its neighbours keep theirs.
       if (detail > 0.55 && (!focusedId || place.id === focusedId)) continue;
-      const room = Math.min(small ? 150 : 230, 396 * zoom);
-      if (room < 72) continue;
+      const room = small ? Math.min(150, Math.max(86, 430 * zoom)) : Math.min(230, 396 * zoom);
+      if (room < 72 || zoom < 0.16) continue;
       const { lines, width: wide } = wrapText(artifactTitle(place), `italic 600 ${small ? 13 : 16}px ${fonts.display}`, room);
-      const stars = place.shape.stars.length;
-      // A phone has no line to spare for the count, so it follows the name.
-      const count = small ? `${stars}` : countOf(stars, 'record');
+      // A phone has no line to spare for the count, which its panel gives.
+      const count = small ? '' : countOf(place.shape.stars.length, 'record');
       labels.push({
-        key: `title|${place.id}`, x: place.x * zoom + dx, y: (place.y + place.reach.bottom) * zoom + dy + 8, width: (small ? wide : Math.max(wide, 76)) + 8, height: small ? lines.length * 16 + 14 : lines.length * 20 + 18, sides: ['below'],
+        key: `title|${place.id}`, x: place.x * zoom + dx, y: (place.y + place.reach.bottom) * zoom + dy + 8, width: small ? wide + 4 : Math.max(wide, 76) + 8, height: small ? lines.length * 16 + 2 : lines.length * 20 + 18, sides: ['below'],
         priority: place.id === focusedId ? 1e5 : 1e4 - Math.abs(place.y),
         put: (at) => marks.titles.push({ ...at, id: place.id, lines, count }),
       });
@@ -151,11 +150,11 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
       const skyTop = new Map<string, number>();
       for (const { constellation, y: middleY, reach } of places) skyTop.set(constellation, Math.min(skyTop.get(constellation) ?? Infinity, middleY + reach.top));
       for (const sky of layout) {
-        const wide = wrapText(sky.name.toUpperCase(), `600 11px ${fonts.mono}`, 260, 1).width + sky.name.length * 1.9 + 34;
+        const wide = wrapText(sky.name.toUpperCase(), `600 ${small ? 10 : 11}px ${fonts.mono}`, 260, 1).width + sky.name.length * (small ? 1.6 : 1.9) + (small ? 6 : 34);
         const high = skyTop.get(sky.name) ?? 0;
         labels.push({
           key: `sky|${sky.name}`, x: sky.x * zoom + dx, y: high * zoom + dy - 5, width: wide, height: small ? 20 : 26, sides: ['above'], priority: 1e5,
-          put: (at) => marks.skies.push({ ...at, name: sky.name, count: sky.members.length }),
+          put: (at) => marks.skies.push({ ...at, name: sky.name, count: sky.members.length, short: small }),
         });
       }
     }

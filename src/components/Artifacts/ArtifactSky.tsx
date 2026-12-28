@@ -136,16 +136,16 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
         { x: place.x + place.reach.left, y: place.y + place.reach.bottom }, { x: place.x + place.reach.right, y: place.y + place.reach.bottom },
         { x: place.x, y: place.y + place.reach.bottom, side: sheet ? 45 : 80, above: 0, below: sheet ? 48 : artifactTitle(place).length > 20 ? 74 : 54 },
       ]),
-      ...layout.flatMap(({ name, x }) => tops.has(name) ? [{ x, y: tops.get(name)!, side: 60, above: sheet ? 28 : 42, below: 0 }] : []),
+      ...layout.flatMap(({ name, x }) => tops.has(name) ? [{ x, y: tops.get(name)!, side: sheet ? 42 : 60, above: sheet ? 28 : 42, below: 0 }] : []),
     ];
   }, [layout, sheet]);
   /* The overview holds everything, unless that would make it too small to tell one figure from another. */
   const home = useMemo(() => {
     const over = sheet ? [...blocked.slice(0, 2), new DOMRect(0, height - 58, width, 58)] : blocked;
     const centre = { x: free.right / 2, y: (sheet ? 215 : 0) / 2 + (height - 60) / 2 };
-    const least = Math.min(levels.overview, sheet ? 0.2 : 0.17);
+    const least = Math.min(levels.overview, sheet ? 0.19 : 0.17);
     const whole = fitView(framed(places), { width, height }, over, { pad: sheet ? 4 : 8, min: least, max: levels.overview, centre });
-    if (whole.zoom > least * 1.03 || !places.length) return whole;
+    if (whole.zoom > least || !places.length) return whole;
     const left = Math.min(...places.map(({ x }) => x)), right = Math.max(...places.map(({ x }) => x)), top = Math.min(...places.map(({ y }) => y));
     return viewAt({ x: (left + right) / 2, y: top - 190 }, { x: free.right / 2, y: sheet ? 215 : 60 }, least, { width, height });
     // The overview is framed for the closed sheet: opening it does not shrink the sky.
@@ -319,6 +319,10 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
             {seen.map((place) => (
               <ArtifactMapFigure key={place.id} place={place} zoom={view.zoom} detail={detail} quiet={level > 0 && Boolean(focusedId) && place.id !== focusedId}
                 selected={place.id === focusedId ? focusedKey : undefined} />
+            ))}
+            {detail === 0 && seen.map(({ id, x, y, shape: { ink, stars: [main] } }, index) => main && (
+              <span key={id} aria-hidden="true" className="noesis-artifact-map__breath"
+                style={{ left: (x + main.x) * view.zoom, top: (y + main.y) * view.zoom, ['--ink' as string]: ink, ['--tw' as string]: `${5 + (index % 5) * 0.7}s` }} />
             ))}
             {seen.map((place) => !(level > 0 && place.id === focusedId) && (
               <button key={place.id} type="button" className="noesis-artifact-map__hit" data-artifact={place.id}

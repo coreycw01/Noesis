@@ -46,19 +46,19 @@ export const ArtifactMapMarks = memo(function ArtifactMapMarks({ marks, artifact
 
   return (
     <>
-      {marks.skies.map(({ name, count, left, top, width }) => (
+      {marks.skies.map(({ name, count, short, left, top, width }) => (
         <button key={name} type="button" className="noesis-artifact-map__sky" data-sky={name} aria-pressed={focusedSky === name}
           aria-label={`${name} sky, ${count} ${count === 1 ? 'Artifact' : 'Artifacts'}`} style={{ left, top, width, opacity: 1 - detail }}>
-          {name}<small>{count}</small>
+          {name}{!short && <small>{count}</small>}
         </button>
       ))}
       {marks.titles.map(({ id, lines, count, left, top, width }) => (
-        <span key={id} className="noesis-artifact-map__title" aria-hidden="true" data-artifact={id} style={{ left, top, width }}>{spaced(lines)}<small>{count}</small></span>
+        <span key={id} className="noesis-artifact-map__title" aria-hidden="true" data-artifact={id} style={{ left, top, width }}>{spaced(lines)}{count && <small>{count}</small>}</span>
       ))}
       {marks.icons.map(({ id, star, left, top, size, selected, quiet, missing, label }) => (
         <span key={`${id}|${star.key}`} className="noesis-artifact-map__icon" aria-hidden="true" title={label}
           data-artifact={id} data-star={star.key} data-main={star.main ? 'true' : undefined} data-selected={selected ? 'true' : undefined}
-          data-quiet={quiet ? 'true' : undefined} data-missing={missing ? 'true' : undefined}
+          data-quiet={quiet ? 'true' : undefined} data-missing={missing ? 'true' : undefined} data-dot={size < 13 ? 'true' : undefined}
           style={{ left, top, width: size, height: size, opacity: quiet ? detail * 0.45 : detail, ...ink(id) }}>
           {size >= 13 && <ArtifactRecordIcon kind={star.kind} size={Math.round(size * 0.54)} />}
         </span>

@@ -82,7 +82,7 @@ export interface ConstellationLayout {
 }
 
 /* The ground one Artifact stands on: a figure of 380 units with its name below. */
-const CELL = { width: 408, height: 490 };
+const CELL = { width: 430, height: 490 };
 /* Kept free around the figures of a sky, with room above for its name. */
 const EDGE = { side: 4, top: 70 };
 const GAP = 30;
@@ -97,7 +97,8 @@ const chunk = <T,>(items: readonly T[], size: number) => Array.from({ length: Ma
  */
 export function layoutConstellations(groups: readonly { name: string; ids: readonly string[] }[], aspect = 1.6, phone = false): ConstellationLayout[] {
   if (!groups.length) return [];
-  const cell = phone ? { width: CELL.width, height: CELL.height + 70 } : CELL;
+  const cell = phone ? { width: 466, height: 615 } : CELL;
+  const gap = phone ? GAP : GAP * 5;
   const skies = groups.map(({ name, ids }) => {
     const columns = Math.min(ids.length, Math.ceil(Math.sqrt(ids.length * aspect * cell.height / cell.width)));
     const rows = chunk(ids, columns);
@@ -117,15 +118,15 @@ export function layoutConstellations(groups: readonly { name: string; ids: reado
     const rows: { width: number; height: number; skies: typeof skies }[] = [];
     for (const sky of skies) {
       const row = rows.at(-1);
-      if (row && row.width + GAP + sky.width <= limit) {
-        row.width += GAP + sky.width; row.height = Math.max(row.height, sky.height); row.skies.push(sky);
+      if (row && row.width + gap + sky.width <= limit) {
+        row.width += gap + sky.width; row.height = Math.max(row.height, sky.height); row.skies.push(sky);
       } else rows.push({ width: sky.width, height: sky.height, skies: [sky] });
     }
     const width = Math.max(...rows.map((row) => row.width));
     const height = rows.reduce((sum, row) => sum + row.height, GAP * (rows.length - 1));
     return { rows, height, size: Math.max(width / aspect, height) };
   };
-  const limits = skies.map((_, index) => skies.slice(0, index + 1).reduce((sum, { width }) => sum + width + GAP, -GAP));
+  const limits = skies.map((_, index) => skies.slice(0, index + 1).reduce((sum, { width }) => sum + width + gap, -gap));
   const best = [...limits, ...skies.map(({ width }) => width)].map(pack).reduce((a, b) => b.size < a.size ? b : a);
   let top = -best.height / 2;
   return best.rows.flatMap((row) => {
@@ -134,7 +135,7 @@ export function layoutConstellations(groups: readonly { name: string; ids: reado
     top += row.height + GAP;
     return row.skies.map((sky) => {
       const x = left + sky.width / 2;
-      left += sky.width + GAP;
+      left += sky.width + gap;
       return { ...sky, x, y: middle, members: sky.members.map((member) => ({ id: member.id, x: member.x + x, y: member.y + middle })) };
     });
   });
