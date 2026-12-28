@@ -67,6 +67,116 @@ async function publicHtml(path) {
   assert.match(response.headers.get('cache-control') ?? '', /\bno-store\b/);
   return response.text();
 }
+/* A shared Artifact figure, read raw as a signed-out visitor gets it: the API's
+   answer and the page's HTML with the data inside it. Everything private is
+   named SECRET, down to the IDs. */
+async function sharedFigures({ owner, outsider, user, put, share, browse }) {
+  const secret = /SECRET/;
+  const inquiry = { type: 'inquiry', id: 'SECRET-inquiry' }, position = { type: 'position', id: 'SECRET-position' };
+  const open = concept('figure-idea'), essay = work('figure-essay'), kept = concept('SECRET-concept');
+  await Promise.all([
+    user.collection('concepts').doc(open.id).set({ name: 'Open idea', description: 'Open definition.', rationale: 'SECRET rationale' }),
+    user.collection('drafts').doc(essay.id).set({ title: 'Open essay', status: 'published', finalContent: '<p>Open words</p>', draftContent: 'SECRET draft' }),
+    user.collection('concepts').doc(kept.id).set({ name: 'SECRET concept', description: 'SECRET definition' }),
+    user.collection('questions').doc(inquiry.id).set({ text: 'SECRET question', answer: 'SECRET answer' }),
+    user.collection('vault').doc(position.id).set({ title: 'SECRET position', statement: 'SECRET statement' }),
+    user.collection('media').doc('SECRET-late').set({ title: 'SECRET source' }),
+  ]);
+  const records = [inquiry, open, position, essay, kept];
+  const input = {
+    id: 'SECRET-artifact', expectedRevision: null, title: 'A figure to send',
+    nodes: records.map((record, index) => ({ record, position: { x: 10 + index * 7, y: 31 } })),
+    links: [[open, essay], [open, inquiry], [inquiry, position]].map(([from, to], index) => ({ id: `SECRET-link-${index}`, from: key(from), to: key(to), explanation: `SECRET reason ${index}` })),
+    look: { figure: 'key', ink: 'wine', mainStar: key(inquiry), frame: 'ring' },
+  };
+  await put('artifacts', input);
+  const publication = (figure) => ({ kind: 'artifact', artifactId: input.id, profileSlug: null, figure, records: [open, essay], linkIds: input.links.map(({ id }) => id) });
+  const id = `artifact-${input.id}`;
+  const publish = async (figure, expectedRevision) => {
+    const { result: preview } = await share({ action: 'preview', publication: publication(figure) });
+    return (await share({ action: 'publish', id, expectedRevision, publication: publication(figure), confirmation: preview.confirmation })).result;
+  };
+  /* Both ways in, searched as text. */
+  const visit = async (token) => {
+    const [{ result }, html] = await Promise.all([browse(token), publicHtml(`/share/${token}/`)]);
+    assert.doesNotMatch(JSON.stringify(result), secret);
+    assert.doesNotMatch(html, secret);
+    assert.ok(!html.includes(owner.uid), 'The owner\'s ID reached a visitor.');
+    return { result, html };
+  };
+  const whole = await publish('whole', null);
+  let seen = await visit(whole.token);
+  assert.equal(seen.result.figure.parts.length, 5);
+  assert.match(seen.result.figure.mainKey, /^private-\d+$/);
+  assert.equal(seen.result.links.length, 1);
+  assert.match(seen.html, /Private records/);
+  assert.match(seen.html, /Open idea/);
+  assert.match(await publicHtml(`/share/${whole.token}/?record=${encodeURIComponent(key(open))}`), /Open definition\./);
+
+  // Asked for directly, by its real key and by its anonymous one.
+  const anonymous = seen.result.figure.parts.map((part) => part.key).filter((part) => part.startsWith('private-'));
+  assert.equal(anonymous.length, 3);
+  for (const asked of [...[inquiry, position, kept].map(key), ...anonymous]) {
+    const { error, code, result } = await browse(whole.token, 404, asked);
+    assert.deepEqual([error, code, result], ['This share is unavailable.', 'share_unavailable', undefined]);
+    const html = await publicHtml(`/share/${whole.token}/?record=${encodeURIComponent(asked)}`);
+    assert.match(html, /Shared view unavailable/);
+    // The address the visitor typed may be repeated to them; what it names may not be.
+    assert.doesNotMatch(html, /SECRET (concept|definition|question|answer|position|statement|reason)/);
+  }
+
+  // Someone else can neither publish, replace nor stop it.
+  const other = (body, status) => request('product/sharing/', status, { token: outsider.token, method: 'POST', input: body });
+  await other({ action: 'preview', publication: publication('whole') }, 404);
+  await other({ action: 'publish', id, publication: publication('whole'), confirmation: '0'.repeat(64), expectedRevision: null }, 404);
+  await other({ action: 'publish', id, publication: publication('whole'), confirmation: '0'.repeat(64), expectedRevision: whole.revision }, 409);
+  await other({ action: 'revoke', id, expectedRevision: whole.revision }, 200);
+  await request('product/sharing/', 401, { method: 'POST', input: { action: 'revoke', id, expectedRevision: whole.revision } });
+  assert.deepEqual((await request(`product/sharing/?id=${id}`, 200, { token: outsider.token })).result, []);
+  assert.equal((await request(`product/sharing/?id=${id}`, 200, { token: owner.token })).result[0].token, whole.token);
+  await request('product/sharing/?id=a%2Fb', 400, { token: owner.token });
+  await visit(whole.token);
+
+  // A private record added later is one more anonymous part.
+  await put('artifacts', { ...input, expectedRevision: 1, nodes: [...input.nodes, { record: { type: 'source', id: 'SECRET-late' }, position: { x: 80, y: 80 } }] });
+  seen = await visit(whole.token);
+  assert.equal(seen.result.figure.parts.length, 6);
+
+  // Taken back by the owner, a record that could be read becomes a private part.
+  await share({ action: 'hide', record: open, hidden: true });
+  seen = await visit(whole.token);
+  assert.deepEqual([seen.result.records.map((record) => record.id), seen.result.figure.parts.length, seen.result.links], [[essay.id], 6, []]);
+  assert.doesNotMatch(seen.html + JSON.stringify(seen.result), /Open idea|Open definition|figure-idea/);
+  await browse(whole.token, 404, key(open));
+  await user.collection('drafts').doc(essay.id).update({ status: 'drafting' });
+  seen = await visit(whole.token);
+  assert.deepEqual([seen.result.records, seen.result.figure.parts.length], [[], 6]);
+  assert.doesNotMatch(seen.html + JSON.stringify(seen.result), /Open essay|figure-essay/);
+  await share({ action: 'hide', record: open, hidden: false });
+  await user.collection('drafts').doc(essay.id).update({ status: 'published' });
+
+  // Public records only: no sign that there are others.
+  const only = await publish('public', whole.revision);
+  assert.equal(only.token, whole.token);
+  seen = await visit(only.token);
+  assert.deepEqual(seen.result.figure.parts, [{ key: key(open), kind: 'concept', degree: 1 }, { key: key(essay), kind: 'work', degree: 1 }]);
+  assert.equal(seen.result.figure.mainKey, undefined);
+  assert.doesNotMatch(seen.html + JSON.stringify(seen.result), /private-\d|private (record|concept|inquir|position)/i);
+
+  // A link stored before figures were shared still opens on the old map.
+  const { figure: _absent, ...before } = publication('public');
+  await user.collection('productShares').doc(id).update({ publication: before });
+  const { result: old } = await browse(only.token);
+  assert.equal(old.figure, undefined);
+  assert.deepEqual(old.records.map(({ x, y }) => [x, y]), [[17, 31], [31, 31]]);
+  assert.match(await publicHtml(`/share/${only.token}/`), /Scrollable map of published records/);
+
+  await share({ action: 'revoke', id, expectedRevision: only.revision });
+  await browse(only.token, 404);
+  await browse(only.token, 404, key(open));
+  assert.match(await publicHtml(`/share/${only.token}/`), /Shared view unavailable/);
+}
+
 const server = process.argv.includes('--serve') ? spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', port], {
   env: { ...process.env, NEXT_PUBLIC_FIREBASE_PROJECT_ID: projectId, NOESIS_REQUIRE_APP_CHECK: 'false' }, stdio: 'inherit',
 }) : undefined;
@@ -198,6 +308,7 @@ try {
   assert.match(await publicHtml(`/share/${region.token}/`), /Shared view unavailable/);
   await share({ action: 'revoke', id: artifact.id, expectedRevision: artifactWithExplanation.revision });
   await browse(artifact.token, 404);
+  await sharedFigures({ owner, outsider, user, put, share, browse });
   for (const { token, method, values } of [
     { token: outsider.token, method: 'GET', values: ['users', owner.uid, 'artifacts', 'agency'] },
     { token: owner.token, method: 'PATCH', values: ['users', owner.uid, 'artifacts', 'agency'] },
@@ -210,7 +321,7 @@ try {
     });
     assert.equal(response.status, 403);
   }
-  console.log('Product backend smoke passed for authenticated persistence, profile approval, scoped visitor data, and revocation.');
+  console.log('Product backend smoke passed for authenticated persistence, profile approval, scoped visitor data, shared figures, and revocation.');
 } finally {
   try {
     for (const uid of accounts) {

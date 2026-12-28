@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { ArtifactFigure, ArtifactFigureLinks } from '@/components/Artifacts/ArtifactFigure';
 import { artifactKindPlural } from './artifact-editing';
-import { FIGURE_NAMES, type ArtifactFigureShape } from './artifact-figure';
+import { FIGURE_NAMES, figureExtent, type ArtifactFigureShape } from './artifact-figure';
 import { cos, dice, PI, sin } from './artifact-figures/pen';
 import { artifactTitle, countOf } from './artifact-map-records';
 import { fitText, posterWords, readsLeft, type PosterFont } from './artifact-poster-text';
@@ -131,15 +131,6 @@ function ringMarkup() {
     + `<path d="${ticks(1, 202, 204, 5)}" stroke-width=".3" stroke-opacity=".6"/><path d="${ticks(5, 202, 206, 15)}" stroke-width=".45" stroke-opacity=".8"/><path d="${ticks(15, 202, 208)}" stroke-width=".7"/>`;
 }
 
-/* Where the drawing really reaches. The box it is drawn in is seldom full, and
-   on a poster the figure should fill its room. Paths hold only M, L, C, Q and Z,
-   so every pair of numbers is a point the line stays near. */
-function extent({ faint, lit, stars }: ArtifactFigureShape) {
-  const xs = stars.map(({ x }) => x), ys = stars.map(({ y }) => y);
-  for (const { d } of [...faint, ...lit]) (d.match(/-?[\d.]+/g) ?? []).forEach((value, index) => (index % 2 ? ys : xs).push(Number(value)));
-  return { left: Math.min(...xs) - 6, right: Math.max(...xs) + 6, top: Math.min(...ys) - 6, bottom: Math.max(...ys) + 6 };
-}
-
 export function artifactPoster({ title, shape, links, tally, frame, seed, fontCss }: {
   title: string; shape: ArtifactFigureShape; links: readonly Pick<ArtifactLink, 'id' | 'from' | 'to'>[]; tally: string; frame: ArtifactFrame; seed: string; fontCss: string;
 }): string {
@@ -157,7 +148,7 @@ export function artifactPoster({ title, shape, links, tally, frame, seed, fontCs
      editor shows it; otherwise it is as large as the room allows. */
   const ring = frame === 'ring';
   const ceiling = frame === 'double' ? 84 : 58, floor = top - 34;
-  const box = ring ? { left: -210, right: 210, top: -210, bottom: 210 } : extent(shape);
+  const box = ring ? { left: -210, right: 210, top: -210, bottom: 210 } : figureExtent(shape);
   const scale = at(Math.min((floor - ceiling) / (box.bottom - box.top), 900 / (box.right - box.left), 2.7));
   const centre = at((ceiling + floor) / 2);
   const x0 = at(MIDDLE - (box.left + box.right) / 2 * scale), y0 = at(centre - (box.top + box.bottom) / 2 * scale);

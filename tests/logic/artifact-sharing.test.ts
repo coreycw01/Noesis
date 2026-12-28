@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ARTIFACT_FIGURES, artifactFigure, figureSeed, growFigure } from '../../src/lib/artifact-figure';
 import {
-  artifactPublication, artifactShareId, connectionsNote, previewWithoutServer, privateNote, shareableRecords, sharedConnections, sharingChoices,
+  artifactPublication, artifactShareId, connectionsNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
 } from '../../src/lib/artifact-sharing';
 import type { MapRecord } from '../../src/lib/artifact-map-records';
 import { artifactRecordKey, type Artifact, type ArtifactLink, type ArtifactNode, type ArtifactRecordType } from '../../src/lib/artifacts';
@@ -180,6 +180,15 @@ test('an existing link opens with its own choices, and an old one stays public o
   assert.deepEqual([edited.figure, edited.explained.size], ['whole', 0]);
   const fresh = sharingChoices(undefined, artifact);
   assert.deepEqual([fresh.figure, fresh.ticked.size, fresh.explained.size], ['whole', 0, 0]);
+});
+
+test('a saved link is up to date only when every choice is the same', () => {
+  const sent = artifactPublication({ artifact, records, ticked: new Set([keyOf(idea)]), explained: new Set(), figure: 'public', profileSlug: null });
+  const { records: chosen, ...rest } = sent;
+  assert.equal(samePublication({ records: chosen.map(({ id, type }) => ({ id, type })), ...rest }, sent), true);
+  assert.equal(samePublication({ ...sent, figure: 'whole' }, sent), false);
+  // An old link has no figure setting, so it can always be updated to one that has.
+  assert.equal(samePublication({ ...sent, figure: undefined }, sent), false);
 });
 
 test('the demo preview is what the server would send', () => {

@@ -17,7 +17,7 @@ export type MapPlace = MapArtifact & {
 /* Weights move in small steps, so zooming does not redraw every line each frame. */
 const step = (value: number, low: number, high: number) => 2 ** (Math.round(Math.log2(Math.max(low, Math.min(high, value))) * 5) / 5);
 const starWeight = (zoom: number) => step(0.8 / zoom, 0.8, 4);
-const lineWeight = (zoom: number) => step((1.15 / zoom) ** 0.75, 0.25, 1.5);
+export const lineWeight = (zoom: number) => step((1.15 / zoom) ** 0.75, 0.25, 1.5);
 
 const Stars = memo(function Stars({ shape, weight }: { shape: ArtifactFigureShape; weight: number }) {
   return <ArtifactFigure shape={shape} detail="stars" weight={weight} />;

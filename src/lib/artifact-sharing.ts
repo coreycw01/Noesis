@@ -1,8 +1,8 @@
-import { artifactKindPlural } from './artifact-editing';
-import type { FigurePart } from './artifact-figure';
-import { countOf, type MapRecord } from './artifact-map-records';
-import { ARTIFACT_EXPLANATION_LIMIT, artifactRecordKey, artifactRecordKind, type Artifact, type ArtifactLink, type ArtifactRecordType } from './artifacts';
-import { artifactProjection, isPrivatePart, type Publication, type PublicProjection, type PublicSelection, type VisiblePoint } from './product-sharing';
+import { kindCounts } from './artifact-editing';
+import { isPrivatePart, type FigurePart } from './artifact-figure';
+import type { MapRecord } from './artifact-map-records';
+import { ARTIFACT_EXPLANATION_LIMIT, artifactRecordKey, type Artifact, type ArtifactLink } from './artifacts';
+import { artifactProjection, type Publication, type PublicProjection, type PublicSelection, type VisiblePoint } from './product-sharing';
 import { sha256Hex } from './sha256';
 
 /* What the Link tab offers, sends and says. The server decides what a visitor
@@ -63,14 +63,11 @@ export function sharingChoices(saved: ArtifactPublication | undefined, { links }
   };
 }
 
-const KINDS: readonly ArtifactRecordType[] = ['concept', 'position', 'inquiry', 'practice', 'source', 'work', 'annotation'];
-const listed = (parts: readonly string[]) => parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? '';
-/** "3 Positions and 1 Inquiry", with a word before each kind if one is given. */
-export function kindCounts(parts: readonly Pick<FigurePart, 'kind'>[], word = '') {
-  return listed(KINDS.flatMap((kind) => {
-    const count = parts.filter((part) => part.kind === kind).length;
-    return count ? [countOf(count, word + artifactRecordKind[kind], word + artifactKindPlural[kind])] : [];
-  }));
+/** Whether a saved link already says all this. The database may give fields back in another order. */
+export function samePublication(a: ArtifactPublication, b: ArtifactPublication) {
+  const told = ({ figure, profileSlug, records, linkIds, explanations = [] }: ArtifactPublication) =>
+    JSON.stringify([figure, profileSlug, records.map(({ type, id }) => [type, id]), linkIds, explanations.map(({ id, text }) => [id, text])]);
+  return told(a) === told(b);
 }
 
 /** What a visitor can tell about the private records in a figure. Nothing when there are none. */

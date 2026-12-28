@@ -1,4 +1,4 @@
-import { ARTIFACT_FIGURES, commonKind, FIGURE_NAMES, FIGURE_PART_NAMES, suggestedFigure, type ArtifactFigureId } from './artifact-figure';
+import { ARTIFACT_FIGURES, commonKind, FIGURE_NAMES, FIGURE_PART_NAMES, suggestedFigure, type ArtifactFigureId, type FigurePart } from './artifact-figure';
 import { countOf } from './artifact-map-records';
 import {
   ARTIFACT_FRAMES, ARTIFACT_LINK_LIMIT, artifactLinkKey, artifactLookChange, artifactRecordKind,
@@ -30,6 +30,16 @@ export const artifactKindPlural: Record<ArtifactRecordType, string> = {
   concept: 'Concepts', inquiry: 'Inquiries', position: 'Positions', practice: 'Praxis',
   work: 'Works', source: 'Sources', annotation: 'Annotations',
 };
+
+const KINDS: readonly ArtifactRecordType[] = ['concept', 'position', 'inquiry', 'practice', 'source', 'work', 'annotation'];
+const listed = (parts: readonly string[]) => parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? '';
+/** "3 Positions and 1 Inquiry", with a word before each kind if one is given. */
+export function kindCounts(parts: readonly Pick<FigurePart, 'kind'>[], word = '') {
+  return listed(KINDS.flatMap((kind) => {
+    const count = parts.filter((part) => part.kind === kind).length;
+    return count ? [countOf(count, word + artifactRecordKind[kind], word + artifactKindPlural[kind])] : [];
+  }));
+}
 
 const withArticle = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 

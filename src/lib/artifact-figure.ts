@@ -28,6 +28,8 @@ const FIGURE_TONES: Record<ArtifactRecordType, string> = {
 const FIGURE_GOLD = '#c4a66e';
 
 export interface FigurePart { key: string; kind: ArtifactRecordType; degree: number }
+/** Whether a shared figure's part stands for a record its visitors may not read. */
+export const isPrivatePart = ({ key }: Pick<FigurePart, 'key'>) => key.startsWith('private-');
 export interface FigureStar { key: string; kind: ArtifactRecordType; x: number; y: number; main: boolean; rank: number }
 
 /** Drawn in a box from -190 to 190. */
@@ -122,4 +124,13 @@ export function figureRecipe({ id, nodes, links, look }: Drawable): FigureRecipe
     bold: look?.line === 'organic',
     mainKey: look?.mainStar,
   };
+}
+
+/* Where the drawing really reaches. The box it is drawn in is seldom full, and
+   on a poster or a visitor's page the figure should fill its room. Paths hold only M, L, C, Q and Z,
+   so every pair of numbers is a point the line stays near. */
+export function figureExtent({ faint, lit, stars }: ArtifactFigureShape) {
+  const xs = stars.map(({ x }) => x), ys = stars.map(({ y }) => y);
+  for (const { d } of [...faint, ...lit]) (d.match(/-?[\d.]+/g) ?? []).forEach((value, index) => (index % 2 ? ys : xs).push(Number(value)));
+  return { left: Math.min(...xs) - 6, right: Math.max(...xs) + 6, top: Math.min(...ys) - 6, bottom: Math.max(...ys) + 6 };
 }

@@ -4,8 +4,10 @@ import { Capacitor } from '@capacitor/core';
 import { Download, RotateCcw } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArtifactFigure } from '@/components/Artifacts/ArtifactFigure';
+import { ArtifactLinkTab } from '@/components/Artifacts/ArtifactLinkTab';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FIGURE_NAMES } from '@/lib/artifact-figure';
 import { FIGURE_REACH } from '@/lib/artifact-map-fit';
 import { artifactTitle, countOf, figureOf, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
@@ -69,7 +71,7 @@ function Poster({ artifact }: { artifact: ShareableArtifact }) {
       </div>
       <div className="flex min-w-0 flex-col gap-3 text-sm md:justify-center">
         <p className="font-headline text-2xl font-semibold italic leading-tight [overflow-wrap:anywhere] max-md:hidden">{title}</p>
-        <p className="text-muted-foreground">It shows the name, the figure and how many records of each kind. It never shows what your records say.</p>
+        <p className="text-muted-foreground">It shows the name, the figure, how many records of each kind, and which are connected. It never shows what the records or connections say.</p>
         <p className="text-muted-foreground max-md:hidden">To change the figure, ink or frame, edit the Artifact.</p>
         {failed && <p role="alert" className="text-destructive">{failed}</p>}
         {failed ? (
@@ -84,7 +86,7 @@ function Poster({ artifact }: { artifact: ShareableArtifact }) {
 }
 
 /* Sharing an Artifact. Without one, it first asks which. */
-export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, busy, opener, onClose }: {
+export function ArtifactSharePanel({ artifact, records, canPublish, choices, onChoose, onLoadMore, busy, opener, onClose }: {
   artifact?: ShareableArtifact;
   records: ReadonlyMap<string, MapRecord>;
   canPublish: boolean;
@@ -98,6 +100,9 @@ export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, bu
   onClose: () => void;
 }) {
   const [problem, setProblem] = useState('');
+  const [tab, setTab] = useState('poster');
+  // Once opened, the link's choices are kept while the poster is looked at.
+  const [linked, setLinked] = useState(false);
   async function loadMore() {
     if (!onLoadMore || busy) return;
     setProblem('');
@@ -105,13 +110,22 @@ export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, bu
   }
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] max-w-3xl overflow-y-auto"
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] max-w-4xl overflow-y-auto"
         onCloseAutoFocus={(event) => { event.preventDefault(); opener.focus({ preventScroll: true }); }}>
         <DialogHeader>
           <DialogTitle className="!text-left">{artifact ? 'Share this Artifact' : 'Share an Artifact'}</DialogTitle>
-          <DialogDescription>{artifact ? 'Save it as a poster.' : 'Choose which one.'}</DialogDescription>
+          <DialogDescription>{artifact ? 'Save it as a poster, or send a link.' : 'Choose which one.'}</DialogDescription>
         </DialogHeader>
-        {artifact ? <Poster key={artifact.id} artifact={artifact} /> : (
+        {artifact ? (
+          <Tabs key={artifact.id} value={tab} onValueChange={(next) => { setTab(next); if (next === 'link') setLinked(true); }} className="min-w-0">
+            <TabsList aria-label="Ways to share" className="mb-2 max-sm:h-12">
+              <TabsTrigger value="poster" className="max-sm:min-h-10">Poster</TabsTrigger>
+              <TabsTrigger value="link" className="max-sm:min-h-10">Link</TabsTrigger>
+            </TabsList>
+            <TabsContent value="poster" forceMount className="data-[state=inactive]:hidden"><Poster artifact={artifact} /></TabsContent>
+            <TabsContent value="link" forceMount={linked || undefined} className="data-[state=inactive]:hidden"><ArtifactLinkTab artifact={artifact} records={records} canPublish={canPublish} /></TabsContent>
+          </Tabs>
+        ) : (
           <>
             <ul aria-label="Your Artifacts" className="grid min-w-0 gap-1 sm:grid-cols-2">
               {choices.map(({ id, title, shape }) => (

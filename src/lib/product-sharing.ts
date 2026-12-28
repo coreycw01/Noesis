@@ -66,8 +66,6 @@ export function publicViewport(points: PublicPoint[]) {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
-export const isPrivatePart = ({ key }: Pick<FigurePart, 'key'>) => key.startsWith('private-');
-
 /* One kind after another, always in this order. Within a kind the order they
    were added in decides which feather or sail is whose, so the drawing shows it
    already; how the kinds were mixed as they were added is not in the drawing. */
