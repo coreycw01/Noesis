@@ -6,7 +6,7 @@ import { cssColor } from '@/lib/css-color';
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { atlasFocusPan } from './atlas-keyboard-focus';
-import { CalendarRange, FlaskConical, HelpCircle, Link2, Maximize, Minimize, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarRange, FlaskConical, HelpCircle, Link2, Maximize, Minimize, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { normalizePositionConfidence } from '@/lib/workflow-integrity';
@@ -36,6 +36,7 @@ import { AtlasReviewQueue } from '@/components/Atlas/AtlasReviewQueue';
 import { AtlasTerritoryView } from '@/components/Atlas/AtlasTerritoryView';
 import { AtlasTensionsBoard } from '@/components/Atlas/AtlasTensionsBoard';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { MapPageFrame, MapPageMap, MapPageScroll } from '@/components/shared/MapPageFrame';
 import { SourceLinker } from '@/components/SourceLinker';
 import type {
   AtlasAutoLinkFilters,
@@ -62,7 +63,6 @@ import type {
 import { conceptKey, conceptRelated, today, uid as makeId } from '@/lib/readex';
 import { countAtlasConceptTags } from './atlas-tag-counts';
 import { cn } from '@/lib/utils';
-import { PageHeader } from '@/components/shared/PageHeader';
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { uploadPrivateAsset } from '@/lib/storage-assets';
 import { usePrivateAssetUrl } from '@/hooks/use-private-asset-url';
@@ -2537,155 +2537,131 @@ export function ConceptAtlas({
   const mapSearchResults = mode === 'auto' && search.trim()
     ? concepts.filter(concept => atlasNodeTimelineState(concept.dateCreated, timelineWindow) !== 'unborn' &&
       `${concept.name} ${(concept.aliases || []).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8) : [];
-  const pickMapSearchResult = (concept: Concept) => {
-    setAtlasFocus({ id: concept.id }); setSearch('');
+  const pickMapSearchResult = (id: string) => {
+    setAtlasFocus({ id }); setSearch('');
   };
 
   return (
-    <div data-noesis-identity="network" data-atlas-section={atlasSection} data-noesis-scroll-region onKeyDown={(event) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
-      if (quickLinkSource) clearQuickLinkMode();
-      else if (isPanelOpen) closeNodeInspector();
-      else if (isFullScreen) {
-        setIsFullScreen(false);
-        fullScreenButtonRef.current?.focus({ preventScroll: true });
-      } else return;
-      event.preventDefault();
-      event.stopPropagation();
-    }} className={cn(
-      "relative flex w-full min-h-0 flex-col bg-background font-body",
-      isFullScreen ? "fixed inset-0 z-50 overflow-hidden" : "flex-1 overflow-y-auto md:h-full md:overflow-hidden"
-    )}>
-      {/* The Atlas used to hand-roll its header: a 24px h1 where every other
-          page has the shared one, no route label, and data-stage-tone pinned
-          to "integrate" — the Review violet — while the page around it was
-          blue. The skin already carried a compact [data-atlas-section="map"]
-          treatment for .noesis-page-header, which matched nothing, because
-          this page never rendered one. It does now, so the map keeps its room
-          (display-size title, description hidden) and the page names itself
-          the way every other page does. */}
-      {!isFullScreen && (
-        <PageHeader title="Atlas" className="noesis-gutter shrink-0" actions={shareAction}
-          description="Every concept you have defined, placed as ground you can walk: regions far out, islands closer in, records as landmarks.">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <WorkspaceTabs value={atlasSection} onChange={setAtlasSection} label="Atlas views" items={[
-              { id: 'map', label: 'Map' },
-              { id: 'territory', label: 'Regions', count: newRegionIds.length || undefined },
-              { id: 'connections', label: 'Connections' },
-              { id: 'review', label: 'Review' },
-            ]} />
-            {atlasSection === 'map' && <>
-              <div className="relative min-w-28 flex-1 sm:max-w-64">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input aria-label="Search map" placeholder="Search map…" value={search} onChange={event => setSearch(event.target.value)}
-                  onKeyDown={event => { if (event.key === 'Enter' && mapSearchResults[0]) { event.preventDefault(); pickMapSearchResult(mapSearchResults[0]); } }}
-                  className="min-h-10 w-full pl-9" />
-                {mode === 'auto' && search.trim() && <div className="absolute inset-x-0 top-full z-[55] mt-1 grid max-h-64 overflow-y-auto rounded-[var(--card-radius)] border border-border bg-card p-1 shadow-md">
-                  {mapSearchResults.length ? mapSearchResults.map(concept => <button type="button" key={concept.id} className="min-h-10 break-words px-2 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" onClick={() => pickMapSearchResult(concept)}>{concept.name}</button>) : <p className="p-2 text-sm text-muted-foreground">No concepts found.</p>}
-                </div>}
-              </div>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild><Button variant="outline" className="min-h-10 shrink-0"><SlidersHorizontal className="size-4" />Map tools</Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" collisionPadding={12} scrollable className="w-64">
-                  <DropdownMenuLabel>Map source</DropdownMenuLabel>
-                  <DropdownMenuCheckboxItem checked={mode === 'auto'} onSelect={() => setMode('auto')}>Auto Map</DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem checked={mode === 'custom'} onSelect={() => setMode('custom')}>Custom Maps</DropdownMenuCheckboxItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setIsAddOpen(true)}><Plus className="size-4" /> New concept</DropdownMenuItem>
-                  <DropdownMenuCheckboxItem checked={!!timelineWindow} onCheckedChange={() => setTimelineWindow(current => current ? null : { from: Math.max(timelineBounds.start, timelineBounds.end - 30 * 86400000), asOf: timelineBounds.end })}><CalendarRange className="size-4" /> Timeline replay</DropdownMenuCheckboxItem>
-                  {mode === 'custom' && <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Custom maps</DropdownMenuLabel>
-                    {atlasMaps.map(map => <DropdownMenuCheckboxItem key={map.id} checked={map.id === activeMap?.id} onSelect={() => setActiveMapId(map.id)}>{map.title}</DropdownMenuCheckboxItem>)}
-                    <DropdownMenuItem onSelect={() => setIsMapOpen(true)}>New map</DropdownMenuItem>
-                    <DropdownMenuItem disabled={!activeMap} onSelect={() => setIsNodeOpen(true)}>Add node</DropdownMenuItem>
-                    <DropdownMenuItem disabled={!activeMap} onSelect={openMapStyle}>Map style</DropdownMenuItem>
-                    {activeMap && <DropdownMenuItem className="text-destructive" onSelect={() => setMapToDelete(activeMap)}>Delete map</DropdownMenuItem>}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>View</DropdownMenuLabel>
-                    {(['core', 'conflict', 'evidence', 'practice', 'evolution', 'full'] as const).map(value =>
-                      <DropdownMenuCheckboxItem className="capitalize" key={value} checked={viewMode === value} onCheckedChange={() => setViewMode(value)}>{value}</DropdownMenuCheckboxItem>)}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Connection strength</DropdownMenuLabel>
-                    {(['strong', 'moderate', 'all'] as const).map(value => <DropdownMenuCheckboxItem key={value} checked={autoConnectionFocus === value} onCheckedChange={() => setAutoConnectionFocus(value)}>{value === 'all' ? 'All connections' : value === 'strong' ? 'Strong only' : 'Strong and moderate'}</DropdownMenuCheckboxItem>)}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Relationship types</DropdownMenuLabel>
-                    <DropdownMenuCheckboxItem checked={relationshipFilterMode === 'recommended'} onCheckedChange={() => setRelationshipFilterMode('recommended')}>Recommended</DropdownMenuCheckboxItem>
-                    <DropdownMenuCheckboxItem checked={relationshipFilterMode === 'all'} onCheckedChange={() => setRelationshipFilterMode('all')}>All relationships</DropdownMenuCheckboxItem>
-                    <DropdownMenuItem onSelect={() => { setRelationshipFilterMode('custom'); setCustomRelationshipTypes([]); }}>Clear relationships</DropdownMenuItem>
-                {atlasRelationshipGroups.map((group) => (
-                  <div key={group.label}>
-                    <DropdownMenuLabel className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/80">{group.label}</DropdownMenuLabel>
-                    {group.types.map((type) => (
-                      <DropdownMenuCheckboxItem
-                        key={type}
-                        checked={
-                          relationshipFilterMode === 'all'
-                            ? true
-                            : relationshipFilterMode === 'recommended'
-                              ? recommendedRelationshipTypes.includes(type)
-                              : customRelationshipTypes.includes(type)
-                        }
-                        onCheckedChange={(checked) => {
-                          setRelationshipFilterMode('custom');
-                          setCustomRelationshipTypes((prev) => (
-                            checked
-                              ? [...new Set([...prev, type])]
-                              : prev.filter((item) => item !== type)
-                          ));
-                        }}
-                        className="noesis-eyebrow"
-                      >
-                        {type.replace(/_/g, ' ')}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                  </div>
-                ))}
-                  </>}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {mode === 'custom' && activeMap && <span className="max-w-52 truncate text-xs text-muted-foreground" title={activeMap.title}>{activeMap.title}</span>}
-            </>}
+    <MapPageFrame title="Atlas" actions={shareAction}
+      description="Every concept you have defined, placed as ground you can walk: regions far out, islands closer in, records as landmarks."
+      section={atlasSection} onSectionChange={setAtlasSection} sectionsLabel="Atlas views" sections={[
+        { id: 'map', label: 'Map' },
+        { id: 'territory', label: 'Regions', count: newRegionIds.length || undefined },
+        { id: 'connections', label: 'Connections' },
+        { id: 'review', label: 'Review' },
+      ]}
+      search={atlasSection === 'map' ? {
+        label: 'Search map', value: search, onChange: setSearch, empty: 'No concepts found.',
+        results: mode === 'auto' ? mapSearchResults.map(({ id, name }) => ({ id, label: name })) : null,
+        onPick: pickMapSearchResult,
+      } : undefined}
+      tools={atlasSection === 'map' ? <>
+          <DropdownMenuLabel>Map source</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem checked={mode === 'auto'} onSelect={() => setMode('auto')}>Auto Map</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked={mode === 'custom'} onSelect={() => setMode('custom')}>Custom Maps</DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setIsAddOpen(true)}><Plus className="size-4" /> New concept</DropdownMenuItem>
+          <DropdownMenuCheckboxItem checked={!!timelineWindow} onCheckedChange={() => setTimelineWindow(current => current ? null : { from: Math.max(timelineBounds.start, timelineBounds.end - 30 * 86400000), asOf: timelineBounds.end })}><CalendarRange className="size-4" /> Timeline replay</DropdownMenuCheckboxItem>
+          {mode === 'custom' && <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Custom maps</DropdownMenuLabel>
+            {atlasMaps.map(map => <DropdownMenuCheckboxItem key={map.id} checked={map.id === activeMap?.id} onSelect={() => setActiveMapId(map.id)}>{map.title}</DropdownMenuCheckboxItem>)}
+            <DropdownMenuItem onSelect={() => setIsMapOpen(true)}>New map</DropdownMenuItem>
+            <DropdownMenuItem disabled={!activeMap} onSelect={() => setIsNodeOpen(true)}>Add node</DropdownMenuItem>
+            <DropdownMenuItem disabled={!activeMap} onSelect={openMapStyle}>Map style</DropdownMenuItem>
+            {activeMap && <DropdownMenuItem className="text-destructive" onSelect={() => setMapToDelete(activeMap)}>Delete map</DropdownMenuItem>}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>View</DropdownMenuLabel>
+            {(['core', 'conflict', 'evidence', 'practice', 'evolution', 'full'] as const).map(value =>
+              <DropdownMenuCheckboxItem className="capitalize" key={value} checked={viewMode === value} onCheckedChange={() => setViewMode(value)}>{value}</DropdownMenuCheckboxItem>)}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Connection strength</DropdownMenuLabel>
+            {(['strong', 'moderate', 'all'] as const).map(value => <DropdownMenuCheckboxItem key={value} checked={autoConnectionFocus === value} onCheckedChange={() => setAutoConnectionFocus(value)}>{value === 'all' ? 'All connections' : value === 'strong' ? 'Strong only' : 'Strong and moderate'}</DropdownMenuCheckboxItem>)}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Relationship types</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem checked={relationshipFilterMode === 'recommended'} onCheckedChange={() => setRelationshipFilterMode('recommended')}>Recommended</DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem checked={relationshipFilterMode === 'all'} onCheckedChange={() => setRelationshipFilterMode('all')}>All relationships</DropdownMenuCheckboxItem>
+            <DropdownMenuItem onSelect={() => { setRelationshipFilterMode('custom'); setCustomRelationshipTypes([]); }}>Clear relationships</DropdownMenuItem>
+        {atlasRelationshipGroups.map((group) => (
+          <div key={group.label}>
+            <DropdownMenuLabel className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground/80">{group.label}</DropdownMenuLabel>
+            {group.types.map((type) => (
+              <DropdownMenuCheckboxItem
+                key={type}
+                checked={
+                  relationshipFilterMode === 'all'
+                    ? true
+                    : relationshipFilterMode === 'recommended'
+                      ? recommendedRelationshipTypes.includes(type)
+                      : customRelationshipTypes.includes(type)
+                }
+                onCheckedChange={(checked) => {
+                  setRelationshipFilterMode('custom');
+                  setCustomRelationshipTypes((prev) => (
+                    checked
+                      ? [...new Set([...prev, type])]
+                      : prev.filter((item) => item !== type)
+                  ));
+                }}
+                className="noesis-eyebrow"
+              >
+                {type.replace(/_/g, ' ')}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
           </div>
-          {atlasSection === 'map' && timelineWindow && <div className="noesis-atlas-timeline" data-open="true">
-              <label className="noesis-atlas-timeline__date">
-                <span>New since</span>
-                <input
-                  type="date"
-                  value={atlasTimelineDayValue(timelineWindow.from)}
-                  min={atlasTimelineDayValue(timelineBounds.start)}
-                  max={atlasTimelineDayValue(timelineWindow.asOf)}
-                  onChange={(event) => {
-                    const value = Date.parse(event.target.value);
-                    if (Number.isFinite(value)) setTimelineWindow((current) => current && { ...current, from: Math.min(value, current.asOf) });
-                  }}
-                />
-              </label>
-              <label className="noesis-atlas-timeline__slider">
-                <span className="sr-only">Show the map as of</span>
-                <input
-                  type="range"
-                  min={timelineBounds.start}
-                  max={timelineBounds.end}
-                  step={86400000}
-                  value={timelineWindow.asOf}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    setTimelineWindow((current) => current && { from: Math.min(current.from, value), asOf: value });
-                  }}
-                />
-              </label>
-              <span className="noesis-atlas-timeline__readout">
-                As of <b>{formatAtlasTimelineDate(timelineWindow.asOf)}</b> · {timelineNewCount} new
-              </span>
-              <Button type="button" variant="ghost" size="sm" className="h-8 rounded-full" onClick={() => setTimelineWindow(null)}>Now</Button>
-          </div>}
-        </PageHeader>
-      )}
+        ))}
+          </>}
+      </> : undefined}
+      toolbarExtra={atlasSection === 'map' && mode === 'custom' && activeMap ? <span className="max-w-52 truncate text-xs text-muted-foreground" title={activeMap.title}>{activeMap.title}</span> : undefined}
+      headerExtra={atlasSection === 'map' && timelineWindow ? <div className="noesis-atlas-timeline" data-open="true">
+            <label className="noesis-atlas-timeline__date">
+              <span>New since</span>
+              <input
+                type="date"
+                value={atlasTimelineDayValue(timelineWindow.from)}
+                min={atlasTimelineDayValue(timelineBounds.start)}
+                max={atlasTimelineDayValue(timelineWindow.asOf)}
+                onChange={(event) => {
+                  const value = Date.parse(event.target.value);
+                  if (Number.isFinite(value)) setTimelineWindow((current) => current && { ...current, from: Math.min(value, current.asOf) });
+                }}
+              />
+            </label>
+            <label className="noesis-atlas-timeline__slider">
+              <span className="sr-only">Show the map as of</span>
+              <input
+                type="range"
+                min={timelineBounds.start}
+                max={timelineBounds.end}
+                step={86400000}
+                value={timelineWindow.asOf}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  setTimelineWindow((current) => current && { from: Math.min(current.from, value), asOf: value });
+                }}
+              />
+            </label>
+            <span className="noesis-atlas-timeline__readout">
+              As of <b>{formatAtlasTimelineDate(timelineWindow.asOf)}</b> · {timelineNewCount} new
+            </span>
+            <Button type="button" variant="ghost" size="sm" className="h-8 rounded-full" onClick={() => setTimelineWindow(null)}>Now</Button>
+        </div> : undefined}
+      fullScreen={isFullScreen}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
+        if (quickLinkSource) clearQuickLinkMode();
+        else if (isPanelOpen) closeNodeInspector();
+        else if (isFullScreen) {
+          setIsFullScreen(false);
+          fullScreenButtonRef.current?.focus({ preventScroll: true });
+        } else return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}>
 
       {atlasSection !== 'map' && !isFullScreen && (
-        <div className="flex-1 overflow-y-auto noesis-gutter pb-6 pt-2">
+        <MapPageScroll>
           {atlasSection === 'territory' && (
             <AtlasTerritoryView
               cards={atlasTerritoryCards}
@@ -2742,11 +2718,11 @@ export function ConceptAtlas({
               onDeleteLink={requestRegistryRemoval}
             />
           )}
-        </div>
+        </MapPageScroll>
       )}
 
       {atlasSection === 'map' && mode === 'auto' && (
-        <div className={cn("flex min-h-0 flex-1 flex-col", !isFullScreen && "noesis-gutter pb-3")}>
+        <MapPageMap fullScreen={isFullScreen}>
           <AtlasTerritoryCanvas
             focus={atlasFocus}
             fullScreen={isFullScreen}
@@ -2774,7 +2750,7 @@ export function ConceptAtlas({
               }
             }}
           />
-        </div>
+        </MapPageMap>
       )}
       {atlasSection === 'map' && mode === 'custom' && (
       <div className={cn(
@@ -3755,7 +3731,7 @@ export function ConceptAtlas({
           <DialogFooter className="pt-4"><Button onClick={() => void createLink()} disabled={linkSaving || !linkDraft.to} className="rounded-full px-8">{linkSaving ? 'Saving link...' : 'Save Link'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </MapPageFrame>
   );
 }
 

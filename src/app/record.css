@@ -685,40 +685,6 @@
 }
 .noesis-crucible__close p { font-size: 0.6875rem; line-height: 1.5; font-style: italic; color: hsl(var(--muted-foreground)); }
 
-/* ---------- Artifacts: the sky ----------
-   The Atlas is ground and Artifacts are what you strive for, so the starfield
-   the Atlas gave up lives here. The stars are a fixed, seeded field painted in
-   the background, never generated per card, so nothing jumps between renders. */
-.noesis-sky {
-  position: relative; isolation: isolate;
-  margin-inline: calc(var(--space-4) * -1);
-  padding: var(--space-5) var(--space-4) var(--space-6);
-  border-radius: var(--radius-lg, 14px);
-  background:
-    radial-gradient(120% 100% at 50% 0%, #1b2436 0%, #121a28 48%, #0a0f18 100%);
-  overflow: hidden;
-}
-.noesis-sky::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, #e8dfc8cc, transparent),
-    radial-gradient(1px 1px at 68% 9%, #d7e2f5aa, transparent),
-    radial-gradient(1.4px 1.4px at 34% 42%, #efe6cfbb, transparent),
-    radial-gradient(1px 1px at 88% 36%, #cfd9ee99, transparent),
-    radial-gradient(1px 1px at 22% 72%, #e8dfc8aa, transparent),
-    radial-gradient(1.2px 1.2px at 57% 84%, #d7e2f5aa, transparent),
-    radial-gradient(1px 1px at 79% 66%, #efe6cf99, transparent),
-    radial-gradient(1px 1px at 44% 24%, #cfd9ee88, transparent);
-  background-repeat: no-repeat;
-}
-.noesis-sky__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.noesis-sky__note { font-size: 0.875rem; color: #a8b4c8; }
-.noesis-sky__empty {
-  padding: var(--space-6); text-align: center;
-  border: 1px dashed #3a4356; border-radius: var(--radius-lg, 14px);
-  font-size: 0.875rem; color: #a8b4c8;
-}
-
 /* The Crucible on a phone: the ladder folds to a row of five ticks so the
    question is on the first screen, and the gauge lies down as a bar. */
 .noesis-crucible__tick { display: none; }

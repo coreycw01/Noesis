@@ -1,8 +1,9 @@
 /**
- * Constellations: the Artifacts' twin of the Atlas regions. Each Artifact is
- * suggested a constellation named after the Atlas region its records mostly
- * belong to; the person can move an Artifact or rename a constellation, and
- * those choices win over the suggestion.
+ * Skies: the Artifacts' twin of the Atlas regions. Each Artifact is
+ * suggested a sky named after the Atlas region its records mostly
+ * belong to; the person can move an Artifact or rename a sky, and
+ * those choices win over the suggestion. (The code and saved choices still say
+ * constellation, which on the page now means one Artifact.)
  */
 export const UNSORTED_CONSTELLATION = 'Wandering stars';
 
@@ -58,46 +59,84 @@ export function renameConstellation(choices: ConstellationChoices, from: string,
 
 const seeded = (text: string, salt = 0) => { let h = 2166136261 ^ salt; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
+/** Artifacts by sky. The order given decides the order of the skies; inside one,
+ * the oldest Artifact keeps its place, so sorting or saving never reshuffles a sky. */
+export function groupSkies(artifacts: readonly { id: string; constellation: string; created?: string }[]) {
+  const skies = new Map<string, { id: string; created?: string }[]>();
+  for (const artifact of artifacts) skies.set(artifact.constellation, [...skies.get(artifact.constellation) || [], artifact]);
+  return [...skies].map(([name, members]) => ({
+    name,
+    ids: members.sort((a, b) => (a.created || '').localeCompare(b.created || '') || a.id.localeCompare(b.id)).map(({ id }) => id),
+  }));
+}
+
 export interface ConstellationPlace { id: string; x: number; y: number }
+/** One sky: the middle of the ground it covers, and its Artifacts, all in map units. */
 export interface ConstellationLayout {
   name: string;
   x: number;
   y: number;
-  radius: number;
+  width: number;
+  height: number;
   members: ConstellationPlace[];
-  /** Pairs of member ids: each star joined to its nearest earlier star, so every constellation is one figure. */
-  lines: [string, string][];
 }
 
+/* The ground one Artifact stands on: a figure of 380 units with its name below. */
+const CELL = { width: 430, height: 490 };
+/* Kept free around the figures of a sky, with room above for its name. */
+const EDGE = { side: 4, top: 70 };
+const GAP = 30;
+const chunk = <T,>(items: readonly T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, row) => items.slice(row * size, (row + 1) * size));
+
 /**
- * World positions for every constellation and its stars. Constellations sit
- * on a loose grid, largest first; inside one, stars follow a seeded sunflower
- * spiral, spaced so each Artifact's figure has room once you zoom in.
+ * Where every sky and Artifact stands. The Artifacts of a sky stand in short
+ * centred rows, each a little off its mark so they read as stars and not as a
+ * table. The skies follow in rows, in the order given, in about the
+ * proportions of the map they are shown on (`aspect`, width over height). On a
+ * phone figures are small and names are not, so its rows stand further apart.
  */
-export function layoutConstellations(groups: readonly { name: string; ids: readonly string[] }[], spacing = 320): ConstellationLayout[] {
-  const sorted = [...groups].sort((a, b) => b.ids.length - a.ids.length || a.name.localeCompare(b.name));
-  const shaped = sorted.map(({ name, ids }) => {
-    const members = ids.map((id, index) => {
-      if (index === 0) return { id, x: (seeded(id, 1) - 0.5) * spacing * 0.2, y: (seeded(id, 2) - 0.5) * spacing * 0.2 };
-      const angle = index * 2.39996 + seeded(name) * Math.PI * 2;
-      const r = spacing * Math.sqrt(index) * (0.9 + seeded(id, 3) * 0.25);
-      return { id, x: Math.cos(angle) * r, y: Math.sin(angle) * r * 0.82 };
-    });
-    const radius = Math.max(spacing * 0.6, ...members.map(({ x, y }) => Math.hypot(x, y) + spacing * 0.55));
-    const lines = members.slice(1).map((member, index) => {
-      const nearest = members.slice(0, index + 1).reduce((best, other) =>
-        Math.hypot(other.x - member.x, other.y - member.y) < Math.hypot(best.x - member.x, best.y - member.y) ? other : best);
-      return [nearest.id, member.id] as [string, string];
-    });
-    return { name, members, radius, lines };
+export function layoutConstellations(groups: readonly { name: string; ids: readonly string[] }[], aspect = 1.6, phone = false): ConstellationLayout[] {
+  if (!groups.length) return [];
+  const cell = phone ? { width: 466, height: 615 } : CELL;
+  const gap = phone ? GAP : GAP * 5;
+  const skies = groups.map(({ name, ids }) => {
+    const columns = Math.min(ids.length, Math.ceil(Math.sqrt(ids.length * aspect * cell.height / cell.width)));
+    const rows = chunk(ids, columns);
+    const width = columns * cell.width + EDGE.side * 2;
+    const height = rows.length * cell.height + EDGE.top;
+    return {
+      name, width, height,
+      members: rows.flatMap((row, down) => row.map((id, across) => ({
+        id,
+        x: (across - (row.length - 1) / 2) * cell.width + (seeded(id, 1) - 0.5) * 20,
+        y: EDGE.top - height / 2 + (down + 0.5) * cell.height - 40 + (seeded(id, 2) - 0.5) * 24,
+      }))),
+    };
   });
-  const columns = Math.max(1, Math.ceil(Math.sqrt(shaped.length * 1.6)));
-  const cell = Math.max(...shaped.map(({ radius }) => radius), spacing) * 2.15;
-  const rows = Math.ceil(shaped.length / columns);
-  return shaped.map((group, index) => {
-    const column = index % columns, row = Math.floor(index / columns);
-    const x = (column - (Math.min(columns, shaped.length) - 1) / 2) * cell + (seeded(group.name, 4) - 0.5) * cell * 0.18;
-    const y = (row - (rows - 1) / 2) * cell * 0.86 + (seeded(group.name, 5) - 0.5) * cell * 0.18 + (column % 2 ? cell * 0.12 : 0);
-    return { ...group, x, y, members: group.members.map((member) => ({ ...member, x: member.x + x, y: member.y + y })) };
+  /* Every width a row could stop at is tried; the one closest to the map's own proportions is kept. */
+  const pack = (limit: number) => {
+    const rows: { width: number; height: number; skies: typeof skies }[] = [];
+    for (const sky of skies) {
+      const row = rows.at(-1);
+      if (row && row.width + gap + sky.width <= limit) {
+        row.width += gap + sky.width; row.height = Math.max(row.height, sky.height); row.skies.push(sky);
+      } else rows.push({ width: sky.width, height: sky.height, skies: [sky] });
+    }
+    const width = Math.max(...rows.map((row) => row.width));
+    const height = rows.reduce((sum, row) => sum + row.height, GAP * (rows.length - 1));
+    return { rows, height, size: Math.max(width / aspect, height) };
+  };
+  const limits = skies.map((_, index) => skies.slice(0, index + 1).reduce((sum, { width }) => sum + width + gap, -gap));
+  const best = [...limits, ...skies.map(({ width }) => width)].map(pack).reduce((a, b) => b.size < a.size ? b : a);
+  let top = -best.height / 2;
+  return best.rows.flatMap((row) => {
+    let left = -row.width / 2;
+    const middle = top + row.height / 2;
+    top += row.height + GAP;
+    return row.skies.map((sky) => {
+      const x = left + sky.width / 2;
+      left += sky.width + gap;
+      return { ...sky, x, y: middle, members: sky.members.map((member) => ({ id: member.id, x: member.x + x, y: member.y + middle })) };
+    });
   });
 }

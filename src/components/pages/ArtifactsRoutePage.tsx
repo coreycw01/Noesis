@@ -1,16 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { History, Plus } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArtifactPin, ArtifactPlateView } from '@/components/Artifacts/ArtifactPlate';
+import { History, Plus, Share2 } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArtifactConnections } from '@/components/Artifacts/ArtifactConnections';
+import { ArtifactShelf } from '@/components/Artifacts/ArtifactShelf';
+import { ArtifactSkies } from '@/components/Artifacts/ArtifactSkies';
 import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
-import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
+import { MapPageFrame, MapPageMap, MapPageScroll } from '@/components/shared/MapPageFrame';
 import { ArtifactSigilFigure, PLATE_INK } from '@/components/Artifacts/ArtifactSigil';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,17 +22,16 @@ import {
   ARTIFACT_LINK_LIMIT, ARTIFACT_NODE_LIMIT, ARTIFACT_RING_LIMIT, ARTIFACT_TITLE_LIMIT, ARTIFACT_ZOOM_MAX,
   ARTIFACT_ZOOM_MIN, clampArtifactZoom,
   artifactLinkKey, artifactRecordKey, artifactRecordKind, balanceCrescentNodes, clampArtifactPosition, layoutArtifactNodes,
-  moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
+  demoArtifactData, moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode,
   type Artifact, type ArtifactCrescentMode, type ArtifactLayout, type ArtifactLook, type ArtifactSource,
 } from '@/lib/artifacts';
+import { figureOf, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
 import { artifactSigil } from '@/lib/artifact-sigil';
-import {
-  ARTIFACT_LINE_KEY, ARTIFACT_PIN_KEY, readArtifactLines, readArtifactPins, sortArtifactsByPin, toggleArtifactPin,
-} from '@/lib/artifact-pins';
+import { ARTIFACT_PIN_KEY, readArtifactPins, toggleArtifactPin } from '@/lib/artifact-pins';
 import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
-import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
+import { pathForNoesisRouteTarget, type NoesisView } from '@/lib/noesis-routes';
 import { allQuestions, conceptKey } from '@/lib/readex';
 import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas-diagnostics';
 import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
@@ -73,7 +75,10 @@ const movement = [
   { label: 'Down', dx: 0, dy: 4 }, { label: 'Right', dx: 4, dy: 0 },
 ];
 
-type PickerRecord = ArtifactSource & { concepts: readonly string[]; date?: string; searchText?: readonly (string | undefined)[] };
+type PickerRecord = MapRecord & { concepts: readonly string[]; date?: string; searchText?: readonly (string | undefined)[] };
+
+/* A Work may hold formatted writing; the map shows its words. */
+const plainText = (value = '') => value.replace(/<\/(p|div|h\d|li|blockquote)>|<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 
 function artifactSources({ concepts, questions, vault, drafts, practices, media }: {
   concepts: Concept[]; questions: Question[]; vault: VaultEntry[]; drafts: Draft[]; practices: Practice[]; media: Media[];
@@ -84,14 +89,14 @@ function artifactSources({ concepts, questions, vault, drafts, practices, media 
     ...tags,
   ];
   return [
-    ...concepts.map(({ id, name, description, aliases, dateUpdated, dateCreated }) => ({ id, title: name, type: 'concept', view: 'concepts', concepts: [name], searchText: [description, ...aliases ?? []], date: dateUpdated || dateCreated } as const)),
-    ...allQuestions(media, questions).map(({ id, text, answer, conceptIds, dateUpdated, dateCreated }) => ({ id, title: text, type: 'inquiry', view: 'questions', concepts: labels(conceptIds), searchText: [answer], date: dateUpdated || dateCreated } as const)),
-    ...vault.map(({ id, title, statement, conceptIds, tags, dateUpdated }) => ({ id, title, type: 'position', view: 'vault', concepts: labels(conceptIds, tags), searchText: [statement], date: dateUpdated } as const)),
-    ...drafts.map(({ id, title, conceptIds, conceptTags, dateUpdated }) => ({ id, title, type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
-    ...practices.map(({ id, title, description, conceptIds, conceptTags, dateUpdated }) => ({ id, title, type: 'practice', view: 'labs', concepts: labels(conceptIds, conceptTags), searchText: [description], date: dateUpdated } as const)),
-    ...media.map(({ id, title, creator, conceptIds, tags, dateUpdated, dateAdded }) => ({ id, title, type: 'source', view: 'library', concepts: labels(conceptIds, tags), searchText: [creator], date: dateUpdated || dateAdded } as const)),
+    ...concepts.map(({ id, name, description, aliases, dateUpdated, dateCreated }) => ({ id, title: name, text: description, type: 'concept', view: 'concepts', concepts: [name], searchText: [description, ...aliases ?? []], date: dateUpdated || dateCreated } as const)),
+    ...allQuestions(media, questions).map(({ id, text, answer, conceptIds, dateUpdated, dateCreated }) => ({ id, title: text, text: answer, type: 'inquiry', view: 'questions', concepts: labels(conceptIds), searchText: [answer], date: dateUpdated || dateCreated } as const)),
+    ...vault.map(({ id, title, statement, conceptIds, tags, dateUpdated }) => ({ id, title, text: statement, type: 'position', view: 'vault', concepts: labels(conceptIds, tags), searchText: [statement], date: dateUpdated } as const)),
+    ...drafts.map(({ id, title, body, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: plainText(body), type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
+    ...practices.map(({ id, title, description, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: description, type: 'practice', view: 'labs', concepts: labels(conceptIds, conceptTags), searchText: [description], date: dateUpdated } as const)),
+    ...media.map(({ id, title, creator, description, catalogSummary, conceptIds, tags, dateUpdated, dateAdded }) => ({ id, title, text: catalogSummary || description || creator, type: 'source', view: 'library', concepts: labels(conceptIds, tags), searchText: [creator], date: dateUpdated || dateAdded } as const)),
     ...media.flatMap(({ id: annotationSourceId, title: sourceTitle, annotations }) => (annotations ?? []).map(({ id, text, date, conceptTags }) => ({
-      id, annotationSourceId, title: text?.slice(0, 100) || 'Annotation', type: 'annotation', view: 'annotations', concepts: labels(undefined, conceptTags), searchText: [text, sourceTitle], date,
+      id, annotationSourceId, title: text?.slice(0, 100) || 'Annotation', text: (text?.length ?? 0) > 100 ? text : `From ${sourceTitle}`, type: 'annotation', view: 'annotations', concepts: labels(undefined, conceptTags), searchText: [text, sourceTitle], date,
     } as const))),
   ];
 }
@@ -162,7 +167,7 @@ function ArtifactRecordPicker({ available, onAdd }: {
 }
 
 type EditableArtifact = Artifact & { recordRevision?: number };
-type ArtifactSummary = Pick<Artifact, 'id' | 'title' | 'dateUpdated'> & Partial<Pick<Artifact, 'nodes' | 'links'>>;
+type ArtifactSummary = Pick<Artifact, 'id' | 'title' | 'dateUpdated'> & Partial<Pick<Artifact, 'nodes' | 'links' | 'look' | 'dateCreated'>>;
 type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
 
 /* The last list seen, so a return visit shows the sky at once and refreshes it
@@ -171,6 +176,8 @@ type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
    per account and goes when the tab closes. */
 const artifactListCache = new Map<string, ArtifactPage>();
 const CONSTELLATION_KEY = 'noesis:artifact-constellations';
+const DESCRIPTION = 'Explore and create private sigils from your Collection records.';
+type Section = 'map' | 'skies' | 'connections' | 'shelf';
 const artifactCacheKey = (uid: string) => `noesis:artifacts-list:${uid}`;
 function readStoredArtifactCache(uid: string): ArtifactPage | null {
   try {
@@ -185,26 +192,29 @@ function writeArtifactCache(uid: string, page: ArtifactPage) {
   try { window.sessionStorage.setItem(artifactCacheKey(uid), JSON.stringify(page)); } catch { /* Storage full or blocked: memory still holds it. */ }
 }
 
-export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: {
-  uid: string; offline: boolean; reviewMode: boolean;
+export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...collection }: {
+  uid: string; offline: boolean; reviewMode: boolean; onNavigate: (view: NoesisView) => void;
 } & Parameters<typeof artifactSources>[0]) {
-  const sources = artifactSources(collection);
-  const records = new Map(sources.map((record) => [artifactRecordKey(record), record]));
+  const { concepts, vault, practices, questions, drafts, media } = collection;
+  const sources = useMemo(() => artifactSources({ concepts, vault, practices, questions, drafts, media }), [concepts, vault, practices, questions, drafts, media]);
+  const records = useMemo(() => new Map(sources.map((record) => [artifactRecordKey(record), record])), [sources]);
   /* Each record's Atlas regions, through its concepts, with its own words as a weaker hint. */
-  const { concepts, vault, practices, questions } = collection;
   const regionsByConcept = useMemo(() => conceptRegionNames({ concepts, vault, practices, questions }), [concepts, vault, practices, questions]);
-  const recordRegions = new Map(sources.map((record) => [artifactRecordKey(record), {
+  const recordRegions = useMemo(() => new Map(sources.map((record) => [artifactRecordKey(record), {
     regions: [...new Set(record.concepts.flatMap((name) => regionsByConcept.get(conceptKey(name)) || []))],
     textRegions: regionNamesForText(record.title),
-  }]));
+  }])), [sources, regionsByConcept]);
   const [constellations, setConstellations] = useState<ConstellationChoices>(emptyConstellationChoices);
-  const [opened, setOpened] = useState<{ artifact: EditableArtifact; editing: boolean } | null>(null);
+  const [opened, setOpened] = useState<EditableArtifact | null>(null);
   const [pins, setPins] = useState<readonly string[]>([]);
-  /* The sky is what Artifacts opens on: the whole night at once, each artifact
-     its own figure. The shelf stays for reading them as a list, and for
-     pinning, which a figure hanging in a sky has no room for. */
-  const [view, setView] = useState<'sky' | 'shelf'>('sky');
-  const [line, setLine] = useState<Record<string, boolean>>({});
+  /* Artifacts opens on the map: every Artifact at once, each its own figure.
+     The other sections read the same Artifacts as lists. */
+  const [section, setSection] = useState<Section>('map');
+  const [search, setSearch] = useState('');
+  const [mapFocus, setMapFocus] = useState<{ id: string; key?: string } | null>(null);
+  const [order, setOrder] = useState<CollectionOrder>('newest');
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [fullScreen, setFullScreen] = useState(false);
   const [page, setPage] = useState<ArtifactPage>(() => offline ? { records: readDemoSession(uid).artifacts, next: null } : artifactListCache.get(uid) || { records: [], next: null });
   const [loading, setLoading] = useState(() => !offline && !artifactListCache.has(uid));
   const [busy, setBusy] = useState(false);
@@ -213,7 +223,6 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
   useEffect(() => {
     try {
       setPins(readArtifactPins(window.localStorage.getItem(ARTIFACT_PIN_KEY)));
-      setLine(readArtifactLines(window.localStorage.getItem(ARTIFACT_LINE_KEY)));
       setConstellations(parseConstellationChoices(window.localStorage.getItem(CONSTELLATION_KEY)));
     } catch { /* Optional per-device preferences. */ }
   }, []);
@@ -233,17 +242,16 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
       return next;
     });
   }
-  const suggestedFor = (artifact: { nodes?: { record: Parameters<typeof artifactRecordKey>[0] }[] }) =>
-    suggestConstellation((artifact.nodes || []).map(({ record }) => recordRegions.get(artifactRecordKey(record)) || { regions: [], textRegions: [] }));
+  const suggestedFor = useCallback((artifact: { nodes?: { record: Parameters<typeof artifactRecordKey>[0] }[] }) =>
+    suggestConstellation((artifact.nodes || []).map(({ record }) => recordRegions.get(artifactRecordKey(record)) || { regions: [], textRegions: [] })), [recordRegions]);
 
-  function chooseLine(id: string, organic: boolean | undefined) {
-    setLine((current) => {
-      const next = { ...current };
-      if (organic === undefined) delete next[id]; else next[id] = organic;
-      try { window.localStorage.setItem(ARTIFACT_LINE_KEY, JSON.stringify(next)); } catch { /* Optional per-device preference. */ }
-      return next;
-    });
-  }
+  /* Every loaded Artifact as the map draws it, in the chosen order. */
+  const drawn = useMemo(() => sortCollection(page.records, order, ({ title }) => title, ({ dateUpdated }) => dateUpdated).map((artifact): MapArtifact => ({
+    id: artifact.id, title: artifact.title, created: artifact.dateCreated, pinned: pins.includes(artifact.id),
+    constellation: constellationOf(artifact.id, suggestedFor(artifact), constellations),
+    shape: figureOf(artifact), links: artifact.links ?? [],
+  })), [page.records, order, pins, constellations, suggestedFor]);
+  const onMap = useMemo(() => pinnedOnly ? drawn.filter(({ pinned }) => pinned) : drawn, [drawn, pinnedOnly]);
 
   useEffect(() => {
     if (offline) return;
@@ -265,14 +273,15 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     if (!offline && !loading) writeArtifactCache(uid, page);
   }, [loading, offline, page, uid]);
 
-  async function open(id: string, editing = false) {
+  async function edit(id: string) {
     setBusy(true);
     setError('');
     try {
       const artifact = offline ? readDemoSession(uid).artifacts.find((item) => item.id === id)
         : await requestDemoProduct<EditableArtifact>(`artifacts/?id=${encodeURIComponent(id)}`);
       if (!artifact) throw new Error('This Artifact is unavailable.');
-      setOpened({ artifact, editing });
+      setFullScreen(false);
+      setOpened(artifact);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to open this Artifact.');
     } finally {
@@ -299,7 +308,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     if (offline) {
       updated = prepareArtifactSave(artifact, new Date().toISOString());
       const path = `users/${uid}/artifacts/${artifact.id}`;
-      commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: updated }]);
+      commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: demoArtifactData(artifact, updated) }]);
     } else {
       const { id, title, nodes, links, crescentMode, look, recordRevision } = artifact;
       updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
@@ -316,66 +325,119 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, ...collection }: 
     return updated;
   }
 
+  function create() {
+    setError('');
+    setFullScreen(false);
+    setOpened({ id: crypto.randomUUID(), title: '', crescentMode: 'balanced', nodes: [], links: [], dateCreated: '', dateUpdated: '' });
+  }
+
+  /* Wherever an Artifact is picked, it opens on the map. */
+  function showOnMap(focus: { id: string; key?: string }) {
+    if (pinnedOnly && !pins.includes(focus.id)) setPinnedOnly(false);
+    setSection('map');
+    setMapFocus(focus);
+  }
+
+  if (opened) {
+    return (
+      <div className="noesis-page noesis-gutter">
+        <PageHeader title="Artifacts" description={DESCRIPTION} />
+        <ArtifactEditor key={opened.id} initial={opened} records={records} reviewMode={reviewMode} onSave={save}
+          onBack={() => {
+            setOpened(null);
+            // A new one that was never saved leaves the map with nothing picked.
+            if (page.records.some(({ id }) => id === opened.id)) showOnMap({ id: opened.id }); else setMapFocus(null);
+          }} />
+      </div>
+    );
+  }
+
+  const moveToSky = (id: string, name: string) => {
+    const artifact = page.records.find((item) => item.id === id);
+    if (artifact) chooseConstellations((current) => moveToConstellation(current, id, name, suggestedFor(artifact)));
+  };
+  const renameSky = (from: string, to: string) =>
+    chooseConstellations((current) => renameConstellation(current, from, to, [...new Set(page.records.map(suggestedFor))]));
+  /* Artifact names first, then the records inside them. */
+  const matches = (value: string) => searchMatches(search, [{ value }]);
+  const hits = section === 'map' && search.trim() ? [
+    ...onMap.filter(({ title }) => matches(title || 'Untitled Artifact'))
+      .map(({ id, title }) => ({ id, label: title || 'Untitled Artifact', focus: { id } })),
+    ...onMap.flatMap(({ id, title, shape }) => shape.stars.flatMap(({ key }) => {
+      const name = records.get(key)?.title;
+      return name && matches(name) ? [{ id: `${id}:${key}`, label: `${name} · ${title || 'Untitled Artifact'}`, focus: { id, key } }] : [];
+    })),
+  ].slice(0, 8) : [];
+
+  const emptyText = error ? '' : pinnedOnly && page.records.length
+    ? 'No pinned Artifacts. Turn off Pinned only in Map tools.'
+    : 'No Artifacts yet. Start one, pull in the records that belong together, and say why they connect.';
+
   return (
-    <div className="noesis-page noesis-gutter">
-      <PageHeader title="Artifacts" description="Explore and create private sigils from your Collection records." />
-      {opened?.editing ? (
-        <ArtifactEditor key={opened.artifact.id} initial={opened.artifact} records={records} reviewMode={reviewMode}
-          onBack={() => setOpened(null)} onSave={save} />
-      ) : opened ? (
-        <ArtifactPlateView key={opened.artifact.id} artifact={opened.artifact} records={records} reviewMode={reviewMode}
-          pinned={pins.includes(opened.artifact.id)}
-          organic={line[opened.artifact.id]}
-          onOrganicChange={(organic) => chooseLine(opened.artifact.id, organic)}
-          onTogglePin={() => pin(opened.artifact.id)}
-          onBack={() => setOpened(null)}
-          onEdit={() => setOpened({ ...opened, editing: true })} />
+    <MapPageFrame title="Artifacts" description={DESCRIPTION}
+      actions={<>
+        <Button type="button" variant="outline" size="sm" onClick={() => onNavigate('evolution')}>
+          <History className="size-4" aria-hidden="true" /> Evolution
+        </Button>
+        {/* Sharing is not connected yet; the button holds its place beside Evolution, as on the Atlas. */}
+        <Button type="button" variant="outline" size="sm" disabled><Share2 className="size-4" aria-hidden="true" /> Share</Button>
+      </>}
+      section={section} onSectionChange={(next) => { setMapFocus(null); setSection(next); }} sectionsLabel="Artifact views" sections={[
+        { id: 'map', label: 'Map' },
+        { id: 'skies', label: 'Skies' },
+        { id: 'connections', label: 'Connections' },
+        { id: 'shelf', label: 'Shelf' },
+      ]}
+      search={section === 'map' ? {
+        label: 'Search map', value: search, onChange: setSearch, results: hits, empty: 'No Artifacts or records found.',
+        onPick: (picked) => {
+          const hit = hits.find(({ id }) => id === picked);
+          if (hit) { setMapFocus(hit.focus); setSearch(''); }
+        },
+      } : undefined}
+      tools={section === 'map' ? <>
+        <DropdownMenuItem disabled={busy || loading} onSelect={create}><Plus className="size-4" /> New artifact</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Sort</DropdownMenuLabel>
+        {COLLECTION_SORT_OPTIONS.map(({ value, label }) => (
+          <DropdownMenuCheckboxItem key={value} checked={order === value} onCheckedChange={() => setOrder(value)}>{label}</DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem checked={pinnedOnly} onCheckedChange={() => setPinnedOnly((current) => !current)}>Pinned only</DropdownMenuCheckboxItem>
+      </> : undefined}
+      fullScreen={fullScreen && section === 'map'}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !fullScreen || !event.currentTarget.contains(event.target as Node)) return;
+        setFullScreen(false);
+        event.preventDefault();
+        event.stopPropagation();
+      }}>
+      {section === 'map' ? (
+        <MapPageMap fullScreen={fullScreen}>
+          <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} loading={loading} error={error} emptyText={emptyText}
+            focus={mapFocus} fullScreen={fullScreen} onToggleFullScreen={() => setFullScreen((current) => !current)}
+            onNew={create} onLoadMore={page.next ? () => void loadMore() : undefined}
+            onEdit={(id) => void edit(id)} onTogglePin={pin} onMove={moveToSky} onRename={renameSky} artifacts={onMap} />
+        </MapPageMap>
       ) : (
-        <div className="noesis-sky space-y-5">
-          <div className="noesis-sky__head">
-            <Button disabled={busy || loading} onClick={() => {
-              setError('');
-              setOpened({ artifact: { id: crypto.randomUUID(), title: '', crescentMode: 'balanced', nodes: [], links: [], dateCreated: '', dateUpdated: '' }, editing: true });
-            }}><Plus className="size-4" aria-hidden="true" />New artifact</Button>
-            <WorkspaceTabs value={view} onChange={(next) => setView(next === 'shelf' ? 'shelf' : 'sky')}
-              label="How to see your Artifacts" variant="segmented"
-              items={[{ id: 'sky', label: 'Map' }, { id: 'shelf', label: 'Shelf' }]} />
-            <Button asChild variant="outline" size="sm"><Link href="/evolution"><History className="size-4" aria-hidden="true" /> Evolution</Link></Button>
-            <p className="noesis-sky__note">Each one is struck from your own records. Nothing here is shared until you publish it.</p>
+        <MapPageScroll>
+          <div className="space-y-4">
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {loading ? <p role="status" className="text-sm text-muted-foreground">Loading Artifacts…</p>
+              : section === 'skies' ? (
+                <ArtifactSkies disabled={busy} failed={Boolean(error)} onOpen={(id) => showOnMap({ id })} onMove={moveToSky} onRename={renameSky}
+                  artifacts={drawn.map(({ id, title, constellation }) => ({ id, title, sky: constellation }))} />
+              ) : section === 'connections' ? (
+                <ArtifactConnections artifacts={page.records} records={records} disabled={busy} failed={Boolean(error)} more={Boolean(page.next)} onOpen={(id) => showOnMap({ id })} />
+              ) : (
+                <ArtifactShelf disabled={busy} failed={Boolean(error)} onNew={create} onOpen={(id) => showOnMap({ id })} onTogglePin={pin}
+                  artifacts={[...drawn].sort((a, b) => Number(b.pinned) - Number(a.pinned))} />
+              )}
+            {page.next && <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}
           </div>
-          {error && <p role="alert">{error}</p>}
-          {loading ? <p role="status">Loading Artifacts…</p> : page.records.length ? (
-            view === 'sky' ? (
-              <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} onOpen={(id) => void open(id)}
-                onMove={(id, name) => { const artifact = page.records.find((item) => item.id === id); if (artifact) chooseConstellations((current) => moveToConstellation(current, id, name, suggestedFor(artifact))); }}
-                onRename={(from, to) => chooseConstellations((current) => renameConstellation(current, from, to, [...new Set(page.records.map(suggestedFor))]))}
-                artifacts={sortArtifactsByPin(page.records, pins).map((artifact) => ({
-                  constellation: constellationOf(artifact.id, suggestedFor(artifact), constellations),
-                  id: artifact.id,
-                  title: artifact.title,
-                  pinned: pins.includes(artifact.id),
-                  sigil: artifactSigil(artifact, { organic: line[artifact.id] }),
-                }))} />
-            ) : (
-            <ul aria-label="Saved Artifacts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {sortArtifactsByPin(page.records, pins).map((artifact) => (
-                <li key={artifact.id} className="min-w-0">
-                  <ArtifactPin artifact={artifact} disabled={busy} pinned={pins.includes(artifact.id)}
-                    sigil={artifactSigil(artifact, { organic: line[artifact.id] })}
-                    onOpen={() => void open(artifact.id)} onTogglePin={() => pin(artifact.id)} />
-                </li>
-              ))}
-            </ul>
-            )
-          ) : (
-            <div className="noesis-sky__empty">
-              <p>No Artifacts yet. Start one, pull in the records that belong together, and say why they connect. The sigil is struck from what you put in it.</p>
-            </div>
-          )}
-          {page.next && <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}
-        </div>
+        </MapPageScroll>
       )}
-    </div>
+    </MapPageFrame>
   );
 }
 

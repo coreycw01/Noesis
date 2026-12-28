@@ -333,35 +333,126 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 @keyframes noesis-fort-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes noesis-fort-today { 50% { transform: scale(1.3); } }
 
-/* ── Artifact constellations: the Artifacts' twin of the Atlas regions ── */
-.noesis-artifact-map__lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; transition: opacity .3s ease; }
-.noesis-artifact-map__lines line { stroke: #cdd6f4; stroke-opacity: .55; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-opacity .3s ease, stroke-width .3s ease; }
-.noesis-artifact-map__lines line[data-lit] { stroke: #f3e3bd; stroke-opacity: .95; stroke-width: 1.8; }
-.noesis-artifact-map__constellation {
-  position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: baseline; gap: .4rem;
-  padding: .2rem .6rem; border-radius: 999px; font-family: var(--font-display, Georgia, serif); font-style: italic; font-weight: 700;
-  font-size: 1.05rem; letter-spacing: .02em; color: #e9ddc5; text-shadow: 0 1px 10px #0a0e17; white-space: nowrap; transition: opacity .3s ease, color .2s ease;
-}
-.noesis-artifact-map__constellation small { font: 600 .7rem/1 var(--font-sans, system-ui); font-style: normal; color: #9aa3bd; }
-.noesis-artifact-map__constellation:hover, .noesis-artifact-map__constellation[aria-pressed='true'] { color: #fff3d6; background: #ffffff10; }
-.noesis-artifact-map__constellation:focus-visible { outline: 2px solid #e9ddc5; outline-offset: 2px; }
-.noesis-artifact-map__sigil { position: absolute; left: 50%; top: 50%; pointer-events: none; transition: opacity .25s ease; }
-.noesis-artifact-map__star {
-  position: relative; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, #fff9ec 0 22%, color-mix(in srgb, var(--tone, #e9ddc5) 85%, white) 34%, transparent 72%);
-  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--tone, #e9ddc5) 45%, transparent);
-}
-.noesis-artifact-map__figure[data-focused] .noesis-artifact-map__star { box-shadow: 0 0 0 1.5px #f3e3bd, 0 0 20px 5px color-mix(in srgb, var(--tone, #e9ddc5) 60%, transparent); }
-button.noesis-artifact-map__figure { transition: filter .2s ease; }
-button.noesis-artifact-map__figure:focus-visible { outline: 2px solid #e9ddc5; outline-offset: 2px; }
+/* ── The Artifact map: constellations that open into figures and records ── */
+.noesis-artifact-map__field { overflow: clip; user-select: none; -webkit-user-select: none; }
+.noesis-artifact-map__field:active { cursor: grabbing; }
+.noesis-artifact-map__field [data-font="display"] { font-family: "Playfair Display", Georgia, serif; }
+.noesis-artifact-map__field [data-font="mono"] { font-family: "JetBrains Mono", ui-monospace, monospace; }
+/* One layer holds the whole map, so a drag moves it without drawing it again. */
+.noesis-artifact-map__world { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.noesis-artifact-map__world > * { position: absolute; }
 
-/* Arrival: stars light one after another, then each constellation's lines draw themselves in. */
-:root:is([data-motion="full"], [data-motion="calm"]) .noesis-artifact-map__star-wrap { animation: noesis-star-arrive .7s cubic-bezier(.2,.9,.25,1.2) both; animation-delay: var(--d, 0s); }
-:root:is([data-motion="full"], [data-motion="calm"]) .noesis-artifact-map__lines line { stroke-dashoffset: 1; animation: noesis-line-draw 1s cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, .4s); }
-:root[data-motion="full"] .noesis-artifact-map__star { animation: noesis-star-twinkle var(--tw, 3.4s) ease-in-out infinite; }
-@keyframes noesis-star-arrive { from { opacity: 0; transform: scale(.4); filter: brightness(2.2); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes noesis-line-draw { to { stroke-dashoffset: 0; } }
-@keyframes noesis-star-twinkle { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45) drop-shadow(0 0 3px #fff4d8); } }
+/* The person's ink: as it is by night, deepened by day so it reads on the pale ground. */
+.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf { --figure-ink: var(--ink); }
+:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf) { --figure-ink: color-mix(in oklab, var(--ink) 48%, #14202a); }
+/* By day the ink keeps its own colour and only goes darker. */
+@supports (color: oklch(from red l c h)) {
+  :root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf) { --figure-ink: oklch(from var(--ink) .42 calc(c * 1.35) h); }
+}
+.noesis-artifact-map__figure { display: block; overflow: visible; pointer-events: none; color: var(--figure-ink); transition: opacity .3s ease; }
+.noesis-artifact-map__figure[data-quiet] { opacity: .4; }
+:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-shelf) .noesis-figure-core { fill: var(--figure-ink); }
+:root:not(.dark) .noesis-artifact-map__figure .noesis-figure-link { stroke: hsl(var(--foreground)); }
+
+/* Far out, each main star breathes. Opacity alone, so nothing is drawn again. */
+.noesis-artifact-map__breath { aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 70%, transparent), transparent); }
+:root[data-motion="full"] .noesis-artifact-map__breath { animation: noesis-star-breath var(--tw, 6s) ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .noesis-artifact-map__breath { animation: none !important; } }
+@keyframes noesis-star-breath { 0%, 100% { opacity: 0; } 50% { opacity: .6; } }
+
+.noesis-artifact-map__hit { border-radius: 1.5rem; }
+.noesis-artifact-map__hit:focus-visible { outline: 2px solid var(--sky-ink); outline-offset: -2px; }
+.noesis-artifact-map__title {
+  display: grid; justify-items: center; cursor: pointer; white-space: nowrap;
+  font: italic 600 16px/20px "Playfair Display", Georgia, serif; color: var(--sky-ink-lit); text-shadow: var(--sky-shadow);
+}
+.noesis-artifact-map__title small { font: 500 10.5px/18px "JetBrains Mono", ui-monospace, monospace; color: var(--sky-muted); }
+/* A sky is a quiet word over its Artifacts. */
+.noesis-artifact-map__sky {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 26px; border-radius: 999px; white-space: nowrap;
+  font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--sky-muted); transition: color .2s ease;
+}
+.noesis-artifact-map__sky small { font-size: 10px; letter-spacing: 0; opacity: .75; }
+.noesis-artifact-map__sky:hover, .noesis-artifact-map__sky[aria-pressed='true'] { color: var(--sky-ink-lit); background: color-mix(in srgb, var(--sky-ink) 9%, transparent); }
+.noesis-artifact-map__sky:focus-visible { outline: 2px solid var(--sky-ink); outline-offset: 1px; }
+
+.noesis-artifact-map__icon {
+  display: grid; place-items: center; border-radius: 50%; cursor: pointer; transform: translate(-50%, -50%);
+  color: var(--figure-ink); background: hsl(var(--canvas-ground-far)); box-shadow: inset 0 0 0 1px currentColor;
+}
+.noesis-artifact-map__icon svg { position: relative; display: block; }
+.noesis-artifact-map__icon[data-missing] { box-shadow: none; border: 1px dashed currentColor; }
+/* Too small to hold a drawing, an icon is a plain star until the map comes closer. */
+.noesis-artifact-map__icon[data-dot] { background: radial-gradient(circle, var(--figure-ink) 0 34%, hsl(var(--canvas-ground-far)) 40%); }
+@media (hover: hover) { .noesis-artifact-map__icon:hover { background: var(--figure-ink); color: hsl(var(--canvas-ground-far)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--figure-ink) 32%, transparent); } }
+.noesis-artifact-map__icon[data-selected] { background: var(--figure-ink); color: hsl(var(--canvas-ground-far)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--figure-ink) 32%, transparent); }
+/* The main star keeps its four points behind its icon. */
+.noesis-artifact-map__icon[data-main]::before {
+  content: ""; position: absolute; z-index: -1; inset: -55%; background: var(--figure-ink); opacity: .8;
+  clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%);
+  mask-image: radial-gradient(circle closest-side, transparent 46%, #000 48%);
+}
+.noesis-artifact-map__name {
+  display: grid; cursor: pointer; white-space: nowrap; font-size: 12.5px; font-weight: 500; line-height: 15px; color: var(--sky-ink); text-shadow: var(--sky-shadow);
+}
+.noesis-artifact-map__name[data-selected] { color: var(--sky-ink-lit); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+.noesis-artifact-map__card {
+  width: 248px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 11px 14px 12px; cursor: pointer; border-radius: var(--card-radius);
+  background: hsl(var(--card) / .96); border: 1px solid color-mix(in srgb, var(--figure-ink) 55%, transparent); color: hsl(var(--muted-foreground)); font-size: 13px; line-height: 1.4;
+}
+.noesis-artifact-map__card[data-selected] { border-color: var(--figure-ink); box-shadow: 0 0 0 1px var(--figure-ink), 0 10px 34px -12px rgb(0 0 0 / .55); }
+.noesis-artifact-map__card strong { font: italic 600 16px/1.25 "Playfair Display", Georgia, serif; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
+.noesis-artifact-map__card p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.noesis-artifact-map__card[data-selected] > p { -webkit-line-clamp: 5; }
+.noesis-artifact-map__card div { margin-top: 5px; padding-top: 6px; border-top: 1px solid hsl(var(--border)); }
+.noesis-artifact-map__card div p { -webkit-line-clamp: 2; }
+.noesis-artifact-map__card b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: hsl(var(--foreground)); }
+.noesis-artifact-map__kind { display: inline-flex; align-items: center; gap: 6px; font: 500 var(--text-label)/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--figure-ink); }
+.noesis-artifact-map__bench { visibility: hidden; pointer-events: none; left: 0; top: 0; }
+.noesis-artifact-map__bench > * { position: absolute; }
+
+/* The phone sheet leaves a whole figure in sight, and a record room to be read. */
+@media (max-width: 760px) {
+  /* On a short phone the page scrolls and the map keeps room for a figure over
+     its sheet. The wrapper adds the gap under the map. Taller phones keep the Atlas's height. */
+  .noesis-territory.noesis-artifact-map:not(.noesis-territory--fullscreen) { min-height: 32rem; }
+  div:has(> .noesis-artifact-map:not(.noesis-territory--fullscreen)) { min-height: 32.75rem; }
+  /* While the sheet is open the levels stand in one line and the zoom buttons
+     close up, so the figure keeps its room and the sheet stops short of them. */
+  .noesis-artifact-map .noesis-territory__panel { max-height: min(50%, calc(100% - 266px)); }
+  .noesis-artifact-map.noesis-territory--fullscreen .noesis-territory__panel { bottom: calc(72px + env(safe-area-inset-bottom)); max-height: min(50%, calc(100% - 326px - env(safe-area-inset-bottom))); }
+  .noesis-artifact-map[data-sheet] .noesis-territory__levels { grid-auto-flow: column; gap: 0; padding: 4px; }
+  .noesis-artifact-map[data-sheet] .noesis-territory__levels button { gap: 5px; padding: 5px 6px; letter-spacing: .02em; }
+  .noesis-artifact-map[data-sheet] .noesis-territory__zoom { gap: 2px; }
+  /* The sheet's handle already says its name. */
+  .noesis-artifact-map .noesis-territory__panel[data-selection="artifact"] .noesis-artifact-map__heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .noesis-artifact-map .noesis-territory__panel[data-selection="artifact"] .noesis-territory__card:has(.noesis-artifact-map__about) { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 12px; }
+  .noesis-artifact-map__about { grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 12px; line-height: 1.35; }
+  .noesis-artifact-map__record { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .noesis-artifact-map__title { font-size: 13px; line-height: 16px; }
+  .noesis-artifact-map__title small { font-size: 10px; line-height: 12px; }
+  .noesis-artifact-map__world .noesis-artifact-map__sky { min-height: 0 !important; font-size: 10px; height: 20px; }
+  /* A small word with a finger's room above it, clear of the figure below. */
+  .noesis-artifact-map__sky::after { content: ""; position: absolute; inset: -22px 0 0; }
+}
+.noesis-territory__card .noesis-artifact-map__nothing { font: 400 var(--text-label) "JetBrains Mono", ui-monospace, monospace; line-height: inherit; color: hsl(var(--stage-integrate)); }
+
+/* The shelf: each Artifact as an object, on the map's own ground. */
+.noesis-artifact-shelf {
+  position: relative; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: var(--card-radius); color: var(--figure-ink);
+  background: radial-gradient(circle at 50% 110%, hsl(var(--canvas-ground-near)), hsl(var(--canvas-ground-mid)) 56%, hsl(var(--canvas-ground-far)));
+}
+.noesis-artifact-shelf[data-pinned] { border-color: var(--figure-ink); }
+.noesis-artifact-shelf__open { display: grid; justify-items: center; gap: 2px; width: 100%; padding: 1.5rem 1rem 1.1rem; }
+.noesis-artifact-shelf__open:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; border-radius: inherit; }
+.noesis-artifact-shelf__open svg { width: min(100%, 13rem); aspect-ratio: 1; margin-bottom: .4rem; }
+.noesis-artifact-shelf__open strong { font: italic 600 1.15rem/1.25 "Playfair Display", Georgia, serif; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
+.noesis-artifact-shelf__open small { font: 500 11px/1.6 "JetBrains Mono", ui-monospace, monospace; color: hsl(var(--muted-foreground)); }
+
+/* Arrival: the constellations light up once, together. */
+:root:is([data-motion="full"], [data-motion="calm"]) .noesis-artifact-map__world { animation: noesis-star-arrive .6s var(--ease-noesis); }
+@keyframes noesis-star-arrive { from { opacity: 0; } }
 
 /* ── Ask Noesis: the reading table ── */
 .noesis-table {

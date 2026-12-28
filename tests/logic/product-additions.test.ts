@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { artifactRecordKey, moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode, type Artifact } from '../../src/lib/artifacts';
+import { artifactRecordKey, demoArtifactData, moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode, type Artifact, type ArtifactLook } from '../../src/lib/artifacts';
 import { prepareCrucibleRevision, startCrucible } from '../../src/lib/crucible';
 import { applyDemoChanges, applyDemoOverrides } from '../../src/lib/demo-session';
 import { buildDemoWorkspace } from '../../src/lib/demo-workspace';
+import { artifactInput } from '../../src/lib/product-records';
+import { artifactListItem, saveProductArtifact } from '../../src/lib/server/product-workspace';
 
 const uid = 'product-additions-test';
 const now = '2026-12-10T18:00:00.000Z';
@@ -54,4 +56,88 @@ test('Crucible saves private reasoning and guards an explicit revision against a
   assert.equal(patch.versionHistory.length, (position.versionHistory?.length ?? 0) + 1);
   assert.equal(version.id, 'crucible-first-session');
   assert.throws(() => prepareCrucibleRevision(session, { ...position, ...patch }, uid, now), /Position changed/);
+});
+
+const lookNodes = ['one', 'two'].map((id) => ({ record: { type: 'concept' as const, id }, position: { x: 50, y: 50 } }));
+const [keyOne, keyTwo] = lookNodes.map(({ record }) => artifactRecordKey(record));
+const goneKey = artifactRecordKey({ type: 'concept', id: 'gone' });
+const chosen: ArtifactLook = { figure: 'ship', mainStar: keyTwo, frame: 'ring' };
+const request = { id: 'looked', expectedRevision: null, title: 'Looked', nodes: lookNodes, links: [] };
+const looked = (look?: ArtifactLook): Artifact => ({
+  id: 'looked', title: 'Looked', nodes: lookNodes, links: [], dateCreated: '', dateUpdated: '', ...(look ? { look } : {}),
+});
+
+/* One stored document, enough for a save that adds no new record. */
+function storeWith(stored: Record<string, unknown>) {
+  let saved = stored;
+  const ref = { id: 'looked', collection: () => ({ doc: () => ref }) };
+  const db = {
+    collection: () => ({ doc: () => ref }),
+    runTransaction: (run: (transaction: unknown) => unknown) => run({
+      get: async () => ({ data: () => saved }),
+      set: (_ref: unknown, data: Record<string, unknown>) => { saved = data; },
+    }),
+  };
+  return db as unknown as Parameters<typeof saveProductArtifact>[0];
+}
+
+/* The demo's own save and reopen, as the Artifacts page does them without a server. */
+function demoResave(before: Artifact, after: Artifact) {
+  const base = buildDemoWorkspace(uid);
+  const path = `users/${uid}/artifacts/${before.id}`;
+  const created = applyDemoChanges(base, {}, uid, [{ path, operation: 'create', data: prepareArtifactSave(before, now) }]);
+  const saved = prepareArtifactSave(after, now);
+  const updated = applyDemoChanges(base, created, uid, [{ path, operation: 'update', data: demoArtifactData(after, saved) }]);
+  return applyDemoOverrides(base, JSON.parse(JSON.stringify(updated))).artifacts.find(({ id }) => id === before.id)!;
+}
+
+test('a chosen figure, main star and frame survive save and reopen', async () => {
+  const parsed = artifactInput.parse({ ...request, look: chosen });
+  assert.deepEqual(parsed.look, chosen);
+  for (const look of [{ figure: 'tree' }, { frame: 'gilded' }, { mainStar: 'x'.repeat(1501) }]) {
+    assert.equal(artifactInput.safeParse({ ...request, look }).success, false, JSON.stringify(look));
+  }
+  assert.deepEqual(demoResave(looked(), looked(chosen)).look, chosen);
+
+  const db = storeWith({ recordRevision: 1, nodes: lookNodes, look: chosen });
+  const kept = await saveProductArtifact(db, uid, artifactInput.parse({ ...request, expectedRevision: 1 }));
+  assert.deepEqual(kept.look, chosen, 'a request with no look keeps the stored one');
+  const narrowed = await saveProductArtifact(db, uid, artifactInput.parse({ ...request, expectedRevision: 2, look: { frame: 'double' } }));
+  assert.deepEqual(narrowed.look, { frame: 'double' }, 'a field left out is removed');
+  const cleared = await saveProductArtifact(db, uid, artifactInput.parse({ ...request, expectedRevision: 3, look: {} }));
+  assert.equal('look' in cleared, false);
+});
+
+test('a main star for a record not in the Artifact is dropped on save', async () => {
+  assert.deepEqual(prepareArtifactSave(looked({ frame: 'plain', mainStar: goneKey }), now).look, { frame: 'plain' });
+  assert.equal('look' in prepareArtifactSave(looked({ mainStar: goneKey }), now), false);
+  const db = storeWith({ recordRevision: 1, nodes: lookNodes });
+  const saved = await saveProductArtifact(db, uid, artifactInput.parse({ ...request, expectedRevision: 1, look: { mainStar: goneKey } }));
+  assert.equal('look' in saved, false);
+  assert.equal(demoResave(looked(chosen), looked({ mainStar: goneKey })).look, undefined);
+  assert.equal(demoResave(looked(chosen), looked({})).look, undefined, 'an empty look clears in the demo too');
+});
+
+test('removing a record clears it as main star', () => {
+  assert.deepEqual(removeArtifactNode(looked(chosen), keyTwo).look, { figure: 'ship', frame: 'ring' });
+  assert.deepEqual(removeArtifactNode(looked(chosen), keyOne).look, chosen);
+  assert.equal(removeArtifactNode(looked(), keyOne).look, undefined);
+  const before = looked({ mainStar: keyTwo });
+  assert.equal(demoResave(before, removeArtifactNode(before, keyTwo)).look, undefined);
+});
+
+test('an old Artifact with crescentMode, base, rings and core still validates and keeps those fields', () => {
+  const look: ArtifactLook = { base: 'shield', rings: 3, core: 'concept', ink: 'moss', line: 'organic' };
+  const parsed = artifactInput.parse({ ...request, crescentMode: 'balanced', look });
+  assert.deepEqual(parsed.look, look);
+  const saved = prepareArtifactSave({ ...looked(look), crescentMode: 'balanced' }, now);
+  assert.equal(saved.crescentMode, 'balanced');
+  assert.deepEqual(saved.look, look);
+});
+
+test('the Artifact list includes look', () => {
+  const data = { id: 'looked', recordRevision: 2, dateCreated: now, dateUpdated: now, title: 'Looked', nodes: lookNodes, links: [], praxisIds: ['p'] };
+  const { praxisIds: _private, ...listed } = data;
+  assert.deepEqual(artifactListItem('looked', data), listed);
+  assert.deepEqual(artifactListItem('looked', { ...data, crescentMode: 'freeform', look: chosen }), { ...listed, crescentMode: 'freeform', look: chosen });
 });

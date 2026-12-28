@@ -230,6 +230,17 @@ export async function readProduct(db: Firestore, uid: string, area: ProductArea,
   return area === 'capsules' ? { ...record, ready: capsuleReady(record.revisitDate, record.timeZone, new Date()) } : record;
 }
 
+/* An Artifact is drawn from its own records and the look chosen for it, so the
+   shelf of Artifacts carries them. Records and connections are bounded by
+   ARTIFACT_NODE_LIMIT and ARTIFACT_LINK_LIMIT. */
+export function artifactListItem(id: string, data: Record<string, unknown>) {
+  const { dateCreated, dateUpdated, recordRevision, title, nodes, links, crescentMode, look } = data;
+  return {
+    id, dateCreated, dateUpdated, recordRevision, title, nodes: nodes ?? [], links: links ?? [],
+    ...(crescentMode ? { crescentMode } : {}), ...(look ? { look } : {}),
+  };
+}
+
 export async function listProduct(db: Firestore, uid: string, area: ProductArea, after?: string, positionId?: string) {
   const collection = workspaceCollection(db, uid, productCollections[area]);
   const scope = area === 'crucible' && positionId ? collection.where('positionId', '==', positionId) : collection;
@@ -252,10 +263,7 @@ export async function listProduct(db: Firestore, uid: string, area: ProductArea,
     if (area === 'echoes') return { ...common, eventId: data.eventId, summary: data.summary, occurredAt: data.occurredAt };
     if (area === 'capsules') return { ...common, title: data.title, revisitDate: data.revisitDate, timeZone: data.timeZone, ready: capsuleReady(data.revisitDate, data.timeZone, new Date()) };
     if (area === 'worlds') return { ...common, scenarioId: data.scenarioId, action: data.action };
-    /* An Artifact is drawn from its own records: its sigil cannot be struck
-       without them, so the shelf of Artifacts carries them. Both are bounded
-       by ARTIFACT_NODE_LIMIT and ARTIFACT_LINK_LIMIT. */
-    if (area === 'artifacts') return { ...common, title: data.title, nodes: data.nodes ?? [], links: data.links ?? [], ...(data.crescentMode ? { crescentMode: data.crescentMode } : {}) };
+    if (area === 'artifacts') return artifactListItem(doc.id, data);
     return { ...common, title: data.title };
   });
   return { records, next: docs.length > 25 ? docs[24].id : null };
