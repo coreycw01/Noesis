@@ -85,7 +85,8 @@ export function ArtifactLiveFigure({ draft, shape, description, grown, note, err
       <div className="noesis-artifact-stage__foot">
         <div className="min-w-0 flex-1">
           {error && <p role="alert" className="text-destructive">{error}</p>}
-          <p role="status" className="empty:hidden">{error ? '' : note}</p>
+          {/* The region stays when it is empty: one that arrives with its words is often not read out. */}
+          <p role="status" className="empty:sr-only">{error ? '' : note}</p>
           {!error && !note && <p className="text-muted-foreground">{hint}</p>}
         </div>
         <Button type="button" aria-disabled={saving} onClick={onSave}>{saving ? 'Saving…' : 'Save'}<span className="sr-only"> Artifact</span></Button>

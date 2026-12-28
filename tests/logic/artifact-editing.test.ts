@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeFigure, oneFigurePart, suggestionReason } from '../../src/lib/artifact-editing';
+import { connectionForm, describeFigure, oneFigurePart, savedNote, suggestionReason } from '../../src/lib/artifact-editing';
 import { ARTIFACT_FIGURES, FIGURE_PART_NAMES, suggestedFigure } from '../../src/lib/artifact-figure';
-import type { ArtifactRecordType } from '../../src/lib/artifacts';
+import { ARTIFACT_LINK_LIMIT, type ArtifactRecordType } from '../../src/lib/artifacts';
 
 test('the suggested figure is explained in words that are true of the records', () => {
   const says = (...kinds: ArtifactRecordType[]) => suggestionReason(kinds);
@@ -36,4 +36,36 @@ test('the live figure is described in one short sentence or two', () => {
   assert.equal(describeFigure('ship', ['practice', 'inquiry', 'inquiry', 'practice', 'concept'], 2, 'Rest'),
     'Ship made of 2 Praxis, 2 Inquiries and 1 Concept, with 2 connections. Main star: Rest.');
   assert.equal(describeFigure('owl', ['concept', 'source'], 1, 'Care'), 'Owl made of 1 Concept and 1 Source, with 1 connection. Main star: Care.');
+});
+
+test('what a save says is true of the changes and writing left over', () => {
+  assert.equal(savedNote(false, ''), 'Saved.');
+  assert.equal(savedNote(false, '  '), 'Saved.');
+  assert.equal(savedNote(false, 'Because'), 'Saved. The connection you are writing is not added yet.');
+  assert.equal(savedNote(true, ''), 'Saved. Your latest changes are not saved yet.');
+  assert.equal(savedNote(true, 'Because'), 'Saved. Your latest changes are not saved yet.');
+});
+
+test('a half-written connection stays in sight when no more can be added', () => {
+  const written = { from: 'a', to: 'b', explanation: 'Because' };
+  const none = { from: '', to: '', explanation: '' };
+  const link = (from: string, to: string) => ({ from, to });
+  const threads = Array.from({ length: ARTIFACT_LINK_LIMIT }, (_, index) => link(`x${index}`, `y${index}`));
+
+  const ready = connectionForm(['a', 'b', 'c'], [], written);
+  assert.deepEqual([ready.from, ready.to, ready.open, ready.stranded], ['a', 'b', true, false]);
+  // One record left, every pair joined, or the limit reached: the form is closed, and only writing is kept.
+  for (const [present, links] of [[['a'], []], [['a', 'b'], [link('b', 'a')]], [['a', 'b'], threads]] as const) {
+    const kept = connectionForm(present, links, written);
+    assert.deepEqual([kept.open, kept.stranded], [false, true]);
+    const empty = connectionForm(present, links, none);
+    assert.deepEqual([empty.open, empty.stranded], [false, false]);
+  }
+  assert.equal(connectionForm(['a', 'b'], threads, none).full, true);
+});
+
+test('a connection offers only pairs that are not joined yet', () => {
+  const form = connectionForm(['a', 'b', 'c'], [{ from: 'b', to: 'a' }], { from: 'a', to: 'b', explanation: '' });
+  assert.deepEqual([form.starts, form.ends, form.from, form.to], [['a', 'b', 'c'], ['c'], 'a', '']);
+  assert.equal(connectionForm(['b', 'c'], [], { from: 'a', to: 'b', explanation: '' }).from, '', 'a record that left is no longer chosen');
 });

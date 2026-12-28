@@ -3,18 +3,18 @@
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArtifactDraftConnections, ArtifactDraftRecords, EMPTY_CONNECTION, LimitNote, type ConnectionDraft } from '@/components/Artifacts/ArtifactDraftParts';
+import { ArtifactDraftConnections, ArtifactDraftRecords, EMPTY_CONNECTION, LimitNote } from '@/components/Artifacts/ArtifactDraftParts';
 import { ArtifactLiveFigure, type FigureGrowth } from '@/components/Artifacts/ArtifactLiveFigure';
 import { ArtifactFigureChoice, ArtifactLookChoices } from '@/components/Artifacts/ArtifactLookChoices';
 import { ArtifactRecordPicker, type PickerRecord } from '@/components/Artifacts/ArtifactRecordPicker';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { CLEARED_LOOK, changeArtifactLook, describeFigure, oneFigure, oneFigurePart, openArtifactDraft } from '@/lib/artifact-editing';
+import { CLEARED_LOOK, changeArtifactLook, describeFigure, oneFigure, oneFigurePart, openArtifactDraft, savedNote, type ConnectionDraft } from '@/lib/artifact-editing';
 import { countOf, figureOf, recordTitle } from '@/lib/artifact-map-records';
 import {
   ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT, artifactRecordKey, newArtifactNode, prepareArtifactSave, removeArtifactNode,
-  type Artifact, type ArtifactLook,
+  type Artifact, type ArtifactLink, type ArtifactLook,
 } from '@/lib/artifacts';
 
 export type EditableArtifact = Artifact & { recordRevision?: number };
@@ -50,8 +50,8 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
   const nameField = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   /* A save can finish while a question is open, so an answer acts on the draft as it is then. */
-  const latest = useRef(draft);
-  useEffect(() => { latest.current = draft; }, [draft]);
+  const latest = useRef({ draft, writing });
+  useEffect(() => { latest.current = { draft, writing }; }, [draft, writing]);
 
   const shape = figureOf(draft);
   const inside = useMemo(() => new Set(draft.nodes.map(({ record }) => artifactRecordKey(record))), [draft.nodes]);
@@ -107,19 +107,35 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
     edit(next, `${quoted(record.title)} is now ${oneFigurePart(figureOf(next).figure, record.type)}.`, [artifactRecordKey(record)]);
   }
 
+  function focusNext(heading: string, buttons: string, index: number) {
+    requestAnimationFrame(() => {
+      const left = page.current?.querySelectorAll<HTMLElement>(buttons);
+      returnFocus.current = left?.[Math.min(index, left.length - 1)] ?? page.current?.querySelector<HTMLElement>(heading) ?? null;
+      returnFocus.current?.focus();
+    });
+  }
+
+  function removeLink({ id, from, to, explanation }: ArtifactLink, index: number) {
+    const act = () => {
+      const now = latest.current.draft;
+      edit({ ...now, links: now.links.filter((link) => link.id !== id) }, 'Connection removed.');
+      focusNext('[data-artifact-links] h3', '[data-remove-link]', index);
+    };
+    if (!explanation.trim()) act();
+    else ask({
+      title: 'Remove this connection?', description: `What you wrote about ${quoted(nameOf(from))} and ${quoted(nameOf(to))} will go too.`,
+      confirm: 'Remove', cancel: 'Keep it', onYes: act,
+    });
+  }
+
   function remove(key: string, fromList: boolean) {
     const lost = draft.links.filter(({ from, to }) => from === key || to === key).length;
     const index = draft.nodes.findIndex(({ record }) => artifactRecordKey(record) === key);
     const act = () => {
-      edit(removeArtifactNode(latest.current, key), `Removed ${quoted(nameOf(key))}${lost ? ` and ${countOf(lost, 'connection')}` : ''}.`);
+      edit(removeArtifactNode(latest.current.draft, key), `Removed ${quoted(nameOf(key))}${lost ? ` and ${countOf(lost, 'connection')}` : ''}.`);
       if (!fromList) return;
       // The button that was pressed is gone, so focus moves to the next one.
-      requestAnimationFrame(() => {
-        const title = page.current?.querySelector<HTMLElement>('[data-artifact-records]');
-        const left = title?.parentElement?.querySelectorAll<HTMLElement>('li > button');
-        returnFocus.current = left?.[Math.min(index, left.length - 1)] ?? title ?? null;
-        returnFocus.current?.focus();
-      });
+      focusNext('[data-artifact-records]', '[data-artifact-records] ~ ul li > button', index);
     };
     if (!lost) act();
     else ask({
@@ -145,7 +161,7 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
       setSaved(artifact);
       // Anything changed while it was saving is kept, and is still unsaved.
       setDraft((current) => current === draft ? artifact : { ...current, recordRevision: artifact.recordRevision, dateCreated: artifact.dateCreated });
-      setNote(writing.explanation.trim() ? 'Saved. The connection you are writing is not added yet.' : 'Saved.');
+      setNote(savedNote(latest.current.draft !== draft, latest.current.writing.explanation));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to save this Artifact.');
     } finally {
@@ -182,7 +198,11 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
               `${quoted(nameOf(connection.from))} and ${quoted(nameOf(connection.to))} are connected.`, [connection.from, connection.to], true);
             setWriting(EMPTY_CONNECTION);
           }}
-          onChange={(links) => edit({ ...draft, links }, links.length < draft.links.length ? 'Connection removed.' : '')} />
+          onClearWriting={(cleared) => ask({
+            title: 'Clear what you wrote?', description: 'It is not part of a connection yet, so it will be lost.', confirm: 'Clear', cancel: 'Keep it',
+            onYes: () => { setWriting(EMPTY_CONNECTION); requestAnimationFrame(() => { cleared(); returnFocus.current = document.activeElement as HTMLElement; }); },
+          })}
+          onRemove={removeLink} onChange={(links) => edit({ ...draft, links })} />
         <ArtifactLookChoices draft={draft} records={records} onChange={changeLook} />
       </div>
       <ArtifactLiveFigure draft={draft} shape={shape} grown={grown} note={note} error={error} saving={saving} onSave={() => void save()}

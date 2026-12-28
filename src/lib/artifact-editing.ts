@@ -1,6 +1,9 @@
 import { ARTIFACT_FIGURES, commonKind, FIGURE_NAMES, FIGURE_PART_NAMES, suggestedFigure, type ArtifactFigureId } from './artifact-figure';
 import { countOf } from './artifact-map-records';
-import { ARTIFACT_FRAMES, artifactLookChange, artifactRecordKind, type Artifact, type ArtifactLook, type ArtifactRecordType } from './artifacts';
+import {
+  ARTIFACT_FRAMES, ARTIFACT_LINK_LIMIT, artifactLinkKey, artifactLookChange, artifactRecordKind,
+  type Artifact, type ArtifactLink, type ArtifactLook, type ArtifactRecordType,
+} from './artifacts';
 
 /* What the editor needs to say and do that does not depend on the screen. */
 
@@ -59,4 +62,33 @@ export function describeFigure(figure: ArtifactFigureId, kinds: readonly Artifac
   const parts = [...counts].map(([kind, count]) => countOf(count, artifactRecordKind[kind], artifactKindPlural[kind]));
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
   return `${FIGURE_NAMES[figure]} made of ${list}${links ? `, with ${countOf(links, 'connection')}` : ''}.${mainStar ? ` Main star: ${mainStar}.` : ''}`;
+}
+
+/** What a finished save says: whether anything the person did is still not in it. */
+export function savedNote(changedSince: boolean, writing: string): string {
+  if (changedSince) return 'Saved. Your latest changes are not saved yet.';
+  return writing.trim() ? 'Saved. The connection you are writing is not added yet.' : 'Saved.';
+}
+
+/** A connection being written, before it is added. */
+export interface ConnectionDraft { from: string; to: string; explanation: string }
+
+/* What the connection form can offer. `present` are the keys of the records
+   that can be connected. A record can leave the Artifact while a connection to
+   it is being written, so a choice that is no longer there is dropped. */
+export function connectionForm(present: readonly string[], links: readonly Pick<ArtifactLink, 'from' | 'to'>[], writing: ConnectionDraft) {
+  const joined = new Set(links.map(artifactLinkKey));
+  const partners = (key: string) => present.filter((other) => other !== key && !joined.has(artifactLinkKey({ from: key, to: other })));
+  const starts = present.filter((key) => partners(key).length);
+  const from = starts.includes(writing.from) ? writing.from : '';
+  const ends = from ? partners(from) : [];
+  const full = links.length >= ARTIFACT_LINK_LIMIT;
+  const open = !full && starts.length > 0;
+  return {
+    starts, ends, from, to: ends.includes(writing.to) ? writing.to : '', full,
+    /** Another connection can be added. */
+    open,
+    /** None can, but something is written: it stays in sight until it is used or cleared. */
+    stranded: !open && Boolean(writing.explanation.trim()),
+  };
 }

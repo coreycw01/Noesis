@@ -72,10 +72,13 @@ export function ArtifactRecordPicker({ records, inside, figure, onToggle }: {
         </Select>
         <ConceptFilterPicker value={concept} options={concepts} onChange={setConcept} label="Filter records by concept" />
       </FilterToolbar>
-      <p id={`${id}-limit`} role="status" className="text-sm text-muted-foreground empty:hidden">
+      <p id={`${id}-limit`} role="status" className="text-sm text-muted-foreground empty:sr-only">
         {full ? `This Artifact is full at ${ARTIFACT_NODE_LIMIT} records. Remove one to add another.` : ''}
       </p>
-      {matches.length ? (
+      <p role="status" className="text-sm text-muted-foreground empty:sr-only">
+        {matches.length ? '' : all.length ? 'No records match this search.' : 'Your collection has no records yet.'}
+      </p>
+      {matches.length > 0 && (
         <ul aria-label="Records in your collection. Use the arrow keys to move." className="noesis-artifact-editor__picker" onKeyDown={move}>
           {matches.map((record) => {
             const key = artifactRecordKey(record);
@@ -98,7 +101,7 @@ export function ArtifactRecordPicker({ records, inside, figure, onToggle }: {
             );
           })}
         </ul>
-      ) : <p role="status" className="text-sm text-muted-foreground">{all.length ? 'No records match this search.' : 'Your collection has no records yet.'}</p>}
+      )}
     </section>
   );
 }
