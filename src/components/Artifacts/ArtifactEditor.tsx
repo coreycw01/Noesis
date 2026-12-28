@@ -3,6 +3,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArtifactConflictDialogs, type ConflictStep } from '@/components/Artifacts/ArtifactConflictDialogs';
 import { ArtifactDraftConnections, ArtifactDraftRecords, EMPTY_CONNECTION, LimitNote } from '@/components/Artifacts/ArtifactDraftParts';
 import { ArtifactLiveFigure, type FigureGrowth } from '@/components/Artifacts/ArtifactLiveFigure';
 import { ArtifactFigureChoice, ArtifactLookChoices } from '@/components/Artifacts/ArtifactLookChoices';
@@ -14,10 +15,9 @@ import { CLEARED_LOOK, changeArtifactLook, describeFigure, oneFigure, oneFigureP
 import { countOf, figureOf, recordTitle } from '@/lib/artifact-map-records';
 import {
   ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT, artifactRecordKey, newArtifactNode, prepareArtifactSave, removeArtifactNode,
-  type Artifact, type ArtifactLink, type ArtifactLook,
+  type ArtifactLink, type ArtifactLook,
 } from '@/lib/artifacts';
-
-export type EditableArtifact = Artifact & { recordRevision?: number };
+import { artifactCopy, hasCode, saveArtifact, saveProblem, type StoredArtifact } from '@/lib/artifact-saving';
 
 /** A question to answer before something is lost. */
 type Question = { title: string; description: string; confirm: string; cancel: string; onYes: () => void; onNo?: () => void };
@@ -28,12 +28,17 @@ const quoted = (title: string) => `“${title.length > 60 ? `${title.slice(0, 57
 
 /* Making an Artifact: name it, choose its figure, add records, connect them and
    choose how it is drawn. The live figure answers every change. */
-export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
-  initial: EditableArtifact;
+export function ArtifactEditor({ initial, records, names, reviewMode, onBack, onSave, onReopen }: {
+  initial: StoredArtifact;
   records: ReadonlyMap<string, PickerRecord>;
+  /** The names of the person's Artifacts, so a copy can have its own. */
+  names: readonly string[];
   reviewMode: boolean;
-  onBack: () => void;
-  onSave: (artifact: EditableArtifact) => Promise<EditableArtifact>;
+  /** `id` is the Artifact last saved here: a copy has its own. */
+  onBack: (id: string) => void;
+  onSave: (artifact: StoredArtifact) => Promise<StoredArtifact>;
+  /** The Artifact as it is stored now, or null when it was deleted. */
+  onReopen: (id: string) => Promise<StoredArtifact | null>;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => openArtifactDraft(initial));
@@ -45,6 +50,14 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
   const [error, setError] = useState('');
   const [question, setQuestion] = useState<Question>();
   const [asking, setAsking] = useState(false);
+  /* The version a save met. Null when the Artifact was deleted. */
+  const [conflict, setConflict] = useState<{ latest: StoredArtifact | null }>();
+  const [step, setStep] = useState<ConflictStep>();
+  const stepNow = useRef<ConflictStep>(undefined);
+  /* Sent and not yet answered, so a save whose reply was lost is known as the person's own. */
+  const sent = useRef<StoredArtifact[]>([]);
+  /* A copy keeps its ID until it is saved, so trying again never makes two. */
+  const copyId = useRef('');
   const page = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
@@ -85,7 +98,7 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
 
   /* Every change goes through here. `keys` are the records whose parts it grew;
      a change of figure draws the whole of the new one. */
-  function edit(next: EditableArtifact, says = '', keys: readonly string[] = [], link = false) {
+  function edit(next: StoredArtifact, says = '', keys: readonly string[] = [], link = false) {
     const before = shape.figure;
     const after = figureOf(next);
     const redrawn = after.figure !== before;
@@ -154,26 +167,83 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
       (draft.title.trim() ? page.current?.querySelector<HTMLElement>('textarea[data-empty]') : nameField.current)?.focus();
       return;
     }
+    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    try { await send(draft, draft); } catch (cause) { setError(saveProblem(cause)); }
+  }
+
+  /** Saves `artifact`, which is `from` itself or a copy of it. */
+  async function send(from: StoredArtifact, artifact: StoredArtifact) {
     setSaving(true);
     setError('');
     try {
-      const artifact = await onSave(draft);
-      setSaved(artifact);
+      const result = await saveArtifact({ draft: artifact, sent: sent.current, save: onSave, reopen: onReopen });
+      if ('latest' in result) {
+        if (artifact !== from) { copyId.current = ''; throw new Error('The copy could not be saved. Try again.'); }
+        setConflict(result);
+        // Even with nothing changed since the last save, what is on screen is no longer what is stored.
+        setDraft((current) => ({ ...current }));
+        goTo('choose');
+        return;
+      }
+      const { saved: stored } = result;
+      setSaved(stored);
       // Anything changed while it was saving is kept, and is still unsaved.
-      setDraft((current) => current === draft ? artifact : { ...current, recordRevision: artifact.recordRevision, dateCreated: artifact.dateCreated });
-      setNote(savedNote(latest.current.draft !== draft, latest.current.writing.explanation));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to save this Artifact.');
+      setDraft((current) => current === from ? stored : { ...current, id: stored.id, recordRevision: stored.recordRevision, dateCreated: stored.dateCreated });
+      const says = savedNote(latest.current.draft !== from, latest.current.writing.explanation);
+      setNote(artifact === from ? says : says.replace('Saved.', `Saved as ${quoted(stored.title)}.`));
     } finally {
       setSaving(false);
     }
+  }
+
+  function goTo(next: ConflictStep) {
+    stepNow.current = next;
+    setStep(next);
+  }
+
+  async function saveCopy() {
+    const from = latest.current.draft;
+    copyId.current ||= crypto.randomUUID();
+    try {
+      await send(from, artifactCopy(from, copyId.current, conflict?.latest ? [...names, conflict.latest.title] : names));
+    } catch (cause) {
+      throw new Error(hasCode(cause, 'record_unavailable')
+        ? 'A record in this Artifact is no longer in your collection. Keep editing, remove it, then save again.' : saveProblem(cause));
+    }
+    copyId.current = '';
+    goTo(undefined);
+  }
+
+  async function openLatest() {
+    let stored: StoredArtifact | null;
+    try { stored = await onReopen(draft.id); } catch { throw new Error('The latest version could not be opened. Your changes are still here. Try again.'); }
+    if (!stored) {
+      setConflict({ latest: null });
+      goTo('choose');
+      return;
+    }
+    const opened = openArtifactDraft(stored);
+    sent.current = [];
+    setDraft(opened);
+    setSaved(opened);
+    setWriting(EMPTY_CONNECTION);
+    setNote('This is the latest version.');
+    returnFocus.current = heading.current;
+    goTo(undefined);
+  }
+
+  /* Closed without an answer: the draft is still here, and saving asks again. */
+  function leaveConflict(from: ConflictStep) {
+    if (stepNow.current !== from) return;
+    goTo(undefined);
+    setError(conflict?.latest ? 'Not saved: there is a newer version. Save again to choose.' : 'Not saved: this Artifact was deleted. Save again to choose.');
   }
 
   return (
     <div ref={page} className="noesis-artifact-editor">
       <div className="noesis-artifact-editor__choices">
         <div className="noesis-artifact-editor__top">
-          <Button type="button" variant="outline" onClick={() => unsaved ? ask({ ...LEAVE, onYes: onBack }) : onBack()}><ArrowLeft aria-hidden="true" />Back to Artifacts</Button>
+          <Button type="button" variant="outline" onClick={() => unsaved ? ask({ ...LEAVE, onYes: () => onBack(saved.id) }) : onBack(saved.id)}><ArrowLeft aria-hidden="true" />Back to Artifacts</Button>
           <h2 ref={heading} tabIndex={-1} className="outline-none">{saved.dateCreated ? 'Edit Artifact' : 'New Artifact'}</h2>
         </div>
         <div className="noesis-artifact-editor__section">
@@ -211,6 +281,8 @@ export function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }:
       <ConfirmActionDialog open={asking} title={question?.title ?? ''} description={question?.description ?? ''}
         confirmLabel={question?.confirm} cancelLabel={question?.cancel} returnFocusRef={returnFocus}
         onConfirm={() => question?.onYes()} onOpenChange={(open) => { if (!open) { question?.onNo?.(); setAsking(false); } }} />
+      <ArtifactConflictDialogs step={step} deleted={!conflict?.latest} returnFocusRef={returnFocus}
+        onCopy={saveCopy} onReplace={() => goTo('replace')} onLatest={openLatest} onLeave={leaveConflict} />
     </div>
   );
 }

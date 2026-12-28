@@ -3,7 +3,7 @@
 import { History, Plus, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArtifactConnections } from '@/components/Artifacts/ArtifactConnections';
-import { ArtifactEditor, type EditableArtifact } from '@/components/Artifacts/ArtifactEditor';
+import { ArtifactEditor } from '@/components/Artifacts/ArtifactEditor';
 import type { PickerRecord } from '@/components/Artifacts/ArtifactRecordPicker';
 import { ArtifactSharePanel } from '@/components/Artifacts/ArtifactSharePanel';
 import { ArtifactShelf } from '@/components/Artifacts/ArtifactShelf';
@@ -13,9 +13,11 @@ import { MapPageFrame, MapPageMap, MapPageScroll } from '@/components/shared/Map
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { artifactRecordKey, demoArtifactData, prepareArtifactSave, type Artifact } from '@/lib/artifacts';
+import { artifactRecordKey, demoArtifactData, type Artifact } from '@/lib/artifacts';
 import { figureOf, type MapArtifact } from '@/lib/artifact-map-records';
 import { ARTIFACT_PIN_KEY, readArtifactPins, toggleArtifactPin } from '@/lib/artifact-pins';
+import { saveDemoArtifact, type StoredArtifact } from '@/lib/artifact-saving';
+import { plainTextFromHtml } from '@/lib/html-entities';
 import { commitDemoChanges, readDemoSession } from '@/lib/demo-session';
 import { requestDemoProduct } from '@/lib/demo-product-client';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
@@ -25,9 +27,6 @@ import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas
 import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
 import { searchMatches } from '@/lib/search';
 import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
-
-/* A Work may hold formatted writing; the map shows its words. */
-const plainText = (value = '') => value.replace(/<\/(p|div|h\d|li|blockquote)>|<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 
 function artifactSources({ concepts, questions, vault, drafts, practices, media }: {
   concepts: Concept[]; questions: Question[]; vault: VaultEntry[]; drafts: Draft[]; practices: Practice[]; media: Media[];
@@ -41,7 +40,8 @@ function artifactSources({ concepts, questions, vault, drafts, practices, media 
     ...concepts.map(({ id, name, description, aliases, dateUpdated, dateCreated }) => ({ id, title: name, text: description, type: 'concept', view: 'concepts', concepts: [name], searchText: [description, ...aliases ?? []], date: dateUpdated || dateCreated } as const)),
     ...allQuestions(media, questions).map(({ id, text, answer, conceptIds, dateUpdated, dateCreated }) => ({ id, title: text, text: answer, type: 'inquiry', view: 'questions', concepts: labels(conceptIds), searchText: [answer], date: dateUpdated || dateCreated } as const)),
     ...vault.map(({ id, title, statement, conceptIds, tags, dateUpdated }) => ({ id, title, text: statement, type: 'position', view: 'vault', concepts: labels(conceptIds, tags), searchText: [statement], date: dateUpdated } as const)),
-    ...drafts.map(({ id, title, body, status, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: plainText(body), published: status === 'published', type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
+    // A Work may hold formatted writing; the map shows its words.
+    ...drafts.map(({ id, title, body, status, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: plainTextFromHtml(body), published: status === 'published', type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
     ...practices.map(({ id, title, description, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: description, type: 'practice', view: 'labs', concepts: labels(conceptIds, conceptTags), searchText: [description], date: dateUpdated } as const)),
     ...media.map(({ id, title, creator, description, catalogSummary, conceptIds, tags, dateUpdated, dateAdded }) => ({ id, title, text: catalogSummary || description || creator, type: 'source', view: 'library', concepts: labels(conceptIds, tags), searchText: [creator], date: dateUpdated || dateAdded } as const)),
     ...media.flatMap(({ id: annotationSourceId, title: sourceTitle, annotations }) => (annotations ?? []).map(({ id, text, date, conceptTags }) => ({
@@ -88,7 +88,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
     textRegions: regionNamesForText(record.title),
   }])), [sources, regionsByConcept]);
   const [constellations, setConstellations] = useState<ConstellationChoices>(emptyConstellationChoices);
-  const [opened, setOpened] = useState<EditableArtifact | null>(null);
+  const [opened, setOpened] = useState<StoredArtifact | null>(null);
   const [pins, setPins] = useState<readonly string[]>([]);
   /* Artifacts opens on the map: every Artifact at once, each its own figure.
      The other sections read the same Artifacts as lists. */
@@ -160,12 +160,31 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
     if (!offline && !loading) writeArtifactCache(uid, page);
   }, [loading, offline, page, uid]);
 
+  /** The Artifact as it is stored now, or null when there is none. */
+  async function readStored(id: string): Promise<StoredArtifact | null> {
+    if (offline) return readDemoSession(uid).artifacts.find((item) => item.id === id) ?? null;
+    const stored = await requestDemoProduct<(StoredArtifact & { sources?: unknown }) | null>(`artifacts/?id=${encodeURIComponent(id)}`, { missing: 'return-null' });
+    if (!stored) return null;
+    const { sources: _sources, ...artifact } = stored;
+    return artifact;
+  }
+
+  const keepInList = (artifact: StoredArtifact) =>
+    setPage((current) => ({ ...current, records: [artifact, ...current.records.filter(({ id }) => id !== artifact.id)] }));
+
+  /** Reads an Artifact again while it is being edited. The map behind the editor follows. */
+  async function reopen(id: string) {
+    const stored = await readStored(id);
+    if (stored) keepInList(stored);
+    else setPage((current) => ({ ...current, records: current.records.filter((item) => item.id !== id) }));
+    return stored;
+  }
+
   async function edit(id: string) {
     setBusy(true);
     setError('');
     try {
-      const artifact = offline ? readDemoSession(uid).artifacts.find((item) => item.id === id)
-        : await requestDemoProduct<EditableArtifact>(`artifacts/?id=${encodeURIComponent(id)}`);
+      const artifact = await readStored(id);
       if (!artifact) throw new Error('This Artifact is unavailable.');
       setFullScreen(false);
       setOpened(artifact);
@@ -194,15 +213,16 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
     }
   }
 
-  async function save(artifact: EditableArtifact) {
-    let updated: EditableArtifact;
+  async function save(artifact: StoredArtifact) {
+    let updated: StoredArtifact;
     if (offline) {
-      updated = prepareArtifactSave(artifact, new Date().toISOString());
+      const stored = await readStored(artifact.id) ?? undefined;
+      updated = saveDemoArtifact(stored, artifact, new Date().toISOString());
       const path = `users/${uid}/artifacts/${artifact.id}`;
-      commitDemoChanges(uid, [{ path, operation: artifact.dateCreated ? 'update' : 'create', data: demoArtifactData(artifact, updated) }]);
+      commitDemoChanges(uid, [{ path, operation: stored ? 'update' : 'create', data: demoArtifactData(artifact, updated) }]);
     } else {
       const { id, title, nodes, links, crescentMode, look, recordRevision } = artifact;
-      updated = await requestDemoProduct<EditableArtifact>('artifacts/', {
+      updated = await requestDemoProduct<StoredArtifact>('artifacts/', {
         method: 'PUT',
         body: {
           id, title, nodes, links,
@@ -212,7 +232,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
         },
       });
     }
-    setPage((current) => ({ ...current, records: [updated, ...current.records.filter(({ id }) => id !== updated.id)] }));
+    keepInList(updated);
     return updated;
   }
 
@@ -233,11 +253,11 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
     return (
       <div className="noesis-page noesis-gutter">
         <PageHeader title="Artifacts" description={DESCRIPTION} />
-        <ArtifactEditor key={opened.id} initial={opened} records={records} reviewMode={reviewMode} onSave={save}
-          onBack={() => {
+        <ArtifactEditor key={opened.id} initial={opened} records={records} names={page.records.map(({ title }) => title)} reviewMode={reviewMode} onSave={save} onReopen={reopen}
+          onBack={(id) => {
             setOpened(null);
             // A new one that was never saved leaves the map with nothing picked.
-            if (page.records.some(({ id }) => id === opened.id)) showOnMap({ id: opened.id }); else setMapFocus(null);
+            if (page.records.some((item) => item.id === id)) showOnMap({ id }); else setMapFocus(null);
           }} />
       </div>
     );
