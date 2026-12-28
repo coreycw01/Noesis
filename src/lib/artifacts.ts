@@ -55,6 +55,8 @@ export interface ArtifactLook {
 export const ARTIFACT_FRAMES = ['plain', 'double', 'ring'] as const;
 
 export type ArtifactRecordType = ArtifactRecord['type'];
+/** The order kinds are listed in, and sent to visitors in. */
+export const ARTIFACT_KIND_ORDER: readonly ArtifactRecordType[] = ['concept', 'position', 'inquiry', 'practice', 'source', 'work', 'annotation'];
 export const ARTIFACT_BASE_SHAPES = ['circle', 'shield', 'tablet', 'diamond', 'spiral'] as const;
 export type ArtifactBaseShape = typeof ARTIFACT_BASE_SHAPES[number];
 

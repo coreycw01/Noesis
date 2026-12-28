@@ -1,8 +1,8 @@
 import { kindCounts } from './artifact-editing';
-import { isPrivatePart, type FigurePart } from './artifact-figure';
+import { artifactFigure, growFigure, isPrivatePart, type ArtifactFigureShape, type FigurePart } from './artifact-figure';
 import type { MapRecord } from './artifact-map-records';
 import { ARTIFACT_EXPLANATION_LIMIT, artifactRecordKey, type Artifact, type ArtifactLink } from './artifacts';
-import { artifactProjection, type Publication, type PublicProjection, type PublicSelection, type VisiblePoint } from './product-sharing';
+import { artifactProjection, type Publication, type PublicFigure, type PublicProjection, type PublicSelection, type VisiblePoint } from './product-sharing';
 import { sha256Hex } from './sha256';
 
 /* What the Link tab offers, sends and says. The server decides what a visitor
@@ -78,9 +78,18 @@ export function privateNote(parts: readonly FigurePart[]) {
   return `Visitors can tell there ${one ? 'is' : 'are'} ${kindCounts(hidden, 'private ')}, but not what ${one ? 'it says' : 'they say'}.`;
 }
 
-/** A part grows with its connections, so a private one gives away how many it has. */
-export const connectionsNote = (parts: readonly FigurePart[]) => parts.some((part) => isPrivatePart(part) && part.degree > 0)
-  ? 'The figure also shows how many connections each private record has, but those connections are not drawn or described.' : '';
+/* The shapes and the main star, and which readable record stands where. */
+const outline = ({ lit, stars }: ArtifactFigureShape, known: ReadonlySet<string>) => JSON.stringify([
+  lit.map(({ d }) => d).sort(), stars.map(({ key, x, y, main }) => [x, y, main, known.has(key) ? key : ''].join(' ')).sort(),
+]);
+
+/** Said beside the preview. What a visitor gets leaves out private connections, which can change the drawing. */
+export function connectionsNote(artifact: Artifact, figure: PublicFigure) {
+  if (!figure.parts.some(isPrivatePart)) return '';
+  const known = new Set(figure.parts.filter((part) => !isPrivatePart(part)).map(({ key }) => key));
+  const same = outline(growFigure(figure), known) === outline(artifactFigure(artifact), known);
+  return `Connections to private records are not shown${same ? '' : ', so the figure can look a little different from yours'}.`;
+}
 
 /** The demo has no server, so its preview is worked out here by the server's own rules, from the demo's records. */
 export function previewWithoutServer(publication: ArtifactPublication, artifact: Artifact, records: ReadonlyMap<string, MapRecord>): PublicProjection {

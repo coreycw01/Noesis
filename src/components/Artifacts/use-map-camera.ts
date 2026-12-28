@@ -16,7 +16,7 @@ export function useMapCamera({ field, width, height, min, max, onHandle, leaveWh
   /** The person took hold of the map, so it stops following what was picked. */
   onHandle: () => void;
   /** Whether the page should scroll instead of the map zooming, for a map that stands in a page. */
-  leaveWheel?: (delta: number, view: MapView) => boolean;
+  leaveWheel?: (view: MapView) => boolean;
 }) {
   const [view, setView] = useState<MapView>();
   const [rest, setRest] = useState<MapView>();
@@ -82,7 +82,7 @@ export function useMapCamera({ field, width, height, min, max, onHandle, leaveWh
     const element = field.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && live.current && leaveWheel?.(event.deltaY, live.current)) return;
+      if (!event.ctrlKey && !event.metaKey && live.current && leaveWheel?.(live.current)) return;
       event.preventDefault();
       const { left, top } = element.getBoundingClientRect();
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);

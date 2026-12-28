@@ -75,7 +75,33 @@ test('a whole figure sends every part and nothing private', async () => {
   assert.deepEqual(readable(seen), [idea, essay].sort());
   assert.deepEqual(seen.links, [{ id: 'connection-1', from: idea, to: essay, label: '' }]);
   const main = seen.figure?.parts.find((part) => part.key === seen.figure?.mainKey);
-  assert.deepEqual([main?.kind, main?.degree, /^private-\d+$/.test(main?.key ?? '')], ['inquiry', 2, true]);
+  assert.deepEqual([main?.kind, main?.degree, /^private-\d+$/.test(main?.key ?? '')], ['inquiry', 0, true]);
+});
+
+test('connections the owner did not share, or to private records, leave no trace', async () => {
+  const { publication, publish, saved, artifact } = await workspace();
+  const [open, half, shut] = artifact.links;
+  let revision: number | null = null;
+  for (const figure of ['whole', 'public'] as const) {
+    for (const mainStar of [key('inquiry', 'SECRET-inquiry'), null]) {
+      const look = { figure: 'key', frame: 'double', ...(mainStar ? { mainStar } : {}) };
+      await saved.update({ look, links: [open, half, shut] });
+      const grant = await publish(publication(figure), revision);
+      revision = grant.revision;
+      const before = await opened(grant.token);
+      assert.ok(before.figure!.parts.every((part) => !part.key.startsWith('private-') || part.degree === 0));
+      // Without the private ones.
+      await saved.update({ links: [open] });
+      assert.deepEqual(await opened(grant.token), before);
+      // With more added since, between readable records and to a private one.
+      await saved.update({ links: [open, half, shut, { ...open, id: 'SECRET-later' }, { ...half, id: 'SECRET-later-half', to: key('position', 'SECRET-position') }] });
+      assert.deepEqual(await opened(grant.token), before);
+    }
+  }
+  // Updating the link is what shows the new one.
+  const updated = await publish(publication('whole', { linkIds: [open.id, 'SECRET-later'] }), revision);
+  const seen = await opened(updated.token);
+  assert.deepEqual([seen.links.length, seen.figure?.parts.find((part) => part.key === idea)?.degree], [2, 2]);
 });
 
 test('public records only sends no sign of the others', async () => {

@@ -47,6 +47,8 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   const [choices, setChoices] = useState(() => sharingChoices(undefined, artifact));
   const [preview, setPreview] = useState<Preview>();
   const [attempt, setAttempt] = useState(0);
+  /** The attempt the link was last read on. After a conflict it is read again before anything else is sent. */
+  const [readOn, setReadOn] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [stopping, setStopping] = useState(false);
   /** Why the link or its preview could not be read, and why the last thing done did not work. */
@@ -67,6 +69,9 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   const connections = useMemo(() => sharedConnections(artifact, new Set(offered.filter(({ key }) => ticked.has(key)).map(({ key }) => key))), [artifact, offered, ticked]);
   const sent = JSON.stringify(publication);
   const ready = !canPublish || grant !== undefined;
+  /* Until the saved link is known its choices would replace whatever was ticked. */
+  const locked = busy || !ready;
+  const waiting = busy || (canPublish && readOn !== attempt);
   const current = preview?.sent === sent;
   const projection = preview?.projection;
   const empty = figure === 'public' && !publication.records.length;
@@ -78,6 +83,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
     requestDemoProduct<Grant[]>(`sharing/?id=${encodeURIComponent(shareId)}`, { signal: controller.signal }).then(([found]) => {
       if (controller.signal.aborted) return;
       setGrant(found ?? null);
+      setReadOn(attempt);
       // Looking again after a problem must not undo what the person has ticked since.
       if (found && !known.current) setChoices(sharingChoices(found.publication, artifact));
       known.current = true;
@@ -109,7 +115,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   const url = grant ? `${window.location.origin}/share/${grant.token}/` : '';
 
   async function act(work: () => Promise<void>, otherwise: string) {
-    if (busy) return;
+    if (waiting) return;
     setBusy(true);
     setFailed('');
     setNote('');
@@ -141,7 +147,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   useEffect(() => { if (stopping) keepButton.current?.focus(); }, [stopping]);
 
   const shownNote = projection?.figure ? privateNote(projection.figure.parts) : '';
-  const degreeNote = projection?.figure ? connectionsNote(projection.figure.parts) : '';
+  const linesNote = useMemo(() => projection?.figure ? connectionsNote(artifact, projection.figure) : '', [artifact, projection]);
   const missing = current ? publication.records.length - projection!.records.length : 0;
 
   return (
@@ -156,7 +162,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
               <div role="group" aria-label="Stop sharing" className="space-y-3">
                 <p className="text-sm">The link will stop working for everyone, for good. Sharing again makes a new one.</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="destructive" aria-disabled={busy} onClick={() => void stop()}>Stop sharing</Button>
+                  <Button type="button" variant="destructive" aria-disabled={locked} onClick={() => void stop()}>Stop sharing</Button>
                   <Button ref={keepButton} type="button" variant="outline" onClick={() => { setStopping(false); window.setTimeout(() => stopButton.current?.focus()); }}>Keep the link</Button>
                 </div>
               </div>
@@ -174,7 +180,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
           <div className="mt-2 grid gap-2">
             {FIGURES.map(({ value, label, text }) => (
               <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm has-[:checked]:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
-                <input type="radio" name={radios} className="mt-0.5 size-4 shrink-0 accent-[hsl(var(--accent))]" checked={figure === value} disabled={busy} onChange={() => choose({ figure: value })} />
+                <input type="radio" name={radios} className="mt-0.5 size-4 shrink-0 accent-[hsl(var(--accent))]" checked={figure === value} disabled={locked} onChange={() => choose({ figure: value })} />
                 <span className="min-w-0"><span className="block font-medium">{label}</span><span className="block leading-5 text-muted-foreground">{text}</span></span>
               </label>
             ))}
@@ -185,11 +191,11 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
           {offered.length ? <>
             <div className="mt-1 flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">{publication.records.length} of {offered.length} ticked</p>
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => choose({ ticked: new Set(allTicked ? [] : offered.map(({ key }) => key)) })}>{allTicked ? 'Clear all' : 'Tick all'}</Button>
+              <Button type="button" variant="ghost" size="sm" disabled={locked} onClick={() => choose({ ticked: new Set(allTicked ? [] : offered.map(({ key }) => key)) })}>{allTicked ? 'Clear all' : 'Tick all'}</Button>
             </div>
             <div className="divide-y divide-border/70">
               {offered.map(({ key, type, title }) => (
-                <Tick key={key} checked={ticked.has(key)} disabled={busy} onChange={(on) => choose({ ticked: toggled(ticked, key, on) })}>
+                <Tick key={key} checked={ticked.has(key)} disabled={locked} onChange={(on) => choose({ ticked: toggled(ticked, key, on) })}>
                   <span className="flex min-w-0 items-start gap-2"><span className="mt-0.5 shrink-0 text-muted-foreground"><ArtifactRecordIcon kind={type} /></span><span className="min-w-0">{title}</span></span>
                 </Tick>
               ))}
@@ -203,7 +209,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
             <p className="mt-1 text-sm text-muted-foreground">A line joins these records. Tick one to show what you wrote about it.</p>
             <div className="divide-y divide-border/70">
               {connections.map(({ id, from, to, explanation }) => (
-                <Tick key={id} checked={explained.has(id)} disabled={busy} onChange={(on) => choose({ explained: toggled(explained, id, on) })}>
+                <Tick key={id} checked={explained.has(id)} disabled={locked} onChange={(on) => choose({ explained: toggled(explained, id, on) })}>
                   <span className="block">{records.get(from)?.title} ↔ {records.get(to)?.title}</span>
                   <span className="mt-0.5 block text-muted-foreground">{explanation}</span>
                 </Tick>
@@ -219,13 +225,13 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
           <div className="transition-opacity aria-busy:opacity-60" aria-busy={!current}><PublicArtifactMap projection={{ ...projection, figure: projection.figure }} /></div>
         ) : <div className="grid h-[23rem] place-items-center rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">{error ? 'No preview yet' : 'Making the preview…'}</div>}
         {/* What is given away is said before it can be published. */}
-        {(shownNote || degreeNote) && <div className="space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-sm leading-5">
-          <p>{shownNote}</p>{degreeNote && <p className="text-muted-foreground">{degreeNote}</p>}
+        {(shownNote || linesNote) && <div className="space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-sm leading-5">
+          <p>{shownNote}</p>{linesNote && <p className="text-muted-foreground">{linesNote}</p>}
         </div>}
         {missing > 0 && <p className="text-sm text-muted-foreground">{missing === 1 ? 'One ticked record is' : `${missing} ticked records are`} hidden from public pages or no longer available, so visitors cannot read {missing === 1 ? 'it' : 'them'}.</p>}
         {empty && <p className="text-sm text-muted-foreground">Tick at least one record, or choose Whole figure.</p>}
         {canPublish ? (
-          <Button ref={publishButton} type="button" className="w-full aria-disabled:opacity-45" aria-disabled={busy || !current || empty || published} onClick={() => { if (!published) void publish(); }}>
+          <Button ref={publishButton} type="button" className="w-full aria-disabled:opacity-45" aria-disabled={waiting || !current || empty || published} onClick={() => { if (!published) void publish(); }}>
             <Link2 aria-hidden="true" />{busy ? 'Working…' : grant ? published ? 'Link is up to date' : 'Update link' : 'Publish link'}
           </Button>
         ) : <>

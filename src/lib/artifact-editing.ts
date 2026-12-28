@@ -1,7 +1,7 @@
 import { ARTIFACT_FIGURES, commonKind, FIGURE_NAMES, FIGURE_PART_NAMES, suggestedFigure, type ArtifactFigureId, type FigurePart } from './artifact-figure';
 import { countOf } from './artifact-map-records';
 import {
-  ARTIFACT_FRAMES, ARTIFACT_LINK_LIMIT, artifactLinkKey, artifactLookChange, artifactRecordKind,
+  ARTIFACT_FRAMES, ARTIFACT_KIND_ORDER, ARTIFACT_LINK_LIMIT, artifactLinkKey, artifactLookChange, artifactRecordKind,
   type Artifact, type ArtifactLink, type ArtifactLook, type ArtifactRecordType,
 } from './artifacts';
 
@@ -31,11 +31,10 @@ export const artifactKindPlural: Record<ArtifactRecordType, string> = {
   work: 'Works', source: 'Sources', annotation: 'Annotations',
 };
 
-const KINDS: readonly ArtifactRecordType[] = ['concept', 'position', 'inquiry', 'practice', 'source', 'work', 'annotation'];
 const listed = (parts: readonly string[]) => parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? '';
 /** "3 Positions and 1 Inquiry", with a word before each kind if one is given. */
 export function kindCounts(parts: readonly Pick<FigurePart, 'kind'>[], word = '') {
-  return listed(KINDS.flatMap((kind) => {
+  return listed(ARTIFACT_KIND_ORDER.flatMap((kind) => {
     const count = parts.filter((part) => part.kind === kind).length;
     return count ? [countOf(count, word + artifactRecordKind[kind], word + artifactKindPlural[kind])] : [];
   }));
@@ -101,4 +100,11 @@ export function connectionForm(present: readonly string[], links: readonly Pick<
     /** None can, but something is written: it stays in sight until it is used or cleared. */
     stranded: !open && Boolean(writing.explanation.trim()),
   };
+}
+
+/** What a shared figure is, said for someone who has never seen one. An empty one does not hint that there was more. */
+export function visitorIntroduction({ figure, parts }: { figure: ArtifactFigureId; parts: readonly unknown[] }, readable: number) {
+  if (!parts.length) return 'There is nothing to read here at the moment.';
+  const drawing = oneFigure(figure);
+  return `${drawing[0].toUpperCase()}${drawing.slice(1)} drawn from ${countOf(parts.length, 'record')} of someone’s thinking. Each star is one record.${readable ? ' Choose a marked one to read it.' : ''}`;
 }

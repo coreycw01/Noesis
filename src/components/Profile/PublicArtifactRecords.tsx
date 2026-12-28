@@ -65,7 +65,8 @@ export function PublicArtifactRecords({ projection: { figure, records, links }, 
 
   const all = (
     <div className="min-w-0 space-y-5">
-      <section aria-labelledby="shared-records">
+      {/* With nothing in it, the page has already said so. */}
+      {figure.parts.length > 0 && <section aria-labelledby="shared-records">
         <h2 id="shared-records" ref={list} tabIndex={-1} className={heading}>To read</h2>
         {records.length ? <ul className="mt-1 divide-y divide-border/70">
           {records.map(({ key, title: text, type }) => (
@@ -76,7 +77,7 @@ export function PublicArtifactRecords({ projection: { figure, records, links }, 
             </button></li>
           ))}
         </ul> : <p className="mt-1 text-sm leading-6 text-muted-foreground">No records are open to read here.</p>}
-      </section>
+      </section>}
       {hidden.length > 0 && <section aria-labelledby="private-records">
         <h2 id="private-records" className={heading}>Private records</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{kindCounts(hidden)}. {hidden.length === 1 ? 'It is part of the figure, but what it says is' : 'They are part of the figure, but what they say is'} not shared.</p>

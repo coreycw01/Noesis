@@ -1,5 +1,4 @@
-import { FIGURE_NAMES } from '@/lib/artifact-figure';
-import { countOf } from '@/lib/artifact-map-records';
+import { visitorIntroduction } from '@/lib/artifact-editing';
 import { PublicArtifactMap } from './PublicArtifactMap';
 import { PublicHeader } from './PublicProfileView';
 import { PublicShareMap } from './PublicShareMap';
@@ -23,9 +22,7 @@ export function PublicShareView({ data, href, profileHref }: {
           <>
             <h1 className="pt-6 font-headline text-3xl font-semibold italic leading-tight [overflow-wrap:anywhere] sm:text-4xl">{data.title}</h1>
             <p className="pb-5 pt-1.5 text-sm leading-6 text-muted-foreground">
-              {/* Said for someone who has never seen one. */}
-              {figure.parts.length ? <>{article(FIGURE_NAMES[figure.figure].toLowerCase())} drawn from {countOf(figure.parts.length, 'record')} of someone’s thinking. Each star is one record.{data.records.length > 0 && ' Choose a marked one to read it.'}</>
-                : 'None of its records are open to read at the moment.'}
+              {visitorIntroduction(figure, data.records.length)}
             </p>
             <PublicArtifactMap projection={{ ...data, figure }} href={href} />
           </>
@@ -42,5 +39,3 @@ export function PublicShareView({ data, href, profileHref }: {
     </main>
   );
 }
-
-const article = (word: string) => `${/^[aeiou]/.test(word) ? 'An' : 'A'} ${word}`;

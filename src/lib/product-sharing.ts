@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { figureRecipe, type ArtifactFigureId, type FigurePart } from './artifact-figure';
-import { ARTIFACT_FRAMES, artifactRecordKey, type Artifact, type ArtifactRecordType } from './artifacts';
+import { ARTIFACT_FRAMES, ARTIFACT_KIND_ORDER, artifactRecordKey, type Artifact } from './artifacts';
 import { recordId } from './product-records';
 
 const title = z.string().trim().min(1).max(120);
@@ -66,32 +66,41 @@ export function publicViewport(points: PublicPoint[]) {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
-/* One kind after another, always in this order. Within a kind the order they
-   were added in decides which feather or sail is whose, so the drawing shows it
-   already; how the kinds were mixed as they were added is not in the drawing. */
-const PART_ORDER: readonly ArtifactRecordType[] = ['concept', 'position', 'inquiry', 'practice', 'source', 'work', 'annotation'];
+const inOrder = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 /**
  * The figure as a visitor may have it. `visibleKeys` are the records a visitor
  * can read at this moment; every other record is private, whatever the reason.
+ * `artifact.links` are the connections the visitor may know of. One that touches
+ * a private record is never counted, so a private part always has none.
  * Each field is written out by name, so nothing else can come along with it.
  */
 export function publicFigure(artifact: Artifact, visibleKeys: ReadonlySet<string>, mode: 'whole' | 'public'): PublicFigure {
+  const seen = (key: string) => visibleKeys.has(key);
   // In public mode private records are gone before anything is worked out from them, even the suggested figure and ink.
-  const nodes = mode === 'whole' ? artifact.nodes : artifact.nodes.filter(({ record }) => visibleKeys.has(artifactRecordKey(record)));
-  const { figure, ink, bold, seed, parts, mainKey } = figureRecipe({ id: artifact.id, nodes, links: artifact.links, look: artifact.look });
-  /* A tie for the main star goes to the record added first. The parts lose that
-     order, so a whole figure names its main star. */
-  const main = parts.find(({ key }) => key === mainKey)
-    ?? (mode === 'whole' ? parts.reduce<FigurePart | undefined>((most, part) => most && most.degree >= part.degree ? most : part, undefined) : undefined);
-  const ordered = PART_ORDER.flatMap((kind) => parts.filter((part) => part.kind === kind));
-  const hidden = ordered.filter(({ key }) => !visibleKeys.has(key));
-  const sent = new Map(ordered.map((part) => [part, visibleKeys.has(part.key) ? part.key : `private-${hidden.indexOf(part) + 1}`]));
+  const nodes = mode === 'whole' ? artifact.nodes : artifact.nodes.filter(({ record }) => seen(artifactRecordKey(record)));
+  const links = artifact.links.filter(({ from, to }) => seen(from) && seen(to));
+  const { figure, ink, bold, seed, parts, mainKey } = figureRecipe({ id: artifact.id, nodes, links, look: artifact.look });
+  /* Sorted only by what is sent: kind, whether it can be read, whether it is the
+     chosen main star, and its key. The order records were added in is not told.
+     Private parts of a kind are alike, so which is which cannot be told either. */
+  const ordered = ARTIFACT_KIND_ORDER.flatMap((kind) => {
+    const all = parts.filter((part) => part.kind === kind);
+    return [
+      ...all.filter(({ key }) => seen(key)).sort((a, b) => inOrder(a.key, b.key)),
+      ...all.filter(({ key }) => !seen(key)).sort((a, b) => Number(b.key === mainKey) - Number(a.key === mainKey)),
+    ];
+  });
+  let hidden = 0;
+  const sent = ordered.map((part) => ({ part, key: seen(part.key) ? part.key : `private-${hidden += 1}` }));
+  /* Only a main star the owner chose is named. Without one, the figure takes the
+     part with the most connections of those sent, so a private one cannot move it. */
+  const main = sent.find(({ part }) => part.key === mainKey);
   return {
     figure, ink, bold, seed,
     frame: ARTIFACT_FRAMES.find((frame) => frame === artifact.look?.frame) ?? 'plain',
-    ...(main ? { mainKey: sent.get(main)! } : {}),
-    parts: ordered.map((part) => ({ key: sent.get(part)!, kind: part.kind, degree: part.degree })),
+    ...(main ? { mainKey: main.key } : {}),
+    parts: sent.map(({ part, key }) => ({ key, kind: part.kind, degree: part.degree })),
   };
 }
 
@@ -109,13 +118,16 @@ export function artifactProjection(
       links: shared.map((link) => ({ id: link.id, from: link.from, to: link.to, label: label(link) })),
     };
   }
-  const figure = setting === 'whole' ? publicFigure(artifact, keys, 'whole') : publicFigure({ ...artifact, links: shared }, keys, 'public');
+  const figure = publicFigure({ ...artifact, links: shared }, keys, setting);
   const place = new Map(figure.parts.map(({ key }, index) => [key, index]));
   return {
     kind: 'artifact', title: artifact.title, figure, viewport: null,
     // A record's saved place depends on how many others there are, so it is not sent.
     records: [...visible].sort((a, b) => (place.get(a.key) ?? 0) - (place.get(b.key) ?? 0))
       .map(({ type, id, key, title, summary }) => ({ type, id, key, title, summary, x: 0, y: 0, regionId: null })),
-    links: shared.map((link, index) => ({ id: `connection-${index + 1}`, from: link.from, to: link.to, label: label(link) })),
+    // Sorted by what they say, for the same reason as the parts.
+    links: shared.map((link) => ({ from: link.from, to: link.to, label: label(link) }))
+      .sort((a, b) => inOrder(a.from, b.from) || inOrder(a.to, b.to) || inOrder(a.label, b.label))
+      .map(({ from, to, label }, index) => ({ id: `connection-${index + 1}`, from, to, label })),
   };
 }

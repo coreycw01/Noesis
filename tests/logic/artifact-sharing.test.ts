@@ -4,6 +4,7 @@ import { ARTIFACT_FIGURES, artifactFigure, figureSeed, growFigure } from '../../
 import {
   artifactPublication, artifactShareId, connectionsNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
 } from '../../src/lib/artifact-sharing';
+import { visitorIntroduction } from '../../src/lib/artifact-editing';
 import type { MapRecord } from '../../src/lib/artifact-map-records';
 import { artifactRecordKey, type Artifact, type ArtifactLink, type ArtifactNode, type ArtifactRecordType } from '../../src/lib/artifacts';
 import { artifactProjection, publication, publicFigure, shareCommand, type Publication, type VisiblePoint } from '../../src/lib/product-sharing';
@@ -49,13 +50,63 @@ test('whole mode has every part but no private IDs', () => {
   assert.deepEqual([figure.figure, figure.ink, figure.bold, figure.frame, figure.seed], ['ship', '#9ab98a', true, 'ring', figureSeed(artifact.id)]);
 });
 
-test('whole mode draws exactly the owner\'s figure', () => {
+test('with nothing private connected, whole mode draws the owner\'s figure', () => {
   for (const figure of ARTIFACT_FIGURES) {
-    for (const mainStar of [undefined, keyOf(position)]) {
-      const mine: Artifact = { ...artifact, look: { ...artifact.look, figure, mainStar } };
-      assert.deepEqual(drawn(growFigure(publicFigure(mine, visible, 'whole'))), drawn(artifactFigure(mine)));
+    const mine: Artifact = { ...artifact, links: [], look: { ...artifact.look, figure } };
+    const sent = publicFigure(mine, visible, 'whole');
+    assert.deepEqual(drawn(growFigure(sent)), drawn(artifactFigure(mine)));
+  }
+});
+
+/* What a visitor gets, with and without something the owner was not asked about. */
+const told = (links: ArtifactLink[], more: Partial<Artifact> = {}, figure: 'whole' | 'public' = 'whole') => artifactProjection(grant({ figure }), { ...artifact, ...more, links }, points);
+
+test('a connection to a private record leaves no trace, whoever the main star is', () => {
+  const open = artifact.links[3];
+  for (const figure of ['whole', 'public'] as const) {
+    for (const mainStar of [undefined, keyOf(inquiry), keyOf(essay)]) {
+      const look = { ...artifact.look, mainStar };
+      // Even approved by ID, as an old or altered request might have it. The inquiry would have the most by far.
+      assert.deepEqual(told(artifact.links, { look }, figure), told([open], { look }, figure));
+      assert.deepEqual(told(artifact.links.slice(0, 3), { look }, figure), told([], { look }, figure));
     }
   }
+  assert.ok(told(artifact.links).figure!.parts.every(({ key, degree }) => !key.startsWith('private-') || degree === 0));
+});
+
+test('a connection added after publishing changes nothing until the link is updated', () => {
+  for (const figure of ['whole', 'public'] as const) {
+    const later = [...artifact.links, link('later', essay, idea), link('later-too', idea, position)];
+    assert.deepEqual(told(later, {}, figure), told(artifact.links, {}, figure));
+  }
+});
+
+test('the order of what is sent says nothing about the order things were added in', () => {
+  const other = node('concept', 'open-another'), everything = [...points, { ...points[0], id: 'open-another', key: keyOf(other) }];
+  const all = [...nodes, other], links = [artifact.links[3], link('e', other, essay)];
+  const shared = grant({ figure: 'whole', linkIds: links.map(({ id }) => id) });
+  for (const look of [artifact.look, undefined]) {
+    assert.deepEqual(
+      artifactProjection(shared, { ...artifact, look, nodes: [...all].reverse(), links: [...links].reverse() }, [...everything].reverse()),
+      artifactProjection(shared, { ...artifact, look, nodes: all, links }, everything));
+  }
+  assert.equal(publicFigure(artifact, visible, 'whole').parts[0].key, keyOf(idea));
+});
+
+test('the owner is told when the visitor\'s figure differs from theirs', () => {
+  const figureOf = (mine: Artifact) => artifactProjection(grant({ figure: 'whole' }), mine, points).figure!;
+  const tangled = { ...artifact, look: { ...artifact.look, figure: 'owl' as const } }, still = { ...artifact, nodes: [idea, inquiry], links: [], look: { mainStar: keyOf(idea) } };
+  assert.equal(connectionsNote(tangled, figureOf(tangled)), 'Connections to private records are not shown, so the figure can look a little different from yours.');
+  assert.equal(connectionsNote(still, figureOf(still)), 'Connections to private records are not shown.');
+  const open = { ...artifact, nodes: [idea, essay] };
+  assert.equal(connectionsNote(open, figureOf(open)), '');
+});
+
+test('an emptied page does not hint at other records', () => {
+  const none = artifactProjection(grant({ figure: 'public' }), artifact, []);
+  assert.equal(visitorIntroduction(none.figure!, 0), 'There is nothing to read here at the moment.');
+  assert.equal(visitorIntroduction(publicFigure(artifact, visible, 'public'), 2), 'A ship drawn from 2 records of someone’s thinking. Each star is one record. Choose a marked one to read it.');
+  assert.equal(visitorIntroduction(publicFigure(artifact, new Set(), 'whole'), 0), 'A ship drawn from 24 records of someone’s thinking. Each star is one record.');
 });
 
 test('parts are sent by kind, so the order the kinds were added in is not told', () => {
@@ -69,7 +120,7 @@ test('parts are sent by kind, so the order the kinds were added in is not told',
 });
 
 test('public mode has public parts only, joined only to each other', () => {
-  const figure = publicFigure(artifact, visible, 'public');
+  const figure = told(artifact.links, {}, 'public').figure!;
   assert.deepEqual(figure.parts, [{ key: keyOf(idea), kind: 'concept', degree: 1 }, { key: keyOf(essay), kind: 'work', degree: 1 }]);
   assert.doesNotMatch(JSON.stringify(figure), /SECRET|private/);
 });
@@ -144,8 +195,6 @@ test('the private note lists each kind and count', () => {
   assert.equal(privateNote(parts('annotation')), 'Visitors can tell there is 1 private Annotation, but not what it says.');
   assert.equal(privateNote(parts('position', 'position', 'inquiry', 'practice')), 'Visitors can tell there are 2 private Positions, 1 private Inquiry and 1 private Praxis, but not what they say.');
   assert.equal(privateNote([{ key: keyOf(idea), kind: 'concept', degree: 1 }]), '');
-  assert.equal(connectionsNote(parts('inquiry')), '');
-  assert.match(connectionsNote([{ key: 'private-1', kind: 'inquiry', degree: 2 }]), /how many connections/);
 });
 
 const records = new Map<string, MapRecord>([

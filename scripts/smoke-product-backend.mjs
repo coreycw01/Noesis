@@ -137,8 +137,16 @@ async function sharedFigures({ owner, outsider, user, put, share, browse }) {
   await request('product/sharing/?id=a%2Fb', 400, { token: owner.token });
   await visit(whole.token);
 
+  // Nothing tells of a connection to a private record, nor of one made since: the answer is the same without and with them.
+  assert.ok(seen.result.figure.parts.every((part) => !part.key.startsWith('private-') || part.degree === 0));
+  const { links } = input, told = seen.result;
+  await put('artifacts', { ...input, expectedRevision: 1, links: links.slice(0, 1) });
+  assert.deepEqual((await visit(whole.token)).result, told);
+  await put('artifacts', { ...input, expectedRevision: 2, links: [...links, { id: 'SECRET-link-later', from: key(essay), to: key(kept), explanation: 'SECRET later' }] });
+  assert.deepEqual((await visit(whole.token)).result, told);
+
   // A private record added later is one more anonymous part.
-  await put('artifacts', { ...input, expectedRevision: 1, nodes: [...input.nodes, { record: { type: 'source', id: 'SECRET-late' }, position: { x: 80, y: 80 } }] });
+  await put('artifacts', { ...input, expectedRevision: 3, nodes: [...input.nodes, { record: { type: 'source', id: 'SECRET-late' }, position: { x: 80, y: 80 } }] });
   seen = await visit(whole.token);
   assert.equal(seen.result.figure.parts.length, 6);
 
@@ -162,6 +170,13 @@ async function sharedFigures({ owner, outsider, user, put, share, browse }) {
   assert.deepEqual(seen.result.figure.parts, [{ key: key(open), kind: 'concept', degree: 1 }, { key: key(essay), kind: 'work', degree: 1 }]);
   assert.equal(seen.result.figure.mainKey, undefined);
   assert.doesNotMatch(seen.html + JSON.stringify(seen.result), /private-\d|private (record|concept|inquir|position)/i);
+
+  // With everything in it taken back, the page says so without a hint of other records.
+  for (const record of [open, essay]) await share({ action: 'hide', record, hidden: true });
+  seen = await visit(only.token);
+  assert.deepEqual(seen.result.figure.parts, []);
+  assert.match(seen.html, /There is nothing to read here at the moment\./);
+  for (const record of [open, essay]) await share({ action: 'hide', record, hidden: false });
 
   // A link stored before figures were shared still opens on the old map.
   const { figure: _absent, ...before } = publication('public');
