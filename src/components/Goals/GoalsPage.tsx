@@ -54,6 +54,8 @@ const QUEST_KIND_OPTIONS: Array<{ value: IntellectualGoalKind; label: string; de
 
 
 interface GoalsPageProps {
+  /** The choice standing on a Commitment. */
+  scaleDoor?: (goalId: string) => React.ReactNode;
   goal: GoalSettings;
   goalProgress: Partial<Record<MediaType, number>>;
   concepts: Concept[];
@@ -191,7 +193,7 @@ const COMMITMENT_STATUS_LABEL: Record<IntellectualGoalStatus, string> = {
 };
 const commitmentStatusLabel = (status: IntellectualGoalStatus) => COMMITMENT_STATUS_LABEL[status] ?? String(status);
 
-export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, positions, works, practices, profile, onSaveGoal, onSaveCheckIn, focusedGoalId, onOpenCommitment, onOpenPraxis, withinPraxis, fuseDoor }: GoalsPageProps) {
+export function GoalsPage({ scaleDoor, goal, goalProgress, concepts, inquiries, sources, positions, works, practices, profile, onSaveGoal, onSaveCheckIn, focusedGoalId, onOpenCommitment, onOpenPraxis, withinPraxis, fuseDoor }: GoalsPageProps) {
   /* A connection points at the record itself, and stays inside /demo when
      the reader is there. */
   const reviewMode = isReviewModePath(usePathname());
@@ -633,6 +635,7 @@ export function GoalsPage({ goal, goalProgress, concepts, inquiries, sources, po
           }}
           secondary={draft !== savedDraftRef.current && <Button variant="outline" onClick={() => void saveGoals()} disabled={saving}><Save className="size-4" /> {saving ? 'Saving' : 'Save changes'}</Button>}
         />}
+        {focusedGoal && goal.goals?.some((item) => item.id === focusedGoal.id) && scaleDoor?.(focusedGoal.id)}
         {/* The same save, brought to wherever the editing is. */}
         <UnsavedBar dirty={draft !== savedDraftRef.current} saving={saving} onSave={() => void saveGoals()} />
         {saveError && (

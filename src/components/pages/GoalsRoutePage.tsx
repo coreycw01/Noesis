@@ -1,10 +1,16 @@
 "use client";
 
+import dynamic from 'next/dynamic';
+import type { ScalePage } from '@/components/Exercises/ScaleSheet';
 import { GoalsPage } from '@/components/Goals/GoalsPage';
 import type { SaveGoalCheckIn } from '@/lib/goal-persistence';
 import type { Concept, Draft, GoalItem, GoalSettings, Media, MediaType, Practice, Question, UserProfile, VaultEntry } from '@/lib/types';
 
+const CommitmentScale = dynamic(() => import('@/components/Exercises/ScaleSheet').then((module) => module.CommitmentScale), { ssr: false });
+
 export interface GoalsRoutePageProps {
+  /** What the Scale needs to open on a Commitment. */
+  scale?: ScalePage;
   goal: GoalSettings;
   goalProgress: Partial<Record<MediaType, number>>;
   concepts: Concept[];
@@ -24,6 +30,6 @@ export interface GoalsRoutePageProps {
   fuseDoor?: (goal: GoalItem) => import('react').ReactNode;
 }
 
-export function GoalsRoutePage(props: GoalsRoutePageProps) {
-  return <GoalsPage {...props} />;
+export function GoalsRoutePage({ scale, ...props }: GoalsRoutePageProps) {
+  return <GoalsPage {...props} scaleDoor={scale && ((id) => <CommitmentScale key={`scale-${id}`} page={scale} type="commitment" id={id} />)} />;
 }

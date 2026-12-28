@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChairsPage } from '@/components/Exercises/ChairsSheet';
 import type { FusePage, WorkOnBoard } from '@/components/Exercises/FuseSheet';
 import type { BridgePage, OpenWork } from '@/components/Exercises/BridgeSheet';
+import type { ScalePage } from '@/components/Exercises/ScaleSheet';
 import { WorksHub } from '@/components/Writing/WorksHub';
 import { PageLoadingState } from '@/components/shared/PageState';
 import type { AiSettings, Concept, Draft, Media, Question, UserPreferences, VaultEntry } from '@/lib/types';
@@ -18,6 +19,7 @@ const Atelier = dynamic(() => import('@/components/Writing/Atelier').then((modul
 const PageChairs = dynamic(() => import('@/components/Exercises/ChairsSheet').then((module) => module.PageChairs), { ssr: false });
 const PageFuse = dynamic(() => import('@/components/Exercises/FuseSheet').then((module) => module.PageFuse), { ssr: false });
 const PageBridge = dynamic(() => import('@/components/Exercises/BridgeSheet').then((module) => module.PageBridge), { ssr: false });
+const WorkScale = dynamic(() => import('@/components/Exercises/ScaleSheet').then((module) => module.WorkScale), { ssr: false });
 
 export interface WorksRoutePageProps {
   /** What Two Chairs needs to open on a Work. */
@@ -26,6 +28,8 @@ export interface WorksRoutePageProps {
   fuse?: FusePage;
   /** What the Bridge needs to open on a Work. */
   bridge?: BridgePage;
+  /** What the Scale needs to open on a Work. */
+  scale?: ScalePage;
   uid: string;
   isReviewWorkspace?: boolean;
   drafts: Draft[];
@@ -48,6 +52,7 @@ export function WorksRoutePage({
   chairs,
   fuse,
   bridge,
+  scale,
   uid,
   isReviewWorkspace = false,
   drafts,
@@ -68,6 +73,7 @@ export function WorksRoutePage({
   const [testing, setTesting] = useState<WorkOnBoard | null>(null);
   const [sitting, setSitting] = useState<string | null>(null);
   const [bridging, setBridging] = useState<OpenWork | null>(null);
+  const [weighing, setWeighing] = useState<string | null>(null);
   const openedKey = useRef<string | null>(null);
   const activeDraft = focusedDraftId ? drafts.find((draft) => draft.id === focusedDraftId) : undefined;
   useEffect(() => {
@@ -98,10 +104,12 @@ export function WorksRoutePage({
   }
 
   return (
-    <><Atelier
+    <>{scale && <WorkScale key={`scale-${focusedDraftId}`} page={scale} id={focusedDraftId} open={weighing === `work:${focusedDraftId}`} onOpen={() => setWeighing(`work:${focusedDraftId}`)} onClose={() => setWeighing(null)} returnTo={() => document.getElementById('work-actions')} />}
+    <Atelier
       onTestPlan={fuse && ((work, addMark) => setTesting({ work, addMark }))}
       onTakeChair={chairs && ((id) => setSitting(`work:${id}`))}
       onBuildBridge={bridge && setBridging}
+      onWeigh={scale && ((id) => setWeighing(`work:${id}`))}
       uid={uid}
       isReviewWorkspace={isReviewWorkspace}
       drafts={drafts}

@@ -75,7 +75,11 @@ export type ContextualAiAction =
   | 'bridge_suggest_analogy'
   | 'bridge_parts_that_carry'
   | 'bridge_breaking_case'
-  | 'bridge_own_question';
+  | 'bridge_own_question'
+  | 'scale_another_option'
+  | 'scale_what_it_displaces'
+  | 'scale_whose_costs'
+  | 'scale_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -301,6 +305,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   bridge_parts_that_carry: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
   bridge_breaking_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
   bridge_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  scale_another_option: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
+  scale_what_it_displaces: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
+  scale_whose_costs: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
+  scale_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -441,6 +449,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   bridge_parts_that_carry: 'Show which parts carry across',
   bridge_breaking_case: 'Give me a case where it breaks',
   bridge_own_question: 'Ask my own question',
+  scale_another_option: 'Give me another workable option',
+  scale_what_it_displaces: 'Show what this choice displaces',
+  scale_whose_costs: 'Whose costs am I missing?',
+  scale_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -623,6 +635,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   bridge_parts_that_carry: [],
   bridge_breaking_case: [],
   bridge_own_question: [],
+  scale_another_option: [],
+  scale_what_it_displaces: [],
+  scale_whose_costs: [],
+  scale_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -809,6 +825,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   bridge_parts_that_carry: { targetType: 'thought_draft', scope: 'current_item' },
   bridge_breaking_case: { targetType: 'thought_draft', scope: 'current_item' },
   bridge_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_another_option: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_what_it_displaces: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_whose_costs: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {
