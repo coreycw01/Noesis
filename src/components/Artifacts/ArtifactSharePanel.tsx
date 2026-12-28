@@ -60,22 +60,22 @@ function Poster({ artifact }: { artifact: ShareableArtifact }) {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-6">
+    <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:gap-6">
       <div className="noesis-artifact-poster">
         {poster ? (
           // eslint-disable-next-line @next/next/no-img-element -- a picture made here, not a file to optimise
           <img ref={image} src={poster.url} width={2160} height={2700} alt={`Poster of ${title}. ${FIGURE_NAMES[shape.figure]}, ${posterTally(shape)}.`} />
         ) : <p aria-hidden="true">{failed ? 'No poster yet' : 'Drawing the poster…'}</p>}
       </div>
-      <div className="flex min-w-0 flex-col gap-3 text-sm sm:justify-center">
-        <p className="font-headline text-2xl font-semibold italic leading-tight [overflow-wrap:anywhere] max-sm:hidden">{title}</p>
+      <div className="flex min-w-0 flex-col gap-3 text-sm md:justify-center">
+        <p className="font-headline text-2xl font-semibold italic leading-tight [overflow-wrap:anywhere] max-md:hidden">{title}</p>
         <p className="text-muted-foreground">It shows the name, the figure and how many records of each kind. It never shows what your records say.</p>
-        <p className="text-muted-foreground max-sm:hidden">To change the figure, ink or frame, edit the Artifact.</p>
+        <p className="text-muted-foreground max-md:hidden">To change the figure, ink or frame, edit the Artifact.</p>
         {failed && <p role="alert" className="text-destructive">{failed}</p>}
         {failed ? (
-          <Button type="button" className="sm:self-start" onClick={() => setAttempt(attempt + 1)}><RotateCcw aria-hidden="true" />Try again</Button>
+          <Button type="button" className="md:self-start" onClick={() => setAttempt(attempt + 1)}><RotateCcw aria-hidden="true" />Try again</Button>
         ) : (
-          <Button type="button" className="sm:self-start" aria-disabled={!poster || saving} onClick={() => void save()}><Download aria-hidden="true" />Save poster</Button>
+          <Button type="button" className="md:self-start" aria-disabled={!poster || saving} onClick={() => void save()}><Download aria-hidden="true" />Save poster</Button>
         )}
         <p role="status" className="text-muted-foreground empty:sr-only">{note || (poster || failed ? '' : 'Drawing the poster…')}</p>
       </div>
@@ -98,7 +98,7 @@ export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, bu
 }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className={`max-h-[calc(100dvh-1.5rem)] overflow-y-auto ${artifact ? 'max-w-3xl' : 'max-w-lg'}`}
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] max-w-3xl overflow-y-auto"
         onCloseAutoFocus={(event) => { event.preventDefault(); opener.focus({ preventScroll: true }); }}>
         <DialogHeader>
           <DialogTitle className="!text-left">{artifact ? 'Share this Artifact' : 'Share an Artifact'}</DialogTitle>
@@ -106,7 +106,7 @@ export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, bu
         </DialogHeader>
         {artifact ? <Poster key={artifact.id} artifact={artifact} /> : (
           <>
-            <ul aria-label="Your Artifacts" className="grid min-w-0 gap-1">
+            <ul aria-label="Your Artifacts" className="grid min-w-0 gap-1 sm:grid-cols-2">
               {choices.map(({ id, title, shape }) => (
                 <li key={id} className="min-w-0">
                   <button type="button" onClick={() => onChoose(id)} style={{ ['--ink' as string]: shape.ink }}

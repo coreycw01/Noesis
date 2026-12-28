@@ -25,8 +25,9 @@ export async function svgToCanvas(svg: string, width: number, height: number, sc
     const context = canvas.getContext('2d');
     if (!context) throw new Error('This browser cannot draw the map for export.');
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    for (let tries = 0; ready && !ready(canvas); tries += 1) {
-      if (tries === 25) throw new Error('The image was never ready.');
+    const until = performance.now() + 4000;
+    while (ready && !ready(canvas)) {
+      if (performance.now() > until) throw new Error('The image was never ready.');
       await new Promise((resolve) => window.setTimeout(resolve, 100));
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);

@@ -1,6 +1,6 @@
 import { figureSeed } from './artifact-figure';
 import { figureOf } from './artifact-map-records';
-import { artifactPoster, loadPosterFonts, posterTally, POSTER_BASELINES, POSTER_HEIGHT, POSTER_WIDTH } from './artifact-poster';
+import { artifactPoster, forgetPosterFonts, loadPosterFonts, posterTally, POSTER_BASELINES, POSTER_HEIGHT, POSTER_WIDTH } from './artifact-poster';
 import { posterWords } from './artifact-poster-text';
 import type { Artifact } from './artifacts';
 import { svgToCanvas, toBlob } from './map-export';
@@ -49,7 +49,11 @@ export async function posterImage(artifact: ShareableArtifact): Promise<Blob> {
         });
         return !unset;
       });
-    } catch (cause) { throw unset ? new Error(FONTS_MISSING) : cause; }
+    } catch (cause) {
+      if (!unset) throw cause;
+      forgetPosterFonts();
+      throw new Error(FONTS_MISSING);
+    }
     return await toBlob(canvas, 'image/png');
   } catch (cause) {
     if (cause instanceof Error && cause.message === FONTS_MISSING) throw cause;

@@ -36,8 +36,16 @@ const DISPLAY = `${face('Noesis Poster Display')} font-style="italic" font-weigh
 const SERIF = face('Noesis Poster Serif');
 const MONO = `${face('Noesis Poster Mono')} font-weight="500"`;
 
+/* After a failure the fonts are asked for afresh, past any bad copy the browser kept. */
+let reading: RequestCache = 'default';
+let fonts: Promise<string> | undefined;
+export function forgetPosterFonts() {
+  fonts = undefined;
+  reading = 'reload';
+}
+
 async function posterFont({ family, style, weight, file, range }: typeof POSTER_FONTS[number]) {
-  const response = await fetch(`/fonts/${file}`, { signal: AbortSignal.timeout(20000) });
+  const response = await fetch(`/fonts/${file}`, { cache: reading, signal: AbortSignal.timeout(20000) });
   const bytes = new Uint8Array(await response.arrayBuffer());
   // A page saying "not found" can arrive in a font's place, so look for the font's own first letters.
   if (!response.ok || String.fromCharCode(...bytes.subarray(0, 4)) !== 'wOF2') throw new Error('A poster font did not load.');
@@ -46,11 +54,10 @@ async function posterFont({ family, style, weight, file, range }: typeof POSTER_
   return `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};src:url(data:font/woff2;base64,${btoa(text)}) format('woff2');unicode-range:${range}}`;
 }
 
-let fonts: Promise<string> | undefined;
 /** The poster's fonts as rules with the fonts inside them: an image cannot load anything itself. */
 export function loadPosterFonts(): Promise<string> {
   fonts ??= Promise.all(POSTER_FONTS.map(posterFont)).then((rules) => rules.join('')).catch((cause: unknown) => {
-    fonts = undefined;
+    forgetPosterFonts();
     throw cause;
   });
   return fonts;

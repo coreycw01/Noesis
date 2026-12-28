@@ -31,6 +31,10 @@ const WIDE: readonly [RegExp, number][] = [
   [/[\u2e3a\u2e3b\ufb50-\ufdff]/u, 3.2],
   [/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}]/u, 1.45],
   [/[\u{900}-\u{dff}\u{1000}-\u{109f}\u{1780}-\u{17ff}\u{10000}-\u{1ffff}]/u, 1.6],
+  [/[\u0416\u0428\u0429\u042e\u042b\u041c\u0424\u03a9]/u, 1.3], // The widest Cyrillic and Greek capitals.
+  [/[\u0436\u0448\u0449\u044e\u044b\u043c\u0444\u0442\u043f\u03c9\u03c8]/u, 1.1], // And small letters.
+  [/(?=\p{Ll})[\p{Script=Cyrillic}\p{Script=Greek}]/u, 0.8],
+  [/[\p{Script=Arabic}\p{Script=Hebrew}]/u, 0.95],
 ];
 
 const widths = new Map<string, number>();
