@@ -1,7 +1,7 @@
 # Artifacts: Atlas's twin, with figures grown from records
 
 Status: approved by Corey on 2026-12-27, with whole figures on shared links.
-Reference: `prototypes/artifact-figures/index.html`, a throwaway test on sample data. Open it in a browser.
+Reference: `prototypes/artifact-figures/index.html`, a throwaway test on sample data. It was removed once the figures were built and is in git history.
 
 ## Why
 

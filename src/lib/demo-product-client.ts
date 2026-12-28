@@ -12,6 +12,11 @@ export type DemoWorldDecision = Omit<z.infer<typeof worldDecisionInput>, 'expect
   result: { label: string; consequence: string };
 };
 
+/** A refused request. `code` says why, for a caller that can do something about it. */
+export class ProductRequestError extends Error {
+  constructor(message: string, public code?: string) { super(message); }
+}
+
 export async function requestDemoProduct<T>(
   resource: string,
   options: { method?: 'PUT' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal; missing?: 'return-null' } = {},
@@ -24,6 +29,6 @@ export async function requestDemoProduct<T>(
   });
   const data = await response.json();
   if (response.status === 404 && missing === 'return-null' && data.code === 'record_unavailable') return data.result ?? null;
-  if (!response.ok) throw new Error(data.error || 'The demo action could not be completed.');
+  if (!response.ok) throw new ProductRequestError(data.error || 'The demo action could not be completed.', data.code);
   return data.result;
 }

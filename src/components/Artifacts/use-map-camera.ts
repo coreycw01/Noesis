@@ -10,11 +10,13 @@ const SETTLE_MS = 140;
 /* The Artifact map's camera: wheel, pinch, drag and glide. `view` is where it
    is now; `rest` is where it last came to a stop, which is when names are laid
    out again and the panel looks at what is in front of it. */
-export function useMapCamera({ field, width, height, min, max, onHandle }: {
+export function useMapCamera({ field, width, height, min, max, onHandle, leaveWheel }: {
   field: RefObject<HTMLDivElement | null>;
   width: number; height: number; min: number; max: number;
   /** The person took hold of the map, so it stops following what was picked. */
   onHandle: () => void;
+  /** Whether the page should scroll instead of the map zooming, for a map that stands in a page. */
+  leaveWheel?: (view: MapView) => boolean;
 }) {
   const [view, setView] = useState<MapView>();
   const [rest, setRest] = useState<MapView>();
@@ -80,6 +82,7 @@ export function useMapCamera({ field, width, height, min, max, onHandle }: {
     const element = field.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey && live.current && leaveWheel?.(live.current)) return;
       event.preventDefault();
       const { left, top } = element.getBoundingClientRect();
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);

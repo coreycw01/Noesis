@@ -343,16 +343,16 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-artifact-map__world > * { position: absolute; }
 
 /* The person's ink: as it is by night, deepened by day so it reads on the pale ground. */
-.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf { --figure-ink: var(--ink); }
-:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf) { --figure-ink: color-mix(in oklab, var(--ink) 48%, #14202a); }
+.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf, .noesis-artifact-ink { --figure-ink: var(--ink); }
+:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf, .noesis-artifact-ink) { --figure-ink: color-mix(in oklab, var(--ink) 48%, #14202a); }
 /* By day the ink keeps its own colour and only goes darker. */
 @supports (color: oklch(from red l c h)) {
-  :root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf) { --figure-ink: oklch(from var(--ink) .42 calc(c * 1.35) h); }
+  :root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-map__icon, .noesis-artifact-map__card, .noesis-artifact-shelf, .noesis-artifact-ink) { --figure-ink: oklch(from var(--ink) .42 calc(c * 1.35) h); }
 }
 .noesis-artifact-map__figure { display: block; overflow: visible; pointer-events: none; color: var(--figure-ink); transition: opacity .3s ease; }
 .noesis-artifact-map__figure[data-quiet] { opacity: .4; }
-:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-shelf) .noesis-figure-core { fill: var(--figure-ink); }
-:root:not(.dark) .noesis-artifact-map__figure .noesis-figure-link { stroke: hsl(var(--foreground)); }
+:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-shelf, .noesis-artifact-ink) .noesis-figure-core { fill: var(--figure-ink); }
+:root:not(.dark) :is(.noesis-artifact-map__figure, .noesis-artifact-ink) .noesis-figure-link { stroke: hsl(var(--foreground)); }
 
 /* Far out, each main star breathes. Opacity alone, so nothing is drawn again. */
 .noesis-artifact-map__breath { aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 70%, transparent), transparent); }
@@ -449,6 +449,86 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-artifact-shelf__open svg { width: min(100%, 13rem); aspect-ratio: 1; margin-bottom: .4rem; }
 .noesis-artifact-shelf__open strong { font: italic 600 1.15rem/1.25 "Playfair Display", Georgia, serif; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
 .noesis-artifact-shelf__open small { font: 500 11px/1.6 "JetBrains Mono", ui-monospace, monospace; color: hsl(var(--muted-foreground)); }
+
+/* The editor: choices on one side, the figure they grow on the other. */
+.noesis-artifact-editor { display: grid; gap: 1rem; }
+.noesis-artifact-editor__top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.noesis-artifact-editor__top h2 { font: 500 var(--text-label)/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.noesis-artifact-editor__choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.noesis-artifact-editor__section { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--card-radius); background: hsl(var(--card)); }
+.noesis-artifact-editor__section > h3, .noesis-artifact-editor__section > div > h3, .noesis-artifact-editor__label { font-size: .875rem; font-weight: 600; line-height: 1.4; color: hsl(var(--foreground)); }
+/* Headings take focus only so a screen reader keeps its place. */
+.noesis-artifact-editor :is(h2, h3):focus { outline: none !important; box-shadow: none !important; }
+.noesis-artifact-editor select { height: 2.75rem; }
+.noesis-artifact-editor__choices :is(button, input, select, textarea, a) { scroll-margin-block: 5rem; }
+/* The search belongs to its section, so it does not draw a box of its own. */
+.noesis-artifact-editor section[aria-label="Page filters and search"] { padding: 0 !important; border: 0 !important; background: none !important; }
+.noesis-artifact-editor__picker { max-height: 19rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid hsl(var(--border)); border-radius: var(--card-radius); padding: .25rem; }
+.noesis-artifact-editor__picker li { content-visibility: auto; contain-intrinsic-size: auto 3rem; }
+.noesis-artifact-editor__picker label { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 3rem; padding: .4rem .6rem; border-radius: .5rem; font-size: .875rem; line-height: 1.35; cursor: pointer; }
+.noesis-artifact-editor__picker label:hover, .noesis-artifact-editor__picker label:has(:checked) { background: hsl(var(--muted) / .7); }
+.noesis-artifact-editor__picker label:has(:disabled) { opacity: .5; cursor: default; }
+
+.noesis-artifact-choice { position: relative; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; padding: .3rem .8rem; border: 1px solid hsl(var(--border)); border-radius: 999px; font-size: .8125rem; line-height: 1.3; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.noesis-artifact-choice:hover { background: hsl(var(--muted) / .6); }
+.noesis-artifact-choice:has(:checked) { border-color: hsl(var(--accent)); background: hsl(var(--accent) / .1); box-shadow: inset 0 0 0 1px hsl(var(--accent)); }
+.noesis-artifact-choice:has(:focus-visible) { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-artifact-choice__ink { width: 1rem; height: 1rem; border-radius: 50%; background: var(--figure-ink); }
+.noesis-artifact-choice--row { display: grid; gap: .1rem; padding: .6rem .9rem; border-radius: var(--card-radius); }
+.noesis-artifact-choice--figure { flex-direction: column; justify-content: center; gap: .15rem; padding: .6rem .4rem; border-radius: var(--card-radius); color: hsl(var(--foreground)); background: radial-gradient(circle at 50% 110%, hsl(var(--canvas-ground-near)), hsl(var(--canvas-ground-mid)) 56%, hsl(var(--canvas-ground-far))); }
+.noesis-artifact-choice--figure svg { width: min(100%, 7.5rem); aspect-ratio: 1; color: var(--figure-ink); transition: color .3s ease; }
+.noesis-artifact-choice--figure:has(:checked) { border-color: var(--figure-ink); box-shadow: inset 0 0 0 1px var(--figure-ink); font-weight: 600; }
+.noesis-artifact-choice--figure[data-suggested] { border-color: var(--figure-ink); border-style: dashed; }
+
+/* The live figure. */
+.noesis-artifact-stage { min-width: 0; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: var(--card-radius); background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.noesis-artifact-stage__plate { position: relative; display: grid; justify-items: center; background: radial-gradient(circle at 50% 110%, hsl(var(--canvas-ground-near)), hsl(var(--canvas-ground-mid)) 56%, hsl(var(--canvas-ground-far))); }
+.noesis-artifact-stage__plate svg[role="img"] { display: block; aspect-ratio: 1; color: var(--figure-ink); transition: color .3s ease; }
+.noesis-artifact-stage__name { display: grid; justify-items: center; gap: .2rem; max-width: 100%; text-align: center; }
+.noesis-artifact-stage__name strong { font: italic 600 1.35rem/1.25 "Playfair Display", Georgia, serif; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.noesis-artifact-stage__name small { font: 500 11px/1.6 "JetBrains Mono", ui-monospace, monospace; color: hsl(var(--muted-foreground)); }
+.noesis-artifact-stage[data-frame="double"] .noesis-artifact-stage__plate::before, .noesis-artifact-stage[data-frame="double"] .noesis-artifact-stage__plate::after { content: ""; position: absolute; pointer-events: none; border: 1px solid var(--figure-ink); }
+.noesis-artifact-stage[data-frame="double"] .noesis-artifact-stage__plate::before { inset: 12px; }
+.noesis-artifact-stage[data-frame="double"] .noesis-artifact-stage__plate::after { inset: 17px; opacity: .55; }
+.noesis-artifact-stage__toggle { display: none; }
+.noesis-artifact-stage__foot { position: relative; display: flex; align-items: center; gap: 1rem; min-height: 4rem; padding: .75rem 1rem; border-top: 1px solid hsl(var(--border)); font-size: .8125rem; line-height: 1.4; }
+.noesis-artifact-stage__foot p { overflow-wrap: anywhere; }
+
+@media (min-width: 1024px) {
+  .noesis-artifact-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: 1.5rem; }
+  .noesis-artifact-stage { position: sticky; top: -1rem; }
+  .noesis-artifact-stage__plate { padding: .9rem 1.75rem 1.6rem; }
+  .noesis-artifact-stage__plate svg[role="img"] { width: min(100%, max(15rem, calc(100dvh - 29.5rem))); }
+}
+@media (max-width: 1023.98px) {
+  /* A strip over the navigation: the figure, what just happened, and Save. */
+  .noesis-artifact-stage { position: sticky; bottom: -1.5rem; z-index: 25; display: flex; align-items: stretch; box-shadow: 0 10px 34px -12px rgb(0 0 0 / .55); }
+  .noesis-artifact-stage__plate { flex: none; padding: 4px; }
+  .noesis-artifact-stage__plate svg[role="img"] { width: 6rem; }
+  .noesis-artifact-stage__toggle { display: grid; place-items: start end; position: absolute; inset: 0; z-index: 1; padding: 7px; }
+  .noesis-artifact-stage__toggle svg { width: 20px; height: 20px; padding: 2px; border-radius: 50%; color: hsl(var(--foreground)); background: hsl(var(--card)); }
+  .noesis-artifact-stage[data-open] .noesis-artifact-stage__toggle { padding: 1.4rem; }
+  .noesis-artifact-stage[data-open] .noesis-artifact-stage__toggle svg { width: 28px; height: 28px; padding: 5px; }
+  .noesis-artifact-stage__toggle:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; }
+  .noesis-artifact-stage__foot { flex: 1; min-width: 0; border-top: 0; border-left: 1px solid hsl(var(--border)); padding: .5rem .75rem; gap: .6rem; }
+  .noesis-artifact-stage__foot p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .noesis-artifact-stage:not([data-open]) .noesis-artifact-stage__name { display: none; }
+  .noesis-artifact-stage:not([data-open])[data-frame="double"] .noesis-artifact-stage__plate::before { inset: 3px; }
+  .noesis-artifact-stage:not([data-open])[data-frame="double"] .noesis-artifact-stage__plate::after { inset: 6px; }
+  .noesis-artifact-stage[data-open] { flex-direction: column; }
+  .noesis-artifact-stage[data-open] .noesis-artifact-stage__plate { padding: 1.4rem 1.4rem 1.5rem; }
+  .noesis-artifact-stage[data-open] .noesis-artifact-stage__plate svg[role="img"] { width: min(100%, 38dvh); }
+  .noesis-artifact-stage[data-open] .noesis-artifact-stage__foot { border-left: 0; border-top: 1px solid hsl(var(--border)); }
+  /* What is focused scrolls clear of the strip. */
+  .noesis-artifact-editor__choices :is(button, input, select, textarea, a) { scroll-margin-block: 5rem 13rem; }
+  .noesis-artifact-choice { min-height: 2.75rem; }
+}
+
+/* The poster in the share panel. It keeps its shape while it is being drawn,
+   and leaves room under it for the button on a narrow screen. */
+.noesis-artifact-poster { display: grid; place-items: center; justify-self: center; aspect-ratio: 4 / 5; width: min(57.6dvh, 30.4rem); overflow: hidden; border-radius: 4px; background: #0b151d; color: #c6c9c4; font-size: .8125rem; box-shadow: 0 12px 34px -14px rgb(0 0 0 / .6); }
+.noesis-artifact-poster img { display: block; width: 100%; height: 100%; }
+@media (max-width: 767px) { .noesis-artifact-poster { width: min(100%, calc((100dvh - 21.5rem) * .8)); } }
 
 /* Arrival: the constellations light up once, together. */
 :root:is([data-motion="full"], [data-motion="calm"]) .noesis-artifact-map__world { animation: noesis-star-arrive .6s var(--ease-noesis); }

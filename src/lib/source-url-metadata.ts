@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from './html-entities';
 import type { MediaType } from './types';
 
 export interface ParsedPageMetadata {
@@ -12,16 +13,6 @@ export interface ParsedPageMetadata {
   openGraphType: string;
   structuredTypes: string[];
   tags: string[];
-}
-
-function decodeHtmlEntities(value: string) {
-  const named: Record<string, string> = {
-    amp: '&', apos: "'", gt: '>', lt: '<', nbsp: ' ', quot: '"',
-  };
-  return value
-    .replace(/&#x([0-9a-f]+);/gi, (_match, code) => String.fromCodePoint(Number.parseInt(code, 16)))
-    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number.parseInt(code, 10)))
-    .replace(/&([a-z]+);/gi, (match, name) => named[String(name).toLowerCase()] || match);
 }
 
 export function cleanMetadataText(value?: string | null) {

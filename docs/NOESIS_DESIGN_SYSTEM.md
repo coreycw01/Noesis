@@ -47,7 +47,8 @@ primitives        ui/              Button, IconButton, Pill, Badge, Label, Input
                                    Dialog, Sheet, Tooltip, Toast, Skeleton
 composites        shared/          PageHeader, SearchField, FilterToolbar, WorkspaceTabs,
                                    ConfirmActionDialog, PageState (empty/loading/error),
-                                   SectionEmpty, StageBadge (= Badge tone=stage)
+                                   SectionEmpty, StageBadge (= Badge tone=stage),
+                                   MapPageFrame (the Atlas and Artifacts pages, §7)
 record anatomy    shared/record/   RecordPage, RecordHeader, RecordPath (sticky stops),
                                    RecordSection, RecordTools, NextMove, SuggestionCard,
                                    RecordFooter, FooterSection
@@ -226,7 +227,68 @@ tokens and should not become them:
    writer's choice, so it now has its own `--paper-*` tokens rather than
    borrowing the status or stage palettes.
 
+Artifact figures add literals of their own, for the same reasons: the six inks
+and the default tones (chosen or stored), the pale star cores and connection
+lines in `ArtifactFigure`, and the night ground of the shared visitor page, the
+poster and the map export, which look the same in every theme.
+
 Everything else that was a literal is now a token: brand (`--brand-paper`,
 `--brand-mark`), the Atlas sky (`--canvas-sky`), and the semantic statuses.
 `cssColor()` in `src/lib/css-color.ts` reads a token for canvas and SVG, so
 those surfaces follow the theme too.
+
+## 7. Map pages and Artifact figures
+
+### One frame for Atlas and Artifacts
+
+`src/components/shared/MapPageFrame.tsx` holds the header and actions, section
+tabs, map search, Map tools, full screen and the place of the map. Both pages
+must keep using it: change the frame there, never in one page. The map controls
+are shared too (`TerritoryMapControls`).
+
+With a dev server on 9002, `node scripts/check-map-page-match.mjs [baseUrl]`
+compares the two pages within 1px, desktop and phone, light and dark.
+Playwright is not a dependency of this project: the script uses the one
+installed on the machine.
+
+### Figures
+
+An Artifact is drawn from its own records (`src/lib/artifact-figure.ts`, one
+drawing per figure in `artifact-figures/`). Each record is one lit part and one
+star, up to 24.
+
+| Record | Owl | Key | Ship |
+| --- | --- | --- | --- |
+| Concept | wing feather | bow petal | sail |
+| Position | breast plate | tooth | hull shield |
+| Inquiry | eye | keyhole | pennant |
+| Praxis | tail feather | shaft collar | oar |
+| Source | branch leaf | ribbon | wave |
+| Work | crown plume | crown finial | figurehead |
+| Annotation | star overhead | star overhead | gull |
+
+- A connected part grows up to 35% longer and gains a band per connection, to four.
+- Posture comes from a one-way hash of the Artifact's ID, never its name.
+  Nothing is random: the same Artifact draws the same everywhere.
+- The main star is the chosen record, else the most connected; ties go to the
+  one added first.
+- The person chooses: figure (else suggested by the most common record kind),
+  ink (six, else by that kind), main star, line (fine or bold) and the poster's
+  frame (plain, double rule or ring).
+- Where stars crowd, map icons shrink, and the smallest are plain dots. The side
+  panel lists every record.
+- `crescentMode`, `base`, `rings`, `core` and node positions are stored, not drawn.
+
+`node scripts/figure-sheet.mjs <owl|key|ship> --out sheet.png` draws a figure at
+the counts it is judged at.
+
+### Sharing privacy
+
+A record a visitor cannot read is private, whatever the reason. In a **whole
+figure** it keeps only its kind, its place in the figure and whether it was
+chosen as the main star: no title, text, ID, link or connection count, and a key
+such as `private-1`. Connections that touch it leave no trace. **Public records
+only** removes it before anything is worked out. The Artifact's ID is never
+sent. The rule is enforced on the server (`publicFigure` in
+`src/lib/product-sharing.ts`). Links published before figures were shared keep
+the form they had.

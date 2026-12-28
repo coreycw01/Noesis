@@ -1,8 +1,8 @@
 import { artifactFigure, type ArtifactFigureShape } from './artifact-figure';
 import { artifactRecordKind, type Artifact, type ArtifactLink, type ArtifactRecordType, type ArtifactSource } from './artifacts';
 
-/** A record as the map shows it. `text` is its own writing, in full. */
-export type MapRecord = ArtifactSource & { text?: string };
+/** A record as the map shows it. `text` is its own writing, in full. `published` is set on Works. */
+export type MapRecord = ArtifactSource & { text?: string; published?: boolean };
 
 /** An Artifact as the map shows it. */
 export interface MapArtifact {

@@ -1,6 +1,7 @@
 import { PublicProfileView, PublicState } from '@/components/Profile/PublicProfileView';
 import { PublicShareView } from '@/components/Profile/PublicShareView';
-import { publicViewport, type PublicProjection, type VisiblePoint } from '@/lib/product-sharing';
+import { artifactRecordKey, type Artifact, type ArtifactRecord } from '@/lib/artifacts';
+import { artifactProjection, publicViewport, type PublicProjection, type VisiblePoint } from '@/lib/product-sharing';
 import type { PublicProfileSnapshot } from '@/lib/types';
 import type { Metadata } from 'next';
 import '../../public.css';
@@ -14,10 +15,27 @@ const points: VisiblePoint[] = [
   { id: 'identity', key: 'identity', type: 'concept', regionId: 'self', x: 48, y: 72, title: 'Identity', summary: 'The patterns and commitments that help a person recognize themselves over time.' },
 ];
 
+/* Sample Artifacts, put through the server's own rules so the example shows what
+   a visitor would really receive. Records named here but not in `points` are private. */
+function sampleArtifact(id: string, title: string, records: ArtifactRecord[], [from, to, explanation]: [string, string, string], look: Artifact['look']) {
+  const key = (concept: string) => artifactRecordKey({ type: 'concept', id: concept });
+  const links = [{ id: 'connection', from: key(from), to: key(to), explanation }];
+  const artifact: Artifact = { id: `sample-${id}`, title, nodes: records.map((record) => ({ record, position: { x: 50, y: 50 } })), links, look, dateCreated: '', dateUpdated: '' };
+  const visible = points.filter((point) => records.some((record) => record.type === point.type && record.id === point.id)).map((point) => ({ ...point, key: artifactRecordKey(point) }));
+  return artifactProjection({
+    kind: 'artifact', artifactId: artifact.id, profileSlug: null, figure: 'whole', records: visible.map(({ type, id: record }) => ({ type, id: record })),
+    linkIds: ['connection'], explanations: [{ id: 'connection', text: explanation }],
+  }, artifact, visible);
+}
+const concept = (id: string): ArtifactRecord => ({ type: 'concept', id });
+
 const views: Record<string, PublicProjection> = {
   atlas: { kind: 'atlas', title: 'Explore the Atlas', records: points, links: [{ id: 'attention-agency', from: 'attention', to: 'agency', label: 'Supports' }], viewport: publicViewport(points) },
-  agency: { kind: 'artifact', title: 'Agency', records: points.slice(0, 2), links: [{ id: 'attention-action', from: 'attention', to: 'agency', label: 'What we notice shapes which choices we see.' }], viewport: null },
-  self: { kind: 'artifact', title: 'The Self', records: points.slice(1), links: [{ id: 'choice-identity', from: 'agency', to: 'identity', label: 'Repeated choices can become part of how we understand ourselves.' }], viewport: null },
+  agency: sampleArtifact('agency', 'Agency', [
+    concept('attention'), concept('agency'), { type: 'inquiry', id: 'private-a' }, { type: 'inquiry', id: 'private-b' }, { type: 'position', id: 'private-c' }, { type: 'practice', id: 'private-d' },
+  ], ['attention', 'agency', 'What we notice shapes which choices we see.'], { figure: 'owl' }),
+  self: sampleArtifact('self', 'The Self', [concept('agency'), concept('identity')],
+    ['agency', 'identity', 'Repeated choices can become part of how we understand ourselves.'], { figure: 'key', ink: 'ice' }),
 };
 
 const profile: PublicProfileSnapshot = {
