@@ -108,7 +108,7 @@ export function PublicArtifactMap({ projection, href }: {
   const names = useMemo(() => {
     if (!width) return [];
     const at = (star: FigureStar) => ({ x: (star.x - laidOut.x) * laidOut.zoom + width / 2, y: (star.y - laidOut.y) * laidOut.zoom + height / 2 });
-    const marks = shape.stars.map((star) => ({ ...at(star), size: open.has(star.key) ? between(gaps.get(star.key)! * laidOut.zoom - 1, 11, most) : 9 }));
+    const marks = shape.stars.map((star) => ({ ...at(star), size: open.has(star.key) ? between(gaps.get(star.key)! * laidOut.zoom - 1, 11, most) * (star.main ? 1.9 : 1) : 9 }));
     const labels = shape.stars.flatMap((star) => {
       const record = open.get(star.key);
       const { x, y } = at(star);
@@ -191,7 +191,9 @@ export function PublicArtifactMap({ projection, href }: {
                       left: star.x * view.zoom, top: star.y * view.zoom, width: across, height: across, color: here ? '#0b161d' : ink, background: here ? ink : '#0b161d',
                       boxShadow: `inset 0 0 0 1px ${ink}, 0 0 0 ${here ? 4 : 2}px color-mix(in srgb, ${ink} ${here ? 40 : 22}%, transparent)`,
                     }}>
-                    {star.main && <span aria-hidden="true" className="absolute -inset-[55%] -z-10" style={{ background: ink, opacity: 0.85, clipPath: SPARK }} />}
+                    {star.main && <><span aria-hidden="true" className="absolute -inset-[55%] -z-10" style={{ background: ink, opacity: 0.85, clipPath: SPARK }} />
+                      {/* The mark's own face again, over the points. */}
+                      <span aria-hidden="true" className="absolute inset-px -z-10 rounded-full" style={{ background: here ? ink : '#0b161d' }} /></>}
                     {across >= 13 ? <ArtifactRecordIcon kind={star.kind} size={Math.round(across * 0.54)} /> : <span aria-hidden="true" className="size-1 rounded-full bg-current" />}
                   </button>
                 );

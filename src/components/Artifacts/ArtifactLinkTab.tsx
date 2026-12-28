@@ -21,7 +21,7 @@ type Preview = { sent: string; projection: PublicProjection; confirmation: strin
 const reason = (cause: unknown, otherwise: string) => cause instanceof Error && cause.message ? cause.message : otherwise;
 
 const FIGURES: { value: FigureSetting; label: string; text: string }[] = [
-  { value: 'whole', label: 'Whole figure', text: 'Private records keep their star, with nothing written beside it.' },
+  { value: 'whole', label: 'Whole figure', text: 'Private records keep their star, without a name.' },
   { value: 'public', label: 'Public records only', text: 'The figure is drawn from the records you tick. Nothing shows that there are others.' },
 ];
 
