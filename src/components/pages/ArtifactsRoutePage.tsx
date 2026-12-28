@@ -36,6 +36,7 @@ import { allQuestions, conceptKey } from '@/lib/readex';
 import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas-diagnostics';
 import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
 import { normalizeSearchText, searchMatches } from '@/lib/search';
+import { BEFORE_LEAVING_EVENT, type LeaveRequest } from '@/lib/leave-guard';
 import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 
 const selectClass = 'min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm';
@@ -466,6 +467,24 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
   const canvas = useRef<HTMLDivElement>(null);
   const scale = fit * zoom;
+  const unsaved = draft !== saved;
+  useEffect(() => {
+    if (!unsaved) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const beforeLeaving = (event: Event) => {
+      const { waitUntil, ready } = (event as CustomEvent<LeaveRequest>).detail;
+      waitUntil(ready.then(() => window.confirm('Leave this Artifact and discard unsaved changes?')));
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener(BEFORE_LEAVING_EVENT, beforeLeaving);
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener(BEFORE_LEAVING_EVENT, beforeLeaving);
+    };
+  }, [unsaved]);
   useEffect(() => {
     const element = viewport.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
@@ -549,7 +568,7 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
     <div className="space-y-5 pb-10">
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={saving} onClick={() => {
-          if (draft === saved || window.confirm('Close this Artifact and discard unsaved changes?')) onBack();
+          if (!unsaved || window.confirm('Close this Artifact and discard unsaved changes?')) onBack();
         }}>Back to Artifacts</Button>
         <Button disabled={saving} onClick={async () => {
           setSaving(true);
@@ -596,7 +615,7 @@ function ArtifactEditor({ initial, records, reviewMode, onBack, onSave }: {
               {selectedNode && <>
                 {selectedRecord ? <>
                   <Link href={pathForNoesisRouteTarget(selectedRecord, { reviewMode })} className="inline-block text-sm underline" onClick={(event) => {
-                    if (draft !== saved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
+                    if (unsaved && !window.confirm('Open this record and discard unsaved changes?')) event.preventDefault();
                   }}>Open {selectedRecord.title}</Link>
                   {draft.crescentMode !== 'balanced' && <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Move ${selectedRecord.title}`}>
                     {movement.map(({ label, dx, dy }) => (
