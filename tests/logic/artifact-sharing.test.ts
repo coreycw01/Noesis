@@ -95,7 +95,7 @@ test('the order of what is sent says nothing about the order things were added i
 
 test('the owner is told what is left out, and when the visitor\'s figure differs from theirs', () => {
   const told = (mine: Artifact, figure: 'whole' | 'public' = 'whole') => figureNote(mine, artifactProjection(grant({ figure }), mine, points).figure!);
-  const left = 'Connections to private records are not shown.', differs = 'The figure can look a little different from yours.';
+  const left = 'Connections to private records are not shown.', differs = 'The figure can look different from yours.';
   const look = { figure: 'owl' as const, mainStar: keyOf(idea) };
   assert.equal(told({ ...artifact, look }), `${left} ${differs}`);
   assert.equal(told({ ...artifact, nodes: [idea, inquiry], links: [], look }), left);

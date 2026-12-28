@@ -88,7 +88,7 @@ export function figureNote(artifact: Artifact, figure: PublicFigure) {
   const known = new Set(figure.parts.filter((part) => !isPrivatePart(part)).map(({ key }) => key));
   return [
     known.size < figure.parts.length && 'Connections to private records are not shown.',
-    outline(growFigure(figure), known) !== outline(artifactFigure(artifact), known) && 'The figure can look a little different from yours.',
+    outline(growFigure(figure), known) !== outline(artifactFigure(artifact), known) && 'The figure can look different from yours.',
   ].filter(Boolean).join(' ');
 }
 
