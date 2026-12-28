@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Info, Pencil, Pin, PinOff, Plus } from 'lucide-react';
+import { ArrowLeft, Info, Pencil, Pin, PinOff, Plus, Share2 } from 'lucide-react';
 import { useId, useState, type Ref } from 'react';
 import { ArtifactRecordIcon } from '@/components/Artifacts/ArtifactRecordIcon';
 import { SkyMove, SkyRename } from '@/components/Artifacts/ArtifactSkies';
@@ -46,7 +46,7 @@ export type MapSelection =
 /* The map's side panel, with the Atlas's classes and its phone sheet. */
 export function ArtifactMapPanel({
   panel, heading, selection, artifacts, records, skies, reviewMode, disabled, loading, error, emptyText, open, onOpenChange,
-  onArtifact, onRecord, onClear, onNew, onEdit, onTogglePin, onLoadMore, onMove, onRename,
+  onArtifact, onRecord, onClear, onNew, onEdit, onShare, onTogglePin, onLoadMore, onMove, onRename,
 }: {
   panel: Ref<HTMLElement>;
   /** The selection's heading, which takes focus when something is picked. */
@@ -67,6 +67,8 @@ export function ArtifactMapPanel({
   onClear: () => void;
   onNew: () => void;
   onEdit: (id: string) => void;
+  /** `opener` is the button that was pressed, which gets the keyboard back. */
+  onShare: (id: string, opener: HTMLElement) => void;
   onTogglePin: (id: string) => void;
   onLoadMore?: () => void;
   onMove: (id: string, sky: string) => void;
@@ -131,6 +133,7 @@ export function ArtifactMapPanel({
               <Button variant="outline" size="sm" aria-pressed={artifact.pinned} onClick={() => onTogglePin(artifact.id)}>
                 {artifact.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}{artifact.pinned ? 'Unpin' : 'Pin'}
               </Button>
+              <Button variant="outline" size="sm" onClick={(event) => onShare(artifact.id, event.currentTarget)}><Share2 aria-hidden="true" />Share</Button>
             </div>
             </div>
             {stars.length ? (

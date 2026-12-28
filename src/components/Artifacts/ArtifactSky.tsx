@@ -51,7 +51,7 @@ function placeOf(artifact: MapArtifact, x: number, y: number): MapPlace {
   };
 }
 
-export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading, error, emptyText, focus, fullScreen, onToggleFullScreen, onNew, onLoadMore, onEdit, onTogglePin, onMove, onRename }: {
+export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading, error, emptyText, focus, fullScreen, onToggleFullScreen, onNew, onLoadMore, onEdit, onShare, onSelected, onTogglePin, onMove, onRename }: {
   /** In the person's chosen order, which is the order the skies stand in. */
   artifacts: readonly MapArtifact[];
   records: ReadonlyMap<string, MapRecord>;
@@ -68,6 +68,9 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   onNew: () => void;
   onLoadMore?: () => void;
   onEdit: (id: string) => void;
+  onShare: (id: string, opener: HTMLElement) => void;
+  /** The Artifact the panel is about, alone or through one of its records. Undefined when it is about none. */
+  onSelected: (id: string | undefined) => void;
   onTogglePin: (id: string) => void;
   /** Put an Artifact in another sky (or a new one). */
   onMove: (id: string, sky: string) => void;
@@ -185,6 +188,9 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   const selection: MapSelection | undefined = focused && level > 0
     ? star ? { type: 'record', artifact: focused, star } : { type: 'artifact', artifact: focused }
     : sky && level === 0 ? { type: 'sky', sky } : undefined;
+
+  const selectedId = selection && selection.type !== 'sky' ? selection.artifact.id : undefined;
+  useEffect(() => { onSelected(selectedId); return () => onSelected(undefined); }, [onSelected, selectedId]);
 
   const needsAttention = Boolean(error) || (!loading && !artifacts.length);
   useEffect(() => { if (needsAttention) setSheetOpen(true); }, [needsAttention]);
@@ -368,7 +374,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
         recentreLabel="Recentre the Artifact map" onExport={(format) => exportArtifactMap(artifacts, format)} exportLabel="Export the Artifact map" fullScreen={fullScreen} onToggleFullScreen={onToggleFullScreen} />
       <ArtifactMapPanel panel={panel} heading={heading} selection={selection} artifacts={byId} records={records} skies={layout.map(({ name }) => name)}
         reviewMode={reviewMode} disabled={disabled} loading={loading} error={error} emptyText={emptyText} open={sheetOpen} onOpenChange={setSheetOpen}
-        onArtifact={showArtifact} onRecord={showRecord} onClear={() => clear(level > 0)} onNew={onNew} onEdit={onEdit} onTogglePin={onTogglePin}
+        onArtifact={showArtifact} onRecord={showRecord} onClear={() => clear(level > 0)} onNew={onNew} onEdit={onEdit} onShare={onShare} onTogglePin={onTogglePin}
         onLoadMore={onLoadMore} onMove={onMove} onRename={(from, to) => { onRename(from, to); send({ type: 'renamed', from, to }); }} />
     </div>
   );

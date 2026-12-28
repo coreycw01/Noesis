@@ -94,7 +94,7 @@ function chartLines(roll: () => number) {
   const rings = range(8).map((index) => `<circle cx="${at(x)}" cy="${at(y)}" r="${470 + index * 185}"/>`).join('');
   const lean = roll() < 0.5 ? -1 : 1, rise = 150 + roll() * 170;
   const sun = `M-40 ${at(560 + lean * rise)}Q${MIDDLE} ${at(470 + roll() * 180)} 1120 ${at(560 - lean * rise)}`;
-  return `<path d="${hours}"/>${rings}<path d="${sun}" stroke-dasharray="14 7" stroke-opacity="1.6"/>`;
+  return `<path d="${hours}"/>${rings}<path d="${sun}" stroke-dasharray="14 7" stroke-opacity=".28"/>`;
 }
 
 /* The field behind the figure. No star stands so near one of the figure's own
@@ -123,24 +123,36 @@ function ringMarkup() {
     + `<path d="${ticks(1, 202, 204, 5)}" stroke-width=".3" stroke-opacity=".6"/><path d="${ticks(5, 202, 206, 15)}" stroke-width=".45" stroke-opacity=".8"/><path d="${ticks(15, 202, 208)}" stroke-width=".7"/>`;
 }
 
+/* Where the drawing really reaches. The box it is drawn in is seldom full, and
+   on a poster the figure should fill its room. Paths hold only M, L, C, Q and Z,
+   so every pair of numbers is a point the line stays near. */
+function extent({ faint, lit, stars }: ArtifactFigureShape) {
+  const xs = stars.map(({ x }) => x), ys = stars.map(({ y }) => y);
+  for (const { d } of [...faint, ...lit]) (d.match(/-?[\d.]+/g) ?? []).forEach((value, index) => (index % 2 ? ys : xs).push(Number(value)));
+  return { left: Math.min(...xs) - 6, right: Math.max(...xs) + 6, top: Math.min(...ys) - 6, bottom: Math.max(...ys) + 6 };
+}
+
 export function artifactPoster({ title, shape, tally, frame, seed, fontCss }: {
   title: string; shape: ArtifactFigureShape; tally: string; frame: ArtifactFrame; seed: string; fontCss: string;
 }): string {
   const roll = dice(`poster${seed}`);
-  const { ink, lit, stars, bones } = shape;
+  const { ink, faint, lit, stars, bones } = shape;
   const name = posterWords(title) || artifactTitle({ title: '' });
 
   const { lines, size } = fitText(name, 'display', { room: 880, sizes: [84, 62, 50] });
   const leading = at(size * 1.16);
   const top = POSTER_BASELINES.title - (lines.length - 1) * leading - size * 0.78;
-  const counts = fitText(posterWords(tally), 'serif', { room: 850, sizes: [25, 23], by: ' · ' });
+  const counts = fitText(posterWords(tally), 'serif', { room: 890, sizes: [24, 22], by: ' · ' });
 
-  /* The figure takes the room above the words, whole inside its frame. */
-  const ceiling = frame === 'double' ? 76 : 58;
-  const reach = frame === 'ring' ? 210 : 197;
-  const scale = at(Math.min((top - 34 - ceiling) / 2 / reach, (POSTER_WIDTH - 120) / 2 / reach));
-  const centre = at((ceiling + top - 34) / 2);
-  const placed = stars.map(({ x, y }) => ({ x: MIDDLE + x * scale, y: centre + y * scale }));
+  /* The figure takes the room above the words. In a ring it stands as the
+     editor shows it; otherwise it is as large as the room allows. */
+  const ring = frame === 'ring';
+  const ceiling = frame === 'double' ? 84 : 58, floor = top - 34;
+  const box = ring ? { left: -210, right: 210, top: -210, bottom: 210 } : extent(shape);
+  const scale = at(Math.min((floor - ceiling) / (box.bottom - box.top), 900 / (box.right - box.left), 2.7));
+  const centre = at((ceiling + floor) / 2);
+  const x0 = at(MIDDLE - (box.left + box.right) / 2 * scale), y0 = at(centre - (box.top + box.bottom) / 2 * scale);
+  const placed = stars.map(({ x, y }) => ({ x: x0 + x * scale, y: y0 + y * scale }));
   const [main] = placed;
 
   const write = (part: string, text: string, y: number, style: string, font?: PosterFont) =>
@@ -152,25 +164,27 @@ export function artifactPoster({ title, shape, tally, frame, seed, fontCss }: {
 <radialGradient id="night" gradientUnits="userSpaceOnUse" cx="${MIDDLE}" cy="${centre}" r="960"><stop offset="0" stop-color="#17303a"/><stop offset=".42" stop-color="#0f1f28"/><stop offset="1" stop-color="#070c13"/></radialGradient>
 <radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="${MIDDLE}" cy="${centre}" r="520"><stop offset="0" stop-color="${ink}" stop-opacity=".15"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></radialGradient>
 <linearGradient id="dusk" gradientUnits="userSpaceOnUse" x1="0" y1="${at(top - 190)}" x2="0" y2="${at(top - 20)}"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-<mask id="chart" maskUnits="userSpaceOnUse" x="0" y="0" width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}">${frame === 'ring' ? `<circle cx="${MIDDLE}" cy="${centre}" r="${at(202 * scale)}" fill="#fff"/>` : `<rect width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}" fill="url(#dusk)"/>`}</mask>
+<mask id="chart" maskUnits="userSpaceOnUse" x="0" y="0" width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}">${ring ? `<circle cx="${MIDDLE}" cy="${centre}" r="${at(202 * scale)}" fill="#fff"/>` : `<rect width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}" fill="url(#dusk)"/>`}</mask>
+<clipPath id="plate"><rect x="48" y="48" width="984" height="1254"/></clipPath>
 <pattern id="hatch" width="2.1" height="2.1" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 1.05H2.1" stroke="${ink}" stroke-width=".42" stroke-opacity=".62"/></pattern>
 <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>
 <rect width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}" fill="url(#night)"/><rect width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}" fill="url(#lamp)"/>
-<g mask="url(#chart)" fill="none" stroke="${ink}" stroke-width="1" stroke-opacity=".13">${chartLines(roll)}</g>
-${fieldStars(roll, placed, top)}
+<g${frame === 'double' ? ' clip-path="url(#plate)"' : ''}><g mask="url(#chart)" fill="none" stroke="${ink}" stroke-width="1" stroke-opacity=".15">${chartLines(roll)}</g>
+${fieldStars(roll, placed, top)}</g>
 ${frame === 'double' ? `<g fill="none" stroke="${ink}"><rect data-rule="" x="36" y="36" width="1008" height="1278" stroke-width="2"/><rect data-rule="" x="48" y="48" width="984" height="1254" stroke-opacity=".55"/></g>` : ''}
-<g transform="translate(${MIDDLE} ${centre}) scale(${scale})">
-${frame === 'ring' ? `<g fill="none" stroke="${ink}">${ringMarkup()}</g>` : ''}
+<g transform="translate(${x0} ${y0}) scale(${scale})">
+${ring ? `<g fill="none" stroke="${ink}">${ringMarkup()}</g>` : ''}
+<g fill="#12262f" fill-opacity=".6">${[...faint, ...lit].map(({ d, fill }) => fill ? `<path d="${d}"/>` : '').join('')}</g>
 <g filter="url(#glow)" opacity=".4">${lit.map(({ d }) => `<path d="${d}" fill="${ink}" fill-opacity=".45"/>`).join('')}</g>
 ${markup(ArtifactFigure({ shape: { ...shape, stars: [] }, weight: 0.8 }))}
 ${lit.map(({ d }) => `<path d="${d}" fill="url(#hatch)"/>`).join('')}
 ${markup(ArtifactFigure({ shape: { ...shape, faint: [], lit: [] } }))}
 </g>
-${main ? `<path d="${SPARK}" transform="translate(${at(main.x)} ${at(main.y)}) scale(44)" fill="${CREAM}" fill-opacity=".9"/>` : ''}
+${main ? `<path d="${SPARK}" transform="translate(${at(main.x)} ${at(main.y)}) scale(34)" fill="${CREAM}" fill-opacity=".92"/>` : ''}
 ${lines.map((line, index) => write('title', line, POSTER_BASELINES.title - (lines.length - 1 - index) * leading, `${DISPLAY} font-size="${size}" fill="${CREAM}"`, 'display')).join('')}
 ${write('label', label, POSTER_BASELINES.label, `${MONO} font-size="21" letter-spacing="4.5" fill="${ink}"`)}
 ${counts.lines.map((line, index) => write('tally', line, POSTER_BASELINES.tally + index * 32, `${SERIF} font-size="${counts.size}" fill="#c6c9c4"`)).join('')}
-${bones.length ? `<g transform="translate(122 1262) scale(.19)"><path d="${bones.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')}" stroke="${ink}" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>${stars.map(({ x, y }) => `<circle cx="${x}" cy="${y}" r="9.5" fill="#fffaf0"/>`).join('')}</g>` : ''}
+${bones.length ? `<g transform="translate(122 1262) scale(.21)"><path d="${bones.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')}" stroke="${ink}" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>${stars.map(({ x, y }) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#fffaf0"/>`).join('')}</g>` : ''}
 <g transform="translate(842 1234) scale(.72)"><path fill="${ink}" d="M32 9c1.6 6.9 4.2 9.5 11 11-6.8 1.6-9.4 4.2-11 11-1.5-6.8-4.1-9.4-11-11 6.9-1.5 9.5-4.1 11-11Z"/><path fill="${CREAM}" d="M11 34c7.5-1.6 14.1.6 19 5.7V54c-5.8-4.4-12-5.9-19-4.5V34Zm42 0c-7.5-1.6-14.1.6-19 5.7V54c5.8-4.4 12-5.9 19-4.5V34Z"/></g>
 <text x="988" y="1272" text-anchor="end" ${DISPLAY} font-size="31" fill="${CREAM}">Noesis</text>
 </svg>`;

@@ -1,10 +1,11 @@
 'use client';
 
 import { History, Plus, Share2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArtifactConnections } from '@/components/Artifacts/ArtifactConnections';
 import { ArtifactEditor, type EditableArtifact } from '@/components/Artifacts/ArtifactEditor';
 import type { PickerRecord } from '@/components/Artifacts/ArtifactRecordPicker';
+import { ArtifactSharePanel } from '@/components/Artifacts/ArtifactSharePanel';
 import { ArtifactShelf } from '@/components/Artifacts/ArtifactShelf';
 import { ArtifactSkies } from '@/components/Artifacts/ArtifactSkies';
 import { ArtifactSky } from '@/components/Artifacts/ArtifactSky';
@@ -74,8 +75,8 @@ function writeArtifactCache(uid: string, page: ArtifactPage) {
   try { window.sessionStorage.setItem(artifactCacheKey(uid), JSON.stringify(page)); } catch { /* Storage full or blocked: memory still holds it. */ }
 }
 
-export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...collection }: {
-  uid: string; offline: boolean; reviewMode: boolean; onNavigate: (view: NoesisView) => void;
+export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = false, onNavigate, ...collection }: {
+  uid: string; offline: boolean; reviewMode: boolean; canPublish?: boolean; onNavigate: (view: NoesisView) => void;
 } & Parameters<typeof artifactSources>[0]) {
   const { concepts, vault, practices, questions, drafts, media } = collection;
   const sources = useMemo(() => artifactSources({ concepts, vault, practices, questions, drafts, media }), [concepts, vault, practices, questions, drafts, media]);
@@ -101,6 +102,10 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...co
   const [loading, setLoading] = useState(() => !offline && !artifactListCache.has(uid));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /* What is being shared: an Artifact, or none yet, when the person is asked which. */
+  const [sharing, setSharing] = useState<{ id?: string; opener: HTMLElement } | null>(null);
+  const selected = useRef<string | undefined>(undefined);
+  const noteSelected = useCallback((id: string | undefined) => { selected.current = id; }, []);
 
   useEffect(() => {
     try {
@@ -256,13 +261,14 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...co
     : 'No Artifacts yet. Start one, pull in the records that belong together, and say why they connect.';
 
   return (
+    <>
     <MapPageFrame title="Artifacts" description={DESCRIPTION}
       actions={<>
         <Button type="button" variant="outline" size="sm" onClick={() => onNavigate('evolution')}>
           <History className="size-4" aria-hidden="true" /> Evolution
         </Button>
-        {/* Sharing is not connected yet; the button holds its place beside Evolution, as on the Atlas. */}
-        <Button type="button" variant="outline" size="sm" disabled><Share2 className="size-4" aria-hidden="true" /> Share</Button>
+        <Button type="button" variant="outline" size="sm" disabled={!page.records.length}
+          onClick={(event) => setSharing({ id: selected.current, opener: event.currentTarget })}><Share2 className="size-4" aria-hidden="true" /> Share</Button>
       </>}
       section={section} onSectionChange={(next) => { setMapFocus(null); setSection(next); }} sectionsLabel="Artifact views" sections={[
         { id: 'map', label: 'Map' },
@@ -299,7 +305,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...co
           <ArtifactSky records={records} reviewMode={reviewMode} disabled={busy} loading={loading} error={error} emptyText={emptyText}
             focus={mapFocus} fullScreen={fullScreen} onToggleFullScreen={() => setFullScreen((current) => !current)}
             onNew={create} onLoadMore={page.next ? () => void loadMore() : undefined}
-            onEdit={(id) => void edit(id)} onTogglePin={pin} onMove={moveToSky} onRename={renameSky} artifacts={onMap} />
+            onEdit={(id) => void edit(id)} onShare={(id, opener) => setSharing({ id, opener })} onSelected={noteSelected} onTogglePin={pin} onMove={moveToSky} onRename={renameSky} artifacts={onMap} />
         </MapPageMap>
       ) : (
         <MapPageScroll>
@@ -320,5 +326,11 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...co
         </MapPageScroll>
       )}
     </MapPageFrame>
+    {sharing && (
+      <ArtifactSharePanel artifact={page.records.find(({ id }) => id === sharing.id)} records={records} canPublish={canPublish}
+        choices={drawn} onChoose={(id) => setSharing({ ...sharing, id })} onLoadMore={page.next ? () => void loadMore() : undefined} busy={busy}
+        opener={sharing.opener} onClose={() => setSharing(null)} />
+    )}
+    </>
   );
 }
