@@ -1,17 +1,18 @@
 import type { ReactElement, ReactNode } from 'react';
-import { ArtifactFigure } from '@/components/Artifacts/ArtifactFigure';
+import { ArtifactFigure, ArtifactFigureLinks } from '@/components/Artifacts/ArtifactFigure';
 import { artifactKindPlural } from './artifact-editing';
 import { FIGURE_NAMES, type ArtifactFigureShape } from './artifact-figure';
 import { cos, dice, PI, sin } from './artifact-figures/pen';
 import { artifactTitle, countOf } from './artifact-map-records';
 import { fitText, posterWords, readsLeft, type PosterFont } from './artifact-poster-text';
-import { ARTIFACT_FRAMES, artifactRecordKind, type ArtifactRecordType } from './artifacts';
+import { ARTIFACT_FRAMES, artifactRecordKind, type ArtifactLink, type ArtifactRecordType } from './artifacts';
 import { escapeXml } from './map-export';
 
 /* An Artifact as a plate from an engraved star atlas, to keep or to send. It is
    always night on the poster, whatever theme the app is in. It says the name,
    the figure and how many records of each kind there are, and nothing else: no
-   record's title, text or ID is ever written into it. */
+   record's title, text or ID is ever written into it. Connections are drawn as
+   lines from star to star, without what was written about them. */
 
 export type ArtifactFrame = typeof ARTIFACT_FRAMES[number];
 
@@ -139,11 +140,12 @@ function extent({ faint, lit, stars }: ArtifactFigureShape) {
   return { left: Math.min(...xs) - 6, right: Math.max(...xs) + 6, top: Math.min(...ys) - 6, bottom: Math.max(...ys) + 6 };
 }
 
-export function artifactPoster({ title, shape, tally, frame, seed, fontCss }: {
-  title: string; shape: ArtifactFigureShape; tally: string; frame: ArtifactFrame; seed: string; fontCss: string;
+export function artifactPoster({ title, shape, links, tally, frame, seed, fontCss }: {
+  title: string; shape: ArtifactFigureShape; links: readonly Pick<ArtifactLink, 'id' | 'from' | 'to'>[]; tally: string; frame: ArtifactFrame; seed: string; fontCss: string;
 }): string {
   const roll = dice(`poster${seed}`);
   const { ink, faint, lit, stars, bones } = shape;
+  const joined = links.filter(({ from, to }) => from !== to);
   const name = posterWords(title) || artifactTitle({ title: '' });
 
   const { lines, size } = fitText(name, 'display', { room: 880, sizes: [84, 62, 50] });
@@ -185,13 +187,14 @@ ${ring ? `<g fill="none" stroke="${ink}">${ringMarkup()}</g>` : ''}
 <g filter="url(#glow)" opacity=".4">${lit.map(({ d }) => `<path d="${d}" fill="${ink}" fill-opacity=".45"/>`).join('')}</g>
 ${markup(ArtifactFigure({ shape: { ...shape, stars: [] }, weight: 0.8 }))}
 ${lit.map(({ d }) => `<path d="${d}" fill="url(#hatch)"/>`).join('')}
+<g opacity="${at(joined.length > 12 ? Math.max(0.42, 0.8 - joined.length * 0.0065) : 0.8)}">${markup(ArtifactFigureLinks({ shape, links: joined, weight: 0.45 }))}</g>
 ${markup(ArtifactFigure({ shape: { ...shape, faint: [], lit: [] } }))}
 </g>
 ${main ? `<path d="${SPARK}" transform="translate(${at(main.x)} ${at(main.y)}) scale(34)" fill="${CREAM}" fill-opacity=".92"/>` : ''}
 ${lines.map((line, index) => write('title', line, POSTER_BASELINES.title - (lines.length - 1 - index) * leading, `${DISPLAY} font-size="${size}" fill="${CREAM}"`, 'display')).join('')}
 ${write('label', label, POSTER_BASELINES.label, `${MONO} font-size="21" letter-spacing="4.5" fill="${ink}"`)}
 ${counts.lines.map((line, index) => write('tally', line, POSTER_BASELINES.tally + index * 32, `${SERIF} font-size="${counts.size}" fill="#c6c9c4"`)).join('')}
-${bones.length ? `<g transform="translate(122 1262) scale(.21)"><path d="${bones.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')}" stroke="${ink}" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>${stars.map(({ x, y }) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#fffaf0"/>`).join('')}</g>` : ''}
+${bones.length ? `<g transform="translate(122 1256) scale(.2)"><path d="${bones.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')}" stroke="${ink}" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>${stars.map(({ x, y }) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#fffaf0"/>`).join('')}</g>` : ''}
 <g transform="translate(842 1234) scale(.72)"><path fill="${ink}" d="M32 9c1.6 6.9 4.2 9.5 11 11-6.8 1.6-9.4 4.2-11 11-1.5-6.8-4.1-9.4-11-11 6.9-1.5 9.5-4.1 11-11Z"/><path fill="${CREAM}" d="M11 34c7.5-1.6 14.1.6 19 5.7V54c-5.8-4.4-12-5.9-19-4.5V34Zm42 0c-7.5-1.6-14.1.6-19 5.7V54c5.8-4.4 12-5.9 19-4.5V34Z"/></g>
 <text x="988" y="1272" text-anchor="end" ${DISPLAY} font-size="31" fill="${CREAM}">Noesis</text>
 </svg>`;

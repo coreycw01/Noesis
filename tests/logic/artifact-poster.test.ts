@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ARTIFACT_FIGURES, artifactFigure } from '../../src/lib/artifact-figure';
 import { artifactPoster, loadPosterFonts, posterTally, POSTER_FONTS } from '../../src/lib/artifact-poster';
+import { onlyFallbackFonts, posterFileName, writtenRows } from '../../src/lib/artifact-poster-image';
 import { fitText, textWidth } from '../../src/lib/artifact-poster-text';
 import {
   ARTIFACT_FRAMES, ARTIFACT_INKS, artifactRecordKey, type Artifact, type ArtifactNode, type ArtifactRecordType,
@@ -21,9 +22,10 @@ const artifact: Artifact = {
 };
 const poster = (change: Partial<Parameters<typeof artifactPoster>[0]> = {}, of: Artifact = artifact) => {
   const shape = artifactFigure(of);
-  return artifactPoster({ title: of.title, shape, tally: posterTally(shape), frame: 'plain', seed: 'abcd1234', fontCss: '', ...change });
+  return artifactPoster({ title: of.title, shape, links: of.links, tally: posterTally(shape), frame: 'plain', seed: 'abcd1234', fontCss: '', ...change });
 };
 const words = (svg: string, part: string) => [...svg.matchAll(new RegExp(`<text data-line="${part}"[^>]*>([^<]*)</text>`, 'g'))].map(([, text]) => text);
+const dotted = (svg: string) => [...svg.matchAll(/<path d="([^"]+)"[^>]*stroke="#fff2cf"[^>]*>/g)].map(([, d]) => d);
 const read = (text: string) => text.replace(/&(lt|gt|quot|apos|amp);/g, (_, name) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[name as string]!);
 
 /* A strict enough reading of the markup: every tag closes, and no bare & or control character is left. */
@@ -56,10 +58,33 @@ test('the poster holds no record titles, connection text, keys or IDs', () => {
     const of = { ...artifact, nodes: nodesOf(count), links: count > 6 ? artifact.links : [] };
     for (const frame of ARTIFACT_FRAMES) {
       const svg = poster({ frame }, of);
+      if (of.links.length) assert.equal(dotted(svg).length, 1);
       for (const secret of ['private-', 'Because of', 'artifact-id', 'link-1', 'data-part', 'data-star', '<!--', '["', '[&quot;']) assert.ok(!svg.includes(secret), secret);
       for (const { record } of of.nodes) assert.ok(!read(svg).includes(artifactRecordKey(record)));
     }
   }
+});
+
+test('the connections are dotted lines from star to star, and nothing else about them is there', () => {
+  const key = (index: number) => artifactRecordKey(nodes[index].record);
+  const links = [
+    { id: 'link-secret-a', from: key(0), to: key(4), explanation: 'I wrote this at night.' },
+    { id: 'link-secret-b', from: key(4), to: key(1), explanation: 'And this <in> the morning.' },
+    { id: 'link-secret-c', from: key(2), to: '["concept","","gone-from-here"]', explanation: 'To a record that left.' },
+    { id: 'link-secret-d', from: key(3), to: key(3), explanation: 'To itself.' },
+  ];
+  const of = { ...artifact, links };
+  const svg = poster({}, of);
+  assertWellFormed(svg);
+  const stars = new Map(artifactFigure(of).stars.map((star) => [star.key, star]));
+  const ends = dotted(svg).map((path) => {
+    const [, from, to] = /^M(\S+ \S+)Q\S+ \S+ (\S+ \S+)$/.exec(path)!;
+    return [from, to];
+  });
+  const place = (index: number) => `${stars.get(key(index))!.x} ${stars.get(key(index))!.y}`;
+  assert.deepEqual(ends, [[place(0), place(4)], [place(4), place(1)]]);
+  for (const secret of ['link-secret', 'at night', 'the morning', 'gone-from-here', 'that left', 'itself', 'private-']) assert.ok(!svg.includes(secret), secret);
+  assert.equal(dotted(poster({}, { ...artifact, links: [] })).length, 0);
 });
 
 test('a 120-character name fits on at most three lines', () => {
@@ -69,12 +94,15 @@ test('a 120-character name fits on at most three lines', () => {
     'Supercalifragilisticexpialidocious '.repeat(4).slice(0, 120), '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}'.repeat(15),
   ];
   for (const title of names) {
-    const lines = words(poster({ title }), 'title').map(read);
+    const svg = poster({ title });
+    const lines = words(svg, 'title').map(read);
     assert.ok(lines.length >= 1 && lines.length <= 3, `${lines.length}: ${title}`);
     // Nothing of the name is lost.
     assert.equal(lines.join('').replace(/\s/g, ''), title.replace(/\s/g, ''));
-    const { size } = fitText(title, 'display', { room: 860, sizes: [84, 62, 50] });
-    for (const line of lines) assert.ok(textWidth(line, 'display') * size <= 861, title);
+    const sizes = [...svg.matchAll(/<text data-line="title"[^>]* font-size="([\d.]+)"/g)].map(([, size]) => Number(size));
+    assert.equal(sizes.length, lines.length);
+    // The poster is 1080 wide, and a name keeps 100 clear on each side.
+    lines.forEach((line, index) => assert.ok(sizes[index] > 0 && textWidth(line, 'display') * sizes[index] <= 881, `${sizes[index]}: ${title}`));
   }
 });
 
@@ -163,4 +191,28 @@ test('the fonts are embedded, and a font that cannot be read is an error that ca
     assert.doesNotMatch(css, /https?:|url\(\//);
     assertWellFormed(poster({ fontCss: css }));
   } finally { globalThis.fetch = original; }
+});
+
+test('a poster with any line still in a fallback font is refused', () => {
+  const pixels = (...values: number[]) => new Uint32Array(values);
+  const set = { bare: pixels(1, 2, 3), drawn: pixels(1, 9, 3) }, unset = { bare: pixels(4, 5), drawn: pixels(4, 5) };
+  assert.equal(onlyFallbackFonts([set, set]), false);
+  assert.equal(onlyFallbackFonts([set, unset]), true);
+  assert.equal(onlyFallbackFonts([unset]), true);
+});
+
+test('the name is checked for its font only when that font can draw some of it', () => {
+  for (const title of ['Care', '\u00c9', '\u0141', '7', '\u4eba\u751f a']) assert.equal(writtenRows(title).length, 3, title);
+  for (const title of ['\u4eba\u751f', '\u{1f989}', '\u0421\u0432\u043e\u0431\u043e\u0434\u0430']) assert.equal(writtenRows(title).length, 2, title);
+  for (const [from, to] of writtenRows('Care')) assert.ok(from >= 0 && from < to && to <= 1350);
+});
+
+test('the file is named after the Artifact and always ends in .png', () => {
+  assert.equal(posterFileName('What I owe myself'), 'What I owe myself poster.png');
+  assert.equal(posterFileName(' \n '), 'Artifact poster.png');
+  assert.equal(posterFileName('..hidden'), 'hidden poster.png');
+  assert.equal(posterFileName('\u4eba\u751f'), '\u4eba\u751f poster.png');
+  const long = posterFileName('\u{1f989}'.repeat(100));
+  // saveFile cuts a name at 120, which must never take the ending.
+  assert.ok(long.length <= 120 && long.endsWith(' poster.png') && long.isWellFormed());
 });

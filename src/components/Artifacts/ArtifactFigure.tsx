@@ -49,9 +49,11 @@ export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1, marke
   );
 }
 
-/* The connections the person wrote, as dotted lines between their two stars. */
-export function ArtifactFigureLinks({ shape, links, selected }: {
-  shape: ArtifactFigureShape; links: readonly { id: string; from: string; to: string }[]; selected?: string;
+/* The connections the person wrote, as dotted lines between their two stars.
+   They keep one thickness however large the figure is, unless `weight` is given:
+   then they grow with it, as a saved picture needs. */
+export function ArtifactFigureLinks({ shape, links, selected, weight }: {
+  shape: ArtifactFigureShape; links: readonly { id: string; from: string; to: string }[]; selected?: string; weight?: number;
 }) {
   const stars = new Map(shape.stars.map((star) => [star.key, star]));
   return links.map(({ id, from, to }) => {
@@ -59,8 +61,8 @@ export function ArtifactFigureLinks({ shape, links, selected }: {
     if (!a || !b) return null;
     const lit = selected === from || selected === to;
     return <path key={id} d={`M${a.x} ${a.y}Q${(a.x + b.x) / 2 + (b.y - a.y) * 0.18} ${(a.y + b.y) / 2 - (b.x - a.x) * 0.18} ${b.x} ${b.y}`}
-      fill="none" stroke="#fff2cf" className="noesis-figure-link" strokeOpacity={selected ? lit ? 0.95 : 0.25 : 0.7} strokeWidth={lit ? 2 : 1.5}
-      strokeDasharray="1 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />;
+      fill="none" stroke="#fff2cf" className="noesis-figure-link" strokeOpacity={selected ? lit ? 0.95 : 0.25 : 0.7} strokeWidth={(lit ? 2 : 1.5) * (weight ?? 1)}
+      strokeDasharray={weight ? `${weight} ${weight * 6}` : '1 6'} strokeLinecap="round" vectorEffect={weight ? undefined : 'non-scaling-stroke'} />;
   });
 }
 

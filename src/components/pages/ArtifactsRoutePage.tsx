@@ -176,15 +176,19 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
     }
   }
 
-  async function loadMore() {
-    if (!page.next) return;
+  /** Gives back what went wrong, or nothing. */
+  async function loadMore(): Promise<string> {
+    if (!page.next) return '';
     setBusy(true);
     setError('');
     try {
       const result = await requestDemoProduct<ArtifactPage>(`artifacts/?after=${encodeURIComponent(page.next)}`);
       setPage((current) => ({ records: [...current.records, ...result.records.filter(({ id }) => !current.records.some((item) => item.id === id))], next: result.next }));
+      return '';
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to load more Artifacts.');
+      const problem = cause instanceof Error ? cause.message : 'Unable to load more Artifacts.';
+      setError(problem);
+      return problem;
     } finally {
       setBusy(false);
     }
@@ -328,7 +332,7 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
     </MapPageFrame>
     {sharing && (
       <ArtifactSharePanel artifact={page.records.find(({ id }) => id === sharing.id)} records={records} canPublish={canPublish}
-        choices={drawn} onChoose={(id) => setSharing({ ...sharing, id })} onLoadMore={page.next ? () => void loadMore() : undefined} busy={busy}
+        choices={drawn} onChoose={(id) => setSharing({ ...sharing, id })} onLoadMore={page.next ? loadMore : undefined} busy={busy}
         opener={sharing.opener} onClose={() => setSharing(null)} />
     )}
     </>

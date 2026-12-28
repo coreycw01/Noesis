@@ -90,12 +90,19 @@ export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, bu
   canPublish: boolean;
   choices: readonly MapArtifact[];
   onChoose: (id: string) => void;
-  onLoadMore?: () => void;
+  /** Gives back what went wrong, or nothing. */
+  onLoadMore?: () => Promise<string>;
   busy?: boolean;
   /** The button that opened this, which gets the keyboard back. */
   opener: HTMLElement;
   onClose: () => void;
 }) {
+  const [problem, setProblem] = useState('');
+  async function loadMore() {
+    if (!onLoadMore || busy) return;
+    setProblem('');
+    setProblem(await onLoadMore());
+  }
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-h-[calc(100dvh-1.5rem)] max-w-3xl overflow-y-auto"
@@ -122,7 +129,8 @@ export function ArtifactSharePanel({ artifact, choices, onChoose, onLoadMore, bu
                 </li>
               ))}
             </ul>
-            {onLoadMore && <Button type="button" variant="outline" disabled={busy} onClick={onLoadMore}>Load more Artifacts</Button>}
+            {problem && <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">{problem}</p>}
+            {onLoadMore && <Button type="button" variant="outline" className="aria-disabled:opacity-50" aria-disabled={busy} onClick={() => void loadMore()}>Load more Artifacts</Button>}
           </>
         )}
       </DialogContent>

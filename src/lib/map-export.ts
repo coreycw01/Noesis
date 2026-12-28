@@ -27,7 +27,10 @@ export async function svgToCanvas(svg: string, width: number, height: number, sc
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const until = performance.now() + 4000;
     while (ready && !ready(canvas)) {
-      if (performance.now() > until) throw new Error('The image was never ready.');
+      if (performance.now() > until) {
+        canvas.width = 0;
+        throw new Error('The image was never ready.');
+      }
       await new Promise((resolve) => window.setTimeout(resolve, 100));
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
