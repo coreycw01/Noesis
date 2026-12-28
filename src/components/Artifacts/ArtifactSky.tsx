@@ -12,6 +12,7 @@ import { TerritoryMapControls } from '@/components/Atlas/TerritoryMapControls';
 import { groupSkies, layoutConstellations } from '@/lib/artifact-constellations';
 import { detailRange, FIGURE_REACH, fitView, mapLevels, viewAt, type FitPoint, type MapView } from '@/lib/artifact-map-fit';
 import { mapSelection, nothingPicked, type MapAim } from '@/lib/artifact-map-selection';
+import { motionResponds } from '@/lib/motion';
 import { artifactTitle, countOf, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
 
 const LEVELS = ['Constellations', 'Artifact', 'Records'] as const;
@@ -21,10 +22,20 @@ const SHEET = 760;
 
 type Boxes = {
   width: number; height: number; page: number; levels?: DOMRectReadOnly;
-  /** The level list as it stands while the phone sheet is closed. */
-  resting?: DOMRectReadOnly;
+  /** The controls as they stand while the phone sheet is closed. */
+  resting: readonly (DOMRectReadOnly | undefined)[];
   zoom?: DOMRectReadOnly; panel?: DOMRectReadOnly;
 };
+
+/* On a phone too short for the whole map, a pick brings the map up under the
+   app's header. Only a pick does this, so scrolling back stays where it is put. */
+function bringIntoView(map: HTMLElement | null) {
+  const page = map?.closest('[data-noesis-scroll-region]');
+  if (!map || !page || window.innerWidth > SHEET) return;
+  const at = map.getBoundingClientRect(), room = page.getBoundingClientRect();
+  if (at.top >= room.top - 1 && at.bottom <= room.bottom + 1) return;
+  page.scrollBy({ top: at.top - room.top - 8, behavior: motionResponds() ? 'smooth' : 'instant' });
+}
 
 /* Where each figure stands, with what the map needs to know about it. */
 function placeOf(artifact: MapArtifact, x: number, y: number): MapPlace {
@@ -66,7 +77,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   const field = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [boxes, setBoxes] = useState<Boxes>({ width: 0, height: 0, page: 0 });
+  const [boxes, setBoxes] = useState<Boxes>({ width: 0, height: 0, page: 0, resting: [] });
   const [{ id: focusedId, key: focusedKey, sky: focusedSky, aim, waiting, lost }, send] = useReducer(mapSelection, nothingPicked);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [cardHeights, setCardHeights] = useState<ReadonlyMap<string, number>>(new Map());
@@ -83,11 +94,11 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
         return box && new DOMRect(box.left - base.left - map.clientLeft, box.top - base.top - map.clientTop, box.width, box.height);
       };
       const next: Boxes = {
-        width: map.clientWidth, height: map.clientHeight, page: window.innerWidth,
+        width: map.clientWidth, height: map.clientHeight, page: window.innerWidth, resting: [],
         levels: over('.noesis-territory__levels'), zoom: over('.noesis-territory__zoom'), panel: over('.noesis-territory__panel'),
       };
       setBoxes((current) => {
-        next.resting = map.dataset.sheet ? current.resting : next.levels;
+        next.resting = map.dataset.sheet && current.resting.length ? current.resting : [next.levels, next.zoom];
         return JSON.stringify(current) === JSON.stringify(next) ? current : next;
       });
     };
@@ -138,23 +149,25 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
       ...shown.flatMap((place) => [
         { x: place.x + place.reach.left, y: place.y + place.reach.top }, { x: place.x + place.reach.right, y: place.y + place.reach.top },
         { x: place.x + place.reach.left, y: place.y + place.reach.bottom }, { x: place.x + place.reach.right, y: place.y + place.reach.bottom },
-        { x: place.x, y: place.y + place.reach.bottom, side: sheet ? 45 : 80, above: 0, below: sheet ? 48 : artifactTitle(place).length > 20 ? 74 : 54 },
+        { x: place.x, y: place.y + place.reach.bottom, side: sheet ? 45 : 80, above: 0, below: sheet ? 47 : artifactTitle(place).length > 20 ? 74 : 54 },
       ]),
-      ...layout.flatMap(({ name, x }) => tops.has(name) ? [{ x, y: tops.get(name)!, side: sheet ? 42 : 60, above: sheet ? 28 : 42, below: 0 }] : []),
+      ...layout.flatMap(({ name, x }) => tops.has(name) ? [{ x, y: tops.get(name)!, side: sheet ? 42 : 60, above: sheet ? 26 : 42, below: 0 }] : []),
     ];
   }, [layout, sheet]);
   /* The overview holds everything, unless that would make it too small to tell one figure from another. */
   const home = useMemo(() => {
-    const over = sheet ? [boxes.resting, boxes.zoom, new DOMRect(0, height - 58, width, 58)].filter((box): box is DOMRect => Boolean(box?.width)) : blocked;
-    const centre = { x: free.right / 2, y: (sheet ? 215 : 0) / 2 + (height - 60) / 2 };
-    const least = Math.min(levels.overview, sheet ? 0.19 : 0.17);
+    // The closed sheet's handle, which in full screen stands above the bottom navigation.
+    const foot = sheet && fullScreen ? 116 : 56;
+    const over = sheet ? [...boxes.resting, new DOMRect(0, height - foot, width, foot)].filter((box): box is DOMRect => Boolean(box?.width)) : blocked;
+    const centre = { x: free.right / 2, y: (sheet ? 215 : 0) / 2 + (height - foot - 2) / 2 };
+    const least = Math.min(levels.overview, sheet ? 0.185 : 0.17);
     const whole = fitView(framed(places), { width, height }, over, { pad: sheet ? 4 : 8, min: least, max: levels.overview, centre });
     if (whole.zoom > least || !places.length) return whole;
     const left = Math.min(...places.map(({ x }) => x)), right = Math.max(...places.map(({ x }) => x)), top = Math.min(...places.map(({ y }) => y));
     return viewAt({ x: (left + right) / 2, y: top - 190 }, { x: free.right / 2, y: sheet ? 215 : 60 }, least, { width, height });
     // The overview is framed for the closed sheet: opening it does not shrink the sky.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [places, framed, width, height, levels, sheet, boxes.resting, boxes.zoom, sheet ? undefined : boxes.panel]);
+  }, [places, framed, width, height, fullScreen, levels, sheet, boxes.resting, sheet ? undefined : boxes.zoom, sheet ? undefined : boxes.panel]);
 
   const camera = useMapCamera({
     field, width, height, min: home.zoom * 0.6, max: levels.closest, onHandle: () => send({ type: 'held' }),
@@ -219,6 +232,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   function select(next: { id?: string; key?: string; sky?: string }) {
     send({ type: 'pick', ...next });
     setSheetOpen(true);
+    bringIntoView(root.current);
   }
   const showArtifact = (id: string) => select({ id });
   const showRecord = (id: string, key: string) => select({ id, key });
@@ -324,7 +338,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   });
 
   return (
-    <div ref={root} data-sheet={sheet && sheetOpen && shown ? 'open' : undefined} className={`noesis-territory noesis-artifact-map${fullScreen ? ' noesis-territory--fullscreen' : ''}`}>
+    <div ref={root} data-sheet={sheet && sheetOpen ? 'open' : undefined} className={`noesis-territory noesis-artifact-map${fullScreen ? ' noesis-territory--fullscreen' : ''}`}>
       <div ref={field} className="noesis-territory__canvas noesis-artifact-map__field" role="group"
         aria-label="Artifact map. Scroll or pinch to zoom, drag to pan, or select a sky, Artifact or record."
         /* The Atlas ground: lit from the horizon up, in the same theme tones. */

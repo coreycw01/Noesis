@@ -414,9 +414,14 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 
 /* The phone sheet leaves a whole figure in sight, and a record room to be read. */
 @media (max-width: 760px) {
+  /* On a short phone the page scrolls and the map keeps room for a figure over
+     its sheet. The wrapper adds the gap under the map. Taller phones keep the Atlas's height. */
+  .noesis-territory.noesis-artifact-map:not(.noesis-territory--fullscreen) { min-height: 32rem; }
+  div:has(> .noesis-artifact-map:not(.noesis-territory--fullscreen)) { min-height: 32.75rem; }
   /* While the sheet is open the levels stand in one line and the zoom buttons
      close up, so the figure keeps its room and the sheet stops short of them. */
   .noesis-artifact-map .noesis-territory__panel { max-height: min(50%, calc(100% - 266px)); }
+  .noesis-artifact-map.noesis-territory--fullscreen .noesis-territory__panel { bottom: calc(72px + env(safe-area-inset-bottom)); max-height: min(50%, calc(100% - 326px - env(safe-area-inset-bottom))); }
   .noesis-artifact-map[data-sheet] .noesis-territory__levels { grid-auto-flow: column; gap: 0; padding: 4px; }
   .noesis-artifact-map[data-sheet] .noesis-territory__levels button { gap: 5px; padding: 5px 6px; letter-spacing: .02em; }
   .noesis-artifact-map[data-sheet] .noesis-territory__zoom { gap: 2px; }
@@ -430,12 +435,6 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
   .noesis-artifact-map__world .noesis-artifact-map__sky { min-height: 0 !important; font-size: 10px; height: 20px; }
   /* A small word with a finger's room above it, clear of the figure below. */
   .noesis-artifact-map__sky::after { content: ""; position: absolute; inset: -22px 0 0; }
-}
-
-/* A short phone gives up two buttons while the sheet is open; closing it brings them back. */
-@media (max-width: 760px) and (max-height: 760px) {
-  .noesis-artifact-map .noesis-territory__panel { max-height: min(50%, calc(100% - 174px)); }
-  .noesis-artifact-map[data-sheet] .noesis-territory__zoom > :nth-child(n+4) { display: none; }
 }
 .noesis-territory__card .noesis-artifact-map__nothing { font: 400 var(--text-label) "JetBrains Mono", ui-monospace, monospace; line-height: inherit; color: hsl(var(--stage-integrate)); }
 
