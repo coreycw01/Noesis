@@ -28,9 +28,11 @@ export interface MapMarks {
 
 export const cardKey = (id: string, star: string, selected: boolean) => `${id}|${star}|${selected ? 1 : 0}`;
 /* A name goes outward, away from the figure, so the engraving is not written
-   over. Only a star at the very top or foot has free ground above or below. */
-function outward({ x, y }: FigureStar, { top, bottom }: MapPlace['reach']): readonly LabelSide[] {
+   over. Only a star at the very top or foot has free ground above or below. On a
+   phone a name turned inward would reach the other wing and seem to name it. */
+function outward({ x, y }: FigureStar, { top, bottom }: MapPlace['reach'], small: boolean): readonly LabelSide[] {
   const sides: LabelSide[] = x < 0 ? ['left', 'right'] : ['right', 'left'];
+  if (small && Math.abs(x) > 90) sides.pop();
   if (y > bottom - 45) sides.push('below');
   if (y < top + 45) sides.push('above');
   return sides;
@@ -39,13 +41,15 @@ function outward({ x, y }: FigureStar, { top, bottom }: MapPlace['reach']): read
 /* Lays out everything written on the map for one position of the camera. The
    results are in the map layer's own pixels, so a drag moves them with their
    stars and nothing is worked out again until the camera rests or zooms. */
-export function useMapLabels({ places, layout, records, view, width, height, blocked, detail, near, cards, small, focusedId, focusedKey, cardHeights, fonts }: {
+export function useMapLabels({ places, layout, records, view, width, height, blocked, centre, detail, near, cards, small, focusedId, focusedKey, cardHeights, fonts }: {
   places: readonly MapPlace[];
   layout: readonly ConstellationLayout[];
   records: ReadonlyMap<string, MapRecord>;
   view: MapView | undefined;
   width: number; height: number;
   blocked: readonly DOMRectReadOnly[];
+  /** How far across the middle of the free map is. */
+  centre: number;
   detail: number;
   near: boolean;
   /** Whether cards open beside the stars. On a phone the panel holds the one card. */
@@ -94,7 +98,7 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
        connected to it, then whatever is nearest the middle. */
     const covered: DOMRectReadOnly[] = [...blocked];
     const carded = new Set<string>();
-    const middle = { x: width / 2, y: height / 2 };
+    const middle = { x: centre, y: height / 2 };
     const pickedLinks = new Set(places.find(({ id }) => id === focusedId)?.links
       .flatMap(({ from, to }) => from === focusedKey ? [to] : to === focusedKey ? [from] : []));
     if (near && cards) {
@@ -105,7 +109,7 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
         if (tall === undefined) { marks.unmeasured.push({ id: spot.place.id, star: spot.star, selected: spot.selected }); continue; }
         boxes.push({
           key: `${spot.place.id}|${spot.star.key}`, x: spot.x, y: spot.y, width: CARD_WIDTH + 8, height: tall + 8, spot,
-          priority: spot.selected ? 1e6 : (pickedLinks.has(spot.star.key) ? 1e4 : 0) - Math.hypot(spot.x - middle.x, spot.y - middle.y),
+          priority: spot.selected ? 1e6 : (pickedLinks.has(spot.star.key) ? 1e4 : spot.star.main ? 120 : 0) - Math.hypot(spot.x - middle.x, spot.y - middle.y),
         });
       }
       const at = placeLabels(boxes, obstacles, field, covered);
@@ -126,7 +130,7 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
         if (quiet || carded.has(`${place.id}|${star.key}`) || (small && selected)) continue;
         const { lines, width: wide } = wrapText(recordTitle(records, star.key, star.kind), `${RECORD_FONT} ${fonts.body}`, small ? 96 : 138);
         labels.push({
-          key: `record|${place.id}|${star.key}`, x: px, y: py, width: wide + 4, height: lines.length * LINE + 2, sides: outward(star, place.reach),
+          key: `record|${place.id}|${star.key}`, x: px, y: py, width: wide + 4, height: lines.length * LINE + 2, sides: outward(star, place.reach, small),
           priority: selected ? 1e6 : 1e3 - star.rank,
           put: (at) => marks.names.push({ ...at, left: at.left + 2, width: wide, id: place.id, star: star.key, lines, selected }),
         });
@@ -164,5 +168,5 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
       if (box) put({ left: box.left - dx, top: box.top - dy, width: wide });
     }
     return marks;
-  }, [places, layout, records, x, y, zoom, width, height, blocked, detail, near, cards, small, focusedId, focusedKey, cardHeights, fonts]);
+  }, [places, layout, records, x, y, zoom, width, height, blocked, centre, detail, near, cards, small, focusedId, focusedKey, cardHeights, fonts]);
 }

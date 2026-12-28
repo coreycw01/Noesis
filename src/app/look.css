@@ -355,7 +355,7 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 :root:not(.dark) .noesis-artifact-map__figure .noesis-figure-link { stroke: hsl(var(--foreground)); }
 
 /* Far out, each main star breathes. Opacity alone, so nothing is drawn again. */
-.noesis-artifact-map__breath { width: 44px; height: 44px; margin: -22px; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 70%, transparent), transparent); }
+.noesis-artifact-map__breath { aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 70%, transparent), transparent); }
 :root[data-motion="full"] .noesis-artifact-map__breath { animation: noesis-star-breath var(--tw, 6s) ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .noesis-artifact-map__breath { animation: none !important; } }
 @keyframes noesis-star-breath { 0%, 100% { opacity: 0; } 50% { opacity: .6; } }
@@ -390,6 +390,7 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-artifact-map__icon[data-main]::before {
   content: ""; position: absolute; z-index: -1; inset: -55%; background: var(--figure-ink); opacity: .8;
   clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%);
+  mask-image: radial-gradient(circle closest-side, transparent 46%, #000 48%);
 }
 .noesis-artifact-map__name {
   display: grid; cursor: pointer; white-space: nowrap; font-size: 12.5px; font-weight: 500; line-height: 15px; color: var(--sky-ink); text-shadow: var(--sky-shadow);

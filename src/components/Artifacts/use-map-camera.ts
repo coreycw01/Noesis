@@ -23,6 +23,8 @@ export function useMapCamera({ field, width, height, min, max, onHandle }: {
   const velocity = useRef({ x: 0, y: 0, at: 0 });
   const goal = useRef<MapView | null>(null);
   const frame = useRef(0);
+  // Two moves can arrive before one is drawn, so each starts from the latest view.
+  const live = useRef<MapView>(undefined);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useEffect(() => {
@@ -36,23 +38,25 @@ export function useMapCamera({ field, width, height, min, max, onHandle }: {
   function jump(next: MapView) {
     cancelAnimationFrame(frame.current);
     goal.current = null;
+    live.current = next;
     setView(next);
   }
 
   /* Position and zoom ease together, zoom in log space so a big jump feels as
      even as a small one. Hover-only and Off motion settings jump straight there. */
   function glideTo(next: MapView) {
-    if (!view || !motionResponds()) { jump(next); setRest(next); return; }
+    if (!live.current || !motionResponds()) { jump(next); setRest(next); return; }
     cancelAnimationFrame(frame.current);
     goal.current = next;
     let last = performance.now();
-    let current = view;
+    let current = live.current;
     const step = (now: number) => {
       const ease = 1 - Math.exp(-Math.min(64, now - last) / 1000 * 7.5);
       last = now;
       const zoom = Math.exp(Math.log(current.zoom) + (Math.log(next.zoom) - Math.log(current.zoom)) * ease);
       current = { x: current.x + (next.x - current.x) * ease, y: current.y + (next.y - current.y) * ease, zoom };
       if (Math.abs(Math.log(zoom / next.zoom)) < 0.002 && Math.hypot((current.x - next.x) * zoom, (current.y - next.y) * zoom) < 0.4) { jump(next); return; }
+      live.current = current;
       setView(current);
       frame.current = requestAnimationFrame(step);
     };
@@ -60,7 +64,7 @@ export function useMapCamera({ field, width, height, min, max, onHandle }: {
   }
 
   function zoomAt(factor: number, x = width / 2, y = height / 2, dx = 0, dy = 0, glide = false) {
-    const current = glide && goal.current ? goal.current : view;
+    const current = glide && goal.current ? goal.current : live.current;
     if (!current) return;
     onHandle();
     const zoom = Math.max(min, Math.min(max, current.zoom * factor));
@@ -118,8 +122,9 @@ export function useMapCamera({ field, width, height, min, max, onHandle }: {
       const wasLast = pointers.current.size === 1 && pointers.current.has(event.pointerId);
       pointers.current.delete(event.pointerId);
       const { x, y, at } = velocity.current;
-      if (!view || !wasLast || !dragged.current || performance.now() - at > 90 || Math.hypot(x, y) < 0.25 || !motionResponds()) return;
-      glideTo({ x: view.x - x * 260 / view.zoom, y: view.y - y * 260 / view.zoom, zoom: view.zoom });
+      const from = live.current;
+      if (!from || !wasLast || !dragged.current || performance.now() - at > 90 || Math.hypot(x, y) < 0.25 || !motionResponds()) return;
+      glideTo({ x: from.x - x * 260 / from.zoom, y: from.y - y * 260 / from.zoom, zoom: from.zoom });
     },
     onPointerCancel(event: PointerEvent<HTMLDivElement>) { pointers.current.delete(event.pointerId); },
     onPointerLeave(event: PointerEvent<HTMLDivElement>) {

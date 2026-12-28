@@ -205,7 +205,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
 
   /* Picking something always answers in the panel, and takes the keyboard there. */
   const [picked, setPicked] = useState(0);
-  useEffect(() => { if (picked) heading.current?.focus({ preventScroll: true }); }, [picked]);
+  useEffect(() => { if (!picked) return; heading.current?.focus({ preventScroll: true }); if (panel.current) panel.current.scrollTop = 0; }, [picked]);
   function select(next: { id?: string; key?: string; sky?: string }, target: Aim) {
     setFocusedId(next.id ?? ''); setFocusedKey(next.key ?? ''); setFocusedSky(next.sky ?? '');
     setAim(target);
@@ -282,7 +282,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
      being dragged they travel with their stars. */
   const laidOut = rest && rest.zoom === view.zoom ? rest : view;
   const marks = useMapLabels({
-    places, layout, records, view: laidOut, width, height, blocked, detail, near, cards: boxes.page >= 768, small: boxes.page < 768,
+    places, layout, records, view: laidOut, width, height, blocked, centre: free.right / 2, detail, near, cards: boxes.page >= 768, small: boxes.page < 768,
     focusedId: level > 0 ? focusedId : '', focusedKey, cardHeights, fonts,
   });
 
@@ -322,7 +322,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
             ))}
             {detail === 0 && seen.map(({ id, x, y, shape: { ink, stars: [main] } }, index) => main && (
               <span key={id} aria-hidden="true" className="noesis-artifact-map__breath"
-                style={{ left: (x + main.x) * view.zoom, top: (y + main.y) * view.zoom, ['--ink' as string]: ink, ['--tw' as string]: `${5 + (index % 5) * 0.7}s` }} />
+                style={{ left: (x + main.x) * view.zoom, top: (y + main.y) * view.zoom, width: Math.max(18, Math.min(44, 120 * view.zoom)), ['--ink' as string]: ink, ['--tw' as string]: `${5 + (index % 5) * 0.7}s` }} />
             ))}
             {seen.map((place) => !(level > 0 && place.id === focusedId) && (
               <button key={place.id} type="button" className="noesis-artifact-map__hit" data-artifact={place.id}
