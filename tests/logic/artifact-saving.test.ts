@@ -139,6 +139,26 @@ test('a copy is new, keeps its records, connections and look, and has a name of 
   assert.ok(cut.length <= 120 && cut.isWellFormed(), cut);
 });
 
+test('a draft that cannot be saved is never sent, and does not stop later saves', async () => {
+  const cases: [StoredArtifact, RegExp][] = [
+    [{ ...opened, title: ' ' }, /Enter an Artifact name/],
+    [{ ...opened, title: 'Mine', links: [{ ...opened.links[0], explanation: '' }] }, /explanation/],
+  ];
+  for (const [broken, says] of cases) {
+    const at = server({ ...opened, title: 'Theirs', recordRevision: 2 });
+    const sent: StoredArtifact[] = [];
+    assert.ok('latest' in await saveArtifact({ draft: { ...opened, title: 'Mine' }, sent, ...at }));
+    const before = at.saves;
+    await assert.rejects(saveArtifact({ draft: artifactCopy(broken, 'two', []), sent, ...at }), says);
+    assert.equal(at.saves, before);
+    // Once it is put right, the person is asked again and the copy can be saved.
+    assert.ok('latest' in await saveArtifact({ draft: { ...opened, title: 'Mine, fixed' }, sent, ...at }));
+    const copied = await saveArtifact({ draft: artifactCopy({ ...opened, title: 'Mine, fixed' }, 'two', []), sent, ...at });
+    assert.ok('saved' in copied && copied.saved.title === 'Mine, fixed');
+    assert.equal(at.held.get('one')?.title, 'Theirs');
+  }
+});
+
 test('the demo refuses a save over a newer or deleted Artifact, as the server does', () => {
   const { recordRevision: _none, ...seeded } = opened;
   const first = saveDemoArtifact(seeded, { ...seeded, title: 'Mine' }, 'now');

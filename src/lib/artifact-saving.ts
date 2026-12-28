@@ -33,6 +33,8 @@ export async function saveArtifact({ draft, sent, save, reopen }: {
   reopen: (id: string) => Promise<StoredArtifact | null>;
 }): Promise<{ saved: StoredArtifact } | { latest: StoredArtifact | null }> {
   const answered = (saved: StoredArtifact) => { sent.length = 0; return { saved }; };
+  // One that cannot be saved must not join `sent`: every later comparison would fail on it.
+  prepareArtifactSave(draft, '');
   let next = draft;
   for (let tries = 1; ; tries += 1) {
     sent.push(next);
