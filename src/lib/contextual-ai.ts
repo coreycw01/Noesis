@@ -43,7 +43,43 @@ export type ContextualAiAction =
   | 'clarify_my_interpretation'
   | 'examine_my_reaction'
   | 'uncover_annotation_implications'
-  | 'challenge_the_passage';
+  | 'challenge_the_passage'
+  | 'crucible_challenge_reason'
+  | 'crucible_rival_explanation'
+  | 'crucible_settling_clues'
+  | 'crucible_own_question'
+  | 'ladder_check_split'
+  | 'ladder_another_reading'
+  | 'ladder_what_to_check'
+  | 'ladder_own_question'
+  | 'caliper_boundary_case'
+  | 'caliper_nearby_idea'
+  | 'caliper_shorter_definition'
+  | 'caliper_own_question'
+  | 'chairs_strongest_case'
+  | 'chairs_compare_guess'
+  | 'chairs_draft_question'
+  | 'chairs_own_question'
+  | 'sieve_show_numbers'
+  | 'sieve_find_comparison'
+  | 'sieve_moving_evidence'
+  | 'sieve_own_question'
+  | 'loop_another_cause'
+  | 'loop_where_delay'
+  | 'loop_what_to_track'
+  | 'loop_own_question'
+  | 'fuse_plausible_snag'
+  | 'fuse_knock_on'
+  | 'fuse_early_warning'
+  | 'fuse_own_question'
+  | 'bridge_suggest_analogy'
+  | 'bridge_parts_that_carry'
+  | 'bridge_breaking_case'
+  | 'bridge_own_question'
+  | 'scale_another_option'
+  | 'scale_what_it_displaces'
+  | 'scale_whose_costs'
+  | 'scale_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -237,6 +273,42 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   check_work_against_records: { mode: 'sections', heading: 'Review the comparison', guidance: 'Keep only the mismatches you recognise between the work and your records.', destination: 'the work’s saved review', itemName: 'section' },
   clarify_work_purpose: { mode: 'sections', heading: 'Review the purpose', guidance: 'Keep the reading of this work’s purpose that is yours.', destination: 'the work’s saved review', itemName: 'section' },
   explore_thought_draft: { mode: 'sections', heading: 'Explore this thought', guidance: 'Consider the suggestion before choosing where this thought belongs.', destination: 'this unsaved thought only', itemName: 'suggestion' },
+  crucible_challenge_reason: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  crucible_rival_explanation: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  crucible_settling_clues: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  crucible_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Crucible round only', itemName: 'note' },
+  ladder_check_split: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  ladder_another_reading: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  ladder_what_to_check: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  ladder_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Ladder round only', itemName: 'note' },
+  caliper_boundary_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  caliper_nearby_idea: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  caliper_shorter_definition: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  caliper_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Caliper round only', itemName: 'note' },
+  chairs_strongest_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  chairs_compare_guess: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  chairs_draft_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  chairs_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Two chairs round only', itemName: 'note' },
+  sieve_show_numbers: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  sieve_find_comparison: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  sieve_moving_evidence: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  sieve_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Sieve round only', itemName: 'note' },
+  loop_another_cause: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  loop_where_delay: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  loop_what_to_track: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  loop_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  fuse_plausible_snag: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  fuse_knock_on: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  fuse_early_warning: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  fuse_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  bridge_suggest_analogy: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  bridge_parts_that_carry: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  bridge_breaking_case: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  bridge_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Bridge round only', itemName: 'note' },
+  scale_another_option: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
+  scale_what_it_displaces: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
+  scale_whose_costs: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
+  scale_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Scale round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -345,6 +417,42 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   check_work_against_records: 'Check against my records',
   clarify_work_purpose: 'Clarify what this is for',
   explore_thought_draft: 'Explore a thought',
+  crucible_challenge_reason: 'Challenge my strongest reason',
+  crucible_rival_explanation: 'Give me a rival explanation',
+  crucible_settling_clues: 'What could settle this?',
+  crucible_own_question: 'Ask my own question',
+  ladder_check_split: 'Check my split',
+  ladder_another_reading: 'Show another reading',
+  ladder_what_to_check: 'What should I check?',
+  ladder_own_question: 'Ask my own question',
+  caliper_boundary_case: 'Give me a boundary case',
+  caliper_nearby_idea: 'Compare this with a nearby idea',
+  caliper_shorter_definition: 'Try a shorter definition',
+  caliper_own_question: 'Ask my own question',
+  chairs_strongest_case: 'Give the other side its strongest case',
+  chairs_compare_guess: 'Compare my guess with what they actually said',
+  chairs_draft_question: 'Draft a question I could ask',
+  chairs_own_question: 'Ask my own question',
+  sieve_show_numbers: 'Show the numbers behind this',
+  sieve_find_comparison: 'Find a useful comparison',
+  sieve_moving_evidence: 'What evidence should move my estimate?',
+  sieve_own_question: 'Ask my own question',
+  loop_another_cause: 'Suggest another cause',
+  loop_where_delay: 'Show where a delay might matter',
+  loop_what_to_track: 'What should I track next time?',
+  loop_own_question: 'Ask my own question',
+  fuse_plausible_snag: 'Introduce a plausible snag',
+  fuse_knock_on: 'Follow the knock-on effects',
+  fuse_early_warning: 'Help me pick an early warning',
+  fuse_own_question: 'Ask my own question',
+  bridge_suggest_analogy: 'Suggest an analogy',
+  bridge_parts_that_carry: 'Show which parts carry across',
+  bridge_breaking_case: 'Give me a case where it breaks',
+  bridge_own_question: 'Ask my own question',
+  scale_another_option: 'Give me another workable option',
+  scale_what_it_displaces: 'Show what this choice displaces',
+  scale_whose_costs: 'Whose costs am I missing?',
+  scale_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -494,6 +602,43 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
     'What would make this finished?',
   ],
   explore_thought_draft: [],
+  // The instrument has its own short menu, so the panel has nothing to suggest.
+  crucible_challenge_reason: [],
+  crucible_rival_explanation: [],
+  crucible_settling_clues: [],
+  crucible_own_question: [],
+  ladder_check_split: [],
+  ladder_another_reading: [],
+  ladder_what_to_check: [],
+  ladder_own_question: [],
+  caliper_boundary_case: [],
+  caliper_nearby_idea: [],
+  caliper_shorter_definition: [],
+  caliper_own_question: [],
+  chairs_strongest_case: [],
+  chairs_compare_guess: [],
+  chairs_draft_question: [],
+  chairs_own_question: [],
+  sieve_show_numbers: [],
+  sieve_find_comparison: [],
+  sieve_moving_evidence: [],
+  sieve_own_question: [],
+  loop_another_cause: [],
+  loop_where_delay: [],
+  loop_what_to_track: [],
+  loop_own_question: [],
+  fuse_plausible_snag: [],
+  fuse_knock_on: [],
+  fuse_early_warning: [],
+  fuse_own_question: [],
+  bridge_suggest_analogy: [],
+  bridge_parts_that_carry: [],
+  bridge_breaking_case: [],
+  bridge_own_question: [],
+  scale_another_option: [],
+  scale_what_it_displaces: [],
+  scale_whose_costs: [],
+  scale_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -648,6 +793,42 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   check_work_against_records: { targetType: 'work', scope: 'linked_items' },
   clarify_work_purpose: { targetType: 'work', scope: 'linked_items' },
   explore_thought_draft: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_challenge_reason: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_rival_explanation: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_settling_clues: { targetType: 'thought_draft', scope: 'current_item' },
+  crucible_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_check_split: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_another_reading: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_what_to_check: { targetType: 'thought_draft', scope: 'current_item' },
+  ladder_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_boundary_case: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_nearby_idea: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_shorter_definition: { targetType: 'thought_draft', scope: 'current_item' },
+  caliper_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_strongest_case: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_compare_guess: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_draft_question: { targetType: 'thought_draft', scope: 'current_item' },
+  chairs_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_show_numbers: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_find_comparison: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_moving_evidence: { targetType: 'thought_draft', scope: 'current_item' },
+  sieve_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_another_cause: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_where_delay: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_what_to_track: { targetType: 'thought_draft', scope: 'current_item' },
+  loop_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_plausible_snag: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_knock_on: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_early_warning: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_suggest_analogy: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_parts_that_carry: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_breaking_case: { targetType: 'thought_draft', scope: 'current_item' },
+  bridge_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_another_option: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_what_it_displaces: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_whose_costs: { targetType: 'thought_draft', scope: 'current_item' },
+  scale_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

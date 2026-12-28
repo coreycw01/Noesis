@@ -48,6 +48,7 @@ export const ROOM_FINDING_DIRECTION: Record<RoomFindingKind, InquiryEvidence['di
 export const ROOM_FINDING_TEXT_LIMIT = 1000;
 export const ROOM_FINDING_PROMPT_LIMIT = 500;
 export const ROOM_FINDING_GAME_LIMIT = 120;
+export const ROOM_FINDING_ROUND_LIMIT = 6000;
 
 export interface RoomFinding {
   id: string;
@@ -61,11 +62,26 @@ export interface RoomFinding {
   game: string;
   /** The record the card was about, where it had one. */
   source?: CollectionReference;
+  /** The kept line this one answers. */
+  answers?: string;
+  /** The round it came out of, so the board can be laid out again. Only its own game reads it. */
+  round?: string;
   /** That record's title at the time, so a renamed record still reads. */
   anchor?: string;
   recordRevision?: number;
   dateCreated?: string;
   dateUpdated?: string;
+}
+
+/** The line that closes an earlier copy of a round kept again. */
+export const KEPT_AGAIN = 'Kept again in new words';
+/** The room's wall holds four notes. A date moved or an old copy closed is housekeeping, not something to pin up. */
+export function wallFindings(findings: readonly RoomFinding[]): RoomFinding[] {
+  const replaced = new Set(findings.filter((finding) => finding.answers && finding.text.startsWith(KEPT_AGAIN)).map((finding) => finding.answers));
+  // Words put right after they were kept leave an older line behind. Only the newest goes up.
+  const heard = (finding: RoomFinding) => finding.answers && /^(Heard back\.|Looking back: |Looked back\.|(It happened|It didn’t happen|Can’t tell)\. I’d said |(It came back|It came back less|It hasn’t come back|I didn’t try it)\.)/.test(finding.text);
+  const outdated = (finding: RoomFinding) => heard(finding) && findings.some((other) => heard(other) && other.answers === finding.answers && (other.dateCreated || '') > (finding.dateCreated || ''));
+  return findings.filter((finding) => !replaced.has(finding.id) && !outdated(finding) && !(finding.answers && new RegExp(`^(${KEPT_AGAIN}|Left unasked\\.|Set aside unanswered\\.|Not yet\\. I’ll |Shown on its Work\\.|No longer shown on its Work\\.)`).test(finding.text)));
 }
 
 export function isRoomFinding(record: { form?: unknown }): record is RoomFinding {

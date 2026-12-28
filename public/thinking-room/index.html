@@ -2569,6 +2569,9 @@ html.room-night #room { --wall: #1F2126; --wall2: #1B1D21; --floor: #25262B; --s
 @keyframes rm-roll  { 0%,70% { transform: translate(0,0) rotate(0); } 78% { transform: translate(5px,-20px) rotate(120deg); } 86% { transform: translate(9px,0) rotate(250deg); } 92% { transform: translate(5px,-5px) rotate(320deg); } 100% { transform: translate(0,0) rotate(360deg); } }
 @keyframes rm-lift  { 0%,60%,100% { transform: rotate(0) translateY(0); } 72% { transform: rotate(-2.4deg) translateY(-7px); } 82% { transform: rotate(0) translateY(0); } 87% { transform: rotate(-.6deg) translateY(-2px); } 92% { transform: rotate(0) translateY(0); } }
 @keyframes rm-jaw   { 0%,15%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-104px); } }
+@keyframes rm-tip   { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes rm-pan   { 0%,100% { transform: translateY(3.6px); } 50% { transform: translateY(-3.6px); } }
+@keyframes rm-panr  { 0%,100% { transform: translateY(-3.6px); } 50% { transform: translateY(3.6px); } }
 @keyframes rm-needle{ 0%,100% { transform: rotate(-38deg); } 40% { transform: rotate(26deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(32deg); } }
 @keyframes rm-sweep { 0%,100% { transform: rotate(-70deg); } 50% { transform: rotate(40deg); } }
 @keyframes rm-glow  { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
@@ -2907,6 +2910,15 @@ const eye = (x, y, k) => `<path d="M${x - 7.5} ${y}q7.5-7.5 15 0q-7.5 7.5-15 0z"
 const lock = (x, y, k) => `<path d="M${x - 3.6} ${y - 1}v-3a3.6 3.6 0 0 1 7.2 0v3" fill="none" stroke="${k}" stroke-width="1.6"/><rect x="${x - 5.5}" y="${y - 1}" width="11" height="8" rx="1.5" fill="${k}"/>`;
 const clock = (x, y, k) => `<circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="${k}" stroke-width="1.6"/><path d="M${x} ${y - 4}V${y}h3" fill="none" stroke="${k}" stroke-width="1.5" stroke-linecap="round"/>`;
 s += obj('dice', [1914, 506, 150, 50], [1938, 1988, 2038].map(x => shade(x, 553, 16, 3)).join('') + d12(1938, 19, '#EFE6D2', '#9A7608', eye, 0) + d12(1988, 19, '#C0483A', '#F4CF58', lock, .12) + d12(2038, 19, '#3E64A8', '#F4CF58', clock, .24));
+// The scale: a small brass balance, with weights in one pan and a parcel in the other. Its board belongs to the app, so it is only set out there.
+if (window.parent !== window) {
+  I.scale = { n: 'The scale', g: 'Put your hours or money on it, build another option that fits, and choose with the cost in view.', t: '4 min', c: '--act', m: '#C9A043', a: '#C9A043' };
+  const pan = (x, on) => pth(`M${x} 462L${x - 14} 502M${x} 462L${x + 14} 502`, 'l') + on + pth(`M${x - 17} 502h34q-3 8-17 8t-17-8z`, 'A');
+  s += obj('scale', [2068, 444, 100, 110], shade(2117, 553, 34, 4) + r(2100, 543, 34, 9, 'A', 3) + r(2109, 538, 16, 6, 'A', 2) + pth('M2115 538l.8-80h2.4l.8 80z', 'A')
+    + mv('pan', 7, 2089, 462, pan(2089, r(2080, 490, 18, 12, 'A', 1.5) + r(2083, 482, 12, 8, 'A', 1.5) + ci(2089, 479, 2.6, 'A')))
+    + mv('panr', 7, 2145, 462, pan(2145, r(2134, 487, 22, 15, 'C', 1) + ln(2145, 487, 2145, 502, 'l') + ln(2134, 494.5, 2156, 494.5, 'l')))
+    + mv('tip', 7, 2117, 462, pth('M2086 460.5q15-4 31-5t31 5v3q-15-1-31 3t-31-3z', 'A')) + ci(2117, 460, 4, 'A') + ci(2117, 452, 2.6, 'A'));
+}
 
 
 /* ===== Workbench: things you test and take apart. Gears, fuse box, dominoes, rule box, bridge, sieve. ===== */
@@ -3120,6 +3132,14 @@ function pinNotes() {
 pinNotes();
 /* Inside the app, the drawers hold your record games: pull them out, then hand over to the app. */
 const inApp = window.parent !== window;
+if (inApp) I.crucible.g = 'Pull out the reason you lean on most, lay a rival beside it, and find the one thing that would settle it.';
+if (inApp) I.distill.g = 'Say what you mean by a word, then see whether your own words let the right things in.';
+if (inApp) I.chair.g = 'Guess what the other person would say, then hear what they really said and find what you missed.';
+if (inApp) { I.loop.n = 'The loop'; I.loop.g = 'Draw what keeps something happening, try it on real days, and pick one place to break it.'; document.querySelector('.obj[data-i="loop"]')?.setAttribute('aria-label', I.loop.n); }
+if (inApp) I.sieve.g = 'Say how sure you are, let the weak evidence fall through, and seal your number until the day.';
+if (inApp) I.fuse.g = 'Lay out a plan, blow one fuse and see what goes dark, then pick a warning and a backup.';
+if (inApp) { I.bridge.n = 'The bridge'; I.bridge.g = 'Borrow from something you understand, and find out where it stops working.'; document.querySelector('.obj[data-i="bridge"]')?.setAttribute('aria-label', I.bridge.n); }
+if (inApp) I.ladder.g = 'Sort what you saw from what you added, then see where else the same facts could lead.';
 function openRecords(o) { lastFocus = o; tag.classList.remove('on'); const d = o.querySelector('.drk'); if (d) d.style.transform = 'translateY(14px)';
   setTimeout(() => { if (d) d.style.transform = ''; window.parent.postMessage({ type: 'noesis-room:open-records' }, location.origin); }, 320); }
 function openDrawer(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'drawer'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
@@ -3158,7 +3178,10 @@ const suggestKind = id => setKind(SUGGEST[id] || 'answer');
 keepForm.onsubmit = e => { e.preventDefault(); const inp = keepForm.querySelector('input'), t = inp.value.trim(); if (!t || !zoomed || zoomed === 'drawer') return;
   if (inApp) { window.parent.postMessage({ type: 'noesis-room:keep', kind: keepKind, text: t, game: I[zoomed].n, prompt: I[zoomed].g }, location.origin); inp.value = ''; keepForm.querySelector('.kept').textContent = 'Keeping…'; return; }
   localStorage.setItem(KEY, JSON.stringify([...localKept(), { id: zoomed, text: t, at: Date.now() }])); pinNotes(); inp.value = ''; keepForm.querySelector('.kept').textContent = 'In the drawer.'; };
-function openCrucible(o) { lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
+function openCrucible(o) {
+  /* In the app the crucible is the app's own board, with your saved words and Ask Noesis on it. */
+  if (inApp) { lastFocus = o; tag.classList.remove('on'); played('crucible'); window.parent.postMessage({ type: 'noesis-room:open-crucible' }, location.origin); return; }
+  lastFocus = o; tag.classList.remove('on'); const bb = o.querySelector('.hit').getBBox(); zoomed = 'crucible'; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);
   sheet.querySelector('h2').textContent = I.crucible.n; sheet.querySelector('.goal').textContent = I.crucible.g; sheet.querySelector('.where').textContent = 'This is the Crucible from the app, kept in the fire.';
   keepForm.querySelector('.kept').textContent = ''; suggestKind(zoomed); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value); played('crucible');
   about.innerHTML = `<p>The Crucible from the app, kept in the fire. A claim goes through five heats: what it assumes, what holds it up, the strongest case against it, whether it survives as written, and how it reads now. In the app, Noesis names the assumptions and brings the strongest objection to your own positions, with sources.</p><dl><dt>Where it comes from</dt><dd>Steelmanning, the habit of answering the best version of the other side, and Popper's point that a claim earns trust by surviving attempts to break it.</dd></dl>`; about.classList.remove('on');
@@ -3169,6 +3192,15 @@ function open(id, o) {
   if (id === 'drawer') return inApp ? openRecords(o) : openDrawer(o);
   if (id === 'board') return openDrawer(o);
   if (id === 'crucible') return openCrucible(o);
+  /* The ladder too: in the app it is the app's own board. */
+  if (id === 'chair' && inApp) { lastFocus = o; tag.classList.remove('on'); played('chair'); window.parent.postMessage({ type: 'noesis-room:open-chairs' }, location.origin); return; }
+  if (id === 'loop' && inApp) { lastFocus = o; tag.classList.remove('on'); played('loop'); window.parent.postMessage({ type: 'noesis-room:open-loop' }, location.origin); return; }
+  if (id === 'sieve' && inApp) { lastFocus = o; tag.classList.remove('on'); played('sieve'); window.parent.postMessage({ type: 'noesis-room:open-sieve' }, location.origin); return; }
+  if (id === 'fuse' && inApp) { lastFocus = o; tag.classList.remove('on'); played('fuse'); window.parent.postMessage({ type: 'noesis-room:open-fuse' }, location.origin); return; }
+  if (id === 'bridge' && inApp) { lastFocus = o; tag.classList.remove('on'); played('bridge'); window.parent.postMessage({ type: 'noesis-room:open-bridge' }, location.origin); return; }
+  if (id === 'scale' && inApp) { lastFocus = o; tag.classList.remove('on'); played('scale'); window.parent.postMessage({ type: 'noesis-room:open-scale' }, location.origin); return; }
+  if (id === 'distill' && inApp) { lastFocus = o; tag.classList.remove('on'); played('distill'); window.parent.postMessage({ type: 'noesis-room:open-caliper' }, location.origin); return; }
+  if (id === 'ladder' && inApp) { lastFocus = o; tag.classList.remove('on'); played('ladder'); window.parent.postMessage({ type: 'noesis-room:open-ladder' }, location.origin); return; }
   keepForm.querySelector('.kept').textContent = ''; suggestKind(id); if (keepInp.value === lastSug) { keepInp.value = ''; keepInp.classList.remove('drafted'); } keptSug = ''; keepForm.classList.toggle('open', !!keepInp.value);
   const st = document.getElementById(id); if (!st) return; lastFocus = o; tag.classList.remove('on');
   const bb = o.querySelector('.hit').getBBox(); zoomed = id; view(bb.x + bb.width / 2, bb.y + bb.height / 2, 2.4);

@@ -1,0 +1,124 @@
+/*
+ * Noesis Study — one theme pair built from the video theme kit.
+ *
+ *   light  Paper Study     (kit palette "noesis_paper")
+ *   dark   Thinking Room   (kit palette "noesis_thinking_room")
+ *
+ * Generated. Do not hand-edit; re-run
+ *   node scripts/theme-kit-ramps/build.cjs && node scripts/theme-kit-ramps/emit-app.cjs
+ * The same ramps.json drives prototypes/theme-kit-stage-ramps.{css,html}, so
+ * the app and the audit page cannot disagree.
+ *
+ * Opt in per browser: Settings → Appearance → Theme kit. That sets
+ * data-theme-kit="noesis-study" on <html>; with no attribute nothing here
+ * applies and the workspace looks exactly as it does today.
+ *
+ * Both selectors carry [data-theme] so they outrank theme.css and
+ * prototype-skin.css whichever order the bundler emits them in.
+ *
+ * COLOUR ONLY. Type is untouched — the app still runs Spectral and
+ * JetBrains Mono. The kit asks for Playfair Display and Work Sans, but the
+ * app CSS holds 119 hardcoded font-family rules, so that is its own change.
+ *
+ * Stage separation, CIEDE2000 across all 21 pairs, worst pair:
+ *   light  14.1  (examine/more)   app today 10.4
+ *   dark   18.4  (encounter/claim)   app today 9.4
+ * Every stage hue clears 4.5:1 against its own card.
+ */
+
+/* ============================================================
+   LIGHT — Paper Study. Warm ivory, deep ink, purple, gold.
+   ============================================================ */
+:root[data-theme-kit="noesis-study"][data-theme] {
+  --background:            40 52% 91%;         /* #F4ECDC · page */
+  --foreground:            274 22% 13%;        /* #211927 · body text */
+  --card:                  40 44% 85%;         /* #EADFC9 · kit surface — note: in Paper Study this is DARKER than the page */
+  --card-foreground:       274 22% 13%;        /* #211927 */
+  --popover:               40 44% 85%;         /* #EADFC9 */
+  --popover-foreground:    274 22% 13%;        /* #211927 */
+  --surface:               40 44% 85%;         /* #EADFC9 */
+  --primary:               274 22% 13%;        /* #211927 */
+  --primary-foreground:    40 52% 91%;         /* #F4ECDC */
+  --secondary:             38 31% 81%;         /* #ddd2bf */
+  --secondary-foreground:  274 22% 13%;        /* #211927 */
+  --muted:                 38 31% 81%;         /* #ddd2bf */
+  --muted-foreground:      276 11% 36%;        /* #5E5266 · 6.22:1 on page */
+  --border:                32 18% 79%;         /* #d3cac0 · kit line at 17% — the raw line is near-black and reads as a ledger rule */
+  --input:                 32 18% 79%;         /* #d3cac0 */
+  --accent:                274 31% 39%;        /* #674482 · 6.56:1 on page */
+  --accent-foreground:     40 52% 91%;         /* #F4ECDC */
+  --ring:                  274 31% 39%;        /* #674482 */
+  --workspace-accent:      274 31% 39%;        /* #674482 */
+
+  /* Semantic status. */
+  --ok:                    143 36% 32%;        /* #346f4b · 4.51:1 on card · kit #3F7A55 deepened; it read 3.85:1 as a badge */
+  --caution:               43 100% 26%;        /* #835d00 · the ramp gold/bronze, so caution and Encounter agree */
+  --problem:               12 65% 41%;         /* #ac4025 · 4.52:1 on card · kit #B2452A deepened; it read 4.21:1 as a badge */
+  --info:                  219 41% 45%;        /* #4363a0 · the ramp blue, so info and Question agree */
+  --neutral:               276 11% 36%;        /* #5E5266 */
+
+  /* Thinking-loop stages. */
+  --stage-encounter:       43 100% 26%;        /* #835d00 · Encounter ·   4.5:1 on card */
+  --stage-outline:         45 8% 37%;          /* #676357 · Define    ·  4.54:1 on card */
+  --stage-examine:         219 41% 45%;        /* #4363a0 · Question  ·   4.5:1 on card */
+  --stage-claim:           12 65% 41%;         /* #ac4025 · Claim     ·  4.52:1 on card */
+  --stage-act:             143 36% 32%;        /* #346f4b · Enact     ·  4.51:1 on card */
+  --stage-integrate:       274 31% 39%;        /* #674482 · Review    ·  5.83:1 on card · kit value */
+  --stage-more:            193 97% 27%;        /* #026c8a · Express   ·  4.52:1 on card */
+
+  /* The sidebar is always dark, so it takes the Thinking Room ramp. */
+  --sidebar-stage-encounter: 36 73% 68%;           /* #E9BA72 */
+  --sidebar-stage-outline: 33 11% 56%;             /* #9b9083 */
+  --sidebar-stage-examine: 215 48% 61%;            /* #6c93cb */
+  --sidebar-stage-claim:   17 79% 68%;             /* #EE926D */
+  --sidebar-stage-act:     136 50% 74%;            /* #9DDEAE */
+  --sidebar-stage-integrate: 272 40% 72%;          /* #B99BD4 */
+  --sidebar-stage-more:    185 52% 44%;            /* #359fa9 */
+}
+
+/* ============================================================
+   DARK — Thinking Room. Warm charcoal, cream, gold, lilac.
+   ============================================================ */
+:root[data-theme-kit="noesis-study"].dark[data-theme] {
+  --background:            20 6% 10%;          /* #1C1A19 · page */
+  --foreground:            35 80% 92%;         /* #FBEDDA · body text */
+  --card:                  30 12% 16%;         /* #2F2A25 · kit surface — note: in Paper Study this is DARKER than the page */
+  --card-foreground:       35 80% 92%;         /* #FBEDDA */
+  --popover:               30 12% 16%;         /* #2F2A25 */
+  --popover-foreground:    35 80% 92%;         /* #FBEDDA */
+  --surface:               30 12% 16%;         /* #2F2A25 */
+  --primary:               35 80% 92%;         /* #FBEDDA */
+  --primary-foreground:    20 6% 10%;          /* #1C1A19 */
+  --secondary:             30 12% 16%;         /* #2f2a25 */
+  --secondary-foreground:  35 80% 92%;         /* #FBEDDA */
+  --muted:                 30 12% 16%;         /* #2f2a25 */
+  --muted-foreground:      33 17% 69%;         /* #BEB2A3 · 8.33:1 on page */
+  --border:                33 16% 23%;         /* #433b31 · kit line at 50% — the raw line is near-full and reads as a ledger rule */
+  --input:                 33 16% 23%;         /* #433b31 */
+  --accent:                36 73% 68%;         /* #E9BA72 · 9.69:1 on page */
+  --accent-foreground:     20 6% 10%;          /* #1C1A19 */
+  --ring:                  36 73% 68%;         /* #E9BA72 */
+  --workspace-accent:      36 73% 68%;         /* #E9BA72 */
+
+  --ok:                    136 50% 74%;        /* #9DDEAE · 9.12:1 on card */
+  --caution:               36 73% 68%;         /* #E9BA72 · the ramp gold/bronze, so caution and Encounter agree */
+  --problem:               17 79% 68%;         /* #EE926D · 6.06:1 on card */
+  --info:                  215 48% 61%;        /* #6c93cb · the ramp blue, so info and Question agree */
+  --neutral:               33 17% 69%;         /* #BEB2A3 */
+
+  --stage-encounter:       36 73% 68%;         /* #E9BA72 · Encounter ·  7.93:1 on card · kit value */
+  --stage-outline:         33 11% 56%;         /* #9b9083 · Define    ·  4.54:1 on card */
+  --stage-examine:         215 48% 61%;        /* #6c93cb · Question  ·  4.51:1 on card */
+  --stage-claim:           17 79% 68%;         /* #EE926D · Claim     ·  6.06:1 on card · kit value */
+  --stage-act:             136 50% 74%;        /* #9DDEAE · Enact     ·  9.12:1 on card · kit value */
+  --stage-integrate:       272 40% 72%;        /* #B99BD4 · Review    ·  5.88:1 on card · kit value */
+  --stage-more:            185 52% 44%;        /* #359fa9 · Express   ·  4.52:1 on card */
+
+  --sidebar-stage-encounter: 36 73% 68%;           /* #E9BA72 */
+  --sidebar-stage-outline: 33 11% 56%;             /* #9b9083 */
+  --sidebar-stage-examine: 215 48% 61%;            /* #6c93cb */
+  --sidebar-stage-claim:   17 79% 68%;             /* #EE926D */
+  --sidebar-stage-act:     136 50% 74%;            /* #9DDEAE */
+  --sidebar-stage-integrate: 272 40% 72%;          /* #B99BD4 */
+  --sidebar-stage-more:    185 52% 44%;            /* #359fa9 */
+}

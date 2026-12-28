@@ -12,6 +12,8 @@ export type RoomFindingDraft = {
   prompt: string;
   game: string;
   source?: CollectionReference;
+  answers?: string;
+  round?: string;
 };
 
 const findingsIn = (records: ReadonlyArray<{ form?: unknown }>): RoomFinding[] => records
@@ -60,6 +62,8 @@ export function useRoomFindings(uid: string, offline: boolean) {
       id, expectedRevision: null, form: 'finding' as const, kind: draft.kind,
       text: draft.text.trim(), prompt: draft.prompt.trim(), game: draft.game.trim(),
       ...(draft.source ? { source: draft.source } : {}),
+      ...(draft.answers ? { answers: draft.answers } : {}),
+      ...(draft.round ? { round: draft.round } : {}),
     };
     if (offline) {
       const now = new Date().toISOString();

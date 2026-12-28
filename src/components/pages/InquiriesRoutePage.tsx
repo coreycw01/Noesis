@@ -1,11 +1,26 @@
 "use client";
 
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import type { ChairsPage } from '@/components/Exercises/ChairsSheet';
+import type { BridgePage } from '@/components/Exercises/BridgeSheet';
+import type { ScalePage } from '@/components/Exercises/ScaleSheet';
 import { QuestionsWorkspace } from '@/components/Questions/QuestionsWorkspace';
 import { useRoomFindings } from '@/lib/use-room-findings';
 import type { AiSettings, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
+const PageChairs = dynamic(() => import('@/components/Exercises/ChairsSheet').then((module) => module.PageChairs), { ssr: false });
+const PageBridge = dynamic(() => import('@/components/Exercises/BridgeSheet').then((module) => module.PageBridge), { ssr: false });
+const PageScale = dynamic(() => import('@/components/Exercises/ScaleSheet').then((module) => module.PageScale), { ssr: false });
+
 export interface InquiriesRoutePageProps {
+  /** What Two Chairs needs to open on an Inquiry. */
+  chairs?: ChairsPage;
+  /** What the Bridge needs to open on an Inquiry. */
+  bridge?: BridgePage;
+  /** What the Scale needs to open on an Inquiry. */
+  scale?: ScalePage;
   uid: string;
   offline: boolean;
   aiSettings: AiSettings;
@@ -29,6 +44,9 @@ export interface InquiriesRoutePageProps {
 }
 
 export function InquiriesRoutePage({
+  chairs,
+  bridge,
+  scale,
   uid,
   offline,
   aiSettings,
@@ -53,8 +71,14 @@ export function InquiriesRoutePage({
   /* What the person kept in the Thinking Room, so an inquiry can pull a
      finding in as evidence beside its annotations and practice results. */
   const { findings } = useRoomFindings(uid, offline);
+  const [sitting, setSitting] = useState<string | null>(null);
+  const [bridging, setBridging] = useState<string | null>(null);
+  const [weighing, setWeighing] = useState<string | null>(null);
   return (
-    <QuestionsWorkspace
+    <><QuestionsWorkspace
+      onTakeChair={chairs && ((id) => setSitting(`inquiry:${id}`))}
+      onBuildBridge={bridge && ((id) => setBridging(`inquiry:${id}`))}
+      onWeigh={scale && ((id) => setWeighing(`inquiry:${id}`))}
       roomFindings={findings}
       aiSettings={aiSettings}
       questions={questions}
@@ -79,5 +103,8 @@ export function InquiriesRoutePage({
       focusedQuestionId={focusedQuestionId}
       onOpenQuestionRoute={(questionId) => onNavigate('questions', { questionId })}
     />
+    {scale && weighing && <PageScale {...scale} startWith={weighing} onClose={() => setWeighing(null)} returnTo={() => document.getElementById('weigh-it-up')} />}
+    {chairs && sitting && <PageChairs {...chairs} startWith={sitting} aiSettings={aiSettings} onClose={() => setSitting(null)} returnTo={() => document.getElementById('take-the-other-chair')} />}
+    {bridge && bridging && <PageBridge {...bridge} startWith={bridging} onClose={() => setBridging(null)} returnTo={() => document.getElementById('build-a-bridge')} />}</>
   );
 }

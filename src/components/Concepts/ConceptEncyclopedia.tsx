@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Ruler, Spline, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -89,6 +89,10 @@ interface ConceptEncyclopediaProps {
   focusedConceptId?: string | null;
   onOpenConceptRoute?: (id: string | null) => void;
   aiSettings?: AiSettings;
+  /** Opens the Caliper on this Concept. */
+  onMeasure?: (id: string) => void;
+  /** Opens the Bridge on a Concept. */
+  onBuildBridge?: (id: string) => void;
 }
 
 type ConceptListView = 'all' | 'recent' | 'needs_attention' | 'connected' | 'undefined' | 'contested' | 'duplicates' | 'transformed' | 'neglected';
@@ -346,7 +350,7 @@ function ConceptRelationPicker({ label, choices, onPick }: {
 }
 
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
-  const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
+  const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onMeasure, onBuildBridge, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
   const [search, setSearch] = useState('');
   // Cards, Split or Dictionary, and the page's own settings (⋯ beside the title).
   const collectionView = useCollectionView('concepts');
@@ -842,6 +846,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                   `Not the same as: ${(concept.notSameAs || []).join('; ') || 'None recorded.'}`,
                   `Examples: ${(concept.examples || []).join('; ') || 'None recorded.'}`,
                   `Counterexamples: ${(concept.counterexamples || []).join('; ') || 'None recorded.'}`,
+                  ...((concept.edgeCases || []).length ? [`Edge cases, not settled: ${(concept.edgeCases || []).join('; ')}`] : []),
+                  ...((concept.opposedTo || []).length ? [`Stands against: ${(concept.opposedTo || []).join('; ')}`] : []),
+                  ...Object.entries(concept.caseReasons || {}).slice(0, 8).map(([item, reason]) => `Why "${item}" was placed there: ${reason}`),
                 ],
                 linkedMemory: [
                   ...r.annotations.slice(0, 8).map((item) => `Annotation (${item.type}): ${item.text}`),
@@ -877,6 +884,8 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <div className="flex flex-wrap items-center gap-x-3">
             <Eyebrow>Working definition</Eyebrow>
             {!isDefinitionEditing && concept && <Button type="button" variant="ghost" size="sm" onClick={reviewDefinition}><Edit className="size-3.5" />{concept.description ? 'Edit definition' : 'Write a definition'}</Button>}
+            {!isDefinitionEditing && concept && onMeasure && <Button type="button" id="test-my-wording" variant="ghost" size="sm" onClick={() => onMeasure(concept.id)}><Ruler className="size-3.5" aria-hidden="true" />Test my wording</Button>}
+            {!isDefinitionEditing && concept && onBuildBridge && <Button type="button" id="build-a-bridge" variant="ghost" size="sm" onClick={() => onBuildBridge(concept.id)}><Spline className="size-3.5" aria-hidden="true" />Compare it</Button>}
             </div>
             {isDefinitionEditing ? (
             <div className="grid gap-2">

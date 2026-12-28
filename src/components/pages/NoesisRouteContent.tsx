@@ -1,5 +1,6 @@
 "use client";
 
+import { changeMindApproval } from '@/lib/field-games';
 import { goalCategories, goalItems } from '@/lib/goal-progress';
 import type { User } from 'firebase/auth';
 import type { RefObject } from 'react';
@@ -53,6 +54,7 @@ import type { ContextDeskWorkOrigin } from '@/lib/context-desk-work';
 import type { ProfileReviewApproval } from '@/lib/profile-edit';
 import { allQuestions } from '@/lib/readex';
 
+const PlanFuse = dynamic(() => import('@/components/Exercises/FuseSheet').then((module) => module.PlanFuse), { ssr: false });
 const HomeRoutePage = dynamic(() => import('./HomeRoutePage').then((module) => module.HomeRoutePage));
 const AtlasRoutePage = dynamic(() => import('./AtlasRoutePage').then((module) => module.AtlasRoutePage), { ssr: false });
 const ArtifactsRoutePage = dynamic(() => import('./ArtifactsRoutePage').then((module) => module.ArtifactsRoutePage), { ssr: false });
@@ -62,7 +64,7 @@ const LibraryRoutePage = dynamic(() => import('./LibraryRoutePage').then((module
 const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then((module) => module.SourceIndexRoutePage));
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
-const Crucible = dynamic(() => import('@/components/Exercises/Crucible').then((module) => module.Crucible), { ssr: false });
+const CruciblePage = dynamic(() => import('@/components/Exercises/CruciblePage').then((module) => module.CruciblePage), { ssr: false });
 const CrucibleIndex = dynamic(() => import('@/components/Exercises/CrucibleIndex').then((module) => module.CrucibleIndex), { ssr: false });
 const ForgeContext = dynamic(() => import('@/components/Exercises/ForgeContext').then((module) => module.ForgeContext), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
@@ -329,6 +331,12 @@ export function NoesisRouteContent({
 }: NoesisRouteContentProps) {
   const canonicalInquiries = allQuestions(media, questions);
   const workspaceKey = useContext(NoesisWorkspaceKeyContext);
+  const chairs = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onUpdateInquiry: updateQuestion,
+    workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } };
+  const sieve = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, aiSettings, onUpdatePosition: updateVaultEntry, workspace: chairs.workspace };
+  const fuse = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, aiSettings, workspace: chairs.workspace };
+  const bridge = { ...chairs, links, aiSettings, onUpdateWork: updateDraft, onCreateLink: addPhilosophicalLink };
+  const scale = { ...chairs, aiSettings, commitments: goalState.goals };
   const { routeState: { cruciblePositionId, crucibleIndex, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
@@ -411,6 +419,9 @@ export function NoesisRouteContent({
     case 'concepts':
       return (
         <ConceptsRoutePage
+          bridge={bridge}
+          caliper={{ uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace,
+            workspace: { positions: vault, inquiries: questions, media, practices, works: drafts } }}
           aiSettings={aiSettings}
           concepts={concepts}
           media={media}
@@ -453,6 +464,9 @@ export function NoesisRouteContent({
     case 'annotations':
       return (
         <AnnotationsRoutePage
+          chairs={chairs}
+          ladder={{ uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onApprove: saveFieldGameApproval,
+            workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } }}
           aiSettings={aiSettings}
           media={media}
           concepts={concepts}
@@ -497,7 +511,7 @@ export function NoesisRouteContent({
             type={forgeSource.type} id={forgeSource.id} title={held} onBack={() => navigateToView('exercises')} />;
         }
       }
-      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} />;
+      return <ExercisesTable uid={effectiveUid} offline={isOfflineReviewPreview} concepts={concepts} inquiries={questions} positions={vault} media={media} practices={practices} links={links} drafts={drafts} aiSettings={aiSettings} reviewMode={isReviewWorkspace} saveAnnotationGameApproval={saveAnnotationGameApproval} saveFieldGameApproval={saveFieldGameApproval} updateInquiry={updateQuestion} updatePosition={updateVaultEntry} updateConcept={updateConcept} updateWork={updateDraft} createLink={addPhilosophicalLink} commitments={goalState.goals} />;
     case 'goals':
     case 'labs': {
       /* Commitments live under Practices. A commitment's page used to be its
@@ -506,7 +520,7 @@ export function NoesisRouteContent({
          addresses now render this one tree, so React keeps the page and opening
          a commitment is as quick as opening a routine. */
       const onCommitment = activeView === 'goals';
-      return <PracticesRoutePage forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage
+      return <PracticesRoutePage sieve={sieve} fuse={fuse} scale={scale} forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage scale={scale}
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
         positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
         onSaveCheckIn={saveGoalCheckIn} focusedGoalId={onCommitment ? focusedGoalId : null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })}
@@ -514,7 +528,7 @@ export function NoesisRouteContent({
           try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }
           onOpenPraxis(method);
           if (onCommitment) navigateToView('labs');
-        }} withinPraxis
+        }} withinPraxis fuseDoor={(item) => <PlanFuse key={`fuse:${item.id}`} page={fuse} about={`goal:${item.id}`} commitment={item} />}
       />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={onCommitment ? null : focusedPracticeId} onNavigate={navigateToView} />;
     }
     case 'profile':
@@ -550,10 +564,14 @@ export function NoesisRouteContent({
         })} />;
       }
       if (cruciblePositionId) {
-        return <Crucible key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId} position={vault.find(({ id }) => id === cruciblePositionId)} />;
+        return <CruciblePage key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId}
+          position={vault.find(({ id }) => id === cruciblePositionId)} aiSettings={aiSettings}
+          workspace={{ positions: vault, inquiries: questions, media, concepts, practices, works: drafts }}
+          onSavePosition={(id, text, blank) => saveFieldGameApproval(changeMindApproval(vault, id, text, blank))} />;
       }
       return (
         <PositionsRoutePage
+          sieve={sieve}
           aiSettings={aiSettings}
           entries={vault}
           media={media}
@@ -581,9 +599,9 @@ export function NoesisRouteContent({
         />
       );
     case 'questions':
-      return <InquiriesRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} aiSettings={aiSettings} questions={questions} media={media} vault={vault} drafts={drafts} practices={practices} concepts={concepts} onAddQuestion={addQuestion} onUpdateQuestion={updateQuestion} onSaveAiReview={saveInquiryAiReview} onDeleteQuestion={deleteQuestion} onAddVaultEntry={addVaultEntry} onAddDraft={addDraft} onLinkItem={linkInquiryItem} onAddPractice={addPractice} onFormPositionFromInquiry={formPositionFromInquiry} focusedQuestionId={focusedQuestionId} onNavigate={navigateToView} />;
+      return <InquiriesRoutePage chairs={chairs} bridge={bridge} scale={scale} uid={effectiveUid} offline={isOfflineReviewPreview} aiSettings={aiSettings} questions={questions} media={media} vault={vault} drafts={drafts} practices={practices} concepts={concepts} onAddQuestion={addQuestion} onUpdateQuestion={updateQuestion} onSaveAiReview={saveInquiryAiReview} onDeleteQuestion={deleteQuestion} onAddVaultEntry={addVaultEntry} onAddDraft={addDraft} onLinkItem={linkInquiryItem} onAddPractice={addPractice} onFormPositionFromInquiry={formPositionFromInquiry} focusedQuestionId={focusedQuestionId} onNavigate={navigateToView} />;
     case 'writing':
-      return <WorksRoutePage uid={effectiveUid} aiSettings={aiSettings} isReviewWorkspace={isOfflineReviewPreview} drafts={drafts} media={media} vault={vault} questions={questions} concepts={concepts} writingDefaults={preferences.writingDefaults} onAddDraft={addDraft} onUpdateDraft={updateDraft} onMarkDraftOpened={markDraftOpened} onDeleteDraft={deleteDraft} onAddConcept={addConcept} focusedDraftId={focusedWorkId} onNavigate={navigateToView} />;
+      return <WorksRoutePage chairs={chairs} fuse={fuse} bridge={bridge} scale={scale} uid={effectiveUid} aiSettings={aiSettings} isReviewWorkspace={isOfflineReviewPreview} drafts={drafts} media={media} vault={vault} questions={questions} concepts={concepts} writingDefaults={preferences.writingDefaults} onAddDraft={addDraft} onUpdateDraft={updateDraft} onMarkDraftOpened={markDraftOpened} onDeleteDraft={deleteDraft} onAddConcept={addConcept} focusedDraftId={focusedWorkId} onNavigate={navigateToView} />;
     case 'context-desk':
       return (
         <ContextDeskRoutePage

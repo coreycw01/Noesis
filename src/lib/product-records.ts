@@ -6,7 +6,7 @@ import {
 } from './artifacts';
 import { CRUCIBLE_INPUT_LIMIT } from './crucible';
 import { PROTECTED_PROFILE_FIELDS } from './notion/profile-proposal';
-import { ROOM_FINDING_GAME_LIMIT, ROOM_FINDING_KINDS, ROOM_FINDING_PROMPT_LIMIT, ROOM_FINDING_TEXT_LIMIT } from './room-findings';
+import { ROOM_FINDING_GAME_LIMIT, ROOM_FINDING_KINDS, ROOM_FINDING_PROMPT_LIMIT, ROOM_FINDING_ROUND_LIMIT, ROOM_FINDING_TEXT_LIMIT } from './room-findings';
 
 export const recordId = z.string().min(1).max(200).refine((value) =>
   !/[\/\\\u0000-\u001f]/.test(value) && !['.', '..', '_schema'].includes(value) && !/^__.*__$/.test(value),
@@ -72,6 +72,8 @@ export const roomFindingInput = z.object({
   prompt: text(ROOM_FINDING_PROMPT_LIMIT),
   game: text(ROOM_FINDING_GAME_LIMIT),
   source: collectionReference.optional(),
+  answers: recordId.optional(),
+  round: text(ROOM_FINDING_ROUND_LIMIT).optional(),
 }).strict();
 
 export const thoughtGameInput = z.union([roomFindingInput, contextualThoughtGameInput]);

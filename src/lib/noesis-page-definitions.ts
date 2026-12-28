@@ -278,7 +278,7 @@ export const NOESIS_PAGE_DATA_REQUIREMENTS: Record<NoesisView, NoesisWorkspaceDa
   profile: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'thinkingEvents', 'beliefProfiles', 'unknowns', 'thinkingPatterns', 'thinkingMetrics', 'legacyProfile', 'workspace', 'profileDocs', 'aiSettings'],
   // The same as Practices: a commitment opens inside that page, so leaving it must not drop a read the page needs.
   goals: ['media', 'concepts', 'questions', 'vault', 'drafts', 'practices', 'links', 'aiSettings', 'goal'],
-  exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links', 'drafts'],
+  exercises: ['media', 'concepts', 'questions', 'vault', 'practices', 'links', 'drafts', 'aiSettings'],
   settings: ['preferences', 'legacyProfile', 'workspace', 'allSettings'],
 };
 

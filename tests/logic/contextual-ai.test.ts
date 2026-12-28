@@ -58,6 +58,18 @@ test('exposes only the approved contextual assistance tools', () => {
   assert.deepEqual(Object.keys(CONTEXTUAL_AI_POLICIES).sort(), [
     'anticipate_work_objections',
     'apply_concept',
+    'bridge_breaking_case',
+    'bridge_own_question',
+    'bridge_parts_that_carry',
+    'bridge_suggest_analogy',
+    'caliper_boundary_case',
+    'caliper_nearby_idea',
+    'caliper_own_question',
+    'caliper_shorter_definition',
+    'chairs_compare_guess',
+    'chairs_draft_question',
+    'chairs_own_question',
+    'chairs_strongest_case',
     'challenge_the_passage',
     'check_work_against_records',
     'clarify_concept_boundaries',
@@ -68,6 +80,10 @@ test('exposes only the approved contextual assistance tools', () => {
     'compare_selected_positions',
     'compare_source_perspectives',
     'connect_source_to_my_records',
+    'crucible_challenge_reason',
+    'crucible_own_question',
+    'crucible_rival_explanation',
+    'crucible_settling_clues',
     'design_practice_iteration',
     'evaluate_inquiry_evidence',
     'examine_my_reaction',
@@ -80,13 +96,33 @@ test('exposes only the approved contextual assistance tools', () => {
     'extract_source_claims',
     'find_position_assumptions',
     'find_work_weak_link',
+    'fuse_early_warning',
+    'fuse_knock_on',
+    'fuse_own_question',
+    'fuse_plausible_snag',
     'generate_position_counterargument',
     'identify_missing_position_evidence',
     'identify_practice_obstacles',
+    'ladder_another_reading',
+    'ladder_check_split',
+    'ladder_own_question',
+    'ladder_what_to_check',
+    'loop_another_cause',
+    'loop_own_question',
+    'loop_what_to_track',
+    'loop_where_delay',
     'propose_inquiry_prompts',
     'refine_concept_definition',
     'reflect_on_source',
     'review_selected_context',
+    'scale_another_option',
+    'scale_own_question',
+    'scale_what_it_displaces',
+    'scale_whose_costs',
+    'sieve_find_comparison',
+    'sieve_moving_evidence',
+    'sieve_own_question',
+    'sieve_show_numbers',
     'socratic_inquiry_challenge',
     'suggest_annotation_effect',
     'summarize_source',
@@ -128,6 +164,10 @@ test('provides a concise editable question set for every contextual action', () 
   for (const [action, prompts] of Object.entries(CONTEXTUAL_AI_SUGGESTED_PROMPTS)) {
     if (action === 'explore_thought_draft') {
       assert.deepEqual(prompts, [], 'The thought starter sends only the thought, without a separate prompt');
+      continue;
+    }
+    if (/^(crucible|ladder|caliper|chairs|sieve|loop|fuse|bridge|scale)_/.test(action)) {
+      assert.deepEqual(prompts, [], 'An instrument shows its own short menu on the board');
       continue;
     }
     assert.ok(prompts.length >= 4 && prompts.length <= 6, `${action} should expose four to six suggested questions`);

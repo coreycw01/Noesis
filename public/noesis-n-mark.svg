@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="title desc">
+<title id="title">Noesis N</title><desc id="desc">Two level, opposing open books form an N. Their covers meet the opposite bindings.</desc>
+<g id="left-book">
+  <path fill="#342243" d="M229 124h80q13 0 13 13v15H234v709a11 11 0 0 1-22 0V140q0-16 17-16z"/>
+  <path fill="#F6E4C7" d="M235 153h71v688q0 16-16 16h-55z"/>
+  <path fill="none" stroke="#C1A587" stroke-width="3" d="M253 162v682m15-682v682m15-682v682"/>
+  <path fill="#342243" d="M236 126h68q13 0 13 9v7h-81z"/>
+</g>
+<use href="#left-book" transform="rotate(180 500 500)" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#left-book"/>
+<g id="interlocking-covers" stroke-linecap="round" fill="none">
+  <path stroke="#342243" stroke-width="25" d="M320 141 662 880M338 120 680 859"/>
+</g></svg>

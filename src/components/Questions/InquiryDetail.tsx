@@ -3,7 +3,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { isReviewModePath, recordHref } from '@/lib/noesis-routes';
-import { Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, GitBranch, Swords, Trash2, X } from 'lucide-react';
+import { Armchair, Spline, Check, FileText, FlaskConical, MoreHorizontal, Pencil, Scale, GitBranch, Swords, Trash2, X } from 'lucide-react';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -67,6 +67,12 @@ const STOPS = [
 export interface InquiryDetailProps {
   /** Findings kept in the Thinking Room, available to pull in as evidence. */
   roomFindings?: RoomFinding[];
+  /** Opens Two Chairs on this Inquiry. */
+  onTakeChair?: (inquiryId: string) => void;
+  /** Opens the Bridge on this Inquiry. */
+  onBuildBridge?: (inquiryId: string) => void;
+  /** Opens the Scale on this Inquiry. */
+  onWeigh?: (inquiryId: string) => void;
   aiSettings: AiSettings;
   question: Question;
   sources: Media[];
@@ -102,7 +108,7 @@ export interface InquiryDetailProps {
  * the section it acts on; suggestions appear only when there is something
  * specific to suggest.
  */
-export function InquiryDetail({ roomFindings = [], aiSettings, question, sources, concepts, beliefs, drafts, practices, availableDrafts, availablePractices, allMedia, allPositions, allConcepts, onBack, onUpdateQuestion: persistQuestion, onSaveAiReview, onDeleteQuestion, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, onAiFeedback, initialSection = 'investigation' }: InquiryDetailProps) {
+export function InquiryDetail({ roomFindings = [], onTakeChair, onBuildBridge, onWeigh, aiSettings, question, sources, concepts, beliefs, drafts, practices, availableDrafts, availablePractices, allMedia, allPositions, allConcepts, onBack, onUpdateQuestion: persistQuestion, onSaveAiReview, onDeleteQuestion, onAddDraft, onLinkItem, onAddPractice, onOpenWork, onOpenPractice, onOpenPosition, onOpenAnnotation, onFormPositionFromInquiry, onAiFeedback, initialSection = 'investigation' }: InquiryDetailProps) {
   /* A connection points at the record itself, and stays inside /demo when
      the reader is there. */
   const reviewMode = isReviewModePath(usePathname());
@@ -509,14 +515,20 @@ export function InquiryDetail({ roomFindings = [], aiSettings, question, sources
   );
 
   const tools = (
-      <ToolsBand note="For you, not for Noesis. These tools do not use AI." make={makers}
+      <ToolsBand note="For you, not for Noesis. None of these use AI unless you ask it to." make={makers}
         about={[
           { label: 'Open in the Forge', text: 'Takes this inquiry to the Forge, where the exercises are built around a question.' },
+          ...(onTakeChair ? [{ label: 'Sit in the other chair', text: 'Guess what someone who disagrees would say, then compare it with what they really said.' }] : []),
+          ...(onBuildBridge ? [{ label: 'Compare it with something you know', text: 'Borrow from something you understand, then find out where it stops working here.' }] : []),
+          ...(onWeigh ? [{ label: 'What else could I do?', text: 'Puts your time or money on a balance, so you can build another option and see what each one leaves behind.' }] : []),
           { label: 'What would change my mind', text: 'Names the observation that would move you off the answer you lean to. Saved to the inquiry.' },
           { label: 'Steelman another answer', text: 'The strongest case for an answer you do not hold, added as support so the scale feels it.' },
           { label: 'Make from this record', text: 'Starts an experiment, a work or a position from this inquiry, linked back to it.' },
         ]}>
         <ForgeLaunchLink type="inquiry" id={question.id} />
+        {onTakeChair && <Button type="button" variant="secondary" size="sm" id="take-the-other-chair" className="min-h-9" onClick={() => onTakeChair(question.id)}><Armchair className="size-3.5" aria-hidden="true" /> Sit in the other chair</Button>}
+        {onBuildBridge && <Button type="button" variant="secondary" size="sm" id="build-a-bridge" className="min-h-9" onClick={() => onBuildBridge(question.id)}><Spline className="size-3.5" aria-hidden="true" /> Compare it with something you know</Button>}
+        {onWeigh && <Button type="button" variant="secondary" size="sm" id="weigh-it-up" className="min-h-11" onClick={() => onWeigh(question.id)}><Scale className="size-3.5" aria-hidden="true" /> What else could I do?</Button>}
         <Tool label="What would change my mind" icon={Scale} tone="inquiry">
           <p className="noesis-fold__hint">{lead && lead.margin > 0 ? `You lean to ${letter(lead.index)}. What would you have to see to stop leaning that way?` : 'The scale is level. What would have to be true for one answer to win?'}</p>
           <Dictation label="Dictate what would change your mind">

@@ -465,29 +465,6 @@ export function buildThoughtGames({ concepts, inquiries, positions, media, pract
     break;
   }
 
-  // Bridge: two concepts with no direct link.
-  const bridgeOrder = rotate(concepts, `${dayKey}:bridge`);
-  let pair: readonly [Concept, Concept] | undefined;
-  for (let i = 0; i < bridgeOrder.length - 1 && !pair; i++) {
-    const from = bridgeOrder[i];
-    const to = bridgeOrder.find((candidate, j) => j > i && !linked(from.id, candidate.id));
-    if (to) pair = [from, to];
-  }
-  if (pair) {
-    const [from, to] = pair;
-    games.push({
-      id: `bridge:${from.id}:${to.id}`,
-      kind: 'bridge',
-      label: 'Bridge',
-      title: `Connect ${from.name} to ${to.name}.`,
-      instruction: 'Build a path in two or three steps and name each relationship.',
-      prompt: `${from.name} \u2192 ? \u2192 ${to.name}`,
-      reveal: 'If each step names a relationship you could defend, it is worth saving as a link. Your Atlas has no direct path between them yet.',
-      sourceLabel: `${from.name} and ${to.name}`,
-      target: { view: 'concepts', targetId: from.id },
-    });
-  }
-
   // Why chain: dig under a position three levels.
   rotate(activePositions, `${dayKey}:why`).slice(0, 1).forEach((position) => {
     games.push({
