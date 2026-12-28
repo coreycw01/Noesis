@@ -62,6 +62,11 @@ try {
   document.documentElement.setAttribute('data-look', look);
   document.documentElement.setAttribute('data-accent-strength', accentStrength);
   document.documentElement.setAttribute('data-collection-view', collectionView);
+  // Opt-in theme kit (see src/lib/theme-kit.ts). Set before paint so the
+  // workspace never flashes the default palette on the way to this one.
+  var themeKit = localStorage.getItem('noesis:theme-kit');
+  if (themeKit === 'noesis-study') document.documentElement.setAttribute('data-theme-kit', themeKit);
+  else document.documentElement.removeAttribute('data-theme-kit');
   var stageColors = saved.stageColors || {};
   Object.keys(stageColors).forEach(function (key) {
     var m = /^#?([0-9a-f]{6})$/i.exec(String(stageColors[key] || ''));
