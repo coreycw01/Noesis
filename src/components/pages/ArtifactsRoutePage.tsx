@@ -25,6 +25,8 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { allQuestions, conceptKey } from '@/lib/readex';
 import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas-diagnostics';
 import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
+import { normalizeSearchText, searchMatches } from '@/lib/search';
+import { BEFORE_LEAVING_EVENT, type LeaveRequest } from '@/lib/leave-guard';
 import { searchMatches } from '@/lib/search';
 import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 

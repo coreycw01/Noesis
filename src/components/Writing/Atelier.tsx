@@ -103,6 +103,7 @@ import { saveDemoRecording } from '@/lib/demo-assets';
 import { usePrivateAssetUrl } from '@/hooks/use-private-asset-url';
 import { reportSlowAcknowledgement, requireWorkspaceConnection, WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { canApplyWorkRecovery, isNewerWorkVersion, makeWorkRecovery, readWorkRecovery, removeWorkRecovery, tabRecoveryStorage, writeWorkRecovery, type WorkRecovery, type WorkVersion } from '@/lib/work-recovery';
+import type { LeaveRequest } from '@/lib/leave-guard';
 import { WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { removeDocumentPageSettings, resolveDocumentPageSettings, updateDocumentPageSettings } from '@/lib/work-page-settings';
 import { serializeWorkToolMarkdown } from '@/lib/work-tool-markdown';
@@ -853,8 +854,23 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
       event.returnValue = '';
     };
     const beforeNavigation = (event: Event) => {
-      const { waitUntil } = (event as CustomEvent<{ waitUntil: (save: Promise<boolean>) => void }>).detail;
-      waitUntil(saveActive().then((saved) => Boolean(saved)));
+      const { waitUntil, traversal, ready } = (event as CustomEvent<LeaveRequest>).detail;
+      if (!traversal) {
+        waitUntil(saveActive().then((saved) => Boolean(saved)));
+        return;
+      }
+      // Writing and notes save themselves on leave and keep a recovery copy, so Back need not wait.
+      const base = recoveryBaseRef.current;
+      const latest = latestDraftRef.current;
+      const storage = tabRecoveryStorage();
+      if (recoveryEnabled && storage && base && latest && base.id === latest.id
+        && (draftSaveSignature(latest) === draftSaveSignature(base) || writeWorkRecovery(storage, uid, makeWorkRecovery(base, latest)))) return;
+      // Drawings and recordings have no such copy: save first, and ask if that fails or stalls.
+      const stalled = new Promise<null>((resolve) => { window.setTimeout(() => resolve(null), 4000); });
+      waitUntil(Promise.race([saveActive(), stalled]).then(async (saved) => {
+        await ready;
+        return Boolean(saved) || window.confirm('This work has not been saved. Leave and lose the unsaved changes?');
+      }));
     };
     window.addEventListener('beforeunload', beforeUnload);
     window.addEventListener('noesis:before-navigation', beforeNavigation);
@@ -862,7 +878,7 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
       window.removeEventListener('beforeunload', beforeUnload);
       window.removeEventListener('noesis:before-navigation', beforeNavigation);
     };
-  }, [dirty, saveActive]);
+  }, [dirty, recoveryEnabled, saveActive, uid]);
 
   const handleUpdateContent = useCallback((newContent: string) => {
     const clean = sanitizeHtml(newContent);

@@ -14,6 +14,7 @@ import {
 } from '@/firebase';
 import type { MovementMetrics } from '@/components/Shell';
 import { navigateWorkspace, workspaceScrollRoute } from '@/lib/workspace-navigation';
+import { askBeforeLeaving } from '@/lib/leave-guard';
 import { positionRevisionHistory } from '@/lib/position-revisions';
 import { practiceStartDateForSave } from '@/lib/practice-state';
 import { localDateKey } from '@/lib/calendar';
@@ -241,14 +242,11 @@ export function ReadexWorkspace({
       return;
     }
 
-    const saves: Promise<boolean>[] = [];
-    window.dispatchEvent(new CustomEvent('noesis:before-navigation', {
-      detail: { waitUntil: (save: Promise<boolean>) => saves.push(save) },
-    }));
-    if (saves.length) {
-      const outcomes = await Promise.allSettled(saves);
+    const answer = askBeforeLeaving(window);
+    if (answer) {
+      const leave = await answer;
       if (pendingNavigationRef.current !== destination) return;
-      if (outcomes.some((outcome) => outcome.status === 'rejected' || !outcome.value)) {
+      if (!leave) {
         pendingNavigationRef.current = null;
         setPendingPath(null);
         return;
