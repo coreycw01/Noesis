@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16.5.2, React 19, TypeScript, SVG, Zod, Firestore, `node:test` through `tsx`, Playwright for browser checks.
 
-**Spec:** `docs/superpowers/specs/2026-12-27-artifacts-figures-design.md`. Visual reference: `prototypes/artifact-figures/index.html` (the drawing functions in its script are the starting point for Task 2).
+**Spec:** `docs/superpowers/specs/2026-12-27-artifacts-figures-design.md`. Visual reference: `prototypes/artifact-figures/index.html`, since removed and in git history (the drawing functions in its script were the starting point for Task 2).
 
 ## Global Constraints
 
