@@ -54,6 +54,7 @@ import type { ContextDeskWorkOrigin } from '@/lib/context-desk-work';
 import type { ProfileReviewApproval } from '@/lib/profile-edit';
 import { allQuestions } from '@/lib/readex';
 
+const PlanFuse = dynamic(() => import('@/components/Exercises/FuseSheet').then((module) => module.PlanFuse), { ssr: false });
 const HomeRoutePage = dynamic(() => import('./HomeRoutePage').then((module) => module.HomeRoutePage));
 const AtlasRoutePage = dynamic(() => import('./AtlasRoutePage').then((module) => module.AtlasRoutePage), { ssr: false });
 const ArtifactsRoutePage = dynamic(() => import('./ArtifactsRoutePage').then((module) => module.ArtifactsRoutePage), { ssr: false });
@@ -333,6 +334,7 @@ export function NoesisRouteContent({
   const chairs = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, onUpdateInquiry: updateQuestion,
     workspace: { positions: vault, inquiries: questions, media, concepts, practices, works: drafts } };
   const sieve = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, aiSettings, onUpdatePosition: updateVaultEntry, workspace: chairs.workspace };
+  const fuse = { uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace, aiSettings, workspace: chairs.workspace };
   const { routeState: { cruciblePositionId, crucibleIndex, forgeSource } } = useNoesisRoute();
   // Remember what was opened, on this device, for the "Recently opened" strip.
   const openedLabel = (() => {
@@ -515,7 +517,7 @@ export function NoesisRouteContent({
          addresses now render this one tree, so React keeps the page and opening
          a commitment is as quick as opening a routine. */
       const onCommitment = activeView === 'goals';
-      return <PracticesRoutePage sieve={sieve} forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage
+      return <PracticesRoutePage sieve={sieve} fuse={fuse} forceMethod={onCommitment ? 'commitments' : undefined} renderCommitments={onOpenPraxis => <GoalsRoutePage
         goal={goalState} goalProgress={goalProgress} concepts={concepts} inquiries={questions} sources={media}
         positions={vault} works={drafts} practices={practices} profile={profile} onSaveGoal={saveGoal}
         onSaveCheckIn={saveGoalCheckIn} focusedGoalId={onCommitment ? focusedGoalId : null} onOpenCommitment={(goalId) => navigateToView('goals', { goalId })}
@@ -523,7 +525,7 @@ export function NoesisRouteContent({
           try { window.localStorage.setItem('noesis:labs-tool', method); } catch { /* Optional view preference. */ }
           onOpenPraxis(method);
           if (onCommitment) navigateToView('labs');
-        }} withinPraxis
+        }} withinPraxis fuseDoor={(item) => <PlanFuse key={`fuse:${item.id}`} page={fuse} about={`goal:${item.id}`} commitment={item} />}
       />} aiSettings={aiSettings} onAddQuestion={addQuestion} practices={practices} concepts={concepts} media={media} questions={questions} positions={vault} drafts={drafts} links={links} onAddPractice={addPractice} onUpdatePractice={updatePractice} onDeletePractice={deletePractice} onAddConcept={addConcept} onCreateLink={addPhilosophicalLink} focusedPracticeId={onCommitment ? null : focusedPracticeId} onNavigate={navigateToView} />;
     }
     case 'profile':
@@ -596,7 +598,7 @@ export function NoesisRouteContent({
     case 'questions':
       return <InquiriesRoutePage chairs={chairs} uid={effectiveUid} offline={isOfflineReviewPreview} aiSettings={aiSettings} questions={questions} media={media} vault={vault} drafts={drafts} practices={practices} concepts={concepts} onAddQuestion={addQuestion} onUpdateQuestion={updateQuestion} onSaveAiReview={saveInquiryAiReview} onDeleteQuestion={deleteQuestion} onAddVaultEntry={addVaultEntry} onAddDraft={addDraft} onLinkItem={linkInquiryItem} onAddPractice={addPractice} onFormPositionFromInquiry={formPositionFromInquiry} focusedQuestionId={focusedQuestionId} onNavigate={navigateToView} />;
     case 'writing':
-      return <WorksRoutePage chairs={chairs} uid={effectiveUid} aiSettings={aiSettings} isReviewWorkspace={isOfflineReviewPreview} drafts={drafts} media={media} vault={vault} questions={questions} concepts={concepts} writingDefaults={preferences.writingDefaults} onAddDraft={addDraft} onUpdateDraft={updateDraft} onMarkDraftOpened={markDraftOpened} onDeleteDraft={deleteDraft} onAddConcept={addConcept} focusedDraftId={focusedWorkId} onNavigate={navigateToView} />;
+      return <WorksRoutePage chairs={chairs} fuse={fuse} uid={effectiveUid} aiSettings={aiSettings} isReviewWorkspace={isOfflineReviewPreview} drafts={drafts} media={media} vault={vault} questions={questions} concepts={concepts} writingDefaults={preferences.writingDefaults} onAddDraft={addDraft} onUpdateDraft={updateDraft} onMarkDraftOpened={markDraftOpened} onDeleteDraft={deleteDraft} onAddConcept={addConcept} focusedDraftId={focusedWorkId} onNavigate={navigateToView} />;
     case 'context-desk':
       return (
         <ContextDeskRoutePage

@@ -2,7 +2,7 @@
 
 import { GoalsPage } from '@/components/Goals/GoalsPage';
 import type { SaveGoalCheckIn } from '@/lib/goal-persistence';
-import type { Concept, Draft, GoalSettings, Media, MediaType, Practice, Question, UserProfile, VaultEntry } from '@/lib/types';
+import type { Concept, Draft, GoalItem, GoalSettings, Media, MediaType, Practice, Question, UserProfile, VaultEntry } from '@/lib/types';
 
 export interface GoalsRoutePageProps {
   goal: GoalSettings;
@@ -20,6 +20,8 @@ export interface GoalsRoutePageProps {
   onOpenCommitment: (goalId: string | null) => void;
   onOpenPraxis: (method: 'practices' | 'experiments') => void;
   withinPraxis?: boolean;
+  /** The warning and backup for one Commitment, beside it. */
+  fuseDoor?: (goal: GoalItem) => import('react').ReactNode;
 }
 
 export function GoalsRoutePage(props: GoalsRoutePageProps) {

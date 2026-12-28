@@ -25,6 +25,7 @@ import {
   Minimize2,
   Grid3X3,
   Armchair,
+  Zap,
   History,
   Link2,
   ListTree,
@@ -131,6 +132,8 @@ interface AtelierProps {
   aiSettings?: AiSettings;
   /** Opens Two Chairs on this Work. */
   onTakeChair?: (workId: string) => void;
+  /** Opens the Fuse Box on this Work as it stands, with a way to put a note in its margin. */
+  onTestPlan?: (work: Draft, addMark: (mark: WorkMark) => Promise<boolean>) => void;
   onAddDraft: (data: Partial<Draft>) => Promise<Draft>;
   onUpdateDraft: (draft: Draft, expectedVersion?: WorkVersion) => Promise<Draft>;
   onDeleteDraft: (id: string) => void;
@@ -418,7 +421,7 @@ function workStatusLabel(draft: Draft) {
   return 'In progress';
 }
 
-export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, aiSettings, onTakeChair, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
+export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, questions, concepts, writingDefaults, aiSettings, onTakeChair, onTestPlan, onAddDraft, onUpdateDraft, onDeleteDraft, onAddConcept, focusedDraftId, onOpenDraftRoute }: AtelierProps) {
   const [localActiveId, setActiveId] = useState<string | null>(null);
   const activeId = onOpenDraftRoute ? focusedDraftId : localActiveId;
   const [filter, setFilter] = useState<WorkFilter>('all');
@@ -819,6 +822,12 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
     saveQueueRef.current = task.then(() => undefined, () => undefined);
     return task;
   }, [active, commitStudioDraft, dirty, pendingRecovery, toast, uid, updateActive]);
+
+  /** Puts one note in the open Work's margin. A second try only finishes the save. */
+  const addPlanMark = async (mark: WorkMark) => {
+    const marks = latestDraftRef.current?.marks || active?.marks || [];
+    return Boolean(await saveActive(marks.some((entry) => entry.id === mark.id) ? undefined : { marks: [...marks, mark] }));
+  };
 
   useEffect(() => {
     if (!dirty) return;
@@ -1567,7 +1576,9 @@ export function Atelier({ uid, isReviewWorkspace = false, drafts, media, vault, 
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
-                    {onTakeChair && <><DropdownMenuItem onSelect={() => onTakeChair(active.id)}><Armchair className="mr-2 size-4" /> Sit in the other chair</DropdownMenuItem><DropdownMenuSeparator /></>}
+                    {onTakeChair && <DropdownMenuItem onSelect={() => onTakeChair(active.id)}><Armchair className="mr-2 size-4" /> Sit in the other chair</DropdownMenuItem>}
+                    {onTestPlan && <DropdownMenuItem onSelect={() => onTestPlan(active, addPlanMark)}><Zap className="mr-2 size-4" /> Test this plan</DropdownMenuItem>}
+                    {(onTakeChair || onTestPlan) && <DropdownMenuSeparator />}
                     {activeCategory === 'writing' && (
                       <>
                         <DropdownMenuItem className="md:hidden" onSelect={() => setIsVersionHistoryOpen(true)}><History className="mr-2 size-4" /> Version history</DropdownMenuItem>

@@ -67,7 +67,11 @@ export type ContextualAiAction =
   | 'loop_another_cause'
   | 'loop_where_delay'
   | 'loop_what_to_track'
-  | 'loop_own_question';
+  | 'loop_own_question'
+  | 'fuse_plausible_snag'
+  | 'fuse_knock_on'
+  | 'fuse_early_warning'
+  | 'fuse_own_question';
 
 /* Each collection is for a different kind of intellectual work, and the
    assistance it offers should follow from that rather than from which page
@@ -285,6 +289,10 @@ export const CONTEXTUAL_AI_REVIEW: Record<ContextualAiAction, AiReviewPresentati
   loop_where_delay: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
   loop_what_to_track: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
   loop_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Loop round only', itemName: 'note' },
+  fuse_plausible_snag: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  fuse_knock_on: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  fuse_early_warning: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
+  fuse_own_question: { mode: 'list', heading: 'Read the reply on the board', guidance: 'It is a note beside your round. Use it, answer it or set it aside.', destination: 'this Fuse box round only', itemName: 'note' },
 };
 
 function cleanReviewText(value: string) {
@@ -417,6 +425,10 @@ export const CONTEXTUAL_AI_LABELS: Record<ContextualAiAction, string> = {
   loop_where_delay: 'Show where a delay might matter',
   loop_what_to_track: 'What should I track next time?',
   loop_own_question: 'Ask my own question',
+  fuse_plausible_snag: 'Introduce a plausible snag',
+  fuse_knock_on: 'Follow the knock-on effects',
+  fuse_early_warning: 'Help me pick an early warning',
+  fuse_own_question: 'Ask my own question',
   clarify_inquiry_question: 'Clarify the question',
   evaluate_inquiry_evidence: 'Evaluate the evidence',
   compare_inquiry_answers: 'Compare candidate answers',
@@ -591,6 +603,10 @@ export const CONTEXTUAL_AI_SUGGESTED_PROMPTS: Record<ContextualAiAction, string[
   loop_where_delay: [],
   loop_what_to_track: [],
   loop_own_question: [],
+  fuse_plausible_snag: [],
+  fuse_knock_on: [],
+  fuse_early_warning: [],
+  fuse_own_question: [],
   clarify_inquiry_question: [
     'What am I actually asking here?',
     'Is this one question or several?',
@@ -769,6 +785,10 @@ export const CONTEXTUAL_AI_POLICIES: Record<ContextualAiAction, {
   loop_where_delay: { targetType: 'thought_draft', scope: 'current_item' },
   loop_what_to_track: { targetType: 'thought_draft', scope: 'current_item' },
   loop_own_question: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_plausible_snag: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_knock_on: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_early_warning: { targetType: 'thought_draft', scope: 'current_item' },
+  fuse_own_question: { targetType: 'thought_draft', scope: 'current_item' },
 };
 
 export function isContextualAiRequestCompatible(input: Pick<AiContextEnvelope, 'action' | 'targetType' | 'scope'>) {

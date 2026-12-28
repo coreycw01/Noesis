@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import type { ChairsPage } from '@/components/Exercises/ChairsSheet';
+import type { FusePage, WorkOnBoard } from '@/components/Exercises/FuseSheet';
 import { WorksHub } from '@/components/Writing/WorksHub';
 import { PageLoadingState } from '@/components/shared/PageState';
 import type { AiSettings, Concept, Draft, Media, Question, UserPreferences, VaultEntry } from '@/lib/types';
@@ -14,10 +15,13 @@ const Atelier = dynamic(() => import('@/components/Writing/Atelier').then((modul
 });
 
 const PageChairs = dynamic(() => import('@/components/Exercises/ChairsSheet').then((module) => module.PageChairs), { ssr: false });
+const PageFuse = dynamic(() => import('@/components/Exercises/FuseSheet').then((module) => module.PageFuse), { ssr: false });
 
 export interface WorksRoutePageProps {
   /** What Two Chairs needs to open on a Work. */
   chairs?: ChairsPage;
+  /** What the Fuse Box needs to open on a Work. */
+  fuse?: FusePage;
   uid: string;
   isReviewWorkspace?: boolean;
   drafts: Draft[];
@@ -38,6 +42,7 @@ export interface WorksRoutePageProps {
 
 export function WorksRoutePage({
   chairs,
+  fuse,
   uid,
   isReviewWorkspace = false,
   drafts,
@@ -55,6 +60,7 @@ export function WorksRoutePage({
   onAddConcept,
   onNavigate,
 }: WorksRoutePageProps) {
+  const [testing, setTesting] = useState<WorkOnBoard | null>(null);
   const [sitting, setSitting] = useState<string | null>(null);
   const openedKey = useRef<string | null>(null);
   const activeDraft = focusedDraftId ? drafts.find((draft) => draft.id === focusedDraftId) : undefined;
@@ -87,6 +93,7 @@ export function WorksRoutePage({
 
   return (
     <><Atelier
+      onTestPlan={fuse && ((work, addMark) => setTesting({ work, addMark }))}
       onTakeChair={chairs && ((id) => setSitting(`work:${id}`))}
       uid={uid}
       isReviewWorkspace={isReviewWorkspace}
@@ -104,6 +111,7 @@ export function WorksRoutePage({
       focusedDraftId={focusedDraftId}
       onOpenDraftRoute={(workId) => onNavigate('writing', { workId })}
     />
-    {chairs && sitting && <PageChairs {...chairs} startWith={sitting} aiSettings={aiSettings} onClose={() => setSitting(null)} returnTo={() => document.getElementById('work-actions')} />}</>
+    {chairs && sitting && <PageChairs {...chairs} startWith={sitting} aiSettings={aiSettings} onClose={() => setSitting(null)} returnTo={() => document.getElementById('work-actions')} />}
+    {fuse && testing && <PageFuse page={fuse} open={testing} onClose={() => setTesting(null)} returnTo={() => document.getElementById('work-actions')} />}</>
   );
 }

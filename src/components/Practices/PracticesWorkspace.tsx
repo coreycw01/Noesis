@@ -75,6 +75,8 @@ interface PracticesWorkspaceProps {
   sieveDoor?: (practiceId: string) => React.ReactNode;
   /** What keeps getting in the way of one Practice, beside its days. */
   loopDoor?: (practiceId: string) => React.ReactNode;
+  /** The warning and backup for this plan, beside it. */
+  fuseDoor?: (practiceId: string) => React.ReactNode;
   labTool: 'practices' | 'experiments';
   onPickMethod: (method: PraxisMethod) => void;
   aiSettings: import('@/lib/types').AiSettings;
@@ -170,7 +172,7 @@ function practiceExperimentShape(practice: Practice, linkedQuestions: Question[]
   return { hypothesis, observation, nextStep, needsOutcome, needsConsequence, designGaps, readinessScore, hasBasis, logCount };
 }
 
-export function PracticesWorkspace({ sieveDoor, loopDoor, labTool, onPickMethod, aiSettings, practices, concepts, media, questions, positions, drafts, links, onAddPractice, onUpdatePractice: persistPractice, onDeletePractice, onAddConcept, onCreateLink, focusedPracticeId, onOpenPracticeRoute, onNavigateTarget, onAddQuestion }: PracticesWorkspaceProps) {
+export function PracticesWorkspace({ sieveDoor, loopDoor, fuseDoor, labTool, onPickMethod, aiSettings, practices, concepts, media, questions, positions, drafts, links, onAddPractice, onUpdatePractice: persistPractice, onDeletePractice, onAddConcept, onCreateLink, focusedPracticeId, onOpenPracticeRoute, onNavigateTarget, onAddQuestion }: PracticesWorkspaceProps) {
   const [sortOrder, setSortOrder] = useState<CollectionOrder>('newest');
   const localDay = useLocalDay();
   const { toast } = useToast();
@@ -492,6 +494,7 @@ export function PracticesWorkspace({ sieveDoor, loopDoor, labTool, onPickMethod,
       <PracticeEditor
         sieveDoor={sieveDoor}
         loopDoor={loopDoor}
+        fuseDoor={fuseDoor}
         busy={savingPractice}
         aiSettings={aiSettings}
         open={editorShown}
@@ -917,10 +920,11 @@ function PracticeCard({ practice, questions, positions, onEdit, onUpdatePractice
   );
 }
 
-function PracticeEditor({ sieveDoor, loopDoor, aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord, onDelete, onSetStatus }: {
+function PracticeEditor({ sieveDoor, loopDoor, fuseDoor, aiSettings, open, onOpenChange, draft, savedRecord, setDraft, concepts, media, questions, positions, drafts, onAddConcept, onRecordLog, onChangeCheckIn, onSaveAiOutcome, onSaveAiHistory, onSave, onConclude, onEndRun, onStartRun, busy, onOpenPosition, onAddQuestion, onOpenWorks, onLinkRecord, onDelete, onSetStatus }: {
   sieveDoor?: (practiceId: string) => React.ReactNode;
   /** What keeps getting in the way of one Practice, beside its days. */
   loopDoor?: (practiceId: string) => React.ReactNode;
+  fuseDoor?: (practiceId: string) => React.ReactNode;
   onConclude: () => void;
   /** Delete, or abandon, this record: the confirmation lives with the index. */
   onDelete?: () => void;
@@ -1286,6 +1290,7 @@ function PracticeEditor({ sieveDoor, loopDoor, aiSettings, open, onOpenChange, d
             'prx-instrument': (<>
               <PraxisInstrument practice={savedRecord || draft} kind={kind} onCheckIn={readyToLog && !busy && !logging ? (kept) => void checkIn(kept) : undefined} />
               {savedRecord && (experiment ? sieveDoor : loopDoor)?.(savedRecord.id)}
+              {savedRecord && fuseDoor?.(savedRecord.id)}
             </>),
             'prx-schedule': (<>
               {savedRecord && <PracticeRunHistory key={savedRecord.id} practice={savedRecord} experiment={experiment} busy={busy || logging}

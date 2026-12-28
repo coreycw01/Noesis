@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import type { FusePage } from '@/components/Exercises/FuseSheet';
 import type { SievePage } from '@/components/Exercises/SieveSheet';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import type { PraxisMethod } from '@/components/Practices/PraxisMethodPicker';
@@ -12,10 +13,13 @@ import type { NoesisView } from '@/lib/noesis-routes';
 
 const ExperimentSieve = dynamic(() => import('@/components/Exercises/SieveSheet').then((module) => module.ExperimentSieve), { ssr: false });
 const PracticeLoop = dynamic(() => import('@/components/Exercises/LoopSheet').then((module) => module.PracticeLoop), { ssr: false });
+const PlanFuse = dynamic(() => import('@/components/Exercises/FuseSheet').then((module) => module.PlanFuse), { ssr: false });
 
 export interface PracticesRoutePageProps {
   /** What the Sieve needs to open on an Experiment, and the Loop on a Practice. */
   sieve?: SievePage;
+  /** What the Fuse Box needs to open on a Practice or an Experiment. */
+  fuse?: FusePage;
   aiSettings: AiSettings;
   renderCommitments: (pick: (method: 'practices' | 'experiments') => void) => ReactNode;
   practices: Practice[];
@@ -39,6 +43,7 @@ export interface PracticesRoutePageProps {
 
 export function PracticesRoutePage({
   sieve,
+  fuse,
   aiSettings,
   renderCommitments,
   practices,
@@ -79,6 +84,7 @@ export function PracticesRoutePage({
     <PracticesWorkspace
       loopDoor={sieve && ((id) => <PracticeLoop key={id} page={sieve} practiceId={id} />)}
       sieveDoor={sieve && ((id) => <ExperimentSieve key={id} page={sieve} practiceId={id} />)}
+      fuseDoor={fuse && ((id) => <PlanFuse key={`fuse:${id}`} page={fuse} about={`practice:${id}`} />)}
       labTool={active}
       onPickMethod={next => { setMethod(next); if (focusedPracticeId) onNavigate('labs'); }}
       aiSettings={aiSettings}
