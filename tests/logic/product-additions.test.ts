@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { artifactRecordKey, demoArtifactData, moveArtifactNode, newArtifactNode, prepareArtifactSave, removeArtifactNode, type Artifact, type ArtifactLook } from '../../src/lib/artifacts';
+import { artifactLookChange, artifactRecordKey, balanceCrescentNodes, demoArtifactData, newArtifactNode, prepareArtifactSave, removeArtifactNode, type Artifact, type ArtifactLook } from '../../src/lib/artifacts';
+import { CLEARED_LOOK, changeArtifactLook, openArtifactDraft } from '../../src/lib/artifact-editing';
 import { prepareCrucibleRevision, startCrucible } from '../../src/lib/crucible';
 import { applyDemoChanges, applyDemoOverrides } from '../../src/lib/demo-session';
 import { buildDemoWorkspace } from '../../src/lib/demo-workspace';
@@ -19,7 +20,7 @@ test('saved Artifacts retain their layout, references and explanations across re
   const [nodeA, nodeB] = initial.nodes;
   const from = artifactRecordKey(nodeA.record);
   const to = artifactRecordKey(nodeB.record);
-  initial.nodes[0] = moveArtifactNode(nodeA, 8, 4);
+  initial.nodes[0] = { ...nodeA, position: { x: 18, y: 14 } };
   initial.links.push({ id: 'connection', from, to, explanation: ' A relationship specific to this composition. ' });
   const composition = prepareArtifactSave(initial, now);
   const relatedComposition = prepareArtifactSave({ ...initial, id: 'second', nodes: [nodeA], links: [] }, now);
@@ -133,6 +134,61 @@ test('an old Artifact with crescentMode, base, rings and core still validates an
   const saved = prepareArtifactSave({ ...looked(look), crescentMode: 'balanced' }, now);
   assert.equal(saved.crescentMode, 'balanced');
   assert.deepEqual(saved.look, look);
+});
+
+test('clearing every choice stores no look', () => {
+  const full: ArtifactLook = { ...chosen, ink: 'moss', line: 'organic' };
+  assert.equal(artifactLookChange(full, CLEARED_LOOK), undefined);
+  const one = (['figure', 'ink', 'mainStar', 'line', 'frame'] as const)
+    .reduce<ArtifactLook | undefined>((look, choice) => artifactLookChange(look, { [choice]: undefined }), full);
+  assert.equal(one, undefined, 'one at a time comes to the same');
+  assert.equal(artifactLookChange(undefined, { ink: undefined }), undefined);
+});
+
+test('changing the figure keeps ink, line and frame', () => {
+  const look: ArtifactLook = { figure: 'owl', ink: 'wine', line: 'organic', frame: 'double' };
+  assert.deepEqual(artifactLookChange(look, { figure: 'key' }), { ...look, figure: 'key' });
+  assert.deepEqual(artifactLookChange(look, { figure: undefined }), { ink: 'wine', line: 'organic', frame: 'double' });
+  assert.equal(look.figure, 'owl', 'the look it was given is not changed');
+});
+
+test('changing the look keeps old stored fields', () => {
+  const old: ArtifactLook = { base: 'shield', rings: 0, core: 'concept' };
+  assert.deepEqual(artifactLookChange({ ...old, ink: 'moss' }, { ink: 'ice', figure: 'ship' }), { ...old, ink: 'ice', figure: 'ship' });
+  assert.deepEqual(artifactLookChange({ ...old, ink: 'moss', figure: 'ship' }, CLEARED_LOOK), old);
+});
+
+test('a look cleared in the editor stays cleared after save and reopen', async () => {
+  const before = looked({ ...chosen, ink: 'moss' });
+  const cleared = changeArtifactLook(before, CLEARED_LOOK);
+  assert.deepEqual(cleared.look, {}, 'an empty look is sent, because leaving it out keeps the stored one');
+  assert.equal('look' in demoResave(before, cleared) && demoResave(before, cleared).look !== undefined, false);
+  const db = storeWith({ recordRevision: 1, nodes: lookNodes, look: before.look });
+  const sent = artifactInput.parse({ ...request, expectedRevision: 1, look: cleared.look });
+  assert.equal('look' in await saveProductArtifact(db, uid, sent), false);
+});
+
+test('a figure or frame from a later version is dropped on open, so the Artifact can be saved', async () => {
+  const later = looked({ figure: 'griffin', frame: 'gilded', ink: 'moss' } as unknown as ArtifactLook);
+  assert.equal(artifactInput.safeParse({ ...request, look: later.look }).success, false);
+  const draft = openArtifactDraft(later);
+  assert.deepEqual(draft.look, { ink: 'moss' });
+  assert.equal(artifactInput.safeParse({ ...request, look: draft.look }).success, true);
+
+  const only = openArtifactDraft(looked({ figure: 'griffin' } as unknown as ArtifactLook));
+  const db = storeWith({ recordRevision: 1, nodes: lookNodes, look: { figure: 'griffin' } });
+  assert.equal('look' in await saveProductArtifact(db, uid, artifactInput.parse({ ...request, expectedRevision: 1, look: only.look })), false);
+
+  const known = looked({ ...chosen, base: 'shield' });
+  assert.equal(openArtifactDraft(known), known, 'nothing to drop, nothing changed');
+});
+
+test('saving an old crescent spaces its records again, and leaves placed ones alone', () => {
+  const nodes = [lookNodes[0], { ...lookNodes[1], position: { x: 30, y: 47 } }];
+  const artifact = { ...looked(), nodes };
+  assert.deepEqual(prepareArtifactSave({ ...artifact, crescentMode: 'balanced' }, now).nodes, balanceCrescentNodes(artifact.id, nodes));
+  assert.deepEqual(prepareArtifactSave({ ...artifact, crescentMode: 'freeform' }, now).nodes, nodes);
+  assert.deepEqual(prepareArtifactSave(artifact, now).nodes, nodes);
 });
 
 test('the Artifact list includes look', () => {

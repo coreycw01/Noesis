@@ -5,8 +5,12 @@ import type { ArtifactFigureShape } from '@/lib/artifact-figure';
    'stars' is the far view: the stars joined by lines, the first nine bright.
    'full' is the engraved figure with a star on every record's part.
    `weight` thickens or thins every line and star, so a figure drawn very small
-   or very large keeps the same hand. */
-export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1 }: { shape: ArtifactFigureShape; detail?: 'stars' | 'full'; weight?: number }) {
+   or very large keeps the same hand. `marked` names each
+   record's part and star in the page, so the editor can draw a new one in. Keep
+   it out of anything saved or shared, because the names hold record IDs. */
+export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1, marked = false }: {
+  shape: ArtifactFigureShape; detail?: 'stars' | 'full'; weight?: number; marked?: boolean;
+}) {
   const { ink, faint, lit, bones, joints, stars } = shape;
   const weight = (shape.bold ? 1.75 : 1) * hand;
   const far = detail === 'stars';
@@ -25,7 +29,7 @@ export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1 }: { s
               strokeOpacity={opacity * 0.8} strokeWidth={width * 0.75 * weight} strokeLinejoin="round" strokeLinecap="round" />
           ))}
           {lit.map(({ key, d, fill }) => (
-            <path key={key} d={d} fill={ink} fillOpacity={fill} stroke={ink} strokeWidth={1.15 * weight}
+            <path key={key} data-part={marked ? key : undefined} d={d} fill={ink} fillOpacity={fill} stroke={ink} strokeWidth={1.15 * weight}
               strokeLinejoin="round" strokeLinecap="round" />
           ))}
         </>
@@ -33,7 +37,7 @@ export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1 }: { s
       {stars.map(({ key, x, y, main, rank }) => {
         const r = (far ? main ? 5 : rank < 9 ? 4 : 2.2 : 2.6) * hand;
         return (
-          <g key={key} transform={`translate(${x} ${y})`} opacity={far && rank > 8 ? 0.7 : undefined}>
+          <g key={key} data-star={marked ? key : undefined} transform={`translate(${x} ${y})`} opacity={far && rank > 8 ? 0.7 : undefined}>
             {main && <path d={SPIKE} transform={`scale(${r})`} fill={ink} fillOpacity={0.75} />}
             <circle r={r * 2.6} fill={ink} fillOpacity={0.16} />
             <circle r={r * 1.5} fill={ink} fillOpacity={0.3} />

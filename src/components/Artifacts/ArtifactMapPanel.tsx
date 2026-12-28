@@ -7,13 +7,12 @@ import { ArtifactRecordIcon } from '@/components/Artifacts/ArtifactRecordIcon';
 import { SkyMove, SkyRename } from '@/components/Artifacts/ArtifactSkies';
 import { Button } from '@/components/ui/button';
 import type { ConstellationLayout } from '@/lib/artifact-constellations';
-import { ARTIFACT_FIGURES, FIGURE_PART_NAMES, type ArtifactFigureId } from '@/lib/artifact-figure';
+import { ARTIFACT_FIGURES, FIGURE_NAMES, FIGURE_PART_NAMES, type ArtifactFigureId } from '@/lib/artifact-figure';
 import { artifactTitle, countOf, linksFrom, recordTitle, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
 import { artifactRecordKind, type ArtifactRecordType } from '@/lib/artifacts';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
 
 const KINDS = Object.keys(FIGURE_PART_NAMES.owl) as ArtifactRecordType[];
-const FIGURE_NAME: Record<ArtifactFigureId, string> = { owl: 'Owl', key: 'Key', ship: 'Ship' };
 const itemClass = 'flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left text-foreground [overflow-wrap:anywhere] hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11';
 
 /* How to read a figure: the one in front of you, or all of them. */
@@ -26,7 +25,7 @@ function FigureKey({ figure }: { figure?: ArtifactFigureId }) {
         <caption className="sr-only">The part each kind of record becomes</caption>
         <thead><tr className="text-left text-foreground">
           <th scope="col" className="py-1 pr-1 font-medium">Record</th>
-          {figures.map((id) => <th key={id} scope="col" className="py-1 pr-1 font-medium">{FIGURE_NAME[id]}</th>)}
+          {figures.map((id) => <th key={id} scope="col" className="py-1 pr-1 font-medium">{FIGURE_NAMES[id]}</th>)}
         </tr></thead>
         <tbody>{KINDS.map((kind) => (
           <tr key={kind} className="border-t border-border align-top">
@@ -126,7 +125,7 @@ export function ArtifactMapPanel({
             {top('Artifact')}
             {title}
             <div className="noesis-artifact-map__about grid gap-2">
-            <p>{FIGURE_NAME[figure]} · {countOf(stars.length, 'record')} · {countOf(artifact.links.length, 'connection')}</p>
+            <p>{FIGURE_NAMES[figure]} · {countOf(stars.length, 'record')} · {countOf(artifact.links.length, 'connection')}</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={disabled} onClick={() => onEdit(artifact.id)}><Pencil aria-hidden="true" />Edit</Button>
               <Button variant="outline" size="sm" aria-pressed={artifact.pinned} onClick={() => onTogglePin(artifact.id)}>

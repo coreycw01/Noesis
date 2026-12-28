@@ -1,4 +1,3 @@
-import { SIGIL_GOLD, SIGIL_TONES } from './artifact-sigil';
 import { artifactInkHex, artifactRecordKey, type Artifact, type ArtifactRecordType } from './artifacts';
 import { drawKey } from './artifact-figures/key';
 import { drawOwl } from './artifact-figures/owl';
@@ -16,6 +15,16 @@ import { drawShip } from './artifact-figures/ship';
 
 export const ARTIFACT_FIGURES = ['owl', 'key', 'ship'] as const;
 export type ArtifactFigureId = typeof ARTIFACT_FIGURES[number];
+
+export const FIGURE_NAMES: Record<ArtifactFigureId, string> = { owl: 'Owl', key: 'Key', ship: 'Ship' };
+
+/* The ink when none is chosen: one tone for each kind of record, the kind used
+   most setting it. Gold is for an Artifact with nothing in it yet. */
+const FIGURE_TONES: Record<ArtifactRecordType, string> = {
+  position: '#d2a24c', inquiry: '#9aa7d8', concept: '#8fb3c7', practice: '#c6a2c8',
+  source: '#c9a227', work: '#cfae7a', annotation: '#b9b08f',
+};
+const FIGURE_GOLD = '#c4a66e';
 
 export interface FigurePart { key: string; kind: ArtifactRecordType; degree: number }
 export interface FigureStar { key: string; kind: ArtifactRecordType; x: number; y: number; main: boolean; rank: number }
@@ -56,7 +65,7 @@ const SUGGESTED: Record<ArtifactRecordType, ArtifactFigureId> = {
 };
 
 /** The kind used most. A tie goes to the kind that was added first. */
-function commonKind(kinds: readonly ArtifactRecordType[]): ArtifactRecordType | undefined {
+export function commonKind(kinds: readonly ArtifactRecordType[]): ArtifactRecordType | undefined {
   const count = new Map<ArtifactRecordType, number>();
   for (const kind of kinds) count.set(kind, (count.get(kind) ?? 0) + 1);
   return [...count].reduce<[ArtifactRecordType, number] | undefined>((most, entry) => most && most[1] >= entry[1] ? most : entry, undefined)?.[0];
@@ -143,7 +152,7 @@ export function artifactFigure({ id, nodes, links, look }: Pick<Artifact, 'id' |
       return { key, kind: record.type, degree: degree.get(key)! };
     }),
     seed: figureSeed(id),
-    ink: artifactInkHex(look?.ink) ?? (common ? SIGIL_TONES[common] : SIGIL_GOLD),
+    ink: artifactInkHex(look?.ink) ?? (common ? FIGURE_TONES[common] : FIGURE_GOLD),
     bold: look?.line === 'organic',
     mainKey: look?.mainStar,
   });

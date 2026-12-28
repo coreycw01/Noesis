@@ -38,13 +38,11 @@ export interface Artifact {
 export interface ArtifactLook {
   /** The ink: a named tone, or the kind used most when it is left out. */
   ink?: ArtifactInk;
-  /** The shape the stars are set on, instead of the one the name chose. */
+  /** Kept from before figures, with `rings` and `core`: stored, never drawn. */
   base?: ArtifactBaseShape;
-  /** Rings beyond the one per kind of record: 0 to 6. */
   rings?: number;
-  /** Whose mark sits at the centre, instead of the kind used most. */
   core?: ArtifactRecordType;
-  /** The line through the stars, instead of what the records suggest. */
+  /** The line: 'geometric' is fine and 'organic' is bold. Fine when left out. */
   line?: 'geometric' | 'organic';
   /** The figure it is drawn as, instead of the one its records suggest. */
   figure?: ArtifactFigureId;
@@ -87,17 +85,6 @@ export const ARTIFACT_LINK_LIMIT = 60;
 export const ARTIFACT_TITLE_LIMIT = 120;
 export const ARTIFACT_EXPLANATION_LIMIT = 2000;
 
-/* The constellation field is a fixed square in its own coordinates; a node's
-   position is a percentage of it. The view scales the whole field rather than
-   resizing it, so zooming cannot move a record relative to its neighbours. */
-export const ARTIFACT_FIELD = 760;
-export const ARTIFACT_ZOOM_MIN = 0.6;
-export const ARTIFACT_ZOOM_MAX = 4;
-export function clampArtifactZoom(value: number) {
-  if (!Number.isFinite(value)) return 1;
-  return Math.min(ARTIFACT_ZOOM_MAX, Math.max(ARTIFACT_ZOOM_MIN, value));
-}
-
 export const artifactRecordKind: Record<NoesisRouteTargetType, string> = {
   concept: 'Concept', inquiry: 'Inquiry', position: 'Position', practice: 'Praxis',
   work: 'Work', source: 'Source', annotation: 'Annotation',
@@ -117,22 +104,18 @@ export function newArtifactNode({ type, id, annotationSourceId }: ArtifactRecord
   return { record: { type, id, ...(annotationSourceId ? { annotationSourceId } : {}) }, position };
 }
 
-export function moveArtifactNode(node: ArtifactNode, dx: number, dy: number): ArtifactNode {
-  return {
-    ...node,
-    position: {
-      x: Math.max(10, Math.min(90, node.position.x + dx)),
-      y: Math.max(10, Math.min(90, node.position.y + dy)),
-    },
-  };
-}
-
 export function artifactLinkKey({ from, to }: Pick<ArtifactLink, 'from' | 'to'>) {
   return JSON.stringify([from, to].sort());
 }
 
 function withoutMainStar({ mainStar: _dropped, ...look }: ArtifactLook): ArtifactLook {
   return look;
+}
+
+/** Merges a change into a look. A setting changed to undefined is dropped, and a look with none left is undefined. */
+export function artifactLookChange(look: ArtifactLook | undefined, change: Partial<ArtifactLook>): ArtifactLook | undefined {
+  const kept = Object.entries({ ...look, ...change }).filter(([, value]) => value !== undefined && value !== '');
+  return kept.length ? Object.fromEntries(kept) as ArtifactLook : undefined;
 }
 
 export function removeArtifactNode(artifact: Artifact, nodeKey: string): Artifact {
@@ -207,44 +190,9 @@ export function balanceCrescentNodes(id: string, nodes: readonly ArtifactNode[])
   });
 }
 
-/* Three arrangements, after the format chips in the design conversation.
-   A layout only moves the records: an Artifact keeps the same records and the
-   same connections whichever arrangement it is wearing. */
-export const ARTIFACT_LAYOUTS = [
-  { id: 'constellation', label: 'Constellation', hint: 'A spiral that opens outward from the centre.' },
-  { id: 'geometric', label: 'Geometric', hint: 'One ring, every record the same distance from the centre.' },
-  { id: 'organic', label: 'Organic', hint: 'A small core with the rest gathered around it.' },
-] as const;
-
-export type ArtifactLayout = (typeof ARTIFACT_LAYOUTS)[number]['id'];
-
 /* Positions are percentages of the canvas, and the record shape allows 10 to
-   90, so every arrangement is pulled back inside that range. */
-export function clampArtifactPosition(x: number, y: number): AtlasMapNodePosition {
+   90, so a placed record is pulled back inside that range. */
+function clampArtifactPosition(x: number, y: number): AtlasMapNodePosition {
   const inside = (value: number) => Math.round(Math.max(10, Math.min(90, value)) * 10) / 10;
   return { x: inside(x), y: inside(y) };
-}
-
-export function layoutArtifactNodes(nodes: ArtifactNode[], layout: ArtifactLayout): ArtifactNode[] {
-  if (nodes.length === 0) return nodes;
-  if (nodes.length === 1) return [{ ...nodes[0], position: { x: 50, y: 50 } }];
-  const count = nodes.length;
-  return nodes.map((node, index) => {
-    if (layout === 'geometric') {
-      const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
-      return { ...node, position: clampArtifactPosition(50 + Math.cos(angle) * 38, 50 + Math.sin(angle) * 32) };
-    }
-    if (layout === 'organic') {
-      const core = Math.min(3, Math.ceil(count / 4));
-      const inner = index < core;
-      const place = inner ? index : index - core;
-      const ring = inner ? core : count - core;
-      const angle = (place / ring) * Math.PI * 2 - Math.PI / 2 + (inner ? 0 : 0.45);
-      const radius = inner ? 13 : 30 + (index % 2) * 5;
-      return { ...node, position: clampArtifactPosition(50 + Math.cos(angle) * radius * 1.2, 50 + Math.sin(angle) * radius) };
-    }
-    const angle = index * 2.399963229728653;
-    const radius = 32 * Math.sqrt((index + 0.5) / count);
-    return { ...node, position: clampArtifactPosition(50 + Math.cos(angle) * radius * 1.2, 50 + Math.sin(angle) * radius) };
-  });
 }
