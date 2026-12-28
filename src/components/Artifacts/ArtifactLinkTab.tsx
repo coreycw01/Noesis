@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import type { MapRecord } from '@/lib/artifact-map-records';
 import type { ShareableArtifact } from '@/lib/artifact-poster-image';
 import {
-  artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
+  artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, shareWithId, sharingChoices,
   type ArtifactPublication, type FigureSetting,
 } from '@/lib/artifact-sharing';
 import { requestDemoProduct } from '@/lib/demo-product-client';
@@ -82,8 +82,9 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   useEffect(() => {
     if (!canPublish) return;
     const controller = new AbortController();
-    requestDemoProduct<Grant[]>(`sharing/?id=${encodeURIComponent(shareId)}`, { signal: controller.signal }).then(([found]) => {
+    requestDemoProduct<Grant[]>(`sharing/?id=${encodeURIComponent(shareId)}`, { signal: controller.signal }).then((shares) => {
       if (controller.signal.aborted) return;
+      const found = shareWithId(shares, shareId);
       setGrant(found ?? null);
       setReadOn(attempt);
       setLinkError('');

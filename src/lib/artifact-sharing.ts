@@ -19,6 +19,9 @@ export function artifactShareId(artifactId: string) {
   return id.length > ID_LIMIT ? `artifact-${sha256Hex(artifactId)}` : id;
 }
 
+/** The share with this ID. A server from before `?id=` answers with every share, so the first one may be another's. */
+export const shareWithId = <T extends { id: string }>(shares: readonly T[], id: string) => shares.find((share) => share.id === id);
+
 /** The records that may be shared: Concepts and published Works that still exist. */
 export function shareableRecords({ nodes }: Pick<Shared, 'nodes'>, records: ReadonlyMap<string, MapRecord>) {
   return nodes.flatMap(({ record: { type, id }, record }): (PublicSelection & { key: string; title: string })[] => {

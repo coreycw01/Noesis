@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ARTIFACT_FIGURES, artifactFigure, figureSeed, growFigure } from '../../src/lib/artifact-figure';
 import {
-  artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
+  artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, shareWithId, sharingChoices,
 } from '../../src/lib/artifact-sharing';
 import { visitorIntroduction } from '../../src/lib/artifact-editing';
 import type { MapRecord } from '../../src/lib/artifact-map-records';
@@ -256,4 +256,11 @@ test('a share ID is the Artifact\'s own, hashed when it would be too long', () =
   assert.equal(artifactShareId('x'.repeat(191)).length, 200);
   assert.match(artifactShareId(long), /^artifact-[a-f0-9]{64}$/);
   assert.notEqual(artifactShareId(long), artifactShareId(other));
+});
+
+test('only the share asked for is used, even from a server that answers with all of them', () => {
+  const shares = [{ id: artifactShareId('another') }, { id: artifactShareId('this') }];
+  assert.equal(shareWithId(shares, artifactShareId('this')), shares[1]);
+  assert.equal(shareWithId(shares, artifactShareId('unshared')), undefined);
+  assert.equal(shareWithId([], artifactShareId('this')), undefined);
 });
