@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ARTIFACT_FIGURES, artifactFigure, figureSeed, growFigure } from '../../src/lib/artifact-figure';
 import {
-  artifactPublication, artifactShareId, connectionsNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
+  artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
 } from '../../src/lib/artifact-sharing';
 import { visitorIntroduction } from '../../src/lib/artifact-editing';
 import type { MapRecord } from '../../src/lib/artifact-map-records';
@@ -93,13 +93,18 @@ test('the order of what is sent says nothing about the order things were added i
   assert.equal(publicFigure(artifact, visible, 'whole').parts[0].key, keyOf(idea));
 });
 
-test('the owner is told when the visitor\'s figure differs from theirs', () => {
-  const figureOf = (mine: Artifact) => artifactProjection(grant({ figure: 'whole' }), mine, points).figure!;
-  const tangled = { ...artifact, look: { ...artifact.look, figure: 'owl' as const } }, still = { ...artifact, nodes: [idea, inquiry], links: [], look: { mainStar: keyOf(idea) } };
-  assert.equal(connectionsNote(tangled, figureOf(tangled)), 'Connections to private records are not shown, so the figure can look a little different from yours.');
-  assert.equal(connectionsNote(still, figureOf(still)), 'Connections to private records are not shown.');
-  const open = { ...artifact, nodes: [idea, essay] };
-  assert.equal(connectionsNote(open, figureOf(open)), '');
+test('the owner is told what is left out, and when the visitor\'s figure differs from theirs', () => {
+  const told = (mine: Artifact, figure: 'whole' | 'public' = 'whole') => figureNote(mine, artifactProjection(grant({ figure }), mine, points).figure!);
+  const left = 'Connections to private records are not shown.', differs = 'The figure can look a little different from yours.';
+  const look = { figure: 'owl' as const, mainStar: keyOf(idea) };
+  assert.equal(told({ ...artifact, look }), `${left} ${differs}`);
+  assert.equal(told({ ...artifact, nodes: [idea, inquiry], links: [], look }), left);
+  assert.equal(told({ ...artifact, nodes: [idea, essay], links: [artifact.links[3]], look }), '');
+  // Nothing private is in it, but the parts are sent in another order: only the difference is said.
+  const other = node('concept', 'a-first-by-key'), mine: Artifact = { ...artifact, nodes: [idea, other], links: [], look: { figure: 'owl' } };
+  const readable = [...points, { ...points[0], id: 'a-first-by-key', key: keyOf(other) }];
+  assert.equal(figureNote(mine, artifactProjection(grant({ figure: 'whole' }), mine, readable).figure!), differs);
+  assert.equal(told({ ...artifact, look }, 'public'), differs);
 });
 
 test('an emptied page does not hint at other records', () => {

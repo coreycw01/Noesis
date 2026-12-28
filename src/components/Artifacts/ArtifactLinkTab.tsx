@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import type { MapRecord } from '@/lib/artifact-map-records';
 import type { ShareableArtifact } from '@/lib/artifact-poster-image';
 import {
-  artifactPublication, artifactShareId, connectionsNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
+  artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, sharingChoices,
   type ArtifactPublication, type FigureSetting,
 } from '@/lib/artifact-sharing';
 import { requestDemoProduct } from '@/lib/demo-product-client';
@@ -52,7 +52,9 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   const [busy, setBusy] = useState(false);
   const [stopping, setStopping] = useState(false);
   /** Why the link or its preview could not be read, and why the last thing done did not work. */
-  const [error, setError] = useState('');
+  const [linkError, setLinkError] = useState('');
+  const [previewError, setPreviewError] = useState('');
+  const error = linkError || previewError;
   const [failed, setFailed] = useState('');
   const known = useRef(false);
   const [note, setNote] = useState('');
@@ -84,10 +86,11 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
       if (controller.signal.aborted) return;
       setGrant(found ?? null);
       setReadOn(attempt);
+      setLinkError('');
       // Looking again after a problem must not undo what the person has ticked since.
       if (found && !known.current) setChoices(sharingChoices(found.publication, artifact));
       known.current = true;
-    }).catch((cause: unknown) => { if (!controller.signal.aborted) setError(reason(cause, 'Your link could not be checked.')); });
+    }).catch((cause: unknown) => { if (!controller.signal.aborted) setLinkError(reason(cause, 'Your link could not be checked.')); });
     return () => controller.abort();
     // Only opening the tab, or trying again, reads the saved choices.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,8 +102,8 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       requestDemoProduct<Omit<Preview, 'sent'>>('sharing/', { method: 'POST', body: { action: 'preview', publication }, signal: controller.signal })
-        .then((result) => { if (!controller.signal.aborted) { setPreview({ ...result, sent }); setError(''); } })
-        .catch((cause: unknown) => { if (!controller.signal.aborted) setError(reason(cause, 'The preview could not be made.')); });
+        .then((result) => { if (!controller.signal.aborted) { setPreview({ ...result, sent }); setPreviewError(''); } })
+        .catch((cause: unknown) => { if (!controller.signal.aborted) setPreviewError(reason(cause, 'The preview could not be made.')); });
     }, preview ? 400 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
     // `sent` is the publication itself, written out.
@@ -147,7 +150,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   useEffect(() => { if (stopping) keepButton.current?.focus(); }, [stopping]);
 
   const shownNote = projection?.figure ? privateNote(projection.figure.parts) : '';
-  const linesNote = useMemo(() => projection?.figure ? connectionsNote(artifact, projection.figure) : '', [artifact, projection]);
+  const drawnNote = useMemo(() => projection?.figure ? figureNote(artifact, projection.figure) : '', [artifact, projection]);
   const missing = current ? publication.records.length - projection!.records.length : 0;
 
   return (
@@ -162,7 +165,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
               <div role="group" aria-label="Stop sharing" className="space-y-3">
                 <p className="text-sm">The link will stop working for everyone, for good. Sharing again makes a new one.</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="destructive" aria-disabled={locked} onClick={() => void stop()}>Stop sharing</Button>
+                  <Button type="button" variant="destructive" className="aria-disabled:opacity-45" aria-disabled={waiting} onClick={() => void stop()}>Stop sharing</Button>
                   <Button ref={keepButton} type="button" variant="outline" onClick={() => { setStopping(false); window.setTimeout(() => stopButton.current?.focus()); }}>Keep the link</Button>
                 </div>
               </div>
@@ -225,8 +228,8 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
           <div className="transition-opacity aria-busy:opacity-60" aria-busy={!current}><PublicArtifactMap projection={{ ...projection, figure: projection.figure }} /></div>
         ) : <div className="grid h-[23rem] place-items-center rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">{error ? 'No preview yet' : 'Making the preview…'}</div>}
         {/* What is given away is said before it can be published. */}
-        {(shownNote || linesNote) && <div className="space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-sm leading-5">
-          <p>{shownNote}</p>{linesNote && <p className="text-muted-foreground">{linesNote}</p>}
+        {(shownNote || drawnNote) && <div className="space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-sm leading-5">
+          {shownNote && <p>{shownNote}</p>}{drawnNote && <p className="text-muted-foreground">{drawnNote}</p>}
         </div>}
         {missing > 0 && <p className="text-sm text-muted-foreground">{missing === 1 ? 'One ticked record is' : `${missing} ticked records are`} hidden from public pages or no longer available, so visitors cannot read {missing === 1 ? 'it' : 'them'}.</p>}
         {empty && <p className="text-sm text-muted-foreground">Tick at least one record, or choose Whole figure.</p>}
@@ -240,7 +243,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
         </>}
         {failed && <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">{failed}</p>}
         {error && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive"><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{error}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Try again</Button></div>}
+          <Button type="button" variant="outline" size="sm" onClick={() => { setLinkError(''); setPreviewError(''); setAttempt(attempt + 1); }}>Try again</Button></div>}
         <p role="status" className="text-sm text-muted-foreground empty:sr-only">{note}</p>
         <p className="text-xs leading-5 text-muted-foreground">
           The link follows this Artifact. Later changes to its name, look and ticked records show there too. {figure === 'whole'

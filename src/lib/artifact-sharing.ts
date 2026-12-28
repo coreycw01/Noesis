@@ -83,12 +83,13 @@ const outline = ({ lit, stars }: ArtifactFigureShape, known: ReadonlySet<string>
   lit.map(({ d }) => d).sort(), stars.map(({ key, x, y, main }) => [x, y, main, known.has(key) ? key : ''].join(' ')).sort(),
 ]);
 
-/** Said beside the preview. What a visitor gets leaves out private connections, which can change the drawing. */
-export function connectionsNote(artifact: Artifact, figure: PublicFigure) {
-  if (!figure.parts.some(isPrivatePart)) return '';
+/** Said beside the preview: what is left out, and whether the drawing is not quite the owner's own. */
+export function figureNote(artifact: Artifact, figure: PublicFigure) {
   const known = new Set(figure.parts.filter((part) => !isPrivatePart(part)).map(({ key }) => key));
-  const same = outline(growFigure(figure), known) === outline(artifactFigure(artifact), known);
-  return `Connections to private records are not shown${same ? '' : ', so the figure can look a little different from yours'}.`;
+  return [
+    known.size < figure.parts.length && 'Connections to private records are not shown.',
+    outline(growFigure(figure), known) !== outline(artifactFigure(artifact), known) && 'The figure can look a little different from yours.',
+  ].filter(Boolean).join(' ');
 }
 
 /** The demo has no server, so its preview is worked out here by the server's own rules, from the demo's records. */

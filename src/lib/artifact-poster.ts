@@ -5,7 +5,7 @@ import { FIGURE_NAMES, figureExtent, type ArtifactFigureShape } from './artifact
 import { cos, dice, PI, sin } from './artifact-figures/pen';
 import { artifactTitle, countOf } from './artifact-map-records';
 import { fitText, posterWords, readsLeft, type PosterFont } from './artifact-poster-text';
-import { ARTIFACT_FRAMES, artifactRecordKind, type ArtifactLink, type ArtifactRecordType } from './artifacts';
+import { ARTIFACT_FRAMES, ARTIFACT_KIND_ORDER, artifactRecordKind, type ArtifactLink } from './artifacts';
 import { escapeXml } from './map-export';
 
 /* An Artifact as a plate from an engraved star atlas, to keep or to send. It is
@@ -66,8 +66,7 @@ export function loadPosterFonts(): Promise<string> {
 
 /** "9 Concepts · 4 Positions", in the order the figures' parts are always listed. */
 export function posterTally({ stars }: Pick<ArtifactFigureShape, 'stars'>): string {
-  const kinds: ArtifactRecordType[] = ['concept', 'position', 'inquiry', 'practice', 'source', 'work', 'annotation'];
-  return kinds.flatMap((kind) => {
+  return ARTIFACT_KIND_ORDER.flatMap((kind) => {
     const count = stars.filter((star) => star.kind === kind).length;
     return count ? [countOf(count, artifactRecordKind[kind], artifactKindPlural[kind])] : [];
   }).join(' · ') || 'No records yet';
