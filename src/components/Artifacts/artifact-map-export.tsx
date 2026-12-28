@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ArtifactFigure, ArtifactFigureLinks } from '@/components/Artifacts/ArtifactFigure';
-import { wrapText } from '@/components/Artifacts/artifact-map-text';
+import { spacedCapitals, wrapText } from '@/components/Artifacts/artifact-map-text';
 import { groupSkies, layoutConstellations } from '@/lib/artifact-constellations';
 import { FIGURE_REACH } from '@/lib/artifact-map-fit';
 import { artifactTitle, countOf, type MapArtifact } from '@/lib/artifact-map-records';
@@ -21,6 +21,8 @@ function figureMarkup({ shape, links }: MapArtifact, detail: 'stars' | 'full', w
 }
 
 const NAME_FONT = "italic 600 19px Georgia, 'Times New Roman', serif";
+
+const SKY_FONT = "17px Georgia, 'Times New Roman', serif";
 
 /** The whole map as one sheet, the Artifacts' twin of the Atlas export: every sky, every figure and its name. */
 export async function exportArtifactMap(artifacts: readonly MapArtifact[], format: MapExportFormat) {
@@ -43,7 +45,7 @@ export async function exportArtifactMap(artifacts: readonly MapArtifact[], forma
       const name = lines.map((line, index) => `<text x="${px(x)}" y="${py(y) + size / 2 + 20 + index * 21}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="600" font-size="19" fill="#efe9dd">${escapeXml(line)}</text>`).join('');
       return `<svg x="${px(x) - size / 2}" y="${py(y) - size / 2}" width="${size}" height="${size}" viewBox="${-FIGURE_REACH} ${-FIGURE_REACH} ${FIGURE_REACH * 2} ${FIGURE_REACH * 2}">${figureMarkup(artifact, detail, weight)}</svg>${name}`;
     }).join('');
-    return `<g><text x="${px(sky.x)}" y="${py(sky.y - sky.height / 2) + 40 * Math.min(1, k)}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="17" letter-spacing="4" fill="#9aa3bd">${escapeXml(sky.name.toUpperCase())}</text>${figures}</g>`;
+    return `<g><text x="${px(sky.x)}" y="${py(sky.y - sky.height / 2) + 40 * Math.min(1, k)}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="17" letter-spacing="4" fill="#9aa3bd">${escapeXml(spacedCapitals(sky.name, SKY_FONT, 4, Math.max(120, sky.width * k)).text.toUpperCase())}</text>${figures}</g>`;
   }).join('');
   await exportMap({
     svg: mapSheet({ width: W, height: H, title: 'My Artifacts', subtitle: `${countOf(artifacts.length, 'Artifact')} in ${countOf(layout.length, 'sky', 'skies')}`, body }),

@@ -17,6 +17,14 @@ const EDGE = 6;
 type Box = { left: number; top: number; right: number; bottom: number };
 const meets = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+/** A line of writing cut to the room it has, by whatever measures it. */
+export function cutText(text: string, room: number, measure: (text: string) => number) {
+  if (measure(text) <= room) return text;
+  let end = text.length;
+  while (end > 1 && measure(`${text.slice(0, end).trimEnd()}…`) > room) end -= 1;
+  return `${text.slice(0, end).trimEnd()}…`;
+}
+
 export function placeLabels(labels: readonly LabelBox[], icons: readonly { x: number; y: number; size: number }[],
   field: { width: number; height: number }, blocked: readonly DOMRectReadOnly[]): Map<string, { left: number; top: number }> {
   const taken: Box[] = [

@@ -345,7 +345,8 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, onNavigate, ...co
         <ArtifactEditor key={opened.id} initial={opened} records={records} reviewMode={reviewMode} onSave={save}
           onBack={() => {
             setOpened(null);
-            if (page.records.some(({ id }) => id === opened.id)) showOnMap({ id: opened.id });
+            // A new one that was never saved leaves the map with nothing picked.
+            if (page.records.some(({ id }) => id === opened.id)) showOnMap({ id: opened.id }); else setMapFocus(null);
           }} />
       </div>
     );

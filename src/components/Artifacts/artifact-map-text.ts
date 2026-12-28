@@ -1,5 +1,7 @@
 /* Widths of the words on the map, so each name is given exactly the room it needs. */
 
+import { cutText } from '@/lib/artifact-map-labels';
+
 const widths = new Map<string, number>();
 let pen: CanvasRenderingContext2D | null | undefined;
 
@@ -18,11 +20,11 @@ function widthOf(text: string, font: string) {
   return width;
 }
 
-function cut(text: string, font: string, room: number) {
-  if (widthOf(text, font) <= room) return text;
-  let end = text.length;
-  while (end > 1 && widthOf(`${text.slice(0, end).trimEnd()}…`, font) > room) end -= 1;
-  return `${text.slice(0, end).trimEnd()}…`;
+/** One line in capitals with `spacing` after each letter, as the names of skies are set. */
+export function spacedCapitals(name: string, font: string, spacing: number, room: number) {
+  const measure = (text: string) => widthOf(text.toUpperCase(), font) + text.length * spacing;
+  const text = cutText(name, room, measure);
+  return { text, width: Math.ceil(measure(text)) };
 }
 
 /** Breaks a name into at most `most` lines no wider than `room`, cutting what is left over. */
@@ -38,6 +40,6 @@ export function wrapText(text: string, font: string, room: number, most = 2): { 
     line = words[index];
   }
   lines.push(line);
-  const fitted = lines.map((each) => cut(each, font, room));
+  const fitted = lines.map((each) => cutText(each, room, (part) => widthOf(part, font)));
   return { lines: fitted, width: Math.ceil(Math.max(...fitted.map((each) => widthOf(each, font)))) + 1 };
 }

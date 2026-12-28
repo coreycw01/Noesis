@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 const NEW_SKY = '\u0000new';
+/* A sky's name is a word or a few. */
+const NAME_LIMIT = 60;
 
 function NameForm({ initial = '', label, action, onSubmit }: {
   initial?: string; label: string; action: string; onSubmit: (name: string) => void;
@@ -14,7 +16,7 @@ function NameForm({ initial = '', label, action, onSubmit }: {
   const [name, setName] = useState(initial);
   return (
     <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onSubmit(name.trim()); }}>
-      <input autoFocus className="min-h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2" aria-label={label}
+      <input autoFocus className="min-h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2" aria-label={label} maxLength={NAME_LIMIT}
         value={name} onChange={(event) => setName(event.target.value)} />
       <Button size="sm" type="submit">{action}</Button>
     </form>

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { MapPlace } from '@/components/Artifacts/ArtifactMapFigures';
-import { wrapText } from '@/components/Artifacts/artifact-map-text';
+import { spacedCapitals, wrapText } from '@/components/Artifacts/artifact-map-text';
 import type { ConstellationLayout } from '@/lib/artifact-constellations';
 import type { FigureStar } from '@/lib/artifact-figure';
 import { FIGURE_REACH, type MapView } from '@/lib/artifact-map-fit';
@@ -23,7 +23,7 @@ export interface MapMarks {
   /** Records close enough for a card whose card has not been measured yet. */
   unmeasured: { id: string; star: FigureStar; selected: boolean }[];
   titles: (Placed & { id: string; lines: string[]; count: string })[];
-  skies: (Placed & { name: string; count: number; short: boolean })[];
+  skies: (Placed & { name: string; text: string; count: number; short: boolean })[];
 }
 
 export const cardKey = (id: string, star: string, selected: boolean) => `${id}|${star}|${selected ? 1 : 0}`;
@@ -154,11 +154,13 @@ export function useMapLabels({ places, layout, records, view, width, height, blo
       const skyTop = new Map<string, number>();
       for (const { constellation, y: middleY, reach } of places) skyTop.set(constellation, Math.min(skyTop.get(constellation) ?? Infinity, middleY + reach.top));
       for (const sky of layout) {
-        const wide = wrapText(sky.name.toUpperCase(), `600 ${small ? 10 : 11}px ${fonts.mono}`, 260, 1).width + sky.name.length * (small ? 1.6 : 1.9) + (small ? 6 : 34);
+        const room = Math.max(small ? 108 : 150, Math.min(260, sky.width * zoom));
+        const { text, width } = spacedCapitals(sky.name, `600 ${small ? 10 : 11}px ${fonts.mono}`, small ? 1.6 : 1.9, room);
+        const wide = width + (small ? 6 : 34);
         const high = skyTop.get(sky.name) ?? 0;
         labels.push({
           key: `sky|${sky.name}`, x: sky.x * zoom + dx, y: high * zoom + dy - 5, width: wide, height: small ? 20 : 26, sides: ['above'], priority: 1e5,
-          put: (at) => marks.skies.push({ ...at, name: sky.name, count: sky.members.length, short: small }),
+          put: (at) => marks.skies.push({ ...at, name: sky.name, text, count: sky.members.length, short: small }),
         });
       }
     }

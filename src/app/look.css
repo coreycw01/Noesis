@@ -414,16 +414,30 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 
 /* The phone sheet leaves a whole figure in sight, and a record room to be read. */
 @media (max-width: 760px) {
-  .noesis-artifact-map .noesis-territory__panel { max-height: 46%; }
-  .noesis-artifact-map .noesis-territory__panel[data-selection="artifact"] { max-height: 172px; }
+  /* While the sheet is open the levels stand in one line and the zoom buttons
+     close up, so the figure keeps its room and the sheet stops short of them. */
+  .noesis-artifact-map .noesis-territory__panel { max-height: min(50%, calc(100% - 266px)); }
+  .noesis-artifact-map[data-sheet] .noesis-territory__levels { grid-auto-flow: column; gap: 0; padding: 4px; }
+  .noesis-artifact-map[data-sheet] .noesis-territory__levels button { gap: 5px; padding: 5px 6px; letter-spacing: .02em; }
+  .noesis-artifact-map[data-sheet] .noesis-territory__zoom { gap: 2px; }
   /* The sheet's handle already says its name. */
   .noesis-artifact-map .noesis-territory__panel[data-selection="artifact"] .noesis-artifact-map__heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .noesis-artifact-map .noesis-territory__panel[data-selection="artifact"] .noesis-territory__card:has(.noesis-artifact-map__about) { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 12px; }
+  .noesis-artifact-map__about { grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-size: 12px; line-height: 1.35; }
+  .noesis-artifact-map__record { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .noesis-artifact-map__title { font-size: 13px; line-height: 16px; }
   .noesis-artifact-map__title small { font-size: 10px; line-height: 12px; }
   .noesis-artifact-map__world .noesis-artifact-map__sky { min-height: 0 !important; font-size: 10px; height: 20px; }
   /* A small word with a finger's room above it, clear of the figure below. */
   .noesis-artifact-map__sky::after { content: ""; position: absolute; inset: -22px 0 0; }
 }
+
+/* A short phone gives up two buttons while the sheet is open; closing it brings them back. */
+@media (max-width: 760px) and (max-height: 760px) {
+  .noesis-artifact-map .noesis-territory__panel { max-height: min(50%, calc(100% - 174px)); }
+  .noesis-artifact-map[data-sheet] .noesis-territory__zoom > :nth-child(n+4) { display: none; }
+}
+.noesis-territory__card .noesis-artifact-map__nothing { font: 400 var(--text-label) "JetBrains Mono", ui-monospace, monospace; line-height: inherit; color: hsl(var(--stage-integrate)); }
 
 /* The shelf: each Artifact as an object, on the map's own ground. */
 .noesis-artifact-shelf {

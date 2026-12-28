@@ -14,7 +14,7 @@ export const FIGURE_REACH = 194;
 export function mapLevels({ width, height }: Size, phone = false) {
   const artifact = Math.max(0.5, Math.min(width / 400, (height - 90) / 390));
   const records = Math.max(artifact * 2.8, 4.2);
-  const least = artifact * (phone ? 0.5 : 0.8);
+  const least = artifact * (phone ? 0.43 : 0.8);
   return {
     /** The whole figure fills the map. */
     artifact,

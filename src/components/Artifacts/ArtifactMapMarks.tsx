@@ -46,10 +46,10 @@ export const ArtifactMapMarks = memo(function ArtifactMapMarks({ marks, artifact
 
   return (
     <>
-      {marks.skies.map(({ name, count, short, left, top, width }) => (
+      {marks.skies.map(({ name, text, count, short, left, top, width }) => (
         <button key={name} type="button" className="noesis-artifact-map__sky" data-sky={name} aria-pressed={focusedSky === name}
           aria-label={`${name} sky, ${count} ${count === 1 ? 'Artifact' : 'Artifacts'}`} style={{ left, top, width, opacity: 1 - detail }}>
-          {name}{!short && <small>{count}</small>}
+          {text}{!short && <small>{count}</small>}
         </button>
       ))}
       {marks.titles.map(({ id, lines, count, left, top, width }) => (

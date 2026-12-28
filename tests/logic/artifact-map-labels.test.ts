@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeLabels, type LabelBox } from '../../src/lib/artifact-map-labels';
+import { cutText, placeLabels, type LabelBox } from '../../src/lib/artifact-map-labels';
 
 const field = { width: 600, height: 400 };
 const rect = (left: number, top: number, width: number, height: number) =>
@@ -56,4 +56,11 @@ test('right is tried first, then left, below and above', () => {
   assert.ok(only(rect(400, 0, 200, 400), rect(0, 0, 200, 400), rect(311, 190, 60, 20), rect(229, 190, 60, 20)).top > 200);
   assert.ok(only(rect(311, 190, 60, 20), rect(229, 190, 60, 20), below).top < 190);
   assert.equal(only(right, left), undefined);
+});
+
+test('a long name is cut to the room it was given, and a short one is left alone', () => {
+  const measure = (text: string) => text.length * 8.4;
+  const long = cutText('The long and winding sky where every question about duty, love and certainty is kept', 260, measure);
+  assert.ok(measure(long) <= 260 && long.endsWith('…') && long.length > 20, long);
+  assert.equal(cutText('Ethics', 260, measure), 'Ethics');
 });

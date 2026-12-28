@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type MouseEvent } from 'react';
 import { exportArtifactMap } from '@/components/Artifacts/artifact-map-export';
 import { ArtifactMapFigure, type MapPlace } from '@/components/Artifacts/ArtifactMapFigures';
 import { ArtifactMapMarks } from '@/components/Artifacts/ArtifactMapMarks';
@@ -11,6 +11,7 @@ import { useMapLabels } from '@/components/Artifacts/use-map-labels';
 import { TerritoryMapControls } from '@/components/Atlas/TerritoryMapControls';
 import { groupSkies, layoutConstellations } from '@/lib/artifact-constellations';
 import { detailRange, FIGURE_REACH, fitView, mapLevels, viewAt, type FitPoint, type MapView } from '@/lib/artifact-map-fit';
+import { mapSelection, nothingPicked, type MapAim } from '@/lib/artifact-map-selection';
 import { artifactTitle, countOf, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
 
 const LEVELS = ['Constellations', 'Artifact', 'Records'] as const;
@@ -18,9 +19,12 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 /* The phone sheet takes over from the side panel at this width (prototype-skin.css). */
 const SHEET = 760;
 
-/** What the camera was last sent to. It keeps it in frame while the map or the panel changes size. */
-type Aim = { at: 'home' } | { at: 'sky'; name: string } | { at: 'artifact'; id: string } | { at: 'record'; id: string; key: string };
-type Boxes = { width: number; height: number; page: number; levels?: DOMRectReadOnly; zoom?: DOMRectReadOnly; panel?: DOMRectReadOnly };
+type Boxes = {
+  width: number; height: number; page: number; levels?: DOMRectReadOnly;
+  /** The level list as it stands while the phone sheet is closed. */
+  resting?: DOMRectReadOnly;
+  zoom?: DOMRectReadOnly; panel?: DOMRectReadOnly;
+};
 
 /* Where each figure stands, with what the map needs to know about it. */
 function placeOf(artifact: MapArtifact, x: number, y: number): MapPlace {
@@ -63,10 +67,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   const panel = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [boxes, setBoxes] = useState<Boxes>({ width: 0, height: 0, page: 0 });
-  const [aim, setAim] = useState<Aim | null>({ at: 'home' });
-  const [focusedId, setFocusedId] = useState('');
-  const [focusedKey, setFocusedKey] = useState('');
-  const [focusedSky, setFocusedSky] = useState('');
+  const [{ id: focusedId, key: focusedKey, sky: focusedSky, aim, waiting, lost }, send] = useReducer(mapSelection, nothingPicked);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [cardHeights, setCardHeights] = useState<ReadonlyMap<string, number>>(new Map());
   const [fonts, setFonts] = useState({ body: 'serif', display: 'serif', mono: 'monospace', loaded: 0 });
@@ -85,7 +86,10 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
         width: map.clientWidth, height: map.clientHeight, page: window.innerWidth,
         levels: over('.noesis-territory__levels'), zoom: over('.noesis-territory__zoom'), panel: over('.noesis-territory__panel'),
       };
-      setBoxes((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+      setBoxes((current) => {
+        next.resting = map.dataset.sheet ? current.resting : next.levels;
+        return JSON.stringify(current) === JSON.stringify(next) ? current : next;
+      });
     };
     const observer = new ResizeObserver(measure);
     observer.observe(map);
@@ -141,7 +145,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   }, [layout, sheet]);
   /* The overview holds everything, unless that would make it too small to tell one figure from another. */
   const home = useMemo(() => {
-    const over = sheet ? [...blocked.slice(0, 2), new DOMRect(0, height - 58, width, 58)] : blocked;
+    const over = sheet ? [boxes.resting, boxes.zoom, new DOMRect(0, height - 58, width, 58)].filter((box): box is DOMRect => Boolean(box?.width)) : blocked;
     const centre = { x: free.right / 2, y: (sheet ? 215 : 0) / 2 + (height - 60) / 2 };
     const least = Math.min(levels.overview, sheet ? 0.19 : 0.17);
     const whole = fitView(framed(places), { width, height }, over, { pad: sheet ? 4 : 8, min: least, max: levels.overview, centre });
@@ -150,10 +154,10 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
     return viewAt({ x: (left + right) / 2, y: top - 190 }, { x: free.right / 2, y: sheet ? 215 : 60 }, least, { width, height });
     // The overview is framed for the closed sheet: opening it does not shrink the sky.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [places, framed, width, height, levels, sheet, boxes.levels, boxes.zoom, sheet ? undefined : boxes.panel]);
+  }, [places, framed, width, height, levels, sheet, boxes.resting, boxes.zoom, sheet ? undefined : boxes.panel]);
 
   const camera = useMapCamera({
-    field, width, height, min: home.zoom * 0.6, max: levels.closest, onHandle: () => setAim(null),
+    field, width, height, min: home.zoom * 0.6, max: levels.closest, onHandle: () => send({ type: 'held' }),
   });
   const view = camera.view ?? home;
   const range = detailRange(home.zoom, levels);
@@ -172,7 +176,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   const needsAttention = Boolean(error) || (!loading && !artifacts.length);
   useEffect(() => { if (needsAttention) setSheetOpen(true); }, [needsAttention]);
 
-  function viewOf(target: Aim): MapView | undefined {
+  function viewOf(target: MapAim): MapView | undefined {
     if (target.at === 'home') return home;
     const centre = { x: free.right / 2, y: free.bottom / 2 };
     if (target.at === 'sky') {
@@ -203,25 +207,38 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aim, boxes, layout]);
 
-  /* Picking something always answers in the panel, and takes the keyboard there. */
-  const [picked, setPicked] = useState(0);
-  useEffect(() => { if (!picked) return; heading.current?.focus({ preventScroll: true }); if (panel.current) panel.current.scrollTop = 0; }, [picked]);
-  function select(next: { id?: string; key?: string; sky?: string }, target: Aim) {
-    setFocusedId(next.id ?? ''); setFocusedKey(next.key ?? ''); setFocusedSky(next.sky ?? '');
-    setAim(target);
+  /* Picking something always answers in the panel, and takes the keyboard there
+     once the camera is close enough for the panel to show it. */
+  const shown = Boolean(selection);
+  useEffect(() => {
+    if (!waiting || !shown) return;
+    heading.current?.focus({ preventScroll: true });
+    if (panel.current) panel.current.scrollTop = 0;
+    send({ type: 'focused' });
+  }, [waiting, shown, aim]);
+  function select(next: { id?: string; key?: string; sky?: string }) {
+    send({ type: 'pick', ...next });
     setSheetOpen(true);
-    pending.current = true;
   }
-  /* The panel shows a selection once the camera is close enough, so focus waits for it. */
-  const pending = useRef(false);
-  const selected = selection ? `${selection.type}|${focusedId}|${focusedKey}|${focusedSky}` : '';
-  useEffect(() => { if (selected && pending.current) { pending.current = false; setPicked((count) => count + 1); } }, [selected, picked, aim]);
+  const showArtifact = (id: string) => select({ id });
+  const showRecord = (id: string, key: string) => select({ id, key });
+  const showSky = (name: string) => select({ sky: name });
 
-  const showArtifact = (id: string) => select({ id }, { at: 'artifact', id });
-  const showRecord = (id: string, key: string) => select({ id, key }, { at: 'record', id, key });
-  const showSky = (name: string) => select({ sky: name }, { at: 'sky', name });
-  function clear() { setFocusedId(''); setFocusedKey(''); setFocusedSky(''); setSheetOpen(false); }
-  function recentre() { clear(); setAim({ at: 'home' }); }
+  /* Unpinned, filtered out or gone after a refresh: what was picked may leave the map. */
+  useEffect(() => {
+    send({ type: 'drawn', ground: places.map(({ id, constellation, shape }) => ({ id, constellation, keys: shape.stars.map(({ key }) => key) })) });
+  }, [places]);
+  /* When the panel empties, the button that was pressed goes with it. The
+     keyboard then lands on what the panel says now, never on the bare page. */
+  const [emptied, setEmptied] = useState(0);
+  useEffect(() => { if (lost) { setSheetOpen(false); setEmptied((count) => count + 1); } }, [lost]);
+  useEffect(() => {
+    if (!emptied || (document.activeElement && document.activeElement !== document.body)) return;
+    heading.current?.focus({ preventScroll: true });
+    if (document.activeElement !== heading.current) panel.current?.querySelector<HTMLElement>('.noesis-territory__handle')?.focus({ preventScroll: true });
+  }, [emptied]);
+  function clear(home: boolean) { send({ type: 'cleared', home }); setSheetOpen(false); setEmptied((count) => count + 1); }
+  const recentre = () => clear(true);
 
   const nearestPlace = () => {
     const x = view.x + (free.right / 2 - width / 2) / view.zoom, y = view.y + (free.bottom / 2 - height / 2) / view.zoom;
@@ -259,7 +276,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
       .filter(({ x, y }) => Math.abs(x - middle.x) < 215 * rest.zoom && Math.abs(y - middle.y) < 235 * rest.zoom)
       .sort((a, b) => Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y))[0]?.place;
     const place = near ?? places.find(({ id }) => id === focusedId);
-    if (place && place.id !== focusedId) { setFocusedId(place.id); setFocusedKey(''); setFocusedSky(''); }
+    if (place && place.id !== focusedId) send({ type: 'passed', id: place.id });
     if (rest.zoom < levels.records * 0.72) return;
     const around = place ?? nearestPlace();
     if (!around?.shape.stars.length) return;
@@ -268,11 +285,10 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
     const inSight = ({ x, y }: { x: number; y: number }) => x > 16 && y > 16 && x < free.right - 16 && y < free.bottom - 16;
     const current = stars.find(({ key }) => key === focusedKey);
     if (!stars.some(inSight)) {
-      setAim({ at: 'record', id: around.id, key: stars[0].key });
-      setFocusedId(around.id); setFocusedKey(sheet ? stars[0].key : '');
+      send({ type: 'passed', id: around.id, key: sheet ? stars[0].key : '', aim: { at: 'record', id: around.id, key: stars[0].key } });
     } else if (boxes.page < 768 && !(current && inSight(current))) {
       // On a phone the panel is the card, so it always holds the record being passed.
-      setFocusedKey(stars[0].key);
+      send({ type: 'passed', id: around.id, key: stars[0].key });
       setSheetOpen(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -283,7 +299,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   const laidOut = rest && rest.zoom === view.zoom ? rest : view;
   const marks = useMapLabels({
     places, layout, records, view: laidOut, width, height, blocked, centre: free.right / 2, detail, near, cards: boxes.page >= 768, small: boxes.page < 768,
-    focusedId: level > 0 ? focusedId : '', focusedKey, cardHeights, fonts,
+    focusedId: level > 0 && focused ? focusedId : '', focusedKey, cardHeights, fonts,
   });
 
   function click(event: MouseEvent<HTMLDivElement>) {
@@ -308,7 +324,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
   });
 
   return (
-    <div ref={root} className={`noesis-territory noesis-artifact-map${fullScreen ? ' noesis-territory--fullscreen' : ''}`}>
+    <div ref={root} data-sheet={sheet && sheetOpen && shown ? 'open' : undefined} className={`noesis-territory noesis-artifact-map${fullScreen ? ' noesis-territory--fullscreen' : ''}`}>
       <div ref={field} className="noesis-territory__canvas noesis-artifact-map__field" role="group"
         aria-label="Artifact map. Scroll or pinch to zoom, drag to pan, or select a sky, Artifact or record."
         /* The Atlas ground: lit from the horizon up, in the same theme tones. */
@@ -317,7 +333,7 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
         {camera.view && (
           <div className="noesis-artifact-map__world" style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}>
             {seen.map((place) => (
-              <ArtifactMapFigure key={place.id} place={place} zoom={view.zoom} detail={detail} quiet={level > 0 && Boolean(focusedId) && place.id !== focusedId}
+              <ArtifactMapFigure key={place.id} place={place} zoom={view.zoom} detail={detail} quiet={level > 0 && Boolean(focused) && place.id !== focusedId}
                 selected={place.id === focusedId ? focusedKey : undefined} />
             ))}
             {detail === 0 && seen.map(({ id, x, y, shape: { ink, stars: [main] } }, index) => main && (
@@ -338,8 +354,8 @@ export function ArtifactSky({ artifacts, records, reviewMode, disabled, loading,
         recentreLabel="Recentre the Artifact map" onExport={(format) => exportArtifactMap(artifacts, format)} exportLabel="Export the Artifact map" fullScreen={fullScreen} onToggleFullScreen={onToggleFullScreen} />
       <ArtifactMapPanel panel={panel} heading={heading} selection={selection} artifacts={byId} records={records} skies={layout.map(({ name }) => name)}
         reviewMode={reviewMode} disabled={disabled} loading={loading} error={error} emptyText={emptyText} open={sheetOpen} onOpenChange={setSheetOpen}
-        onArtifact={showArtifact} onRecord={showRecord} onClear={() => { clear(); if (level > 0) setAim({ at: 'home' }); }} onNew={onNew} onEdit={onEdit} onTogglePin={onTogglePin}
-        onLoadMore={onLoadMore} onMove={onMove} onRename={(from, to) => { onRename(from, to); setFocusedSky(to); }} />
+        onArtifact={showArtifact} onRecord={showRecord} onClear={() => clear(level > 0)} onNew={onNew} onEdit={onEdit} onTogglePin={onTogglePin}
+        onLoadMore={onLoadMore} onMove={onMove} onRename={(from, to) => { onRename(from, to); send({ type: 'renamed', from, to }); }} />
     </div>
   );
 }

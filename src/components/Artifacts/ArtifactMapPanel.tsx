@@ -95,7 +95,7 @@ export function ArtifactMapPanel({
 
       {!selection && (
         <div className="noesis-territory__card">
-          <span className="noesis-territory__eyebrow">Nothing selected</span>
+          <h2 ref={heading} tabIndex={-1} className="noesis-artifact-map__nothing noesis-territory__eyebrow outline-none">Nothing selected</h2>
           {loading ? <p role="status">Loading Artifacts…</p> : artifacts.size
             ? <p>Each constellation is an Artifact. Zoom in or pick one to see its figure, then closer to read its records. Nothing here is shared until you publish it.</p>
             : emptyText ? <p>{emptyText}</p> : null}
@@ -125,6 +125,7 @@ export function ArtifactMapPanel({
           <div className="noesis-territory__card">
             {top('Artifact')}
             {title}
+            <div className="noesis-artifact-map__about grid gap-2">
             <p>{FIGURE_NAME[figure]} · {countOf(stars.length, 'record')} · {countOf(artifact.links.length, 'connection')}</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={disabled} onClick={() => onEdit(artifact.id)}><Pencil aria-hidden="true" />Edit</Button>
@@ -132,13 +133,14 @@ export function ArtifactMapPanel({
                 {artifact.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}{artifact.pinned ? 'Unpin' : 'Pin'}
               </Button>
             </div>
+            </div>
             {stars.length ? (
               <ul aria-label="Records in this Artifact">
                 {stars.map(({ key, kind }) => (
                   <li key={key}>
                     <button type="button" className={itemClass} onClick={() => onRecord(artifact.id, key)}>
                       <span className="shrink-0" style={{ color: 'var(--sky-ink)' }}><ArtifactRecordIcon kind={kind} /></span>
-                      <span className="min-w-0 flex-1 leading-snug">{recordTitle(records, key, kind)}
+                      <span className="min-w-0 flex-1 leading-snug"><span className="noesis-artifact-map__record">{recordTitle(records, key, kind)}</span>
                         <span className="block text-xs text-muted-foreground"><span className="sr-only">{artifactRecordKind[kind]}, </span>{FIGURE_PART_NAMES[figure][kind]}</span></span>
                     </button>
                   </li>
