@@ -8,17 +8,23 @@ import { artifactRecordKey, type Artifact, type ArtifactSource } from '@/lib/art
 
 type Connected = Pick<Artifact, 'id' | 'title'> & Partial<Pick<Artifact, 'links'>>;
 
-export function ArtifactConnections({ artifacts, records, disabled, onOpen }: {
+export function ArtifactConnections({ artifacts, records, disabled, failed, more, onOpen }: {
   artifacts: readonly Connected[];
   /** Keyed by record key; the page renders only once these lists have loaded. */
   records: ReadonlyMap<string, ArtifactSource>;
   disabled?: boolean;
+  /** The list did not load, so an empty one says nothing about the person's connections. */
+  failed?: boolean;
+  /** Some Artifacts are not loaded yet. */
+  more?: boolean;
   onOpen: (id: string) => void;
 }) {
   const connections = artifacts.flatMap((artifact) => (artifact.links ?? []).map((link) => ({
     artifact, link, broken: !records.has(link.from) || !records.has(link.to),
   }))).sort((a, b) => Number(b.broken) - Number(a.broken));
   if (!connections.length) {
+    if (failed) return null;
+    if (more) return <p className="text-sm text-muted-foreground">No connections in the Artifacts loaded so far. Load more to see the rest.</p>;
     return <p className="text-sm text-muted-foreground">No connections yet. Open an Artifact, connect two records and say why.</p>;
   }
   const title = (key: string) => records.get(key)?.title || 'Missing record';

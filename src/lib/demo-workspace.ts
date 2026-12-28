@@ -1572,46 +1572,131 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
   thinkingMetrics.positionsStressTested = thinkingEvents.filter((item) => item.eventType === 'stress_test_answered' || item.eventType === 'stress_test_generated').length;
   thinkingMetrics.lastComputedAt = iso(26);
 
-  // Three Artifacts, so the sky is not an empty room in the demo workspace.
-  // Every node points at a record that exists above; the sigils are struck
-  // from those records, not drawn by hand.
+  // Six Artifacts: every figure, from three records to the full twenty-four.
+  // Each points at records that exist above, except one Concept in "Before I
+  // was certain", which shows what an Artifact does when a record is deleted.
+  type DemoRecord = Artifact['nodes'][number]['record'];
+  const demoArtifact = (id: string, title: string, created: number, updated: number, look: Artifact['look'], records: DemoRecord[], links: [from: string, to: string, why: string][]): Artifact => {
+    const keys = new Map(records.map((record) => [record.id, artifactRecordKey(record)]));
+    return {
+      id, title, look: { ...look, ...(look?.mainStar ? { mainStar: keys.get(look.mainStar) } : {}) },
+      nodes: records.map((record) => ({ record, position: { x: 50, y: 50 } })),
+      links: links.map(([from, to, explanation], index) => ({ id: `${id}_l${index + 1}`, from: keys.get(from)!, to: keys.get(to)!, explanation })),
+      dateCreated: iso(created), dateUpdated: iso(updated),
+    };
+  };
   const artifacts: Artifact[] = [
-    {
-      id: 'art_action_first', title: 'Action before explanation',
-      nodes: [
-        { record: { type: 'position', id: 'v_identity_action' }, position: { x: 50, y: 14 } },
-        { record: { type: 'concept', id: 'c_identity' }, position: { x: 18, y: 54 } },
-        { record: { type: 'inquiry', id: 'q_narrative_distort' }, position: { x: 82, y: 54 } },
-        { record: { type: 'practice', id: 'p_failure_log' }, position: { x: 50, y: 86 } },
-      ],
-      links: [
-        { id: 'l_af_1', from: artifactRecordKey({ type: 'position', id: 'v_identity_action' }), to: artifactRecordKey({ type: 'concept', id: 'c_identity' }), explanation: 'The claim is about what this concept rests on.' },
-        { id: 'l_af_2', from: artifactRecordKey({ type: 'inquiry', id: 'q_narrative_distort' }), to: artifactRecordKey({ type: 'position', id: 'v_identity_action' }), explanation: 'The open question is the strongest case against the claim.' },
-      ],
-      dateCreated: iso(18), dateUpdated: iso(24),
-    },
-    {
-      id: 'art_attention_discipline', title: 'What attention costs',
-      nodes: [
-        { record: { type: 'concept', id: 'c_attention' }, position: { x: 30, y: 26 } },
-        { record: { type: 'practice', id: 'p_attention_fast' }, position: { x: 72, y: 38 } },
-        { record: { type: 'practice', id: 'p_deep_reading_block' }, position: { x: 50, y: 76 } },
-      ],
-      links: [
-        { id: 'l_ad_1', from: artifactRecordKey({ type: 'concept', id: 'c_attention' }), to: artifactRecordKey({ type: 'practice', id: 'p_attention_fast' }), explanation: 'The practice is where the concept gets tested.' },
-      ],
-      dateCreated: iso(20), dateUpdated: iso(25),
-    },
-    {
-      id: 'art_held_lightly', title: 'Held lightly',
-      nodes: [
-        { record: { type: 'practice', id: 'p_belief_challenge' }, position: { x: 26, y: 30 } },
-        { record: { type: 'practice', id: 'p_community_feedback' }, position: { x: 74, y: 30 } },
-        { record: { type: 'practice', id: 'p_solitude_walk' }, position: { x: 50, y: 74 } },
-      ],
-      links: [],
-      dateCreated: iso(22), dateUpdated: iso(26),
-    },
+    demoArtifact('art_action_first', 'Action before explanation', 18, 24, { figure: 'key' }, [
+      { type: 'position', id: 'v_identity_action' },
+      { type: 'concept', id: 'c_identity' },
+      { type: 'inquiry', id: 'q_narrative_distort' },
+      { type: 'practice', id: 'p_failure_log' },
+      { type: 'concept', id: 'c_practice' },
+      { type: 'position', id: 'v_practice_before_claim' },
+      { type: 'position', id: 'v_repetition_identity' },
+      { type: 'work', id: 'd_identity_essay' },
+      { type: 'concept', id: 'c_habit' },
+      { type: 'source', id: 'm_atomic_habits' },
+      { type: 'annotation', id: 'a24', annotationSourceId: 'm_kierkegaard' },
+    ], [
+      ['v_identity_action', 'c_identity', 'The claim is about what this concept rests on.'],
+      ['q_narrative_distort', 'v_identity_action', 'The open question is the strongest case against the claim.'],
+      ['v_repetition_identity', 'c_habit', 'Habit is how the repetition gets its grip.'],
+      ['d_identity_essay', 'v_identity_action', 'The essay is where the claim has to hold for a whole argument.'],
+      ['p_failure_log', 'v_identity_action', 'Each entry shows what I do when the story and the act disagree.'],
+    ]),
+    demoArtifact('art_attention_discipline', 'What attention costs', 20, 25, { figure: 'owl', ink: 'ice', mainStar: 'v_attention_rule' }, [
+      { type: 'concept', id: 'c_attention' },
+      { type: 'concept', id: 'c_discipline' },
+      { type: 'position', id: 'v_attention_rule' },
+      { type: 'practice', id: 'p_attention_fast' },
+      { type: 'practice', id: 'p_deep_reading_block' },
+      { type: 'concept', id: 'c_perception' },
+      { type: 'concept', id: 'c_habit' },
+      { type: 'concept', id: 'c_technology' },
+      { type: 'concept', id: 'c_freedom' },
+      { type: 'concept', id: 'c_agency' },
+      { type: 'inquiry', id: 'q_discipline_without_meaning' },
+      { type: 'inquiry', id: 'q_ordinary_meaning' },
+      { type: 'position', id: 'v_technology_trains_self' },
+      { type: 'position', id: 'v_character_in_motion' },
+      { type: 'position', id: 'v_comfort_reality' },
+      { type: 'practice', id: 'p_quiet_mornings' },
+      { type: 'source', id: 'm_deep_work' },
+      { type: 'source', id: 'm_podcast_huberman' },
+      { type: 'source', id: 'm_postman' },
+      { type: 'work', id: 'd_attention_map' },
+      { type: 'work', id: 'd_field_notes' },
+      { type: 'annotation', id: 'a29', annotationSourceId: 'm_deep_work' },
+      { type: 'concept', id: 'c_meaning' },
+      { type: 'concept', id: 'c_desire' },
+    ], [
+      ['c_attention', 'p_attention_fast', 'The practice is where the concept gets tested.'],
+      ['v_attention_rule', 'c_attention', 'Left open, attention is spent before I choose what to spend it on.'],
+      ['v_attention_rule', 'p_quiet_mornings', 'The first hour is the easiest one to protect.'],
+      ['v_attention_rule', 'q_discipline_without_meaning', 'If the rule outlives its reason, it is only control.'],
+      ['m_deep_work', 'p_deep_reading_block', 'The hour is taken straight from this book.'],
+      ['c_technology', 'v_technology_trains_self', 'A tool is a teacher I did not choose.'],
+      ['c_desire', 'q_ordinary_meaning', 'I want the dramatic thing, then wonder why the ordinary one feels thin.'],
+      ['d_field_notes', 'p_attention_fast', 'Three mornings of notes on where the fast broke down.'],
+    ]),
+    demoArtifact('art_held_lightly', 'Held lightly', 22, 26, { figure: 'ship', ink: 'ember' }, [
+      { type: 'practice', id: 'p_belief_challenge' },
+      { type: 'practice', id: 'p_community_feedback' },
+      { type: 'practice', id: 'p_solitude_walk' },
+      { type: 'position', id: 'v_worldview_editable' },
+      { type: 'concept', id: 'c_truth' },
+      { type: 'concept', id: 'c_humility' },
+      { type: 'concept', id: 'c_community' },
+      { type: 'concept', id: 'c_wisdom' },
+      { type: 'inquiry', id: 'q_belief_worth_keeping' },
+      { type: 'source', id: 'm_camus' },
+      { type: 'source', id: 'm_nietzsche' },
+      { type: 'work', id: 'd_belief_biography' },
+      { type: 'position', id: 'v_community_honesty' },
+      { type: 'practice', id: 'p_desire_journal' },
+      { type: 'annotation', id: 'a25', annotationSourceId: 'm_camus' },
+    ], [
+      ['v_worldview_editable', 'p_belief_challenge', 'A view I never test is one I have stopped holding and started guarding.'],
+      ['p_community_feedback', 'v_community_honesty', 'I only find out whether this is true by asking them.'],
+      ['q_belief_worth_keeping', 'v_worldview_editable', 'Editable cannot mean disposable, and this is where I work out why.'],
+      ['d_belief_biography', 'q_belief_worth_keeping', 'A belief with a history shows what it has already survived.'],
+      ['c_humility', 'c_truth', 'Being ready to be wrong is how I stay near it.'],
+    ]),
+    demoArtifact('art_first_crossing', 'Before I was certain', 16, 21, { figure: 'ship', ink: 'ice' }, [
+      { type: 'position', id: 'v_responsibility_uncertainty' },
+      { type: 'concept', id: 'c_responsibility' },
+      { type: 'concept', id: 'c_missing_courage' },
+      { type: 'practice', id: 'p_responsibility_block' },
+      { type: 'source', id: 'm_article_meaning' },
+      { type: 'work', id: 'd_responsibility_without_certainty' },
+      { type: 'inquiry', id: 'q_responsibility_before_certainty' },
+    ], [
+      ['v_responsibility_uncertainty', 'q_responsibility_before_certainty', 'The Position is my answer so far, and the question keeps it honest.'],
+      ['c_responsibility', 'p_responsibility_block', 'Once a week I name one thing I carried and one I put down.'],
+      ['c_missing_courage', 'v_responsibility_uncertainty', 'Acting before I am sure takes nerve before it takes reasons.'],
+    ]),
+    demoArtifact('art_small_doubts', 'Three small doubts', 14, 19, { figure: 'key', ink: 'wine' }, [
+      { type: 'inquiry', id: 'q_solitude_bias' },
+      { type: 'concept', id: 'c_solitude' },
+      { type: 'position', id: 'v_solitude_isolation' },
+    ], [
+      ['q_solitude_bias', 'v_solitude_isolation', 'Where does the one turn into the other?'],
+    ]),
+    demoArtifact('art_care_attention', 'Care is a kind of looking', 12, 17, { figure: 'owl', ink: 'wine' }, [
+      { type: 'concept', id: 'c_care' },
+      { type: 'concept', id: 'c_perception' },
+      { type: 'source', id: 'm_hooks' },
+      { type: 'annotation', id: 'a35', annotationSourceId: 'm_hooks' },
+      { type: 'inquiry', id: 'q_honest_community' },
+      { type: 'concept', id: 'c_community' },
+      { type: 'concept', id: 'c_virtue' },
+      { type: 'source', id: 'm_ethics' },
+    ], [
+      ['c_care', 'a35', 'This line is where the concept started for me.'],
+      ['c_care', 'c_perception', 'I cannot care for what I have not looked at properly.'],
+      ['m_ethics', 'c_virtue', 'Aristotle makes character something you practise with other people.'],
+    ]),
   ];
 
   return {

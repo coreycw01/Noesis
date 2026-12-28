@@ -1,16 +1,37 @@
 'use client';
 
-import { Plus } from 'lucide-react';
-import { ArtifactPin } from '@/components/Artifacts/ArtifactPlate';
+import { Pin, Plus } from 'lucide-react';
+import { ArtifactFigure } from '@/components/Artifacts/ArtifactFigure';
 import { Button } from '@/components/ui/button';
-import type { ArtifactSigil as Sigil } from '@/lib/artifact-sigil';
-import type { Artifact } from '@/lib/artifacts';
+import { FIGURE_REACH } from '@/lib/artifact-map-fit';
+import { artifactTitle, countOf, type MapArtifact } from '@/lib/artifact-map-records';
+
+/* One Artifact as an object on the shelf: its figure, its name, and a pin. */
+function ShelfArtifact({ artifact, disabled, onOpen, onTogglePin }: {
+  artifact: MapArtifact; disabled?: boolean; onOpen: () => void; onTogglePin: () => void;
+}) {
+  const title = artifactTitle(artifact);
+  return (
+    <div className="noesis-artifact-shelf" data-pinned={artifact.pinned ? 'true' : undefined} style={{ ['--ink' as string]: artifact.shape.ink }}>
+      <button type="button" className="noesis-artifact-shelf__open" disabled={disabled} onClick={onOpen}>
+        <svg viewBox={`${-FIGURE_REACH} ${-FIGURE_REACH} ${FIGURE_REACH * 2} ${FIGURE_REACH * 2}`} aria-hidden="true">
+          <ArtifactFigure shape={{ ...artifact.shape, ink: 'currentColor' }} weight={1.3} />
+        </svg>
+        <strong>{title}</strong>
+        <small>{countOf(artifact.shape.stars.length, 'record')}</small>
+      </button>
+      <Button type="button" variant="ghost" size="sm" className="absolute right-2 top-2" aria-pressed={artifact.pinned}
+        aria-label={`Pin ${title}`} onClick={onTogglePin}><Pin aria-hidden="true" className={artifact.pinned ? 'fill-current' : undefined} />{artifact.pinned ? 'Pinned' : 'Pin'}</Button>
+    </div>
+  );
+}
 
 /* The shelf: the Artifacts as a list, where they can be pinned. */
-export function ArtifactShelf({ artifacts, pins, disabled, onNew, onOpen, onTogglePin }: {
-  artifacts: readonly (Pick<Artifact, 'id' | 'title' | 'dateUpdated'> & { sigil: Sigil })[];
-  pins: readonly string[];
+export function ArtifactShelf({ artifacts, disabled, failed, onNew, onOpen, onTogglePin }: {
+  artifacts: readonly MapArtifact[];
   disabled?: boolean;
+  /** The list did not load, so an empty one says nothing about the person's Artifacts. */
+  failed?: boolean;
   onNew: () => void;
   onOpen: (id: string) => void;
   onTogglePin: (id: string) => void;
@@ -22,12 +43,11 @@ export function ArtifactShelf({ artifacts, pins, disabled, onNew, onOpen, onTogg
         <ul aria-label="Saved Artifacts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {artifacts.map((artifact) => (
             <li key={artifact.id} className="min-w-0">
-              <ArtifactPin artifact={artifact} disabled={disabled} pinned={pins.includes(artifact.id)} sigil={artifact.sigil}
-                onOpen={() => onOpen(artifact.id)} onTogglePin={() => onTogglePin(artifact.id)} />
+              <ShelfArtifact artifact={artifact} disabled={disabled} onOpen={() => onOpen(artifact.id)} onTogglePin={() => onTogglePin(artifact.id)} />
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-muted-foreground">No Artifacts yet.</p>}
+      ) : !failed && <p className="text-sm text-muted-foreground">No Artifacts yet.</p>}
     </div>
   );
 }

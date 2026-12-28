@@ -24,8 +24,8 @@ function NameForm({ initial = '', label, action, onSubmit }: {
 export function SkyRename({ name, onRename }: { name: string; onRename: (to: string) => void }) {
   const [naming, setNaming] = useState(false);
   return naming
-    ? <NameForm initial={name} label="New name for the sky" action="Rename" onSubmit={(to) => { setNaming(false); if (to) onRename(to); }} />
-    : <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setNaming(true)}>Rename sky</Button>;
+    ? <NameForm initial={name} label={`New name for ${name}`} action="Rename" onSubmit={(to) => { setNaming(false); if (to) onRename(to); }} />
+    : <Button variant="outline" size="sm" className="justify-self-start" aria-label={`Rename sky ${name}`} onClick={() => setNaming(true)}>Rename sky</Button>;
 }
 
 export function SkyMove({ sky, skies, label, onMove }: {
@@ -45,9 +45,11 @@ export function SkyMove({ sky, skies, label, onMove }: {
   );
 }
 
-export function ArtifactSkies({ artifacts, disabled, onOpen, onMove, onRename }: {
+export function ArtifactSkies({ artifacts, disabled, failed, onOpen, onMove, onRename }: {
   artifacts: readonly { id: string; title: string; sky: string }[];
   disabled?: boolean;
+  /** The list did not load, so an empty one says nothing about the person's Artifacts. */
+  failed?: boolean;
   onOpen: (id: string) => void;
   onMove: (id: string, sky: string) => void;
   onRename: (from: string, to: string) => void;
@@ -55,7 +57,7 @@ export function ArtifactSkies({ artifacts, disabled, onOpen, onMove, onRename }:
   const groups = new Map<string, typeof artifacts[number][]>();
   artifacts.forEach((artifact) => groups.set(artifact.sky, [...groups.get(artifact.sky) || [], artifact]));
   const skies = [...groups.keys()].sort((a, b) => a.localeCompare(b));
-  if (!skies.length) return <p className="text-sm text-muted-foreground">No skies yet. They appear once you have an Artifact.</p>;
+  if (!skies.length) return failed ? null : <p className="text-sm text-muted-foreground">No skies yet. They appear once you have an Artifact.</p>;
   return (
     <ul aria-label="Skies" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {skies.map((sky) => (
