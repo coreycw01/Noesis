@@ -47,7 +47,8 @@ export function boundedNestedWorkRevisions(entries: DraftRevision[]) {
 }
 
 export function boundedPositionVersionHistory(entries: VaultVersion[]) {
-  return newestFirst(entries, (entry) => entry.date).slice(0, MAX_POSITION_VERSION_HISTORY).reverse();
+  // Reversed going in as well as coming out, so entries from the same day keep the order they were made in.
+  return newestFirst([...entries].reverse(), (entry) => entry.date).slice(0, MAX_POSITION_VERSION_HISTORY).reverse();
 }
 
 export function conceptIdsForLabels(labels: string[] | undefined, concepts: Concept[]) {

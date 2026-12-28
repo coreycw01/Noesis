@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import type { FusePage } from '@/components/Exercises/FuseSheet';
+import type { SievePage } from '@/components/Exercises/SieveSheet';
+import type { ScalePage } from '@/components/Exercises/ScaleSheet';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import type { PraxisMethod } from '@/components/Practices/PraxisMethodPicker';
 import { PracticesWorkspace } from '@/components/Practices/PracticesWorkspace';
@@ -8,7 +12,18 @@ import { practicePraxisMethod } from '@/lib/practice-state';
 import type { AiSettings, Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
+const ExperimentSieve = dynamic(() => import('@/components/Exercises/SieveSheet').then((module) => module.ExperimentSieve), { ssr: false });
+const PracticeLoop = dynamic(() => import('@/components/Exercises/LoopSheet').then((module) => module.PracticeLoop), { ssr: false });
+const PlanFuse = dynamic(() => import('@/components/Exercises/FuseSheet').then((module) => module.PlanFuse), { ssr: false });
+const CommitmentScale = dynamic(() => import('@/components/Exercises/ScaleSheet').then((module) => module.CommitmentScale), { ssr: false });
+
 export interface PracticesRoutePageProps {
+  /** What the Sieve needs to open on an Experiment, and the Loop on a Practice. */
+  sieve?: SievePage;
+  /** What the Fuse Box needs to open on a Practice or an Experiment. */
+  fuse?: FusePage;
+  /** What the Scale needs to open on a Commitment. */
+  scale?: ScalePage;
   aiSettings: AiSettings;
   renderCommitments: (pick: (method: 'practices' | 'experiments') => void) => ReactNode;
   practices: Practice[];
@@ -31,6 +46,9 @@ export interface PracticesRoutePageProps {
 }
 
 export function PracticesRoutePage({
+  sieve,
+  fuse,
+  scale,
   aiSettings,
   renderCommitments,
   practices,
@@ -69,6 +87,10 @@ export function PracticesRoutePage({
   if (active === 'commitments') return <>{renderCommitments(setMethod)}</>;
   return (
     <PracticesWorkspace
+      loopDoor={sieve && ((id) => <PracticeLoop key={id} page={sieve} practiceId={id} />)}
+      sieveDoor={sieve && ((id) => <ExperimentSieve key={id} page={sieve} practiceId={id} />)}
+      fuseDoor={fuse && ((id) => <PlanFuse key={`fuse:${id}`} page={fuse} about={`practice:${id}`} />)}
+      scaleDoor={scale && ((id) => <CommitmentScale key={`scale-${id}`} page={scale} type="practice" id={id} />)}
       labTool={active}
       onPickMethod={next => { setMethod(next); if (focusedPracticeId) onNavigate('labs'); }}
       aiSettings={aiSettings}

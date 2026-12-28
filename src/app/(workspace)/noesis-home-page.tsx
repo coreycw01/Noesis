@@ -119,7 +119,7 @@ import {
   type NoesisView,
 } from '@/lib/noesis-routes';
 import { annotationGameCards, annotationGameLinkId, prepareAnnotationGameMove, type AnnotationGameApproval } from '@/lib/annotation-game';
-import { appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
+import { fillBlank, withInterpretation, appendExistingConceptTag, buildFieldGameCards, fieldGameBaseline, isTagGame, prepareBoundaryGame, type FieldGameApproval } from '@/lib/field-games';
 import { commitWorkspaceMutation, WorkspaceRecordChangedError } from '@/lib/workspace-mutations';
 import { WorkspaceOfflineError } from '@/lib/workspace-connectivity';
 import { atlasNodePositionPatch, writeAtlasNodePosition, type AtlasNodePosition } from '@/lib/atlas-node-position';
@@ -3185,6 +3185,10 @@ export function ReadexWorkspace({
       const source = current.media.find(item => item.id === card.sourceId);
       const annotation = source?.annotations?.find(item => item.id === card.id);
       if (!source || !annotation) throw new Error('This annotation is no longer available.');
+      if (approval.interpretation) {
+        await commitAnnotationEdit(source, annotation, withInterpretation(annotation, approval));
+        return;
+      }
       const conceptTags = target ? appendExistingConceptTag(annotation.conceptTags, target) : null;
       if (approval.game === 'savedReason' ? !text || text === annotation.savedReason?.trim() : !conceptTags) throw new Error('Choose a new change to save.');
       const next = approval.game === 'savedReason' ? { ...annotation, savedReason: text } : {
@@ -3208,6 +3212,12 @@ export function ReadexWorkspace({
       const patch = prepareBoundaryGame(concept, approval, target);
       if (!patch) throw new Error('That boundary is already recorded. Try a different case.');
       await save(doc(refs.concepts, card.id), patch);
+      return;
+    }
+    if (approval.game === 'reconsider' && approval.blank) {
+      const position = current.vault.find(item => item.id === card.id);
+      if (!position) throw new Error('This Position is no longer available.');
+      await save(doc(refs.vault, card.id), fillBlank(position, approval.blank, text));
       return;
     }
     if (approval.game === 'reconsider' || approval.game === 'alternative') {

@@ -7,7 +7,18 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceTabs } from '@/components/shared/WorkspaceTabs';
 import { ExerciseGame, QUICK_EXERCISES, type QuickExerciseId } from '@/components/Exercises/ExerciseGames';
 import { FieldGameRound } from '@/components/Exercises/FieldGameRound';
-import { FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
+import { changeMindApproval, FIELD_GAMES, type FieldGame, type FieldGameApproval } from '@/lib/field-games';
+import { CrucibleBoard } from '@/components/Exercises/CrucibleBoard';
+import { CaliperSheet } from '@/components/Exercises/CaliperSheet';
+import { ChairsSheet } from '@/components/Exercises/ChairsSheet';
+import { LoopSheet } from '@/components/Exercises/LoopSheet';
+import { FuseSheet } from '@/components/Exercises/FuseSheet';
+import { SieveSheet } from '@/components/Exercises/SieveSheet';
+import { BridgeSheet, type BridgePage } from '@/components/Exercises/BridgeSheet';
+import { ScaleSheet } from '@/components/Exercises/ScaleSheet';
+import { LadderSheet } from '@/components/Exercises/LadderSheet';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { pieceRecords } from '@/lib/record-pieces';
 import { ANNOTATION_GAME_TITLE, AnnotationGame } from '@/components/Exercises/AnnotationGame';
 import { ThinkingRoomFrame, type RoomLocalLine } from '@/components/Exercises/ThinkingRoomFrame';
 import { RoomLinesToMove } from '@/components/Exercises/RoomLinesToMove';
@@ -21,7 +32,7 @@ import { Panel } from '@/components/ui/panel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
+import type { AiSettings, Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import {
   buildThoughtGames,
@@ -113,7 +124,7 @@ function ExerciseChoice({ id, title, hint, icon: Icon, onChoose }: { id: string;
   );
 }
 
-export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, saveAnnotationGameApproval, saveFieldGameApproval }: {
+export function ExercisesTable({ uid, offline, concepts, inquiries, positions, media, practices, links, drafts, aiSettings, reviewMode, saveAnnotationGameApproval, saveFieldGameApproval, updateInquiry, updatePosition, updateConcept, updateWork, createLink, commitments }: {
   uid: string;
   offline: boolean;
   concepts: Concept[];
@@ -123,8 +134,16 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   practices: Practice[];
   links: PhilosophicalLink[];
   drafts: Draft[];
+  aiSettings?: AiSettings;
+  reviewMode: boolean;
   saveAnnotationGameApproval: (approval: AnnotationGameApproval) => Promise<void>;
   saveFieldGameApproval: (approval: FieldGameApproval) => Promise<void>;
+  updateConcept: (concept: Concept) => void | Promise<void>;
+  updatePosition: React.ComponentProps<typeof SieveSheet>['onUpdatePosition'];
+  commitments?: React.ComponentProps<typeof ScaleSheet>['commitments'];
+  updateInquiry: React.ComponentProps<typeof ChairsSheet>['onUpdateInquiry'];
+  updateWork: BridgePage['onUpdateWork'];
+  createLink: BridgePage['onCreateLink'];
 }) {
   const dayKey = thoughtGameDayKey();
   const room = useRoomFindings(uid, offline);
@@ -140,6 +159,16 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
   const [shelf, setShelf] = useState<'games' | 'rounds'>('games');
   // The room is the way in. Its desk drawers hold your records: the games made from what you saved.
   const [place, setPlace] = useState<'room' | 'records'>('room');
+  const [ladderOpen, setLadderOpen] = useState(false);
+  const [caliperOpen, setCaliperOpen] = useState(false);
+  const [chairsOpen, setChairsOpen] = useState(false);
+  const [sieveOpen, setSieveOpen] = useState(false);
+  const [loopOpen, setLoopOpen] = useState(false);
+  const [fuseOpen, setFuseOpen] = useState(false);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
+  const [scaleOpen, setScaleOpen] = useState(false);
+  const [crucibleOpen, setCrucibleOpen] = useState(false);
+  const crucibleRecords = useMemo(() => pieceRecords({ positions, inquiries, media, concepts, practices, works: drafts }), [positions, inquiries, media, concepts, practices, drafts]);
   const backToRoom = <div><Button variant="outline" className="min-h-11" onClick={() => setPlace('room')}><ArrowLeft className="size-4" aria-hidden="true" /> Back to the room</Button></div>;
   const [gameType, setGameType] = useState<ThoughtGameType | null>(null);
   const [kind, setKind] = useState<ThoughtGameKind | null>(null);
@@ -316,7 +345,35 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
           ) : <p className="text-sm text-muted-foreground">{gameType === 'definition' ? 'Save a concept definition to play.' : gameType === 'position' ? 'No cards are ready for this round.' : 'Add a source and its main idea to unlock source recall.'}</p>}
         </Panel>
       </div> : !subject && place === 'room' ? <div className="grid gap-3">
-        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        <ThinkingRoomFrame onOpenRecords={() => setPlace('records')} onOpenCrucible={() => setCrucibleOpen(true)} onOpenLadder={() => setLadderOpen(true)} onOpenCaliper={() => setCaliperOpen(true)} onOpenChairs={() => setChairsOpen(true)} onOpenSieve={() => setSieveOpen(true)} onOpenLoop={() => setLoopOpen(true)} onOpenFuse={() => setFuseOpen(true)} onOpenBridge={() => setBridgeOpen(true)} onOpenScale={() => setScaleOpen(true)} findings={room.loading ? undefined : room.findings} onKeep={room.keep} onLocalLines={setLocalLines} />
+        {bridgeOpen && <BridgeSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} links={links} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateInquiry={updateInquiry} onUpdateWork={updateWork} onCreateLink={createLink}
+          onClose={() => setBridgeOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {loopOpen && <LoopSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode}
+          onClose={() => setLoopOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {fuseOpen && <FuseSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode}
+          onClose={() => setFuseOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {sieveOpen && <SieveSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onUpdatePosition={updatePosition}
+          onClose={() => setSieveOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {scaleOpen && <ScaleSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} commitments={commitments} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateInquiry={updateInquiry}
+          onClose={() => setScaleOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {chairsOpen && <ChairsSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateInquiry={updateInquiry}
+          onClose={() => setChairsOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {caliperOpen && <CaliperSheet room={room} workspace={{ positions, inquiries, media, practices, works: drafts }} concepts={concepts} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateConcept={updateConcept}
+          onClose={() => setCaliperOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        {ladderOpen && <LadderSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onApprove={saveFieldGameApproval}
+          onClose={() => setLadderOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
+        <Dialog open={crucibleOpen} onOpenChange={setCrucibleOpen}>
+          <DialogContent className="noesis-forge-sheet max-w-5xl" onCloseAutoFocus={(event) => { event.preventDefault(); document.querySelector<HTMLElement>('.noesis-room-frame__view')?.focus(); }}>
+            <DialogHeader>
+              <DialogTitle className="font-headline text-2xl">The crucible</DialogTitle>
+              <DialogDescription>What would make you revise this?</DialogDescription>
+            </DialogHeader>
+            <CrucibleBoard records={crucibleRecords} findings={room.findings} findingsLoading={room.loading} onKeep={room.keep}
+              onSavePosition={(id, text, blank) => saveFieldGameApproval(changeMindApproval(positions, id, text, blank))}
+              criterionFor={id => positions.find(item => item.id === id)?.falsification} aiSettings={aiSettings} reviewMode={reviewMode}
+              storageKey={workspacePreferenceKey(workspaceKey, 'crucible-round:room')} />
+          </DialogContent>
+        </Dialog>
       </div> : !subject ? <div className="grid gap-3">
         {backToRoom}
         <RoomLinesToMove lines={localLines} findings={room.findings} onKeep={room.keep} />

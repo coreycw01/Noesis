@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
+import { boundedPositionVersionHistory,
   MAX_AI_REVIEW_HISTORY,
   MAX_NESTED_ANNOTATIONS,
   appendAiReviewHistory,
@@ -138,4 +138,12 @@ test('equivalent tags share one placeholder and resolve to an explicit concept f
   ] as Parameters<typeof ensureConceptTerms>[0];
   assert.deepEqual(ensureConceptTerms(concepts, ['self-rule']), []);
   assert.deepEqual(conceptIdsForLabels(['Self-rule'], concepts), ['existing']);
+});
+
+test('Position history keeps same-day entries in the order they were made, however often it is saved', () => {
+  const entry = (date: string, description: string) => ({ date, description });
+  const history = [entry('2026-01-01', 'a'), entry('2026-01-02', 'b'), entry('2026-01-02', 'c'), entry('2026-01-02', 'd')];
+  const once = boundedPositionVersionHistory(history);
+  assert.equal(once.map((item) => item.description).join(''), 'abcd');
+  assert.equal(boundedPositionVersionHistory(once).map((item) => item.description).join(''), 'abcd');
 });

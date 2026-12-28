@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Panel } from '@/components/ui/panel';
 import { IconButton } from '@/components/ui/button';
 import { X } from 'lucide-react';
-import { ROOM_FINDING_KIND_LABELS, type RoomFinding } from '@/lib/room-findings';
+import { KEPT_AGAIN, ROOM_FINDING_KIND_LABELS, type RoomFinding } from '@/lib/room-findings';
 
 /**
  * What you kept. One shelf for every finding the Thinking Room produced,
@@ -32,7 +32,7 @@ export function KeptFindings({ findings, loading, error, onLetGo }: {
   return <Panel title="What you kept" headingLevel="h2">
     {failed && <p role="alert" className="pb-2 text-sm text-destructive">{failed}</p>}
     <ul className="noesis-kept">
-      {findings.map((finding) => <li key={finding.id} className="noesis-kept__item" data-kind={finding.kind}>
+      {findings.filter((finding) => !(finding.answers && finding.text.startsWith(KEPT_AGAIN))).map((finding) => <li key={finding.id} className="noesis-kept__item" data-kind={finding.kind}>
         <div className="min-w-0 flex-1">
           <p className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
             {ROOM_FINDING_KIND_LABELS[finding.kind]}{finding.anchor ? ` · ${finding.anchor}` : ''}

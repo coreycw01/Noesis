@@ -1,6 +1,8 @@
 "use client";
 
+import dynamic from 'next/dynamic';
 import { BeliefVault } from '@/components/Vault/BeliefVault';
+import type { SievePage } from '@/components/Exercises/SieveSheet';
 import type {
   BeliefProfile,
   AiSettings,
@@ -16,7 +18,11 @@ import type {
 } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
 
+const PositionSieve = dynamic(() => import('@/components/Exercises/SieveSheet').then((module) => module.PositionSieve), { ssr: false });
+
 export interface PositionsRoutePageProps {
+  /** What the Sieve needs to open on a Position. */
+  sieve?: SievePage;
   aiSettings: AiSettings;
   entries: VaultEntry[];
   media: Media[];
@@ -50,6 +56,7 @@ export interface PositionsRoutePageProps {
 }
 
 export function PositionsRoutePage({
+  sieve,
   aiSettings,
   entries,
   media,
@@ -77,6 +84,7 @@ export function PositionsRoutePage({
 }: PositionsRoutePageProps) {
   return (
     <BeliefVault
+      sieveDoor={sieve && ((id) => <PositionSieve key={id} page={sieve} positionId={id} />)}
       aiSettings={aiSettings}
       entries={entries}
       media={media}
