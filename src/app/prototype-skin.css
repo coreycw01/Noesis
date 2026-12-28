@@ -1142,7 +1142,7 @@ button.noesis-today-focus:hover, button.noesis-today-focus:focus-visible {
 }
 
 /* The search results drop out of the header over the map, so the header sits above it. */
-.noesis-page-header[data-noesis-route="artifacts"] { z-index: 1; }
+.noesis-page-header:is([data-noesis-route="atlas"], [data-noesis-route="artifacts"]) { z-index: 1; }
 /* The sky's inks. At night they are the ones the figures were drawn in; on the
    day ground the same marks take the page's own ink so they stay legible. */
 .noesis-artifact-map { --sky-ink: #e9ddc5; --sky-ink-lit: #f3e3bd; --sky-muted: #9aa3bd; --sky-line: #cdd6f4; --sky-halo: #0a0e17; --sky-label: #0a0e17e6; }
