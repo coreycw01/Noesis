@@ -11,6 +11,7 @@ import { ArtifactRecordPicker, type PickerRecord } from '@/components/Artifacts/
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BEFORE_LEAVING_EVENT, type LeaveRequest } from '@/lib/leave-guard';
 import { CLEARED_LOOK, changeArtifactLook, describeFigure, oneFigure, oneFigurePart, openArtifactDraft, savedNote, type ConnectionDraft } from '@/lib/artifact-editing';
 import { countOf, figureOf, recordTitle } from '@/lib/artifact-map-records';
 import {
@@ -85,14 +86,15 @@ export function ArtifactEditor({ initial, records, names, reviewMode, onBack, on
     if (!unsaved) return;
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     const beforeNavigation = (event: Event) => {
-      const { waitUntil } = (event as CustomEvent<{ waitUntil: (answer: Promise<boolean>) => void }>).detail;
-      waitUntil(new Promise((resolve) => ask({ ...LEAVE, onYes: () => resolve(true), onNo: () => resolve(false) })));
+      const { waitUntil, ready } = (event as CustomEvent<LeaveRequest>).detail;
+      // After Back or Forward, the address must be the editor's again before the question shows.
+      waitUntil(ready.then(() => new Promise((resolve) => ask({ ...LEAVE, onYes: () => resolve(true), onNo: () => resolve(false) }))));
     };
     window.addEventListener('beforeunload', beforeUnload);
-    window.addEventListener('noesis:before-navigation', beforeNavigation);
+    window.addEventListener(BEFORE_LEAVING_EVENT, beforeNavigation);
     return () => {
       window.removeEventListener('beforeunload', beforeUnload);
-      window.removeEventListener('noesis:before-navigation', beforeNavigation);
+      window.removeEventListener(BEFORE_LEAVING_EVENT, beforeNavigation);
     };
   }, [ask, unsaved]);
 
