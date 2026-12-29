@@ -9,7 +9,8 @@ import type { RoomFindingDraft } from '@/lib/use-room-findings';
 export type RoomLocalLine = { text: string; at: number; game: string; prompt: string };
 
 /**
- * The Thinking Room, the walkable room of instruments, shown inside the app.
+ * The Thinking Room, the room of finished games, shown inside the app. It is
+ * drawn in 3D where the frame is at least 900 px wide and flat below that.
  * It is a static page served from /thinking-room/index.html on this origin. It
  * fills the whole content area: from where the page starts down to the bottom
  * of the window, between the sidebar and the right edge. The app sends it Day
@@ -92,12 +93,14 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
       const marker = spot.current; if (!marker) return;
       const main = marker.closest('.noesis-app-main') as HTMLElement | null;
       const area = (main || marker).getBoundingClientRect();
-      const top = Math.max(area.top, marker.getBoundingClientRect().top + window.scrollY - window.scrollY);
+      const page = marker.closest('.noesis-page') || marker;
+      const top = Math.max(area.top, page.getBoundingClientRect().top);
       setBox({ position: 'fixed', top, left: area.left, width: area.width, bottom: 0 });
     };
     place();
     const watch = new ResizeObserver(place);
-    if (spot.current?.parentElement) watch.observe(spot.current.parentElement);
+    // Anything above the room can change height as the page loads, and then the room has to move up or down.
+    for (let part = spot.current?.parentElement; part; part = part.classList.contains('noesis-app-main') ? null : part.parentElement) for (const beside of part.children) watch.observe(beside);
     window.addEventListener('resize', place);
     return () => { watch.disconnect(); window.removeEventListener('resize', place); };
   }, []);

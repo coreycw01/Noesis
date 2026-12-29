@@ -137,6 +137,8 @@
   function chairs(o) {
     const k = kit(o), p = o.p ?? 0, fy = 935, e = o.spread || 0, bs = o.bubble || 1, cy = o.icon ? 215 : 205 + (1 - bs) * 120;
     const both = l => chair(k, o, e, fy, 1, C.red, l) + chair(k, o, e, fy, -1, C.blue, l);
+    // o.only: one chair by itself, so the two can stand apart
+    if (o.only) { const red = o.only === 'red', d = red ? 1 : -1, fill = red ? C.red : C.blue; return k.shade(red ? 240 - e : 760 + e, fy, 214, 16) + chair(k, o, e, fy, d, fill, 0) + chair(k, o, e, fy, d, fill, 1) + (o.quiet === o.only || o.quiet === 'both' ? '' : bubble(k, o, red ? 262 - e : 738 + e, cy, d, fill, bs, C.paper)); }
     let g = k.shade(240 - e, fy, 214, 16) + k.shade(760 + e, fy, 214, 16) + both(0);
     // changing seats: the figure turns over like a card, edge-on halfway, and lands facing the other way. Nobody walks.
     if (o.people || o.flip) { const t = seg(p, .26, .56), dir = t < .5 ? 1 : -1, w = Math.abs(Math.cos(t * Math.PI)), x0 = t < .5 ? 282 - e : 718 + e, x = lerp(282 - e, 718 + e, t), lift = Math.sin(t * Math.PI) * 120, moving = t > 0 && t < 1;
@@ -583,7 +585,27 @@
     return g;
   }
 
-  const ALL = { turntable, veil, ship, telescope, iceberg, ladder, caliper, dice, loop, wheels, fuses, dominoes, rulebox, bridge, sieve, crucible, bowls, chairs, dolls };
+  /* ---- the scale: all you have on the left, what an option takes on the right. The third parcel is too much, so it comes off and a smaller one goes on. ---- */
+  function scale(o) {
+    const k = kit(o), p = o.p, cx = 500, top = 190, arm = 286, drop = 330, full = 210, thin = k.w * 1.3;
+    const PARCELS = [{ h: 84, w: 196, c: C.scarf, on: .04 }, { h: 70, w: 164, c: C.green, on: .24 }, { h: 122, w: 176, c: C.blue, on: .44, off: .62 }, { h: 56, w: 128, c: C.plum, on: .8 }];
+    // each parcel comes down for .14 of the time, and the beam answers as it lands
+    const land = q => p === undefined ? (q.off ? 0 : 1) : seg(p, q.on, q.on + .14) - (q.off ? seg(p, q.off, q.off + .12) : 0);
+    const felt = q => p === undefined ? (q.off ? 0 : 1) : seg(p, q.on + .1, q.on + .18) - (q.off ? seg(p, q.off, q.off + .07) : 0);
+    const tilt = clamp((PARCELS.reduce((sum, q) => sum + q.h * felt(q), 0) - full) / full, -1, 1) * 11, a = tilt * Math.PI / 180;
+    const pan = (d, inside) => { const x = cx + d * arm * Math.cos(a), y = top + d * arm * Math.sin(a), Y = y + drop;
+      return k.path(`M${f1(x - 138)} ${f1(Y)}L${f1(x)} ${f1(y)}L${f1(x + 138)} ${f1(Y)}`, 'none', thin) + inside(x, Y) + k.path(`M${f1(x - 158)} ${f1(Y)}H${f1(x + 158)}Q${f1(x + 132)} ${f1(Y + 56)} ${f1(x)} ${f1(Y + 56)}T${f1(x - 158)} ${f1(Y)}Z`, C.brass) + fine(`M${f1(x - 118)} ${f1(Y + 17)}Q${f1(x - 60)} ${f1(Y + 38)} ${f1(x + 10)} ${f1(Y + 38)}`, o, .8, 9, '#F6DC92') + k.circ(x, y, o.icon ? 24 : 17, C.brass); };
+    let g = k.shade(cx, 904, 250, 15);
+    g += k.path(`M${cx - 24} 850L${cx - 13} ${top}H${cx + 13}L${cx + 24} 850Z`, C.brass) + k.path('M300 900Q306 842 392 838H608Q694 842 700 900Z', C.brass) + shadow('M300 900Q306 842 392 838H608Q694 842 700 900Z', o, -40, -14, .16) + fine('M352 868Q372 856 420 856H520', o, .8, 10, '#F6DC92');
+    // the needle swings over one mark: level
+    if (!o.icon) g += k.path(`M${cx - 62} 318Q${cx} 366 ${cx + 62} 318`, 'none', thin) + k.line(cx, 326, cx, 358, thin);
+    g += pan(-1, (x, Y) => k.rect(x - 92, Y - 104, 184, 104, 10, C.brass) + k.rect(x - 66, Y - 176, 132, 72, 10, C.brass) + k.rect(x - 14, Y - 194, 28, 20, 4, C.brass, k.w) + k.circ(x, Y - 206, 19, C.brass, k.w) + fine(`M${f1(x - 72)} ${f1(Y - 80)}H${f1(x - 10)}M${f1(x - 48)} ${f1(Y - 156)}H${f1(x - 4)}`, o, .8, 10, '#F6DC92'));
+    g += pan(1, (x, Y) => { let y = Y, out = ''; PARCELS.forEach(q => { const t = land(q); if (t <= .01) return; const Z = y - (1 - t) * 190; out += `<g opacity="${clamp(t * 3).toFixed(2)}">` + k.rect(x - q.w / 2, Z - q.h, q.w, q.h, 8, q.c) + k.line(x, Z - q.h, x, Z, k.w, INK) + k.line(x - q.w / 2, Z - q.h / 2, x + q.w / 2, Z - q.h / 2, k.w, INK) + '</g>'; y -= q.h * (q.off ? t : 1); }); return out; });
+    g += `<g transform="rotate(${f1(tilt)} ${cx} ${top})">` + (o.icon ? '' : k.path(`M${cx - 9} ${top + 20}L${cx} 330L${cx + 9} ${top + 20}Z`, C.red, k.w)) + k.path(`M${cx - arm - 16} ${top - 8}Q${cx - 130} ${top - 30} ${cx} ${top - 34}T${cx + arm + 16} ${top - 8}V${top + 10}Q${cx + 130} ${top + 8} ${cx} ${top + 30}T${cx - arm - 16} ${top + 10}Z`, C.brass) + fine(`M${cx - 220} ${top - 10}Q${cx - 100} ${top - 20} ${cx - 34} ${top - 20}`, o, .8, 9, '#F6DC92') + '</g>';
+    return g + k.path(`M${cx - 18} ${top - 30}Q${cx} ${top - 92} ${cx + 18} ${top - 30}Z`, C.brass) + k.circ(cx, top, 24, C.brass) + (o.icon ? '' : screw(cx, top, o, 10));
+  }
+
+  const ALL = { scale, turntable, veil, ship, telescope, iceberg, ladder, caliper, dice, loop, wheels, fuses, dominoes, rulebox, bridge, sieve, crucible, bowls, chairs, dolls };
   root.Noesis = { draw: (n, o = {}) => ALL[n](o), names: Object.keys(ALL), svg: (n, o = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"${o.title ? ` role="img" aria-label="${o.title}"` : ''}>${ALL[n](o)}</svg>`, colours: C };
   if (typeof module !== 'undefined') module.exports = root.Noesis;
 })(typeof window !== 'undefined' ? window : globalThis);
