@@ -1,6 +1,6 @@
 # The Thinking Room: 3D, with the nine finished games
 
-Status: draft, awaiting Corey's approval.
+Status: approved by Corey on December 29, 2026, and built in `public/thinking-room`.
 
 ## Why
 
@@ -30,6 +30,8 @@ Four of the nine leaving are everything on the Window wall, so the nine games ar
 | Desk: your own words | Ladder, Caliper | today's board, the note board, the drawers |
 | Workbench: test and take apart | Loop, Fuse Box, Sieve | the tool wall |
 | Hearth: other minds, and pressure | Two Chairs, Crucible | the fire |
+
+Corey's change while it was being built: on the Hearth, the fireplace and crucible stand to the left and the two chairs to the right, at an angle, with nothing overlapping.
 
 ## How it behaves
 
@@ -73,7 +75,7 @@ Checked on the mockup in Chromium, December 29.
 
 ## Known weak spots
 
-- The Sieve's new drawing shows 36 flagged and 3 real; its game may tell the story differently. Compare them before it ships and change the drawing if they disagree.
+- The Sieve's new drawing shows 36 flagged and 3 real. Compared with its game: the card alert round is 4 real and 40 false, so they tell the same story.
 - Real phones, Safari and Firefox need a person to try them.
 
 ## Not included

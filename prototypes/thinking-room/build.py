@@ -30,9 +30,4 @@ room = (here / 'room-layer.html').read_text()
 i = src.rfind('</body>')
 (here / 'index.html').write_text(src[:i] + styles + room + src[i:])
 print('built index.html')
-# The copy the app serves at /thinking-room/: the same room, plus the bridge
-# that lets the app's Day and Night and calm motion reach it.
-app = here.parent.parent / 'public' / 'thinking-room'
-app.mkdir(parents=True, exist_ok=True)
-(app / 'index.html').write_text(src[:i] + styles + room + '<script src="/thinking-room/bridge.js"></script>\n' + src[i:])
-print('built public/thinking-room/index.html')
+# The app no longer serves this page. Its room is public/thinking-room, with the nine finished games.
