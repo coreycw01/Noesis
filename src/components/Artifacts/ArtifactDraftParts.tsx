@@ -8,7 +8,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { connectionForm, type ConnectionDraft } from '@/lib/artifact-editing';
 import { FIGURE_PART_NAMES, type ArtifactFigureShape } from '@/lib/artifact-figure';
-import { recordTitle, type MapRecord } from '@/lib/artifact-map-records';
+import { toLight, recordTitle, type MapRecord } from '@/lib/artifact-map-records';
 import {
   ARTIFACT_EXPLANATION_LIMIT, ARTIFACT_LINK_LIMIT, artifactRecordKey, artifactRecordKind,
   type ArtifactLink, type ArtifactNode,
@@ -53,6 +53,7 @@ export function ArtifactDraftRecords({ nodes, records, shape, reviewMode, onRemo
                     {target ? `${artifactRecordKind[record.type]} · ${FIGURE_PART_NAMES[shape.figure][record.type]}${key === main ? ' · main star' : ''}`
                       : 'No longer in your collection. You can keep its part or remove it.'}
                   </span>
+                  {toLight(target) && <span className="noesis-artifact-unlit">To light it, {toLight(target)}</span>}
                 </span>
                 {path && <Button asChild variant="ghost" size="icon-sm"><Link href={path} aria-label={`Open ${title}`} title="Open record" onClick={(event) => onOpenRecord(event, path)}><ArrowUpRight aria-hidden="true" /></Link></Button>}
                 <IconButton type="button" size="sm" label={`Remove ${title}`} onClick={() => onRemove(key)}><X aria-hidden="true" /></IconButton>

@@ -4,7 +4,7 @@ import { Pin, Plus } from 'lucide-react';
 import { ArtifactFigure } from '@/components/Artifacts/ArtifactFigure';
 import { Button } from '@/components/ui/button';
 import { FIGURE_REACH } from '@/lib/artifact-map-fit';
-import { artifactTitle, countOf, type MapArtifact } from '@/lib/artifact-map-records';
+import { litCount, artifactTitle, countOf, type MapArtifact } from '@/lib/artifact-map-records';
 
 /* One Artifact as an object on the shelf: its figure, its name, and a pin. */
 function ShelfArtifact({ artifact, disabled, onOpen, onTogglePin }: {
@@ -18,7 +18,7 @@ function ShelfArtifact({ artifact, disabled, onOpen, onTogglePin }: {
           <ArtifactFigure shape={{ ...artifact.shape, ink: 'currentColor' }} weight={1.3} />
         </svg>
         <strong>{title}</strong>
-        <small>{countOf(artifact.shape.stars.length, 'record')}</small>
+        <small>{litCount(artifact.shape) || countOf(artifact.shape.stars.length, 'record')}</small>
       </button>
       <Button type="button" variant="ghost" size="sm" className="absolute right-2 top-2" aria-pressed={artifact.pinned}
         aria-label={`Pin ${title}`} onClick={onTogglePin}><Pin aria-hidden="true" className={artifact.pinned ? 'fill-current' : undefined} />{artifact.pinned ? 'Pinned' : 'Pin'}</Button>

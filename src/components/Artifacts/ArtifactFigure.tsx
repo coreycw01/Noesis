@@ -4,6 +4,7 @@ import type { ArtifactFigureShape } from '@/lib/artifact-figure';
    supplies the svg, so one drawing serves the map, shelf, editor and poster.
    'stars' is the far view: the stars joined by lines, the first nine bright.
    'full' is the engraved figure with a star on every record's part.
+   A part not earned yet is a dashed outline with an open ring for its star.
    `weight` thickens or thins every line and star, so a figure drawn very small
    or very large keeps the same hand. `marked` names each
    record's part and star in the page, so the editor can draw a new one in. Keep
@@ -11,7 +12,7 @@ import type { ArtifactFigureShape } from '@/lib/artifact-figure';
 export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1, marked = false }: {
   shape: ArtifactFigureShape; detail?: 'stars' | 'full'; weight?: number; marked?: boolean;
 }) {
-  const { ink, faint, lit, bones, joints, stars } = shape;
+  const { ink, faint, lit, bones, joints, stars, unlit } = shape;
   const weight = (shape.bold ? 1.75 : 1) * hand;
   const far = detail === 'stars';
   return (
@@ -28,13 +29,19 @@ export function ArtifactFigure({ shape, detail = 'full', weight: hand = 1, marke
             <path key={index} d={d} fill={fill ? ink : 'none'} fillOpacity={fill * 1.2} stroke={ink}
               strokeOpacity={opacity * 0.8} strokeWidth={width * 0.75 * weight} strokeLinejoin="round" strokeLinecap="round" />
           ))}
-          {lit.map(({ key, d, fill }) => (
+          {lit.map(({ key, d, fill }) => unlit?.has(key) ? (
+            <path key={key} data-part={marked ? key : undefined} d={d} fill="none" stroke={ink} strokeWidth={0.8 * weight} strokeOpacity={0.5}
+              strokeDasharray={`${1.6 * weight} ${2.6 * weight}`} strokeLinejoin="round" />
+          ) : (
             <path key={key} data-part={marked ? key : undefined} d={d} fill={ink} fillOpacity={fill} stroke={ink} strokeWidth={1.15 * weight}
               strokeLinejoin="round" strokeLinecap="round" />
           ))}
         </>
       )}
       {stars.map(({ key, x, y, main, rank }) => {
+        if (unlit?.has(key)) return (
+          <circle key={key} data-star={marked ? key : undefined} cx={x} cy={y} r={(far ? 2.2 : 1.9) * hand} fill="none" stroke={ink} strokeOpacity={0.7} strokeWidth={0.7 * hand} />
+        );
         const r = (far ? main ? 5 : rank < 9 ? 4 : 2.2 : 2.6) * hand;
         return (
           <g key={key} data-star={marked ? key : undefined} transform={`translate(${x} ${y})`} opacity={far && rank > 8 ? 0.7 : undefined}>

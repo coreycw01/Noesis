@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useContext, useMemo, useRef, useState } from 'react';
 import { recordDateKey } from '@/lib/calendar';
 import { evidenceBalance, positionReviewCue, resolvePositionGrounds } from '@/lib/position-grounds';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Compass,
+  LayoutGrid,
   Plus,
   Sparkles,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ import type {
   PhilosophicalLink,
   Practice,
   Question,
+  ThinkingEvent,
   Unknown,
   UserProfile,
   VaultEntry,
@@ -46,9 +48,13 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { NOESIS_PAGE_BY_VIEW } from '@/lib/noesis-page-definitions';
 import type { HomeHistoryTarget } from '@/lib/home-history';
 import { thinkingHistoryDate } from '@/lib/evolution-history';
+import { DeskSections } from '@/components/Home/DeskSections';
+import { readDeskLayout, type DeskSection } from '@/lib/desk-layout';
+import { readBrowserPreference, workspacePreferenceKey, writeBrowserPreference } from '@/lib/browser-preferences';
+import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
 import { DeskBookshelf } from '@/components/Home/DeskBookshelf';
 import { LoopToday, PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
-import { loopToday, LOOP_STAGE_VIEW } from '@/lib/loop-today';
+import { loopToday, LOOP_STAGE_VIEW, type LoopDeed } from '@/lib/loop-today';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
 
@@ -74,6 +80,7 @@ interface ThinkingDeskProps {
   works: Draft[];
   practices: Practice[];
   unknowns: Unknown[];
+  thinkingEvents: ThinkingEvent[];
   links: PhilosophicalLink[];
   goal: GoalSettings;
   showCommitments: boolean;
@@ -111,6 +118,7 @@ export function ThinkingDesk({
   works,
   practices,
   unknowns,
+  thinkingEvents,
   links,
   goal,
   showCommitments,
@@ -133,6 +141,10 @@ export function ThinkingDesk({
   const { toast } = useToast();
   const [irrelevantReason, setIrrelevantReason] = useState('');
   const [provocationDismissed, setProvocationDismissed] = useState(false);
+  const layoutKey = workspacePreferenceKey(useContext(NoesisWorkspaceKeyContext), 'desk-layout');
+  const [layout, setLayout] = useState<DeskSection[]>(() => readDeskLayout(layoutKey && readBrowserPreference(layoutKey)));
+  const [editing, setEditing] = useState(false);
+  const arrange = (next: DeskSection[]) => { setLayout(next); if (layoutKey) writeBrowserPreference(layoutKey, JSON.stringify(next)); };
   const annotations = useMemo(() => allAnnotations(media), [media]);
   const attention = useMemo(() => deriveWorkspaceAttention({
     annotations, positions, inquiries, practices, now: new Date(`${day}T12:00:00`),
@@ -297,10 +309,20 @@ export function ThinkingDesk({
     return angles[provocationAngle % angles.length];
   }, [attention, provocationAngle]);
 
-  const loopReadings = useMemo(() => loopToday({
-    Notice: media, Outline: concepts, Examine: inquiries,
-    Stand: positions, Implement: practices, Survey: works,
-  }, day), [media, concepts, inquiries, positions, practices, works, day]);
+  const loopReadings = useMemo(() => loopToday(thinkingEvents, day), [thinkingEvents, day]);
+  /* The names of the records worked on today. One deleted since keeps its place without a name. */
+  const loopRecords = useMemo(() => {
+    const find: Record<string, (id: string) => { name?: string; view: NoesisView; sourceId?: string } | undefined> = {
+      source: (id) => { const item = media.find((entry) => entry.id === id); return item && { name: item.title, view: 'library' }; },
+      annotation: (id) => { const source = media.find((entry) => entry.annotations?.some((note) => note.id === id)); return source && { name: source.annotations!.find((note) => note.id === id)!.text, view: 'annotations', sourceId: source.id }; },
+      concept: (id) => { const item = concepts.find((entry) => entry.id === id); return item && { name: item.name, view: 'concepts' }; },
+      inquiry: (id) => { const item = inquiries.find((entry) => entry.id === id); return item && { name: item.text, view: 'questions' }; },
+      position: (id) => { const item = positions.find((entry) => entry.id === id); return item && { name: item.title, view: 'vault' }; },
+      practice: (id) => { const item = practices.find((entry) => entry.id === id); return item && { name: item.title, view: 'labs' }; },
+      work: (id) => { const item = works.find((entry) => entry.id === id); return item && { name: item.title, view: 'writing' }; },
+    };
+    return (deed: LoopDeed) => find[deed.entityType]?.(deed.entityId);
+  }, [concepts, inquiries, media, positions, practices, works]);
 
   const openThreads = useMemo(() => {
     const latest = <T extends { dateUpdated?: string }>(items: T[]) => items.sort((a, b) => recentDate(b.dateUpdated) - recentDate(a.dateUpdated))[0];
@@ -682,13 +704,38 @@ export function ThinkingDesk({
                 })}
               </div>
             )}
-            {!isMobile && startMenu}
+            <div className="ml-auto flex items-center gap-2">
+              <Button type="button" variant={editing ? 'default' : 'outline'} aria-pressed={editing} onClick={() => setEditing(!editing)}><LayoutGrid className="size-4" aria-hidden="true" />{editing ? 'Done' : 'Edit page'}</Button>
+              {!isMobile && startMenu}
+            </div>
           </div>
         </PageHeader>
 
-        {/* Row one: what you are in the middle of, under the desk lamp, and the shelf
-            of what you are reading. Row two: the two instruments that ask for you today. */}
-        <div className="noesis-desk-row noesis-desk-row--lit noesis-desk-row--first">
+        <DeskSections layout={layout} onLayout={arrange} editing={editing} sections={{
+          today: (
+        <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
+          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Set out for today</h2>
+          {judgment.length ? (
+            <div className="noesis-today-desk__moves">
+              {judgment.map(item => {
+                const Icon = NOESIS_SOLID_DESK_ICONS[item.kind];
+                return (
+                  <button key={item.id} type="button" className="group noesis-today-desk__slip" onClick={() => onNavigate({ view: item.view, targetId: item.targetId })}>
+                    <span className="flex items-center gap-2 text-tone" data-tone={item.kind}>
+                      <Icon className="size-5 shrink-0" aria-hidden="true" />
+                      <span className="noesis-eyebrow noesis-eyebrow--sm text-inherit">{item.eyebrow}</span>
+                    </span>
+                    <span className="font-headline text-lg font-semibold leading-snug">{item.label}</span>
+                    <span className="text-sm leading-snug text-muted-foreground">{item.reason}</span>
+                    <span className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-accent">{item.action}<ArrowRight className="size-3.5" aria-hidden="true" /></span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : <p className="flex items-center gap-2 text-sm text-muted-foreground"><ClipboardCheck className="size-5 text-accent" aria-hidden="true" />No follow-ups surfaced today.</p>}
+        </section>
+          ),
+          middle: (
           <section className="noesis-today-desk__notebook noesis-desk-lamp" aria-labelledby="desk-notebook">
             <svg className="noesis-desk-lamp__lamp" viewBox="0 0 64 56" aria-hidden="true">
               <path d="M58 54 H40 M49 54 L44 30 L22 14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -712,13 +759,15 @@ export function ThinkingDesk({
               ))}
             </ul>
           </section>
-          <DeskBookshelf media={media} onOpen={(id) => onNavigate({ view: 'library', targetId: id })} onAdd={() => onNavigate({ view: 'library' })} />
-        </div>
-        <div className="noesis-desk-row noesis-desk-row--three">
-          {/* How far round the loop today went. The ring is the desk's own
-              instrument; see loop-today.ts for what counts as touched. */}
-          <div className="noesis-desk-card noesis-desk-card--loop"><LoopToday readings={loopReadings} onOpen={(stage) => onNavigate({ view: LOOP_STAGE_VIEW[stage] })} /></div>
-          <div className="noesis-desk-card"><PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} /></div>
+          ),
+          shelf: <DeskBookshelf media={media} onOpen={(id) => onNavigate({ view: 'library', targetId: id })} onAdd={() => onNavigate({ view: 'library' })} />,
+          /* The stages worked in today; loop-today.ts says what lights one. */
+          loop: <div className="noesis-desk-card"><LoopToday readings={loopReadings} nameOf={(deed) => loopRecords(deed)?.name} onOpen={(stage, deed) => {
+            const record = deed && loopRecords(deed);
+            onNavigate(record ? { view: record.view, targetId: deed.entityId, ...(record.sourceId && { annotationSourceId: record.sourceId }) } : { view: LOOP_STAGE_VIEW[stage] });
+          }} /></div>,
+          heat: <div className="noesis-desk-card"><PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} /></div>,
+          practice: (
           <div className="noesis-desk-card">
             {showCommitments ? <PraxisDeskTabs
               checkIn={<PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} showLabel={false} />}
@@ -766,33 +815,13 @@ export function ThinkingDesk({
             </section>}
             /> : <PraxisCheckIn practices={practices} day={day} onUpdate={onUpdatePractice} onOpen={(id) => onNavigate({ view: 'labs', targetId: id })} />}
           </div>
-        </div>
-
-        <section className="noesis-today-desk__lead noesis-today-desk__move p-4 sm:p-5" aria-labelledby="desk-next">
-          <h2 id="desk-next" className="noesis-eyebrow font-bold text-accent">Set out for today</h2>
-          {judgment.length ? (
-            <div className="noesis-today-desk__moves">
-              {judgment.map(item => {
-                const Icon = NOESIS_SOLID_DESK_ICONS[item.kind];
-                return (
-                  <button key={item.id} type="button" className="group noesis-today-desk__slip" onClick={() => onNavigate({ view: item.view, targetId: item.targetId })}>
-                    <span className="flex items-center gap-2 text-tone" data-tone={item.kind}>
-                      <Icon className="size-5 shrink-0" aria-hidden="true" />
-                      <span className="noesis-eyebrow noesis-eyebrow--sm text-inherit">{item.eyebrow}</span>
-                    </span>
-                    <span className="font-headline text-lg font-semibold leading-snug">{item.label}</span>
-                    <span className="text-sm leading-snug text-muted-foreground">{item.reason}</span>
-                    <span className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-accent">{item.action}<ArrowRight className="size-3.5" aria-hidden="true" /></span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : <p className="flex items-center gap-2 text-sm text-muted-foreground"><ClipboardCheck className="size-5 text-accent" aria-hidden="true" />No follow-ups surfaced today.</p>}
-          <section className="border-t border-border pt-4" aria-labelledby="desk-reflection">
+          ),
+          think: (
+          <section className="noesis-desk-card" aria-labelledby="desk-reflection">
             <div className="flex items-start gap-4">
               <Lightbulb className="mt-0.5 size-5 shrink-0 text-tone" data-tone="concept" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <h3 id="desk-reflection" className="noesis-eyebrow text-muted-foreground">Think on this</h3>
+                <h2 id="desk-reflection" className="noesis-eyebrow font-bold">Think on this</h2>
                 {provocationDismissed ? (
                   <button type="button" onClick={() => setProvocationDismissed(false)} className="mt-2 text-sm text-accent hover:underline">
                     Restore today&apos;s reflection prompt
@@ -833,9 +862,8 @@ export function ThinkingDesk({
               </div>
             </div>
           </section>
-        </section>
-
-
+          ),
+        }} />
       </div>
     </div>
     {isMobile && startMenu}

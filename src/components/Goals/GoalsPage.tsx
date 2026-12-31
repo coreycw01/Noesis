@@ -15,7 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CommitmentThread } from '@/components/Goals/CommitmentThread';
+import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -671,8 +671,7 @@ export function GoalsPage({ scaleDoor, goal, goalProgress, concepts, inquiries, 
                     </div>
                     <div className="mt-auto">
                       <div className="mb-1 flex justify-between gap-2 text-xs text-muted-foreground"><span>{goalMeasureLabel(item, item.type)}</span><span>{item.currentProgress}/{item.targetProgress}</span></div>
-                      <CommitmentThread compact percent={item.percent} title={item.title}
-                        current={item.currentProgress} target={item.targetProgress} />
+                      <Progress value={item.percent} className="h-1.5 [&>div]:bg-[hsl(var(--stage))]" aria-label={`Progress on ${item.title}`} getValueLabel={() => `${item.currentProgress} of ${item.targetProgress}`} />
                     </div>
                     {item.commitmentTracking !== 'automatic' && checkInControls(item, group.due)}
                   </Card>
@@ -844,10 +843,7 @@ export function GoalsPage({ scaleDoor, goal, goalProgress, concepts, inquiries, 
                   <div className="font-headline text-4xl font-bold italic leading-none">{Math.round(row.percent)}%</div>
                   <span className="text-sm text-muted-foreground">{row.currentProgress} of {row.targetProgress}</span>
                 </div>
-                {/* The thread, not a bar. A commitment is something you are
-                    holding, so it hangs slack and pulls taut. */}
-                <CommitmentThread className="mt-3" percent={row.percent} title={row.title}
-                  current={row.currentProgress} target={row.targetProgress} />
+                <Progress value={row.percent} className="mt-3 h-2 [&>div]:bg-[hsl(var(--stage))]" aria-label={`Progress on ${row.title}`} getValueLabel={() => `${row.currentProgress} of ${row.targetProgress}`} />
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">{goalProgressDescription(row, row.type)}</p>
                 {row.commitmentTracking !== 'automatic' && lastCheckIn && <div className="mt-4 border-t border-border pt-3 text-sm">
                   <p className="font-medium">{lastCheckIn.status === 'skipped' ? 'Last check-in: skipped' : 'Last check-in: completed'}</p>

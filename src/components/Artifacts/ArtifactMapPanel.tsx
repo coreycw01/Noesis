@@ -8,7 +8,7 @@ import { SkyMove, SkyRename } from '@/components/Artifacts/ArtifactSkies';
 import { Button } from '@/components/ui/button';
 import type { ConstellationLayout } from '@/lib/artifact-constellations';
 import { ARTIFACT_FIGURES, FIGURE_NAMES, FIGURE_PART_NAMES, type ArtifactFigureId } from '@/lib/artifact-figure';
-import { artifactTitle, countOf, linksFrom, recordTitle, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
+import { litCount, toLight, artifactTitle, countOf, linksFrom, recordTitle, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
 import { artifactRecordKind, type ArtifactRecordType } from '@/lib/artifacts';
 import { pathForNoesisRouteTarget } from '@/lib/noesis-routes';
 
@@ -128,6 +128,7 @@ export function ArtifactMapPanel({
             {title}
             <div className="noesis-artifact-map__about grid gap-2">
             <p>{FIGURE_NAMES[figure]} · {countOf(stars.length, 'record')} · {countOf(artifact.links.length, 'connection')}</p>
+            {stars.length > 0 && <div className="noesis-artifact-lit"><i style={{ width: `${(1 - (artifact.shape.unlit?.size ?? 0) / stars.length) * 100}%` }} /><span>{litCount(artifact.shape) || 'Every part lit'}</span></div>}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={disabled} onClick={() => onEdit(artifact.id)}><Pencil aria-hidden="true" />Edit</Button>
               <Button variant="outline" size="sm" aria-pressed={artifact.pinned} onClick={() => onTogglePin(artifact.id)}>
@@ -143,7 +144,8 @@ export function ArtifactMapPanel({
                     <button type="button" className={itemClass} onClick={() => onRecord(artifact.id, key)}>
                       <span className="shrink-0" style={{ color: 'var(--sky-ink)' }}><ArtifactRecordIcon kind={kind} /></span>
                       <span className="min-w-0 flex-1 leading-snug"><span className="noesis-artifact-map__record">{recordTitle(records, key, kind)}</span>
-                        <span className="block text-xs text-muted-foreground"><span className="sr-only">{artifactRecordKind[kind]}, </span>{FIGURE_PART_NAMES[figure][kind]}</span></span>
+                        <span className="block text-xs text-muted-foreground"><span className="sr-only">{artifactRecordKind[kind]}, </span>{FIGURE_PART_NAMES[figure][kind]}</span>
+                        {toLight(records.get(key)) && <span className="noesis-artifact-unlit">To light it, {toLight(records.get(key))}</span>}</span>
                     </button>
                   </li>
                 ))}
@@ -164,6 +166,7 @@ export function ArtifactMapPanel({
             {title}
             {record ? record.text && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{record.text}</p>
               : <p>This record is no longer in your collection. Edit the Artifact to remove it.</p>}
+            {toLight(record) && <p className="noesis-artifact-unlit">Not lit yet. To light it, {toLight(record)}.</p>}
             <ul aria-label="Connections" className="grid gap-2">
               {links.map(({ id, other, kind, explanation }) => (
                 <li key={id} className="border-t border-border pt-2">

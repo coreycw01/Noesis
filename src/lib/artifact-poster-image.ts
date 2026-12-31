@@ -1,5 +1,4 @@
-import { figureSeed } from './artifact-figure';
-import { figureOf } from './artifact-map-records';
+import { figureSeed, type ArtifactFigureShape } from './artifact-figure';
 import { artifactPoster, forgetPosterFonts, loadPosterFonts, posterTally, POSTER_BASELINES, POSTER_HEIGHT, POSTER_WIDTH } from './artifact-poster';
 import { posterWords } from './artifact-poster-text';
 import type { Artifact } from './artifacts';
@@ -34,8 +33,7 @@ const rowsOf = (canvas: HTMLCanvasElement, [from, to]: readonly [number, number]
  * without its fonts: a line that looks the same in both was set in whatever the
  * viewer's machine had, and such a poster is an error and never an image.
  */
-export async function posterImage(artifact: ShareableArtifact): Promise<Blob> {
-  const shape = figureOf(artifact);
+export async function posterImage(artifact: ShareableArtifact, shape: ArtifactFigureShape): Promise<Blob> {
   const draw = (fontCss: string) => artifactPoster({
     title: artifact.title, shape, links: artifact.links ?? [], tally: posterTally(shape), frame: artifact.look?.frame ?? 'plain', seed: figureSeed(artifact.id), fontCss,
   });

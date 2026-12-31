@@ -43,6 +43,8 @@ export interface ArtifactFigureShape {
   joints: { x: number; y: number }[];
   /** In rank order. Rank 0 is the main star; ranks 0 to 8 are the bright stars of the far level. */
   stars: FigureStar[];
+  /** The records whose parts are not earned yet: drawn as an outline, with an unlit star. */
+  unlit?: ReadonlySet<string>;
 }
 
 /** What one record of each kind becomes. */

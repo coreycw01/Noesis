@@ -4,8 +4,6 @@
 import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FooterSection, NextMove, RecordFooter, RecordHeader, RecordPage, RecordSection, Row } from '@/components/shared/record/RecordPage';
 import { ItemWorkspace } from '@/components/shared/record/ItemWorkspace';
@@ -22,7 +20,7 @@ import { CalibrationBar } from '@/components/Vault/CalibrationBar';
 import { PositionArch, PositionAssumptions } from '@/components/Vault/PositionArch';
 import { PositionScopeTool } from '@/components/Vault/PositionScopeTool';
 import { PositionHandoffs } from '@/components/Vault/PositionHandoffs';
-import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, Hammer, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarRange, Gauge, ScanLine, Pencil, Plus, ShieldCheck, Trash2, Triangle, MoreHorizontal, Zap } from 'lucide-react';
 import { usePersistentView } from '@/hooks/use-persistent-view';
 import { useCollectionView } from '@/hooks/use-collection-view';
 import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
@@ -44,6 +42,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { BeliefProfile, Concept, Draft, Media, PhilosophicalLink, PositionKind, PositionPhilosophyStatus, Practice, Question, TimelineEvent, Unknown, VaultEntry, VaultType } from '@/lib/types';
 import { normalizeConceptTags, today } from '@/lib/readex';
 import { normalizePositionConfidence } from '@/lib/workflow-integrity';
+import { lastEdited } from '@/lib/last-touched';
 import { cn } from '@/lib/utils';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
@@ -61,7 +60,6 @@ import { EditorialSection, EntityMeta, IntellectualRoleLabel, RevisionEvent } fr
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openNoesisObjectPreview } from '@/lib/noesis-object-preview';
-import { crucibleIndexPath, cruciblePath } from '@/lib/noesis-routes';
 import { searchMatches } from '@/lib/search';
 import { ContextualAiPanel } from '@/components/ai/ContextualAiPanel';
 import { AiAssistedHistory } from '@/components/ai/AiAssistedHistory';
@@ -103,7 +101,6 @@ interface BeliefVaultProps {
   onOpenPractice?: (id: string) => void;
   onOpenWork?: (id: string) => void;
   focusedEntryId?: string | null;
-  showCrucible?: boolean;
   /** The way into the Sieve from one Position. */
   sieveDoor?: (positionId: string) => React.ReactNode;
   onFocusedEntryHandled?: () => void;
@@ -412,9 +409,7 @@ function buildStressStages(position: VaultEntry): StressStage[] {
   ];
 }
 
-export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, showCrucible, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
-  const reviewMode = /^\/(demo|review)(\/|$)/.test(usePathname() ?? '');
-  const router = useRouter();
+export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, practices, questions, timeline, concepts, links, beliefProfiles, unknowns, onAddEntry, onUpdateEntry, onDeleteEntry, onAddConcept, onCreateLink, onAddDraft, onAddPractice, onAddQuestion, onUpdateQuestion, onUpdateLink, onOpenSource, onOpenQuestion, onOpenPractice, onOpenWork, focusedEntryId, onFocusedEntryHandled, onOpenEntryRoute }: BeliefVaultProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pullSide, setPullSide] = useState<'for' | 'against' | null>(null);
   const [comparePositionId, setComparePositionId] = useState('');
@@ -428,6 +423,7 @@ export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, pra
   const [viewFilter, setViewFilter] = usePersistentView<PositionViewFilter>('noesis:positions-filter', 'all', Object.keys(POSITION_VIEW_LABELS) as PositionViewFilter[]);
   // Cards, Calibration or Table, and the page's own settings (⋯ beside the title).
   const collectionView = useCollectionView('positions');
+  const edited = useMemo(() => lastEdited('position', entries, (item) => item.title), [entries]);
   const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [draftEntry, setDraftEntry] = useState<Partial<VaultEntry>>({ type: 'belief', title: '', statement: '', description: '', rationale: '', confidence: 60, status: 'active', tags: [] });
   const [conceptPopupName, setConceptPopupName] = useState<string | null>(null);
@@ -1063,14 +1059,10 @@ export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, pra
 
     const tools = (
         <ToolsBand note="Check the scope and reasoning of this claim."
-          launch={showCrucible && (selected.statement?.trim()
-            ? <Button asChild variant="secondary" size="sm" className="min-h-9 rounded-full"><Link href={cruciblePath(selected.id, reviewMode)}><Hammer aria-hidden="true" /> Crucible</Link></Button>
-            : <Button type="button" variant="secondary" size="sm" className="min-h-9 rounded-full" disabled title="Save a claim to open Crucible."><Hammer aria-hidden="true" /> Crucible</Button>)}
           make={<PositionHandoffs key={selected.id} position={selected} inquiries={linkedQuestions} concepts={concepts}
             onAddPractice={onAddPractice} onAddDraft={onAddDraft} onAddQuestion={onAddQuestion} onUpdateQuestion={onUpdateQuestion}
             onOpenPractice={onOpenPractice} onOpenWork={onOpenWork} onOpenQuestion={onOpenQuestion} />}
           about={[
-            { label: 'Crucible', text: 'Takes the claim to its own page and puts it through five heats, one question at a time.' },
             ...(sieveDoor ? [{ label: 'Sift new evidence', text: 'Sort what’s new into what you’d see either way and what points somewhere, then say how sure you are now.' }] : []),
             { label: 'Test one angle', text: 'One stress question at a time. What you write is saved to Grounds or Calibrate.' },
             { label: 'Scope check', text: 'Narrows the claim until it says only what you can hold: who, when, and under what conditions.' },
@@ -1415,20 +1407,10 @@ export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, pra
   return (
     <div className="noesis-page">
       <PageHeader
+        edited={edited}
         title="Positions"
         mobileActionsInToolbar
         description="State what you currently believe, what supports it, and what could change it."
-        /* The Crucible had no door of its own: it could only be reached from a
-           position already written, though a claim worth testing is often the
-           reason to write one. */
-        tabs={showCrucible ? (
-          <div className="noesis-rail-tabs" role="group" aria-label="Positions views">
-            <button type="button" aria-pressed>All positions</button>
-            <button type="button" aria-pressed={false} onClick={() => router.push(crucibleIndexPath(reviewMode))}>
-              <Hammer className="size-4" aria-hidden="true" /> Crucible
-            </button>
-          </div>
-        ) : undefined}
         meta={
           <span className="noesis-eyebrow text-muted-foreground/60">
             {positionStats.total} positions · {positionStats.underReview} need review · {positionStats.needsPractice} untested · {positionStats.tensions} tensions
@@ -1558,15 +1540,9 @@ export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, pra
             {statement && <p className="mb-4 break-words text-xs italic leading-relaxed text-muted-foreground">{statement}</p>}
 
             <PositionMiniScale confidence={confidencePercent(entry.confidence)} supportCount={diagnostic.supportCount} challengeCount={diagnostic.challengeCount} showCue={derivePositionLifecycleStage(entry.status) !== 'retired'} />
-            {/* The flame says how hot; this says what it burns on, and offers a
-                test where confidence has run past its grounds. */}
+            {/* The flame says how hot; this says what it burns on. */}
             <div className="noesis-position-grounds">
               <span>{diagnostic.supportCount} for · {diagnostic.challengeCount} against{entry.dateUpdated ? ` · updated ${daysAgoLabel(entry.dateUpdated)}` : ''}</span>
-              {showCrucible && flameState(confidencePercent(entry.confidence), diagnostic.supportCount, diagnostic.challengeCount).flaring && derivePositionLifecycleStage(entry.status) !== 'retired' && (
-                <Button type="button" variant="outline" size="sm" onClick={() => router.push(cruciblePath(entry.id, reviewMode))}>
-                  <Hammer className="size-4" aria-hidden="true" /> Test it
-                </Button>
-              )}
             </div>
             {(entry.tags || []).length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">

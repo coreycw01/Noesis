@@ -7,7 +7,8 @@ import { PublicArtifactMap } from '@/components/Profile/PublicArtifactMap';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import type { MapRecord } from '@/lib/artifact-map-records';
+import { artifactRecordKey } from '@/lib/artifacts';
+import { toLight, type MapRecord } from '@/lib/artifact-map-records';
 import type { ShareableArtifact } from '@/lib/artifact-poster-image';
 import {
   artifactPublication, artifactShareId, figureNote, previewWithoutServer, privateNote, samePublication, shareableRecords, sharedConnections, shareWithId, sharingChoices,
@@ -76,6 +77,9 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
   const waiting = busy || (canPublish && readOn !== attempt);
   const current = preview?.sent === sent;
   const projection = preview?.projection;
+  /* A visitor's figure is drawn whole, so a new link waits until every part in it is lit. A link already out keeps working. */
+  const waitingFor = grant ? [] : artifact.nodes.map(({ record }) => records.get(artifactRecordKey(record)))
+    .filter((record): record is MapRecord => Boolean(record && toLight(record) && (figure === 'whole' || ticked.has(artifactRecordKey(record)))));
   const empty = figure === 'public' && !publication.records.length;
 
   /* An existing link opens with its own choices. */
@@ -131,7 +135,7 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
     } finally { setBusy(false); }
   }
   const publish = () => act(async () => {
-    if (!current || empty || grant === undefined) return;
+    if (!current || empty || waitingFor.length || grant === undefined) return;
     const next = await requestDemoProduct<Grant>('sharing/', {
       method: 'POST', body: { action: 'publish', id: shareId, publication, confirmation: preview!.confirmation, expectedRevision: grant?.revision ?? null },
     });
@@ -234,8 +238,13 @@ export function ArtifactLinkTab({ artifact: shared, records, canPublish }: {
         </div>}
         {missing > 0 && <p className="text-sm text-muted-foreground">{missing === 1 ? 'One ticked record is' : `${missing} ticked records are`} hidden from public pages or no longer available, so visitors cannot read {missing === 1 ? 'it' : 'them'}.</p>}
         {empty && <p className="text-sm text-muted-foreground">Tick at least one record, or choose Whole figure.</p>}
+        {waitingFor.length > 0 && <div className="space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-sm leading-5">
+          <p>A link opens once every part in it is lit. {waitingFor.length} still to light:</p>
+          <ul>{waitingFor.slice(0, 4).map((record) => <li key={artifactRecordKey(record)}><b className="font-medium">{record.title}</b>: <span className="text-muted-foreground">{toLight(record)}</span></li>)}</ul>
+          {waitingFor.length > 4 && <p className="text-muted-foreground">And {waitingFor.length - 4} more.</p>}
+        </div>}
         {canPublish ? (
-          <Button ref={publishButton} type="button" className="w-full aria-disabled:opacity-45" aria-disabled={waiting || !current || empty || published} onClick={() => { if (!published) void publish(); }}>
+          <Button ref={publishButton} type="button" className="w-full aria-disabled:opacity-45" aria-disabled={waiting || !current || empty || waitingFor.length > 0 || published} onClick={() => { if (!published) void publish(); }}>
             <Link2 aria-hidden="true" />{busy ? 'Working…' : grant ? published ? 'Link is up to date' : 'Update link' : 'Publish link'}
           </Button>
         ) : <>

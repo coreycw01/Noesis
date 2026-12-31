@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Concept, Draft, Insight, Media, PhilosophicalLink, PhilosophicalLinkType, Practice, Question, TimelineEvent, VaultEntry } from '@/lib/types';
 import { conceptKey, conceptLabelKey, conceptRelated, conceptTerms, UNSORTED_CONCEPT } from '@/lib/readex';
 import { CONCEPT_NAME_WORD_LIMIT, conceptNameFits } from '@/lib/concept-name';
+import { lastEdited } from '@/lib/last-touched';
 import { cn } from '@/lib/utils';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
 import { NOESIS_ICONS } from '@/lib/noesis-icons';
@@ -51,6 +52,8 @@ import { SectionEmpty } from '@/components/shared/SectionEmpty';
 import { ConceptBoundaryBench } from '@/components/Concepts/ConceptBoundaryBench';
 import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
 import { BroaderDefinition } from '@/components/Concepts/BroaderDefinition';
+import { CaliperMark } from '@/components/shared/Caliper';
+import { countWords } from '@/lib/broader-definition';
 import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
@@ -354,6 +357,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const [search, setSearch] = useState('');
   // Cards, Split or Dictionary, and the page's own settings (⋯ beside the title).
   const collectionView = useCollectionView('concepts');
+  const edited = useMemo(() => lastEdited('concept', concepts, (item) => item.name), [concepts]);
   const viewMode = collectionView.view === 'list' ? 'table' : 'cards';
   // The prototype's list-and-detail split is the default way to browse concepts.
   const [conceptOrder, setConceptOrder] = usePersistentView('noesis:concept-sort', 'auto', ['auto', 'name', 'newest', 'connected'] as const);
@@ -884,7 +888,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <div className="flex flex-wrap items-center gap-x-3">
             <Eyebrow>Working definition</Eyebrow>
             {!isDefinitionEditing && concept && <Button type="button" variant="ghost" size="sm" onClick={reviewDefinition}><Edit className="size-3.5" />{concept.description ? 'Edit definition' : 'Write a definition'}</Button>}
-            {!isDefinitionEditing && concept && onMeasure && <Button type="button" id="test-my-wording" variant="ghost" size="sm" onClick={() => onMeasure(concept.id)}><Ruler className="size-3.5" aria-hidden="true" />Test my wording</Button>}
+            {!isDefinitionEditing && concept && onMeasure && <Button type="button" id="test-my-wording" variant="ghost" size="sm" onClick={() => onMeasure(concept.id)}><Ruler className="size-3.5" aria-hidden="true" />Squeeze it in the caliper</Button>}
             {!isDefinitionEditing && concept && onBuildBridge && <Button type="button" id="build-a-bridge" variant="ghost" size="sm" onClick={() => onBuildBridge(concept.id)}><Spline className="size-3.5" aria-hidden="true" />Compare it</Button>}
             </div>
             {isDefinitionEditing ? (
@@ -1115,6 +1119,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   return (
     <div className="noesis-page noesis-concepts-index" data-noesis-identity="encyclopedia-index">
       <PageHeader
+        edited={edited}
         title="Concepts"
         mobileActionsInToolbar
         description="Build the vocabulary lab for definitions, boundaries, consistency, and conceptual drift."
@@ -1348,11 +1353,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
               </p>
 
               <div className="mt-auto border-t border-border/30 pt-3">
-                <svg className="noesis-concept-caliper" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true">
-                  <rect className="noesis-concept-caliper__beam" x="4" y="3" width="192" height="5" rx="1" />
-                  <path className="noesis-concept-caliper__jaw" d="M4 1 h6 v14 l-3 3 l-3 -3 z" />
-                  <g className="noesis-concept-caliper__slider"><path className="noesis-concept-caliper__jaw" d="M11 1 h6 v14 l-3 3 l-3 -3 z" /></g>
-                </svg>
+                <CaliperMark words={countWords(concept.description || '')} />
                 <ConceptConnectionStrip related={related} />
               </div>
             </Card>

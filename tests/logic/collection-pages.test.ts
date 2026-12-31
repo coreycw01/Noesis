@@ -7,9 +7,9 @@ import {
 const concepts = COLLECTIONS.concepts;
 const routines = COLLECTIONS.routines;
 
-test('every collection offers three named views and opens on one of them', () => {
+test('every collection offers its named views and opens on one of them', () => {
   for (const def of Object.values(COLLECTIONS)) {
-    assert.equal(def.views.length, 3, def.id);
+    assert.equal(def.views.length, def.id === 'works' ? 2 : 3, def.id);
     assert.ok(def.views.some((view) => view.id === def.defaultView), def.id);
     assert.ok(def.views.every((view) => view.label && view.purpose), def.id);
     assert.ok(def.about.moves.length >= 3, def.id);

@@ -30,7 +30,7 @@ export interface NoesisRouteState {
   focusedAnnotationSourceId?: string | null;
   focusedAnnotationId?: string | null;
   cruciblePositionId?: string;
-  /** The Crucible's own index: choose a position to test, or start a claim. */
+  /** The Crucible's old index under Positions, which now opens the Thinking Room. */
   crucibleIndex?: boolean;
   /* The Forge opened on one record: "test my understanding" from a Concept,
      "challenge my reasoning" from an Inquiry, "examine my application" from a
@@ -204,10 +204,6 @@ export function viewToPath(view: NoesisView, options?: {
     default:
       return `${prefix}/home`;
   }
-}
-
-export function crucibleIndexPath(reviewMode = false) {
-  return `${viewToPath('vault', { reviewMode })}/crucible`;
 }
 
 export function cruciblePath(positionId: string, reviewMode = false) {

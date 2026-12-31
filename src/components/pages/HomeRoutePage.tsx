@@ -10,6 +10,7 @@ import type {
   PhilosophicalLink,
   Practice,
   Question,
+  ThinkingEvent,
   Unknown,
   UserProfile,
   VaultEntry,
@@ -27,6 +28,7 @@ export interface HomeRoutePageProps {
   works: Draft[];
   practices: Practice[];
   unknowns: Unknown[];
+  thinkingEvents: ThinkingEvent[];
   links: PhilosophicalLink[];
   goal: GoalSettings;
   showCommitments: boolean;
@@ -74,6 +76,7 @@ export function HomeRoutePage({
   works,
   practices,
   unknowns,
+  thinkingEvents,
   links,
   goal,
   showCommitments,
@@ -97,6 +100,7 @@ export function HomeRoutePage({
       works={works}
       practices={practices}
       unknowns={unknowns}
+      thinkingEvents={thinkingEvents}
       links={links}
       goal={goal}
       showCommitments={showCommitments}

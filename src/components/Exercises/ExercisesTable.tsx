@@ -358,7 +358,7 @@ export function ExercisesTable({ uid, offline, concepts, inquiries, positions, m
           onClose={() => setScaleOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         {chairsOpen && <ChairsSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateInquiry={updateInquiry}
           onClose={() => setChairsOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
-        {caliperOpen && <CaliperSheet room={room} workspace={{ positions, inquiries, media, practices, works: drafts }} concepts={concepts} aiSettings={aiSettings} reviewMode={reviewMode} onUpdateConcept={updateConcept}
+        {caliperOpen && <CaliperSheet room={room} concepts={concepts} onUpdateConcept={updateConcept}
           onClose={() => setCaliperOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}
         {ladderOpen && <LadderSheet room={room} workspace={{ positions, inquiries, media, concepts, practices, works: drafts }} aiSettings={aiSettings} reviewMode={reviewMode} onApprove={saveFieldGameApproval}
           onClose={() => setLadderOpen(false)} returnTo={() => document.querySelector<HTMLElement>('.noesis-room-frame__view')} />}

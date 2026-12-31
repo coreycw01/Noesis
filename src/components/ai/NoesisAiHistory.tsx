@@ -6,8 +6,6 @@ import { ReportAiResponse } from '@/components/ai/ReportAiResponse';
 import { ContextualAiDocument } from '@/components/ai/ContextualAiPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { AiAssistedHistoryEntry, Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import { itemAiHistory } from '@/lib/item-ai-history';
 import { AssistanceHistory } from './AssistanceHistory';
@@ -101,13 +99,12 @@ export function NoesisAiHistory({ items, onNavigate }: {
 }) {
   const [query, setQuery] = useState('');
   /**
-   * Three stacks of the same runs. By page answers "where has the assistant
-   * been, and where has it never been"; opening one threads its runs under the
-   * record they were about. Recent is the plain chronological list, which is
-   * the only one that answers "what was I just doing" after an hour of jumping
-   * between pages.
+   * The shelf holds three stacks of the same runs. Everything is the plain
+   * list, newest first: "what was I just doing". A page threads its runs under
+   * the record they were about, and its count says where the assistant has
+   * never been. Exchanges are the answers as they came, kept or not.
    */
-  const [view, setView] = useState<'pages' | 'recent' | 'exchanges'>('pages');
+  const [view, setView] = useState<'recent' | 'pages' | 'exchanges'>('recent');
   const [page, setPage] = useState<AiHistoryRecordType | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -137,13 +134,6 @@ export function NoesisAiHistory({ items, onNavigate }: {
     return [...map.values()].sort((left, right) => right.length - left.length);
   }, [byPage, page]);
 
-  const search = (
-    <div className="relative min-w-[14rem] flex-1">
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search past AI results" aria-label="Search past AI results" className="pl-9" />
-    </div>
-  );
-
   const run = (item: AiHistoryItem, showRecord: boolean) => {
     const expanded = open === item.key;
     return (
@@ -159,7 +149,7 @@ export function NoesisAiHistory({ items, onNavigate }: {
           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
         </button>
         {expanded && (
-          <div className="space-y-3 border-t border-border/60 bg-background/40 px-4 py-4">
+          <div className="space-y-3 border-t border-border/60 bg-muted/40 px-4 py-4">
             {item.entry.title && item.entry.title !== item.entry.action && <p className="text-sm font-medium">{item.entry.title}</p>}
             <ContextualAiDocument content={item.entry.content} />
             <ReportAiResponse content={item.entry.content} />
@@ -174,89 +164,64 @@ export function NoesisAiHistory({ items, onNavigate }: {
     );
   };
 
+  const show = (next: typeof view, nextPage: AiHistoryRecordType | null = null) => { setView(next); setPage(nextPage); setOpen(null); };
+  const chip = (label: string, note: string, on: boolean, onClick: () => void, kind?: AiHistoryRecordType, empty = false) => (
+    <button key={label} type="button" aria-pressed={on} disabled={empty} className={cn('noesis-table__chip', on && 'noesis-table__chip--on')}
+      style={{ ['--k' as string]: kind ? `hsl(var(--kind-${kind}))` : '#e7b75f' }} onClick={onClick}>
+      <i aria-hidden="true" /><span>{label}<small>{note}</small></span>
+    </button>
+  );
+  const countLabel = (count: number) => `${count} ${count === 1 ? 'result' : 'results'}`;
+
   return (
-    <section aria-labelledby="ai-history-heading" className="py-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="ai-history-heading" className="text-lg font-semibold">
-            {view === 'exchanges' ? 'Assistance history' : view === 'recent' ? 'Recent results' : page ? TYPE_LABELS[page] : 'AI history'}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {view === 'exchanges' ? 'Your latest 100 item exchanges, including responses you did not apply.' : view === 'recent' ? 'Everything you kept, newest first — the order you did it in.'
-              : page ? 'Runs gathered under the record they were about, so a line of thinking reads in order.'
-                : 'Every reviewed result you kept, by the page it came from. Reread it here instead of generating it again.'}
-          </p>
+    <div className="noesis-table noesis-table--shelf-first my-6">
+      <section className="noesis-table__shelf" aria-labelledby="ai-history-shelf">
+        <h2 id="ai-history-shelf">Past answers</h2>
+        <div className="noesis-table__search">
+          <Search className="size-4" aria-hidden="true" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a past answer" aria-label="Search past AI results" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {view !== 'exchanges' && <span className="noesis-figure">{matches.length} of {items.length}</span>}
-          {view !== 'exchanges' && <Button type="button" variant="outline" size="sm" onClick={() => setView('exchanges')}>Assistance history</Button>}
-          {(page || view !== 'pages') && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => { setPage(null); setView('pages'); }}>← All pages</Button>
-          )}
-          {view !== 'recent' && !page && (
-            <Button type="button" variant="outline" size="sm" onClick={() => setView('recent')}>Recent</Button>
-          )}
+        <div className="noesis-table__row noesis-table__row--pairs" role="group" aria-label="What to show">
+          {chip('Everything kept', countLabel(matches.length), view === 'recent', () => show('recent'))}
+          {chip('Every exchange', 'Kept or not, latest 100', view === 'exchanges', () => show('exchanges'))}
         </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">{search}</div>
-      {view === 'exchanges' && <div className="mt-4"><AssistanceHistory search={query} /></div>}
-
-      {/* By page: the only view that shows where the assistant has never been. */}
-      {view === 'pages' && !page && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="noesis-table__row noesis-table__row--pairs" role="group" aria-label="By page">
+          <h3>By page</h3>
           {(Object.keys(TYPE_LABELS) as AiHistoryRecordType[]).map((key) => {
-            const runs = byPage.get(key) || [];
-            return (
-              <button key={key} type="button" data-kind-tone={key} disabled={!runs.length}
-                onClick={() => setPage(key)}
-                className={cn('grid gap-2 rounded-[var(--card-radius)] border p-4 text-left transition-colors',
-                  runs.length ? 'border-border bg-card hover:border-[hsl(var(--stage)/.6)]' : 'border-dashed border-border/70 bg-transparent')}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-base font-semibold" style={{ color: runs.length ? 'hsl(var(--stage))' : undefined }}>{TYPE_LABELS[key]}</span>
-                  <span className="noesis-figure" style={{ color: runs.length ? 'hsl(var(--stage))' : undefined }}>{runs.length}</span>
-                </div>
-                {runs.length ? (
-                  <ul className="grid gap-1 text-xs text-muted-foreground">
-                    {runs.slice(0, 2).map((item) => <li key={item.key} className="truncate">{item.recordLabel}</li>)}
-                    {runs.length > 2 && <li className="text-[hsl(var(--stage))]">See all {runs.length} →</li>}
-                  </ul>
-                ) : (
-                  <p className="text-xs leading-5 text-muted-foreground">Never reviewed. Nothing here has been through the assistant.</p>
-                )}
-              </button>
-            );
+            const count = byPage.get(key)?.length ?? 0;
+            return chip(TYPE_LABELS[key], count ? countLabel(count) : query.trim() ? 'No match' : 'Never reviewed', view === 'pages' && page === key, () => show('pages', key), key, !count && page !== key);
           })}
         </div>
-      )}
+      </section>
 
-      {/* By record: one thread per record, most worked first. */}
-      {view === 'pages' && page && (
-        <div className="mt-4 grid gap-3">
-          {threads.map((thread) => (
-            <div key={thread[0].recordId} data-kind-tone={page} className="overflow-hidden rounded-[var(--card-radius)] border border-border bg-card">
-              <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold">{thread[0].recordLabel}</p>
-                <span className="noesis-figure">{thread.length === 1 ? '1 run' : `${thread.length} runs`}</span>
-              </div>
-              <ul className="divide-y divide-border/60">{thread.map((item) => run(item, false))}</ul>
-            </div>
-          ))}
-          {!threads.length && <p className="px-4 py-8 text-center text-sm text-muted-foreground">Nothing on this page matches that search.</p>}
+      <section className="noesis-table__arena" data-top aria-labelledby="ai-history-heading">
+        <div className="noesis-table__lamp" aria-hidden="true" />
+        <div className="noesis-table__heading">
+          <h2 id="ai-history-heading">{view === 'exchanges' ? 'Every exchange' : view === 'recent' ? 'Everything kept' : page ? TYPE_LABELS[page] : ''}</h2>
+          <p>{view === 'exchanges' ? 'Your latest 100 exchanges about a record, including answers you did not use.'
+            : view === 'recent' ? 'Every answer you kept, newest first. Read it again here instead of asking again.'
+              : 'Answers gathered under the record they were about.'}</p>
         </div>
-      )}
 
-      {/* Recent: what you were just doing, across every page. */}
-      {view === 'recent' && (
-        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-[var(--card-radius)] border border-border bg-card">
-          {matches.map((item) => run(item, true))}
-          {!matches.length && (
-            <li className="px-4 py-8 text-center text-sm text-muted-foreground">
-              {items.length ? 'No AI results match that search.' : 'No reviewed AI results yet. Results you keep on any page collect here.'}
-            </li>
-          )}
-        </ul>
-      )}
-    </section>
+        {view === 'exchanges' && <div className="noesis-table__paper px-5 py-4"><AssistanceHistory search={query} /></div>}
+
+        {view === 'pages' && page && (threads.length ? threads.map((thread) => (
+          <div key={thread[0].recordId} data-kind-tone={page} className="noesis-table__paper" style={{ ['--k' as string]: `hsl(var(--kind-${page}))` }}>
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <p className="min-w-0 flex-1 font-headline font-semibold [overflow-wrap:anywhere]">{thread[0].recordLabel}</p>
+              <span className="text-sm text-muted-foreground">{countLabel(thread.length)}</span>
+            </div>
+            <ul className="divide-y divide-border/60">{thread.map((item) => run(item, false))}</ul>
+          </div>
+        )) : <div className="noesis-table__paper p-6 text-center text-muted-foreground">Nothing on this page matches that search.</div>)}
+
+        {view === 'recent' && (matches.length
+          ? <ul className="noesis-table__paper divide-y divide-border">{matches.map((item) => run(item, true))}</ul>
+          : <div className="noesis-table__paper noesis-table__paper--ruled p-6 text-center">
+              <b className="block font-headline text-xl italic">{items.length ? 'Nothing matches that search' : 'No answers kept yet'}</b>
+              <span className="text-muted-foreground">{items.length ? 'Try fewer words.' : 'When you keep an answer on any page, it is filed here with what it read.'}</span>
+            </div>)}
+      </section>
+    </div>
   );
 }

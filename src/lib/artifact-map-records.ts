@@ -1,8 +1,9 @@
 import { artifactFigure, type ArtifactFigureShape } from './artifact-figure';
-import { artifactRecordKind, type Artifact, type ArtifactLink, type ArtifactRecordType, type ArtifactSource } from './artifacts';
+import { EARNED_BY } from './artifact-earning';
+import { artifactRecordKey, artifactRecordKind, type Artifact, type ArtifactLink, type ArtifactRecordType, type ArtifactSource } from './artifacts';
 
-/** A record as the map shows it. `text` is its own writing, in full. `published` is set on Works. */
-export type MapRecord = ArtifactSource & { text?: string; published?: boolean };
+/** A record as the map shows it. `text` is its own writing, in full. `published` is set on Works. `earned` is false until it has been worked on. */
+export type MapRecord = ArtifactSource & { text?: string; published?: boolean; earned?: boolean };
 
 /** An Artifact as the map shows it. */
 export interface MapArtifact {
@@ -32,6 +33,12 @@ export function linksFrom({ links, shape }: Pick<MapArtifact, 'links' | 'shape'>
   });
 }
 
+/** What to do to light a record's part. Nothing once it is lit. */
+export const toLight = (record?: Pick<MapRecord, 'type' | 'earned'>) => record?.earned === false ? EARNED_BY[record.type] : '';
+
+/** "5 of 8 lit", or nothing when every part is. */
+export const litCount = ({ stars, unlit }: Pick<ArtifactFigureShape, 'stars' | 'unlit'>) => unlit?.size ? `${stars.length - unlit.size} of ${stars.length} lit` : '';
+
 /* A figure depends only on its Artifact, which is replaced and never changed
    in place, so each is grown once. */
 const grown = new WeakMap<object, ArtifactFigureShape>();
@@ -42,4 +49,11 @@ export function figureOf(artifact: Pick<Artifact, 'id' | 'look'> & Partial<Pick<
     grown.set(artifact, shape);
   }
   return shape;
+}
+
+/** The figure as it has been earned so far. A record that is gone keeps the part it had. */
+export function earnedFigure(artifact: Parameters<typeof figureOf>[0], records: ReadonlyMap<string, Pick<MapRecord, 'earned'>>): ArtifactFigureShape {
+  const shape = figureOf(artifact);
+  const unlit = new Set((artifact.nodes ?? []).map(({ record }) => artifactRecordKey(record)).filter((key) => records.get(key)?.earned === false));
+  return unlit.size ? { ...shape, unlit } : shape;
 }

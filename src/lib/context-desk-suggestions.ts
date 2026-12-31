@@ -133,7 +133,7 @@ export function deskComposition(onDesk: readonly DeskItem[], labelFor: (type: st
 
 /** Words a question is full of and which say nothing about which records it wants. */
 const STOPWORDS = new Set([
-  'about', 'across', 'after', 'again', 'against', 'all', 'am', 'and', 'any', 'are', 'because',
+  'about', 'across', 'after', 'again', 'against', 'all', 'already', 'missing', 'question', 'questions', 'am', 'and', 'any', 'are', 'because',
   'been', 'being', 'between', 'both', 'but', 'can', 'could', 'did', 'does', 'doing', 'done',
   'down', 'each', 'even', 'ever', 'every', 'for', 'from', 'get', 'has', 'have', 'having', 'here',
   'how', 'into', 'its', 'just', 'like', 'make', 'many', 'might', 'more', 'most', 'much', 'must',
@@ -204,4 +204,47 @@ export function proposeFromQuestion(
     .sort((left, right) => right.score - left.score || left.label.localeCompare(right.label))
     .slice(0, limit)
     .map(({ key, why }) => ({ key, why }));
+}
+
+export interface DeskStarter {
+  /** What it is about, in the record's own words. */
+  about: string;
+  type: string;
+  question: string;
+  /** The record it starts from, then what is linked to it. */
+  keys: string[];
+}
+
+/** How many linked records a starter brings with the one it starts from. */
+const STARTER_LINKS = 4;
+
+/**
+ * Ready-made places to begin, one per kind of record: a question together with
+ * the records it should read, so the first request is one press away. `pool`
+ * is newest first. Nothing is offered on a record with nothing linked to it,
+ * because there would be nothing for the question to read it against.
+ */
+export function deskStarters(pool: readonly DeskItem[]): DeskStarter[] {
+  const shared = (left: DeskItem, right: DeskItem) =>
+    left.sourceIds.filter((id) => right.sourceIds.includes(id)).length + left.conceptIds.filter((id) => right.conceptIds.includes(id)).length;
+  const linked = (lead: DeskItem) => pool.filter((item) => item.key !== lead.key)
+    .map((item, order) => ({ item, order, score: shared(lead, item) }))
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score || left.order - right.order)
+    .map(({ item }) => item);
+  const out: DeskStarter[] = [];
+  const offer = (type: string, question: string, fits: (item: DeskItem) => boolean = () => true) => {
+    for (const lead of pool) {
+      if (lead.type !== type || !fits(lead)) continue;
+      const beside = linked(lead).slice(0, STARTER_LINKS);
+      if (!beside.length) continue;
+      out.push({ about: lead.label, type, question, keys: [lead.key, ...beside.map((item) => item.key)] });
+      return;
+    }
+  };
+  offer('inquiry', 'What do my records already say about this question, and what is still missing?', (item) => Boolean(item.open));
+  offer('position', 'What in my own records would most weaken this position?');
+  offer('source', 'What has this source changed in what I think, and what have I left unanswered?');
+  offer('concept', 'Do I use this concept to mean the same thing everywhere?');
+  return out;
 }

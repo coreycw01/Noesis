@@ -2,7 +2,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { Download, RotateCcw } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArtifactFigure } from '@/components/Artifacts/ArtifactFigure';
 import { ArtifactLinkTab } from '@/components/Artifacts/ArtifactLinkTab';
 import { Button } from '@/components/ui/button';
@@ -10,14 +10,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FIGURE_NAMES } from '@/lib/artifact-figure';
 import { FIGURE_REACH } from '@/lib/artifact-map-fit';
-import { artifactTitle, countOf, figureOf, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
+import { earnedFigure, litCount, artifactTitle, countOf, type MapArtifact, type MapRecord } from '@/lib/artifact-map-records';
 import { posterTally } from '@/lib/artifact-poster';
 import { posterFileName, posterImage, type ShareableArtifact } from '@/lib/artifact-poster-image';
 import { motionResponds } from '@/lib/motion';
 import { saveFile } from '@/lib/save-file';
 
 /* What is shown is the very file that is saved. */
-function Poster({ artifact }: { artifact: ShareableArtifact }) {
+function Poster({ artifact, records }: { artifact: ShareableArtifact; records: ReadonlyMap<string, MapRecord> }) {
   const [poster, setPoster] = useState<{ blob: Blob; url: string } | null>(null);
   const [failed, setFailed] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -25,20 +25,23 @@ function Poster({ artifact }: { artifact: ShareableArtifact }) {
   const [saving, setSaving] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const title = artifactTitle(artifact);
-  const shape = figureOf(artifact);
+  const earned = earnedFigure(artifact, records), unlit = JSON.stringify([...earned.unlit ?? []]);
+  // The records are read again often; the poster is made again only when what is lit changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shape = useMemo(() => earned, [artifact, unlit]);
 
   useEffect(() => {
     let left = false, url = '';
     setPoster(null);
     setFailed('');
     setNote('');
-    posterImage(artifact).then((blob) => {
+    posterImage(artifact, shape).then((blob) => {
       if (left) return;
       url = URL.createObjectURL(blob);
       setPoster({ blob, url });
     }).catch((cause: Error) => { if (!left) setFailed(cause.message); });
     return () => { left = true; URL.revokeObjectURL(url); };
-  }, [artifact, attempt]);
+  }, [artifact, shape, attempt]);
 
   useLayoutEffect(() => {
     if (!poster || !motionResponds()) return;
@@ -122,7 +125,7 @@ export function ArtifactSharePanel({ artifact, records, canPublish, choices, onC
               <TabsTrigger value="poster" className="max-sm:min-h-10">Poster</TabsTrigger>
               <TabsTrigger value="link" className="max-sm:min-h-10">Link</TabsTrigger>
             </TabsList>
-            <TabsContent value="poster" forceMount className="data-[state=inactive]:hidden"><Poster artifact={artifact} /></TabsContent>
+            <TabsContent value="poster" forceMount className="data-[state=inactive]:hidden"><Poster records={records} artifact={artifact} /></TabsContent>
             <TabsContent value="link" forceMount={linked || undefined} className="data-[state=inactive]:hidden"><ArtifactLinkTab artifact={artifact} records={records} canPublish={canPublish} /></TabsContent>
           </Tabs>
         ) : (
@@ -137,7 +140,7 @@ export function ArtifactSharePanel({ artifact, records, canPublish, choices, onC
                     </svg>
                     <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="block font-headline text-lg italic leading-snug">{artifactTitle({ title })}</span>
-                      <span className="block text-xs text-muted-foreground">{FIGURE_NAMES[shape.figure]} · {countOf(shape.stars.length, 'record')}</span>
+                      <span className="block text-xs text-muted-foreground">{FIGURE_NAMES[shape.figure]} · {litCount(shape) || countOf(shape.stars.length, 'record')}</span>
                     </span>
                   </button>
                 </li>

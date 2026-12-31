@@ -7,7 +7,7 @@ import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { oneFigurePart } from '@/lib/artifact-editing';
 import type { ArtifactFigureId } from '@/lib/artifact-figure';
-import type { MapRecord } from '@/lib/artifact-map-records';
+import { toLight, type MapRecord } from '@/lib/artifact-map-records';
 import { ARTIFACT_NODE_LIMIT, artifactRecordKey, artifactRecordKind } from '@/lib/artifacts';
 import { COLLECTION_SORT_OPTIONS, sortCollection, type CollectionOrder } from '@/lib/collection-sort';
 import { normalizeSearchText, searchMatches } from '@/lib/search';
@@ -95,6 +95,7 @@ export function ArtifactRecordPicker({ records, inside, figure, onToggle }: {
                     <span className="block text-xs text-muted-foreground">
                       {artifactRecordKind[record.type]} · {added ? 'Is' : 'Adds'} {oneFigurePart(figure, record.type)}
                     </span>
+                    {toLight(record) && <span className="noesis-artifact-unlit">To light it, {toLight(record)}</span>}
                   </span>
                 </label>
               </li>

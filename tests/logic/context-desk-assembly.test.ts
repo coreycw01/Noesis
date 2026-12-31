@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiUsageMeter, formatResetsIn } from '../../src/lib/ai-usage';
-import { deskComposition, deskSuggestions, proposeFromQuestion, type DeskItem } from '../../src/lib/context-desk-suggestions';
+import { deskComposition, deskStarters, deskSuggestions, proposeFromQuestion, type DeskItem } from '../../src/lib/context-desk-suggestions';
 import { MAX_FOLDERS, MAX_FOLDER_ITEMS, folderAdditions, readFolders, replaceFolder, toggleFolderItem, type ContextFolder } from '../../src/lib/context-folders';
 
 const item = (over: Partial<DeskItem> & Pick<DeskItem, 'key' | 'type'>): DeskItem => ({
@@ -215,4 +215,19 @@ test('a question proposes at most the limit, best first', () => {
   const found = proposeFromQuestion('What do I hold about attention?', pool, names, 4);
   assert.equal(found.length, 4);
   assert.ok(found.every((item) => /A position about Attention/.test(item.why)));
+});
+
+test('a starter brings a question and the records linked to it, closest first', () => {
+  const pool = [
+    item({ key: 'inquiry:closed', type: 'inquiry', sourceIds: ['s1'], open: false }),
+    item({ key: 'inquiry:q', type: 'inquiry', sourceIds: ['s1'], conceptIds: ['c1'], open: true }),
+    item({ key: 'position:p', type: 'position', conceptIds: ['c1'] }),
+    item({ key: 'source:s1', type: 'source', sourceIds: ['s1'], conceptIds: ['c1'] }),
+    item({ key: 'work:alone', type: 'work', conceptIds: ['c9'] }),
+  ];
+  const starters = deskStarters(pool);
+  assert.deepEqual(starters.map((starter) => starter.type), ['inquiry', 'position', 'source']);
+  assert.deepEqual(starters[0].keys, ['inquiry:q', 'source:s1', 'inquiry:closed', 'position:p']);
+  assert.deepEqual(deskStarters([pool[4]]), [], 'nothing to read it against');
+  assert.deepEqual(deskStarters([]), []);
 });

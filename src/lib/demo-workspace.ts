@@ -1512,6 +1512,12 @@ export function buildDemoWorkspace(uid: string, now = new Date()): DemoWorkspace
     { patternId: 'tp_community_gap', patternType: 'conceptual_gap', label: 'Community and accountability remain less developed than self-mastery themes', description: 'The current workspace is becoming more communal, but self-focused positions still dominate the map.', evidence: ['unknown accountability gap', 'fewer community positions than identity positions'], confidence: 0.74, timespan: 'Current season', trendDirection: 'stable', status: 'pending', createdFrom: 'system', dateCreated: iso(26), dateUpdated: iso(26) }
   );
 
+  // What was done today, so the desk's loop has something to show. The rest of the loop is left open.
+  thinkingEvents.push(
+    { id: 'te31', eventId: 'te31', userId: uid, eventType: 'annotation_created', entityType: 'source', entityId: 'm_hooks', targetType: 'source', targetId: 'm_hooks', sourceType: 'user', summary: 'Kept a line from bell hooks.', origin: 'user', importance: 'medium', createdAt: iso(26), updatedAt: iso(26) },
+    { id: 'te32', eventId: 'te32', userId: uid, eventType: 'concept_redefined', entityType: 'concept', entityId: 'c_care', targetType: 'concept', targetId: 'c_care', sourceType: 'user', summary: 'Redefined concept: Care', origin: 'user', importance: 'medium', createdAt: iso(26), updatedAt: iso(26) }
+  );
+
   thinkingEvents.push(
     { id: 'te11', eventId: 'te11', userId: uid, eventType: 'question_created', entityType: 'inquiry', entityId: 'q_control_moral', targetType: 'inquiry', targetId: 'q_control_moral', sourceType: 'user', summary: 'Created an inquiry about control as a moral category.', origin: 'user', importance: 'medium', relatedEntityIds: { sourceIds: ['m_epictetus'] }, createdAt: iso(16), updatedAt: iso(16) },
     { id: 'te12', eventId: 'te12', userId: uid, eventType: 'position_created', entityType: 'position', entityId: 'v_repetition_identity', targetType: 'position', targetId: 'v_repetition_identity', sourceType: 'user', summary: 'Created a position linking repetition to identity formation.', origin: 'user', importance: 'medium', relatedEntityIds: { sourceIds: ['m_atomic_habits', 'm_ethics'] }, createdAt: iso(21), updatedAt: iso(21) },

@@ -11,6 +11,7 @@ import { RecentlyOpenedStrip } from '@/components/shared/RecentlyOpenedStrip';
 import { IconButton } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { CollectionDef } from '@/lib/collection-pages';
+import type { RecentlyOpenedItem } from '@/lib/recently-opened';
 
 interface PageHeaderProps {
   title: string;
@@ -30,9 +31,11 @@ interface PageHeaderProps {
   menu?: React.ReactNode;
   /** The "Recently opened" strip, where the page has one. Off when the page's settings say so. */
   showRecent?: boolean;
+  /** The records last edited, newest first (`lastEdited`): the strip's other side. */
+  edited?: readonly Pick<RecentlyOpenedItem, 'type' | 'id' | 'label'>[];
 }
 
-export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, mobileDescription = false, meta, className, children, tabs, collection, menu, showRecent = true }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, mobileActionsInToolbar = false, mobileDescription = false, meta, className, children, tabs, collection, menu, showRecent = true, edited }: PageHeaderProps) {
   const pathname = usePathname();
   const { view } = parseNoesisRoute(pathname);
   const PageIcon = iconForNoesisView(view);
@@ -44,7 +47,7 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
   } satisfies Record<NoesisView, string>)[view];
   const pageSection = NOESIS_PAGE_BY_VIEW[view].section;
   // Index pages for records get a strip of the ones last opened on this device.
-  const recentType = showRecent ? ({ concepts: 'concept', questions: 'inquiry', vault: 'position', library: 'source' } as Partial<Record<NoesisView, NoesisRouteTargetType>>)[view] : undefined;
+  const recentType = showRecent ? ({ concepts: 'concept', questions: 'inquiry', vault: 'position', library: 'source', writing: 'work' } as Partial<Record<NoesisView, NoesisRouteTargetType>>)[view] : undefined;
   const reviewMode = /^\/(demo|review)(\/|$)/.test(pathname || '');
   // Name where the page sits in the thinking flow, matching the sidebar groups
   // and the dock. The section keys are internal — Notice, Outline, Examine,
@@ -94,7 +97,7 @@ export function PageHeader({ title, description, actions, mobileActionsInToolbar
           one action that starts something new on the right. */}
       {(recentType || actions) && (
         <div className={cn("noesis-page-header__bar", (!actions || mobileActionsInToolbar) && "noesis-page-header__bar--desktop")}>
-          <div className="noesis-page-header__recent min-w-0 flex-1">{recentType && <RecentlyOpenedStrip type={recentType} reviewMode={reviewMode} limit={3} />}</div>
+          <div className="noesis-page-header__recent min-w-0 flex-1">{recentType && <RecentlyOpenedStrip type={recentType} reviewMode={reviewMode} limit={3} edited={edited} />}</div>
           {actions && <div className={cn("noesis-page-header-actions", mobileActionsInToolbar && "noesis-page-header-actions--desktop")}>{actions}</div>}
         </div>
       )}

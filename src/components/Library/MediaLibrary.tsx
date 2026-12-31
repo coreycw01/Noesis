@@ -24,6 +24,7 @@ import { ConceptTagPicker } from '@/components/ConceptTagPicker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { AiSettings, Annotation, Concept, Media, MediaCapture, MediaStatus, MediaType, VaultEntry, Draft, Question, TimelineEvent, Practice, PhilosophicalLink, ReadingSession } from '@/lib/types';
 import { MEDIA_LABELS, MEDIA_STATUS_LABELS, MEDIA_TYPES, MEDIA_ICONS_COMP, normalizeConceptTags, today, uid } from '@/lib/readex';
+import { lastEdited } from '@/lib/last-touched';
 import { cn } from '@/lib/utils';
 import { StageBadge } from '@/components/shared/StageBadge';
 import { useToast } from '@/hooks/use-toast';
@@ -280,6 +281,7 @@ export function MediaLibrary({
     return typeOk && statusOk && viewOk && searchOk;
   }), [filter, media, searchQuery, statusFilter, viewFilter, vault, drafts, practices, questions]);
 
+  const edited = useMemo(() => lastEdited('source', media, (item) => item.title), [media]);
   const libraryStats = useMemo(() => ({
     active: media.filter((item) => ['Want to Read', 'Consuming', 'Paused'].includes(item.status)).length,
     consuming: media.filter((item) => item.status === 'Consuming').length,
@@ -1172,6 +1174,7 @@ export function MediaLibrary({
   return (
     <div className="noesis-page noesis-library-index" data-noesis-identity="research-library">
       <PageHeader
+        edited={edited}
         title="Library"
         mobileActionsInToolbar
         description="Engage actively, capture what matters, and trace what each source changes."

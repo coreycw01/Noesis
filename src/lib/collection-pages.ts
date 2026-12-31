@@ -9,7 +9,7 @@
    device only: they are a convenience for one person on one screen, and
    nothing about them belongs in the workspace's records. */
 
-export type CollectionId = 'concepts' | 'annotations' | 'inquiries' | 'positions' | 'routines' | 'experiments';
+export type CollectionId = 'concepts' | 'annotations' | 'inquiries' | 'positions' | 'routines' | 'experiments' | 'works';
 
 export interface CollectionViewDef {
   id: string;
@@ -65,7 +65,7 @@ export const COLLECTIONS: Record<CollectionId, CollectionDef> = {
     title: 'Annotations page',
     views: [
       { id: 'cards', label: 'Cards', purpose: 'Each note as a notebook page: the line, what it does, and where it came from.' },
-      { id: 'source', label: 'By source', purpose: 'Notes gathered under the book, article or talk they came from.' },
+      { id: 'source', label: 'By source', purpose: 'A notebook for each book, article or talk: one note to a page.' },
       TABLE('notes with their type, state, source and location'),
     ],
     defaultView: 'cards',
@@ -120,7 +120,7 @@ export const COLLECTIONS: Record<CollectionId, CollectionDef> = {
         'State the claim and how sure you are.',
         'Record what supports it and what challenges it.',
         'Watch the fire: it flares when your confidence runs more than fifteen points past your grounds.',
-        'Test it in the Crucible, and revise it when the grounds change.',
+        'Test one angle at a time, and revise it when the grounds change.',
       ],
       leads: 'Positions are fed by inquiries and annotations, tested by practices, and gathered under concepts.',
     },
@@ -165,6 +165,27 @@ export const COLLECTIONS: Record<CollectionId, CollectionDef> = {
         'Carry the result into the position or inquiry it bears on.',
       ],
       leads: 'An experiment answers to a position or an inquiry, and its conclusion can revise them.',
+    },
+  },
+  works: {
+    id: 'works',
+    title: 'Works page',
+    views: [
+      { id: 'cards', label: 'Cards', purpose: 'Each work with its opening lines, its state and what it draws on.' },
+      TABLE('works with their type, status and links'),
+    ],
+    defaultView: 'cards',
+    defaultReason: 'You recognise a work by its opening lines, and the card shows them.',
+    recent: true,
+    about: {
+      record: 'A work is an idea given a form: a document, a note or a recording.',
+      moves: [
+        'Start with the smallest form that lets the idea move.',
+        'Draw in the sources, concepts, inquiries and positions it stands on.',
+        'Revise it until it says what you mean.',
+        'Mark it final when it can stand without you.',
+      ],
+      leads: 'A work can be shared, exported, or sent back as new inquiries and positions.',
     },
   },
 };

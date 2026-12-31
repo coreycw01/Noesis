@@ -1530,6 +1530,9 @@ export function ReadexWorkspace({
     const definitionChanged = (previous?.description || '') !== (nextConcept.description || '');
     const broaderChanged = (previous?.broaderDefinition || '') !== (nextConcept.broaderDefinition || '');
     const conceptStatusChanged = previous?.philosophyStatus !== nextConcept.philosophyStatus;
+    // Work on the concept's bench: what fits, what doesn't, and what it stands beside.
+    const benchChanged = (['examples', 'counterexamples', 'edgeCases', 'caseReasons', 'definitionGaps', 'notSameAs', 'opposedTo', 'links'] as const)
+      .some((field) => JSON.stringify(previous?.[field] ?? null) !== JSON.stringify(nextConcept[field] ?? null));
     const conceptSourcesChanged = JSON.stringify(previous?.sourceIds || []) !== JSON.stringify(nextConcept.sourceIds || []);
     return commitAndReport({
       db,
@@ -1537,7 +1540,7 @@ export function ReadexWorkspace({
       operation: 'update',
       data: nextConcept,
       thinkingEvents: acceptedAiEvents('concept', concept.id, previous?.aiReviewHistory, nextConcept.aiReviewHistory),
-      thinkingEvent: (definitionChanged || broaderChanged || conceptStatusChanged || conceptSourcesChanged) ? {
+      thinkingEvent: (definitionChanged || broaderChanged || conceptStatusChanged || conceptSourcesChanged || benchChanged) ? {
         collection: refs.thinkingEvents as any,
         userId: effectiveUid,
         eventType: definitionChanged ? 'concept_redefined' : 'edited',
@@ -2586,6 +2589,31 @@ export function ReadexWorkspace({
         operation: 'set' as const,
         data: { ...revision, id: historyRecordId(draft.id, revision.id), revisionId: revision.id, workId: draft.id, userId: effectiveUid },
       }));
+    const contentDelta = Math.abs(workContentLength(nextDraft) - workContentLength(previous));
+    const statusChanged = previous?.status !== nextDraft.status;
+    const reflectionChanged = JSON.stringify(previous?.completionReflection || {}) !== JSON.stringify(nextDraft.completionReflection || {});
+    const structureChanged = JSON.stringify(previous?.argumentSkeleton || {}) !== JSON.stringify(nextDraft.argumentSkeleton || {});
+    const meaningfulWorkChange = statusChanged || reflectionChanged || structureChanged || contentDelta >= 160;
+    const workEvent: WriteThinkingEventInput | null = meaningfulWorkChange ? {
+      collection: refs.thinkingEvents as any,
+      userId: effectiveUid,
+      eventType: 'work_revised',
+      entityType: 'work',
+      entityId: draft.id,
+      before: workHistorySnapshot(previous),
+      after: workHistorySnapshot(nextDraft),
+      summary: statusChanged
+        ? `Changed work status: ${draft.title}`
+        : reflectionChanged
+          ? `Updated completion reflection for work: ${draft.title}`
+          : structureChanged
+            ? `Reworked structure for: ${draft.title}`
+            : `Substantially revised work: ${draft.title}`,
+      origin: 'user',
+      importance: statusChanged || reflectionChanged || structureChanged ? 'medium' : 'low',
+      relatedEntityIds: { sourceIds: draft.sourceIds || [], inquiryIds: draft.questionIds || [], positionIds: draft.beliefIds || [] },
+      sourceActionId: makeActionId(),
+    } : null;
     if (isOfflineReviewPreview) {
       const stored = readDemoSession(effectiveUid).drafts.find((item) => item.id === draft.id);
       if (!stored || !sameWorkVersion(stored, expectedVersion)) {
@@ -2594,15 +2622,11 @@ export function ReadexWorkspace({
       commitDemoChanges(effectiveUid, [
         { path: doc(refs.drafts, draft.id).path, operation: 'update', data: workWrite },
         ...workRevisionWrites.map((write) => ({ path: write.ref.path, operation: 'set' as const, data: write.data })),
+        ...(workEvent ? [makeThinkingEventPayload(workEvent)].map(({ eventRef, payload }) => ({ path: eventRef.path, operation: 'set' as const, data: { ...payload, createdAt: new Date().toISOString() } })) : []),
       ]);
       return nextDraft;
     }
     const draftRef = doc(refs.drafts, draft.id);
-    const contentDelta = Math.abs(workContentLength(nextDraft) - workContentLength(previous));
-    const statusChanged = previous?.status !== nextDraft.status;
-    const reflectionChanged = JSON.stringify(previous?.completionReflection || {}) !== JSON.stringify(nextDraft.completionReflection || {});
-    const structureChanged = JSON.stringify(previous?.argumentSkeleton || {}) !== JSON.stringify(nextDraft.argumentSkeleton || {});
-    const meaningfulWorkChange = statusChanged || reflectionChanged || structureChanged || contentDelta >= 160;
     await commitAndReport({
       db,
       ref: draftRef as any,
@@ -2614,26 +2638,7 @@ export function ReadexWorkspace({
       ],
       relatedWrites: workRevisionWrites,
       createIfMissing,
-      thinkingEvent: meaningfulWorkChange ? {
-        collection: refs.thinkingEvents as any,
-        userId: effectiveUid,
-        eventType: 'work_revised',
-        entityType: 'work',
-        entityId: draft.id,
-        before: workHistorySnapshot(previous),
-        after: workHistorySnapshot(nextDraft),
-        summary: statusChanged
-          ? `Changed work status: ${draft.title}`
-          : reflectionChanged
-            ? `Updated completion reflection for work: ${draft.title}`
-            : structureChanged
-              ? `Reworked structure for: ${draft.title}`
-              : `Substantially revised work: ${draft.title}`,
-        origin: 'user',
-        importance: statusChanged || reflectionChanged || structureChanged ? 'medium' : 'low',
-        relatedEntityIds: { sourceIds: draft.sourceIds || [], inquiryIds: draft.questionIds || [], positionIds: draft.beliefIds || [] },
-        sourceActionId: makeActionId(),
-      } : null,
+      thinkingEvent: workEvent,
     }, { operation: 'update', data: nextDraft, rethrow: true });
     return nextDraft;
   };

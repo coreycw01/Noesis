@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ConceptTagPicker } from '@/components/ConceptTagPicker';
+import { AnnotationBook } from '@/components/Library/AnnotationBook';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
@@ -145,7 +146,10 @@ interface PreflightDraft {
 function AnnotationExcerpt({ text, className }: { text: string; className?: string }) {
   const excerpt = text.trim();
   const alreadyQuoted = /^(?:"[\s\S]*"|\u201c[\s\S]*\u201d)$/.test(excerpt);
-  return <q className={cn('noesis-annotation-excerpt', className)} data-already-quoted={alreadyQuoted || undefined}>{excerpt}</q>;
+  return <q className={cn('noesis-annotation-excerpt', className)} data-already-quoted={alreadyQuoted || undefined}>
+    {/* Inline, so the marker runs along each line in turn. Timed by length, so long and short notes are marked at one speed. */}
+    <span className="noesis-annotation-marker" style={{ ['--mark-for' as string]: `${Math.max(.6, excerpt.length * .006).toFixed(2)}s` }}>{excerpt}</span>
+  </q>;
 }
 
 export function AnnotationsIndex({
@@ -1052,8 +1056,54 @@ export function AnnotationsIndex({
   /* The grid settles again whenever the filters change what is in it. */
   const settleGrid = useSettleAgain(settleSignature(filtered.map((item) => item.id)));
 
-  /* One notebook page per annotation. The By source view lays the same pages
-     out under each source, so the two views never drift apart. */
+  const annotationMenu = (annotation: (typeof filtered)[number]) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="-mr-2 size-10 shrink-0" aria-label={`Actions for annotation from ${annotation.source.title}`}>
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => openAnnotationDetail(annotation)}><Pencil className="mr-2 size-4" /> Review and edit</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => previewSource(annotation.source, annotation)}><BookOpen className="mr-2 size-4" /> Open source</DropdownMenuItem>
+        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(annotation)}><Trash2 className="mr-2 size-4" /> Delete</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const annotationLead = (annotation: (typeof filtered)[number]) => {
+    const inquiry = linkedInquiriesFor(annotation)[0];
+    return (
+      <Button type="button" className="shrink-0" variant={inquiry || annotation.createdPositionId ? 'secondary' : 'outline'}
+        tone={inquiry ? 'inquiry' : annotation.createdPositionId ? 'position' : undefined} size="sm"
+        onClick={() => {
+          if (inquiry) onNavigate?.('questions', inquiry.id);
+          else if (annotation.createdPositionId) onNavigate?.('vault', annotation.createdPositionId);
+          else openAnnotationDetail(annotation);
+        }}>
+        {inquiry ? 'Open inquiry' : annotation.createdPositionId ? 'Open position' : 'Review impact'}
+      </Button>
+    );
+  };
+
+  /* By source: the same note as a page of that source's notebook. */
+  const renderAnnotationPage = (annotation: (typeof filtered)[number]) => <>
+    <div className="flex min-w-0 items-center gap-2">
+      <Checkbox className="noesis-annotation-select" checked={selectedKeys.includes(annotationKey(annotation))} onCheckedChange={() => toggleSelected(annotation)} aria-label="Select this note" />
+      <span className="noesis-notebook__kind">{annotationLabel(annotationType(annotation))}</span>
+      <span className="noesis-notebook__state">{annotationLabel(annotationStatus(annotation))}</span>
+      <span className="ml-auto">{annotationMenu(annotation)}</span>
+    </div>
+    <button type="button" className="noesis-notebook__note" aria-label={`Open note: ${annotation.text.slice(0, 80)}`} onClick={() => openAnnotationDetail(annotation)}>
+      <AnnotationExcerpt text={annotation.text} />
+      {annotation.context?.trim() && <span>{annotation.context}</span>}
+    </button>
+    <div className="flex flex-wrap items-center gap-2">
+      {annotationTags(annotation).slice(0, 3).map((tag) => <span key={tag} className="noesis-notebook__tag">{tag}</span>)}
+      <span className="ml-auto">{annotationLead(annotation)}</span>
+    </div>
+  </>;
+
+  /* One card per annotation. */
   const renderAnnotationCard = (annotation: (typeof filtered)[number]) => {
           const selectedEffect = selectedEffectForAnnotation(annotation);
           const relatedInquiry = linkedInquiriesFor(annotation)[0];
@@ -1099,18 +1149,7 @@ export function AnnotationsIndex({
                 </div>
               </div>
               <div className="flex shrink-0 items-center">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon" className="-mr-2 size-10 shrink-0" aria-label={`Actions for annotation from ${annotation.source.title}`}>
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => openAnnotationDetail(annotation)}><Pencil className="mr-2 size-4" /> Review and edit</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => previewSource(annotation.source, annotation)}><BookOpen className="mr-2 size-4" /> Open source</DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(annotation)}><Trash2 className="mr-2 size-4" /> Delete</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {annotationMenu(annotation)}
               </div>
             </div>
 
@@ -1132,20 +1171,7 @@ export function AnnotationsIndex({
                   <p className="truncate text-xs font-medium leading-tight text-muted-foreground">{annotation.source.title}</p>
                   <p className="mt-0.5 truncate noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{annotation.source.creator || MEDIA_LABELS[annotation.source.type]}</p>
                 </div>
-                <Button
-                  type="button"
-                  className="shrink-0"
-                  variant={relatedInquiry || annotation.createdPositionId ? 'secondary' : 'outline'}
-                  tone={relatedInquiry ? 'inquiry' : annotation.createdPositionId ? 'position' : undefined}
-                  size="sm"
-                  onClick={() => {
-                    if (relatedInquiry) onNavigate?.('questions', relatedInquiry.id);
-                    else if (annotation.createdPositionId) onNavigate?.('vault', annotation.createdPositionId);
-                    else openAnnotationDetail(annotation);
-                  }}
-                >
-                  {relatedInquiry ? 'Open inquiry' : annotation.createdPositionId ? 'Open position' : 'Review impact'}
-                </Button>
+                {annotationLead(annotation)}
             </div>
           </Card>
           );
@@ -1436,14 +1462,9 @@ export function AnnotationsIndex({
       {collectionView.view === 'source' ? (
         <div className="noesis-annotation-sources">
           {annotationSourceGroups.map((group) => (
-            <section key={group.id} className="noesis-annotation-source" aria-labelledby={`annotation-source-${group.id}`}>
-              <header className="noesis-annotation-source__head">
-                <h2 id={`annotation-source-${group.id}`}>{group.title}</h2>
-                <span>{[group.creator, `${group.items.length} ${group.items.length === 1 ? 'note' : 'notes'}`].filter(Boolean).join(' · ')}</span>
-                <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => onOpenSource(group.id)}>Open source</Button>
-              </header>
-              <div className={COLLECTION_GRID}>{group.items.map(renderAnnotationCard)}</div>
-            </section>
+            <AnnotationBook key={group.id} title={group.title} about={[group.creator, `${group.items.length} ${group.items.length === 1 ? 'note' : 'notes'}`].filter(Boolean).join(' · ')}
+              action={<Button type="button" variant="outline" size="sm" onClick={() => onOpenSource(group.id)}><BookOpen className="size-4" aria-hidden="true" />Open source</Button>}
+              pages={group.items.map((annotation) => ({ id: annotation.id, line: annotation.text.trim(), page: renderAnnotationPage(annotation) }))} />
           ))}
           {filtered.length === 0 && (
           <div className="col-span-full">

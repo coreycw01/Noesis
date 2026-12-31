@@ -88,7 +88,7 @@ export function ConceptsRoutePage({
       onOpenConceptRoute={(conceptId) => onNavigate('concepts', { conceptId })}
       aiSettings={aiSettings}
     />
-    {caliper && measuring && <ConceptCaliperSheet {...caliper} concepts={concepts} conceptId={measuring} aiSettings={aiSettings} onUpdateConcept={onUpdateConcept} onClose={() => setMeasuring(null)} returnTo={() => document.getElementById('test-my-wording')} />}
+    {caliper && measuring && <ConceptCaliperSheet {...caliper} concepts={concepts} conceptId={measuring} onUpdateConcept={onUpdateConcept} onClose={() => setMeasuring(null)} returnTo={() => document.getElementById('test-my-wording')} />}
     {bridge && bridging && <PageBridge {...bridge} startWith={`concept:${bridging}`} onClose={() => setBridging(null)} returnTo={() => document.getElementById('build-a-bridge')} />}
   </>);
 }
