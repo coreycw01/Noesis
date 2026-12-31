@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react';
-import { Caliper, CALIPER_LEFT, CALIPER_WIDTH, caliperFrame } from '@/components/shared/Caliper';
+import { CaliperJaws } from '@/components/shared/CaliperJaws';
 import { Button } from '@/components/ui/button';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import {
-  CALIPER_GAME, CALIPER_STEPS, LAST_STEP, caliperForConcept, caliperLine, countWords, furthestStep, isOver, isWritten, moveTo,
+  CALIPER_GAME, CALIPER_STEPS, LAST_STEP, caliperForConcept, caliperLine, countWords, furthestStep, isOver, isWritten, keepLengths, moveTo,
   newCaliper, packCaliper, readCaliper, stepName, whyNotCloser, write, writtenSteps, type CaliperWords,
 } from '@/lib/caliper-steps';
 import { noesisUserError } from '@/lib/user-facing-errors';
@@ -14,18 +14,15 @@ import type { RoomFinding } from '@/lib/room-findings';
 import type { Concept } from '@/lib/types';
 import type { RoomFindingDraft } from '@/lib/use-room-findings';
 
-/** Where the jaw stops along the beam for 40, 20, 10, 5 and 1 words. */
-const STOPS = [806, 690, 580, 475, 380], NARROW_STOPS = [806, 750, 690, 630, 570];
-
 /**
  * The caliper. What you write sits between its jaws: close them and you have
  * half the words, open them and what you wrote before is still there.
  */
-export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, startWith, storageKey }: {
+export function CaliperBoard({ concepts, findings, onKeep, onSaveConcept, startWith, storageKey }: {
   concepts: readonly Concept[];
   findings: readonly RoomFinding[];
   onKeep: (draft: RoomFindingDraft) => Promise<unknown>;
-  onSaveDefinition: (concept: Concept, definition: string) => Promise<unknown>;
+  onSaveConcept: (concept: Concept) => Promise<unknown>;
   /** Opens on this Concept, with no choosing first. */
   startWith?: string;
   storageKey: string | null;
@@ -36,19 +33,7 @@ export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, sta
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
   const [kept, setKept] = useState('');
-  const track = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  const dragging = useRef(false);
-  /* A phone's caliper has longer jaws set closer, so the last word still fits between them. */
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const node = track.current;
-    if (!node) return;
-    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 540));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  const jaw = narrow ? 620 : 320, stops = narrow ? NARROW_STOPS : STOPS, frame = caliperFrame(jaw);
   useEffect(() => { if (storageKey) writeBrowserPreference(storageKey, packCaliper(words), 'sessionStorage'); }, [storageKey, words]);
 
   const { at } = words, text = words.texts[at], count = countWords(text), over = isOver(words, at);
@@ -62,14 +47,11 @@ export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, sta
   const change = (next: CaliperWords) => { setWords(next); setProblem(''); };
   const slide = (step: number, focus = false) => {
     const next = moveTo(words, step);
-    if (next.at === at) { if (step > at && blocked) setSaid(blocked); return; }
+    if (next.at === at) { if (step > at && blocked) setSaid(blocked); return at; }
     change(next);
     setSaid(`Jaws at ${stepName(next.at)}.`);
     if (focus) requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
-  };
-  const follow = (clientX: number) => {
-    const stops = [...track.current?.querySelectorAll<HTMLElement>('[data-stop]') ?? []].map((stop) => { const box = stop.getBoundingClientRect(); return Math.abs(box.left + box.width / 2 - clientX); });
-    if (stops.length) slide(stops.indexOf(Math.min(...stops)));
+    return next.at;
   };
   const run = async (task: () => Promise<unknown>, done: string, what: string) => {
     setSaving(true); setProblem('');
@@ -92,27 +74,9 @@ export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, sta
       </label>}
     </div>}
 
-    <div ref={track} className="noesis-jaws__tool" data-step={at} data-over={over || undefined} data-narrow={narrow || undefined}
-      style={{ ['--from' as string]: 168 - CALIPER_LEFT, ['--wide' as string]: CALIPER_WIDTH, ['--sheet-top' as string]: `${100 * (frame.sheetTop - frame.top) / frame.height}%`, ['--sheet-high' as string]: `${100 * frame.sheetHeight / frame.height}%` }}>
-      <Caliper jaw={jaw} at={stops[at]} load={{ kind: 'sheet', count }}>
-        <div className="noesis-jaws__gap">
-          <textarea ref={field} value={text} maxLength={900} aria-label={`${words.word.trim() || 'The idea'} in ${stepName(at)}`} aria-describedby="caliper-help" aria-invalid={over || undefined}
-            placeholder={at ? '' : 'Write what it means to you.'} onChange={(event) => { change(write(words, event.target.value)); setSaid(''); }} />
-        </div>
-        <div className="noesis-jaws__slide" role="slider" tabIndex={0} aria-label="Sliding jaw" aria-valuemin={0} aria-valuemax={LAST_STEP} aria-valuenow={at} aria-valuetext={stepName(at)}
-          onKeyDown={(event) => {
-            const step = { ArrowLeft: at + 1, ArrowDown: at + 1, ArrowRight: at - 1, ArrowUp: at - 1, Home: 0, End: LAST_STEP }[event.key];
-            if (step !== undefined) { event.preventDefault(); slide(step); }
-          }}
-          onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); }}
-          onPointerMove={(event) => { if (dragging.current) follow(event.clientX); }}
-          onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} />
-      </Caliper>
-      <div className="noesis-jaws__stops" role="group" aria-label="How many words">
-        {CALIPER_STEPS.map((limit, step) => <button key={limit} type="button" data-stop={step} aria-current={step === at || undefined} aria-label={`Move the jaw to ${stepName(step)}`}
-          style={{ left: `${100 * (stops[step] - CALIPER_LEFT) / CALIPER_WIDTH}%` }} disabled={step > at && step > furthest} onClick={() => slide(step)}>{limit}</button>)}
-      </div>
-    </div>
+    <CaliperJaws texts={words.texts} at={at} onSettle={(step) => slide(step)} count={count} over={over} reach={Math.max(at, furthest)}
+      field={<textarea ref={field} value={text} maxLength={900} aria-label={`${words.word.trim() || 'The idea'} in ${stepName(at)}`} aria-describedby="caliper-help" aria-invalid={over || undefined}
+        placeholder={at ? '' : 'Write what it means to you.'} onChange={(event) => { change(write(words, event.target.value)); setSaid(''); }} />} />
 
     <div className="noesis-jaws__bar">
       <Button type="button" variant="outline" disabled={at === 0} onClick={() => slide(at - 1, true)}><ArrowLeft className="size-4" aria-hidden="true" />{at ? `Open to ${CALIPER_STEPS[at - 1]}` : 'Fully open'}</Button>
@@ -126,7 +90,8 @@ export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, sta
 
     <div className="noesis-jaws__save">
       {concept && <Button type="button" variant="outline" disabled={saving || !count || over || text.trim() === concept.description?.trim()}
-        onClick={() => void run(() => onSaveDefinition(concept, text.trim()), `Saved as the definition of ${concept.name}.`, 'save this definition')}><Check className="size-4" aria-hidden="true" />Use this version as the definition</Button>}
+        onClick={() => void run(() => onSaveConcept(keepLengths({ ...concept, description: text.trim() }, words)), `Saved as the definition of ${concept.name}.`, 'save this definition')}><Check className="size-4" aria-hidden="true" />Make this one the definition</Button>}
+      {concept && <Button type="button" variant="outline" disabled={saving || !line} onClick={() => void run(() => onSaveConcept(keepLengths(concept, words)), `Every version is on ${concept.name}’s page.`, 'save these versions')}>Save every version to the Concept</Button>}
       <Button type="button" variant="outline" disabled={saving || !words.word.trim() || !line || kept === line} onClick={() => void keep()}>{kept === line && line ? 'Kept' : 'Keep it with my findings'}</Button>
       <Button type="button" variant="ghost" disabled={saving} onClick={() => { change(fresh()); setKept(''); setSaid('Started over.'); }}><RotateCcw className="size-4" aria-hidden="true" />Start over</Button>
       {concept?.description?.trim() && <p>On the page now: {concept.description.trim()}</p>}

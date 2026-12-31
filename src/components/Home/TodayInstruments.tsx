@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -15,8 +15,6 @@ import { practiceRunDates } from '@/lib/practice-runs';
 import { noesisUserError } from '@/lib/user-facing-errors';
 import { NOESIS_SOLID_DESK_ICONS, PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
 import { isRepeatablePractice } from '@/lib/workflow-integrity';
-import { loopArcMiddle, loopArcPath, loopLatest, loopNamePath, LOOP_STAGE_INVITE, LOOP_TODAY_TONE, type LoopDeed, type LoopReading, type LoopStageKey } from '@/lib/loop-today';
-import { NOESIS_LOOP_LABELS } from '@/lib/noesis-page-definitions';
 
 export interface PositionHeat { position: VaultEntry; confidence: number; supports: number; challenges: number }
 
@@ -121,64 +119,6 @@ export function PraxisCheckIn({ practices, day, onOpen, onUpdate, showLabel = tr
       })}
       </div>
       {!shown.length && <p className="text-sm text-muted-foreground">No practices to check in on today.</p>}
-    </section>
-  );
-}
-
-/**
- * The loop, read against today: six arcs, each with its stage's name along
- * it. A stage you worked in is solid in its colour and ticked; the others stay
- * dim. There is no score: pointing at a stage says what lit it, or offers a
- * first step, and pressing it goes there. A light runs round the ring for as
- * long as the day has something in it.
- */
-export function LoopToday({ readings, nameOf, onOpen }: {
-  readings: LoopReading[];
-  /** The record a deed was done to, or undefined when it is gone. */
-  nameOf: (deed: LoopDeed) => string | undefined;
-  onOpen: (stage: LoopStageKey, deed?: LoopDeed) => void;
-}) {
-  const id = useId();
-  const [pointed, setPointed] = useState<LoopStageKey | null>(null);
-  const short = (text: string) => text.length > 46 ? `${text.slice(0, 44).trimEnd()}…` : text;
-  const told = (deed: LoopDeed) => { const name = nameOf(deed); return name ? { did: deed.did, name: short(name) } : { did: deed.did, name: 'a record since deleted' }; };
-  const reading = readings.find((item) => item.stage === pointed);
-  const latest = loopLatest(readings);
-  const shown = reading ? reading.deeds[0] : latest;
-  const more = reading ? reading.deeds.length - 1 : 0;
-  const centre = 134, radius = 88;
-  return (
-    <section className="noesis-instrument noesis-loop-today" aria-labelledby="loop-today-heading">
-      <h2 id="loop-today-heading" className="noesis-eyebrow font-bold">The loop today</h2>
-      <div className="noesis-loop-today__face" data-running={latest ? '' : undefined}>
-        <svg viewBox="0 0 268 268" className="noesis-loop-today__ring" role="group" aria-label="The stages you worked in today">
-          {readings.map((item, index) => {
-            const deed = item.deeds[0], [x, y] = loopArcMiddle(index, radius, centre, centre);
-            const open = () => onOpen(item.stage, deed);
-            return (
-              <g key={item.stage} className="noesis-loop-today__stage" data-stage-tone={LOOP_TODAY_TONE[item.stage]} data-touched={deed ? '' : undefined}
-                role="button" tabIndex={0} aria-label={`${NOESIS_LOOP_LABELS[item.stage]}: ${deed ? `${told(deed).did} ${told(deed).name}` : LOOP_STAGE_INVITE[item.stage]}`}
-                onClick={open} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } }}
-                onMouseEnter={() => setPointed(item.stage)} onMouseLeave={() => setPointed(null)} onFocus={() => setPointed(item.stage)} onBlur={() => setPointed(null)}>
-                <path className="noesis-loop-today__hit" d={loopArcPath(index, radius + 12, centre, centre)} />
-                <path className="noesis-loop-today__rest" d={loopArcPath(index, radius, centre, centre)} />
-                {deed && <path className="noesis-loop-today__arc" style={{ ['--arc-order' as string]: index }} d={loopArcPath(index, radius, centre, centre)} />}
-                {deed && <g className="noesis-loop-today__mark" style={{ ['--arc-order' as string]: index }} transform={`translate(${x} ${y})`}><g><circle r="11" /><path d="m-4.6 .4 3.2 3.4 6-7" /></g></g>}
-                <path id={`${id}-${index}`} d={loopNamePath(index, radius, centre, centre)} fill="none" />
-                <text className="noesis-loop-today__name"><textPath href={`#${id}-${index}`} startOffset="50%">{NOESIS_LOOP_LABELS[item.stage]}</textPath></text>
-              </g>
-            );
-          })}
-          {latest && <g className="noesis-loop-today__light" aria-hidden="true">
-            {[0, 1, 2, 3].map((step) => { const turn = ((-90 - step * 5) * Math.PI) / 180; return <circle key={step} cx={centre + radius * Math.cos(turn)} cy={centre + radius * Math.sin(turn)} r={5 - step} opacity={1 - step * .25} />; })}
-          </g>}
-        </svg>
-        <p className="noesis-loop-today__says" data-stage-tone={reading ? LOOP_TODAY_TONE[reading.stage] : shown ? LOOP_TODAY_TONE[shown.stage] : undefined}>
-          {shown ? <><small>{told(shown).did}</small><b>{told(shown).name}</b>{more > 0 ? <small>and {more} more</small> : !reading && <small>latest today</small>}</>
-            : reading ? <><small>{NOESIS_LOOP_LABELS[reading.stage]}</small><b data-invite="">{LOOP_STAGE_INVITE[reading.stage]}</b></>
-              : <><b data-invite="">Start anywhere</b><small>A stage lights when you make or change something in it.</small></>}
-        </p>
-      </div>
     </section>
   );
 }

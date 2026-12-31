@@ -13,11 +13,11 @@ const PINS_SHOWN = 6;
 const TILTS = [-1.6, 1.2, -.8, 1.6, -1.2, .8];
 
 /**
- * Ask Noesis as a reading table. The question is the lit card in the middle.
- * On the left is the shelf your records come from; everything you pin lies
- * under the question with a thread run to it, so what will be read is always
- * in sight. An empty table offers places to begin: a question with its records
- * already chosen.
+ * Ask Noesis: one question under a lamp in a dark room, and nothing beside it.
+ * Records are looked up from a line under the card; everything you pin lies
+ * below with a thread run to the question, so what will be read is always in
+ * sight. An empty room offers places to begin: a question with its records
+ * already chosen. Building a set with care is the Context Desk's job.
  */
 export function AskReadingTable({
   question, onQuestionChange, suggestedQuestions, pinned, readsCount, onUnpin, onMore,
@@ -48,6 +48,7 @@ export function AskReadingTable({
   const arena = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [threads, setThreads] = useState<{ key: string; d: string }[]>([]);
+  const [looking, setLooking] = useState(false);
   const shown = pinned.slice(0, PINS_SHOWN);
   const extra = pinned.length - shown.length;
 
@@ -92,7 +93,7 @@ export function AskReadingTable({
 
   const empty = !pinned.length;
   return (
-    <div className="noesis-table">
+    <div className="noesis-table noesis-table--ask">
       <div ref={arena} className="noesis-table__arena">
         <div className="noesis-table__lamp" aria-hidden="true" />
         <svg className="noesis-table__threads" aria-hidden="true">
@@ -109,7 +110,39 @@ export function AskReadingTable({
           </div>
         </div>
 
-        {empty && !question.trim() && starters.length > 0 && (
+        <div className="noesis-table__find" onKeyDown={(event) => { if (event.key === 'Escape' && looking) { event.stopPropagation(); setLooking(false); } }}>
+          <div className="noesis-table__search">
+            <Search className="size-4" aria-hidden="true" />
+            <input value={query} onChange={(event) => onQueryChange(event.target.value)} onFocus={() => setLooking(true)} placeholder="Add a record for Noesis to read" aria-label="Search your records" />
+            {looking && <button type="button" aria-label="Close the list" onClick={() => { setLooking(false); onQueryChange(''); }}><X className="size-4" aria-hidden="true" /></button>}
+          </div>
+          {looking && <div id="ask-found" className="noesis-table__found" role="group" aria-label={query.trim() ? 'Matching records' : 'Recent records'}>
+            {candidates.map((record) => {
+              const on = pinnedKeys.includes(record.key);
+              return (
+                <button key={record.key} type="button" aria-pressed={on} className={cn('noesis-table__chip', on && 'noesis-table__chip--on')}
+                  style={{ ['--k' as string]: `hsl(var(--kind-${record.type}))` }} onClick={() => onToggle(record)}
+                  aria-label={`${on ? 'Unpin' : 'Pin'} ${record.label}, ${typeLabel(record.type)}`}>
+                  <i aria-hidden="true" /><span>{record.label}<small>{typeLabel(record.type)}</small></span>{on ? <X className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+                </button>
+              );
+            })}
+            {!candidates.length && <p>Nothing matches that search.</p>}
+          </div>}
+          {suggestions.length > 0 && !looking && (
+            <div className="noesis-table__fits" role="group" aria-label="These fit your question">
+              <h3>These fit your question <button type="button" onClick={onAddAllSuggestions}>Pin all {suggestions.length}</button></h3>
+              <div>{suggestions.map(({ record, why }) => (
+                <button key={record.key} type="button" className="noesis-table__chip noesis-table__chip--suggested" style={{ ['--k' as string]: `hsl(var(--kind-${record.type}))` }}
+                  aria-label={`Pin ${record.label}. ${why}`} onClick={() => onToggle(record)}>
+                  <i aria-hidden="true" /><span>{record.label}<small>{why}</small></span><Plus className="size-4" aria-hidden="true" />
+                </button>
+              ))}</div>
+            </div>
+          )}
+        </div>
+
+        {empty && !looking && !question.trim() && starters.length > 0 && (
           <section className="noesis-table__starts" aria-labelledby="ask-starts">
             <h2 id="ask-starts">Or begin from something of yours</h2>
             <div>
@@ -145,39 +178,6 @@ export function AskReadingTable({
           </div>
         </>}
       </div>
-
-      <section className="noesis-table__shelf" aria-labelledby="ask-shelf">
-        <h2 id="ask-shelf">Your records</h2>
-        <div className="noesis-table__search">
-          <Search className="size-4" aria-hidden="true" />
-          <input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Find a record to pin" aria-label="Search your records" />
-        </div>
-        {suggestions.length > 0 && (
-          <div className="noesis-table__row" role="group" aria-label="These fit your question">
-            <h3>These fit your question <button type="button" onClick={onAddAllSuggestions}>Pin all {suggestions.length}</button></h3>
-            {suggestions.map(({ record, why }) => (
-              <button key={record.key} type="button" className="noesis-table__chip noesis-table__chip--suggested" style={{ ['--k' as string]: `hsl(var(--kind-${record.type}))` }}
-                aria-label={`Pin ${record.label}. ${why}`} onClick={() => onToggle(record)}>
-                <i aria-hidden="true" /><span>{record.label}<small>{why}</small></span><Plus className="size-4" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="noesis-table__row" role="group" aria-label={query.trim() ? 'Matching records' : 'Recent records'}>
-          <h3>{query.trim() ? 'Matching' : 'Recent'}</h3>
-          {candidates.map((record) => {
-            const on = pinnedKeys.includes(record.key);
-            return (
-              <button key={record.key} type="button" aria-pressed={on} className={cn('noesis-table__chip', on && 'noesis-table__chip--on')}
-                style={{ ['--k' as string]: `hsl(var(--kind-${record.type}))` }} onClick={() => onToggle(record)}
-                aria-label={`${on ? 'Unpin' : 'Pin'} ${record.label}, ${typeLabel(record.type)}`}>
-                <i aria-hidden="true" /><span>{record.label}<small>{typeLabel(record.type)}</small></span>{on ? <X className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
-              </button>
-            );
-          })}
-          {!candidates.length && <p>Nothing matches that search.</p>}
-        </div>
-      </section>
     </div>
   );
 }

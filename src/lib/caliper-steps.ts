@@ -27,7 +27,63 @@ const isDone = (words: CaliperWords, step: number) => isWritten(words, step) && 
 
 export const newCaliper = (word = '', first = '', conceptId?: string): CaliperWords =>
   ({ word: word.trim(), ...(conceptId && { conceptId }), texts: CALIPER_STEPS.map((_, step) => step ? '' : first.trim()), at: 0 });
-export const caliperForConcept = (concept: Pick<Concept, 'id' | 'name' | 'description'>) => newCaliper(concept.name, concept.description ?? '', concept.id);
+type Defined = Pick<Concept, 'description' | 'definitionLengths'>;
+export function caliperForConcept(concept: Pick<Concept, 'id' | 'name'> & Defined): CaliperWords {
+  const words = newCaliper(concept.name, '', concept.id);
+  return { ...words, texts: words.texts.map((_, step) => { const found = definitionAt(concept, step); return found.from === 'own' || step <= definitionStep(concept) ? found.text : ''; }) };
+}
+
+/** The narrowest step the definition in use fits. One that is longer than forty words sits at the widest. */
+export function definitionStep(concept: Defined): number {
+  const count = countWords(concept.description ?? '');
+  return Math.max(0, count ? CALIPER_STEPS.findLastIndex((limit) => count <= limit) : 0);
+}
+/** What the concept says with the jaws at a step: its own wording there, or the definition in use where that fits. */
+export function definitionAt(concept: Defined, step: number): { text: string; from: 'own' | 'definition' | 'none' } {
+  const own = concept.definitionLengths?.[step]?.trim(), definition = concept.description?.trim() ?? '';
+  if (own) return { text: own, from: own === definition ? 'definition' : 'own' };
+  return definition && step <= definitionStep(concept) ? { text: definition, from: 'definition' } : { text: '', from: 'none' };
+}
+const lengths = (concept: Defined, put: Record<number, string>) => CALIPER_STEPS.map((_, step) => (put[step] ?? concept.definitionLengths?.[step] ?? '').trim());
+/** Writes one length. The definition in use is only rewritten at the step it sits at. */
+export function writeDefinitionAt<T extends Defined>(concept: T, step: number, text: string): T {
+  const { from } = definitionAt(concept, step);
+  return from === 'definition' && step === definitionStep(concept) || !concept.description?.trim() ? { ...concept, description: text.trim(), ...(concept.definitionLengths && { definitionLengths: lengths(concept, { [step]: '' }) }) } : { ...concept, definitionLengths: lengths(concept, { [step]: text }) };
+}
+/** Puts the wording at a step in use as the definition. The one it replaces keeps its place, or the next wider one that is free. */
+export function putDefinitionInUse<T extends Defined>(concept: T, step: number): T {
+  const { text, from } = definitionAt(concept, step), old = concept.description?.trim() ?? '', home = definitionStep(concept);
+  if (from !== 'own') return concept;
+  let place = home;
+  while (place >= 0 && place !== step && concept.definitionLengths?.[place]?.trim()) place -= 1;
+  return { ...concept, description: text, definitionLengths: lengths(concept, { [step]: '', ...(old && place >= 0 && { [place]: old }) }) };
+}
+
+/** Keeps every finished length from the caliper on the concept, leaving the definition in use as it is. */
+export const keepLengths = <T extends Defined>(concept: T, words: CaliperWords): T => {
+  const definition = concept.description?.trim();
+  return { ...concept, ...(!definition && { description: words.texts[writtenSteps(words).at(-1) ?? 0].trim() }), definitionLengths: words.texts.map((text, step) => isDone(words, step) && text.trim() !== definition ? text.trim() : '') };
+};
+
+/** Every word of two wordings in one line: kept in both, cut from the wider, or new in the narrower. */
+export type FoldWord = { word: string; state: 'kept' | 'cut' | 'new' };
+export function foldWords(wide: string, narrow: string): FoldWord[] {
+  const a = wide.trim().split(/\s+/).filter(Boolean), b = narrow.trim().split(/\s+/).filter(Boolean), same = (word: string) => word.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || word;
+  const best = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i -= 1) for (let j = b.length - 1; j >= 0; j -= 1) best[i][j] = same(a[i]) === same(b[j]) ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
+  const line: FoldWord[] = [];
+  for (let i = 0, j = 0; i < a.length || j < b.length;) {
+    if (i < a.length && j < b.length && same(a[i]) === same(b[j])) { line.push({ word: b[j], state: 'kept' }); i += 1; j += 1; }
+    else if (j >= b.length || (i < a.length && best[i + 1][j] >= best[i][j + 1])) { line.push({ word: a[i], state: 'cut' }); i += 1; }
+    else { line.push({ word: b[j], state: 'new' }); j += 1; }
+  }
+  return line;
+}
+/** How much of each word shows, from 0 to 1, with the jaws `share` of the way from the wide wording to the narrow one. Words leave one after another while the new ones arrive, so the count runs steadily from one to the other. */
+export function foldShares(line: readonly FoldWord[], share: number): number[] {
+  const all = { cut: line.filter(({ state }) => state === 'cut').length, new: line.filter(({ state }) => state === 'new').length }, turn = { cut: 0, new: 0 };
+  return line.map(({ state }) => { if (state === 'kept') return 1; const done = Math.max(0, Math.min(1, share * all[state] - turn[state])); turn[state] += 1; return state === 'cut' ? 1 - done : done; });
+}
 
 /** How far the jaws can close: every wider step has to be written, and fit, first. */
 export function furthestStep(words: CaliperWords): number {

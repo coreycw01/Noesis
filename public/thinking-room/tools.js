@@ -23,10 +23,10 @@
     { id: 'crucible', name: 'The crucible', goal: 'Put one of your positions in the fire. Noesis turns up the heat with the strongest objections, and you see what survives.', today: 'what would survive the heat?', colour: '--cla',
       wall: 3, at: 370, base: 636, foot: 900, size: 216, out: 88, box: [110, 90, 890, 925], master: 'crucible' },
     { id: 'chairs', name: 'Two chairs', goal: 'Say your side, then sit in their chair and answer as they would.', today: 'what would they say back?', colour: '--exp',
-      // The pair sits at an angle to the fire: the red chair farther back, the blue one nearer to you.
+      // The pair sits side by side at the back of the hearth, turned to each other, with room between.
       wall: 3, base: 640, foot: 935, size: 408, master: 'chairs', extra: { bubble: .75 }, parts: [
-        { at: 842, out: 120, flatDown: 64, box: [18, 176, 524, 955], extra: { only: 'red' } },
-        { at: 868, out: 262, flatDown: 128, box: [476, 176, 982, 955], extra: { only: 'blue' } }] },
+        { at: 800, out: 118, flatDown: 64, box: [18, 176, 524, 955], extra: { only: 'red' } },
+        { at: 900, out: 118, flatDown: 64, box: [476, 176, 982, 955], extra: { only: 'blue' } }] },
   ];
 
   /* What each tool was called in the room before, and what it asked, by the short name this

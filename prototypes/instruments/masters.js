@@ -126,12 +126,12 @@
     const leg = sx => { const dx = hx - sx, dy = hh - 4, d = Math.min(Math.hypot(dx, dy), 2 * LEG - .01), m = Math.sqrt(LEG * LEG - d * d / 4), ux = dx / d, uy = dy / d;
       return limb(`M${P(sx - .4, 1.6)}L${P(sx + 3.2, 1.6)}`, 2.8, look.shoes || C.wood) + limb(`M${P(hx, hh)}L${P(sx + dx / 2 + uy * m, 4 + dy / 2 - ux * m)}L${P(sx, 4)}`, 4, look.trousers || C.trousers); };
     const T = (a, h) => P(hx + a, hh + h), elbow = [lerp(-.6, 2.4, sit), lerp(6.4, 6.6, sit)], hand = [lerp(1.6, 9, sit), lerp(-.6, 5.2, sit)];
-    step = step || (sit < .5 ? 1.3 : .9); return leg(-step) + leg(step)
+    step = step || (sit < .5 ? 1.3 : .9); return '<g class="figure">' + leg(-step) + leg(step)
       + k.path(`M${T(-4.4, -1.6)}C${T(-5.6, 6)} ${T(-5, 16.4)} ${T(.2, 16.6)}C${T(5.2, 16.4)} ${T(5.4, 8)} ${T(4.4, -1.6)}Q${T(0, -3)} ${T(-4.4, -1.6)}Z`, top)
       + (look.cane ? limb(`M${T(6.4, 1)}L${P(hx + 7.4, .6)}`, 1, C.wood) + limb(`M${T(6.4, 1)}Q${T(6, 3.4)} ${T(3.8, 2.6)}`, 1, C.wood) : '')
       + limb(`M${T(.2, 12.6)}L${T(...elbow)}L${T(...(look.cane ? [4.8, 2] : hand))}`, 2.7, top) + k.circ(foot + dir * (hx + (look.cane ? 5.4 : hand[0] + .6)) * s, fy - (hh + (look.cane ? 1.6 : hand[1] - .4)) * s, f1(1.6 * s), skin)
       + k.circ(foot + dir * (hx + 1.2) * s, fy - (hh + 20.8) * s, f1(4.2 * s), skin) + `<circle cx="${f1(foot + dir * (hx + 3.4) * s)}" cy="${f1(fy - (hh + 20.6) * s)}" r="${f1(.62 * s)}" fill="${INK}"/>` + (look.top ? '' : limb(`M${T(-2.6, 15.6)}Q${T(.4, 14)} ${T(3.2, 15.8)}`, 2, C.scarf))
-      + k.path(`M${T(3.4, 23.6)}C${T(4.4, 26.6)} ${T(-1, 27)} ${T(-2.8, 24.6)}C${T(-4.8, 22.2)} ${T(-4, 18)} ${T(-1.6, 17.4)}C${T(-.6, 19)} ${T(-1.2, 20.8)} ${T(.2, 22.4)}Q${T(1.8, 23.5)} ${T(3.4, 23.6)}Z`, look.hair || C.hair);
+      + k.path(`M${T(3.4, 23.6)}C${T(4.4, 26.6)} ${T(-1, 27)} ${T(-2.8, 24.6)}C${T(-4.8, 22.2)} ${T(-4, 18)} ${T(-1.6, 17.4)}C${T(-.6, 19)} ${T(-1.2, 20.8)} ${T(.2, 22.4)}Q${T(1.8, 23.5)} ${T(3.4, 23.6)}Z`, look.hair || C.hair) + '</g>';
   }
   // At rest each side speaks for itself. In play, you flip into the other chair and speak in its colour.
   function chairs(o) {

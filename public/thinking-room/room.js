@@ -98,7 +98,7 @@
   function handOver() { if (handedOver) return; handedOver = true; let lines = []; try { lines = JSON.parse(localStorage.getItem(OLD_LINES)) || []; } catch { /* nothing readable to hand over */ }
     tell('local', { lines: (Array.isArray(lines) ? lines : []).filter(k => k && typeof k.text === 'string' && k.text.trim()).map(k => { const from = Object.hasOwn(CALLED, k.id) ? CALLED[k.id] : ['The Thinking Room', 'A line kept in the Thinking Room.']; return { text: k.text, at: k.at || 0, game: from[0], prompt: from[1] }; }) }); }
   addEventListener('message', e => { if (e.origin !== location.origin || e.source !== window.parent || !inApp || !e.data) return; const data = e.data;
-    if (data.type === 'noesis-room:theme') { setNight(!!data.night); setMotion(['full', 'calm', 'hover', 'off'].includes(data.motion) ? data.motion : data.calm ? 'off' : 'full'); page.style.setProperty('--dock', (+data.bottomInset || 0) + 'px'); measure(); handOver(); }
+    if (data.type === 'noesis-room:theme') { setNight(!!data.night); page.classList.toggle('room-nobody', data.characters === 'hidden'); setMotion(['full', 'calm', 'hover', 'off'].includes(data.motion) ? data.motion : data.calm ? 'off' : 'full'); page.style.setProperty('--dock', (+data.bottomInset || 0) + 'px'); measure(); handOver(); }
     if (data.type === 'noesis-room:findings') { kept = (data.findings || []).map(f => ({ text: String(f.text), game: String(f.game || 'A note'), at: +f.at || 0 })).sort((a, b) => a.at - b.at); pin(); THINGS.find(t => t.id === 'board').label(); } });
   addEventListener('resize', measure); measure(); setMotion(motion); pin(); tell('ready');
 })();

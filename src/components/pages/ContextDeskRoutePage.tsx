@@ -744,12 +744,12 @@ export function ContextDeskRoutePage({
       {surface === 'history' && <NoesisAiHistory items={aiHistory} onNavigate={onNavigate} />}
       {surface === 'desk' && (
       <div className="grid w-full gap-4 py-6">
-      <div className="noesis-table noesis-table--shelf-first" style={shelfStyle}>
+      <div className="noesis-table noesis-mat" style={shelfStyle}>
         {/* The cabinet: drawers above Find because choosing one scopes
             everything, folders below because they are what you reach for while
             already working. */}
         <section aria-labelledby="context-library-heading" className="noesis-table__shelf">
-          <h2 id="context-library-heading">Your records</h2>
+          <h2 id="context-library-heading">The cabinet</h2>
 
           {/* Drawers and folders live in the account, so a review workspace sees
               the shelf they would sit on and the reason it is empty. */}
@@ -914,15 +914,79 @@ export function ContextDeskRoutePage({
           }}
         />
 
-        <section aria-labelledby="selected-context-heading" className="noesis-table__arena" data-top>
-          <div className="noesis-table__lamp" aria-hidden="true" />
-          {/* The same question card Ask holds, so a request reads whole here too. */}
-          <div className="noesis-table__question">
-            <label htmlFor="desk-question" className="noesis-table__eyebrow">Your question</label>
+        <section aria-labelledby="selected-context-heading" className="noesis-table__arena noesis-mat__work">
+          {/* The desk itself. Records are slips laid out on it, and the cut,
+              where this request stops reading, is a line drawn across the
+              surface. Drag a slip over the line to put it in the request; the
+              Plus button does the same thing from the keyboard. */}
+          <div className="noesis-mat__title">
+            <h2 id="selected-context-heading">Reading order</h2>
+            <p>{selected.length ? `Drag a card up to have it read sooner. The first ${MAX_CONTEXT_ITEMS} are read.` : 'The desk is clear.'}</p>
+          </div>
+          {!selected.length && <ol className="noesis-mat__empty" aria-hidden="true">{['Pick records from the cabinet.', 'Put them in the order they should be read.', 'Ask one question of the whole set.'].map((text) => <li key={text}>{text}</li>)}</ol>}
+          {selected.length > 0 && <div className="noesis-mat__cards">
+            {selected.slice(0, memberLimit).map((record, index) => {
+              const Icon = iconForNoesisView(viewForType[record.type]);
+              const reads = index < MAX_CONTEXT_ITEMS;
+              return (
+                <Fragment key={record.key}>
+                  {index === MAX_CONTEXT_ITEMS && (
+                    <div className="noesis-desk__cut" role="separator" aria-label={`This request stops after ${MAX_CONTEXT_ITEMS} records`}>
+                      <span>reads to here · {MAX_CONTEXT_ITEMS}</span>
+                    </div>
+                  )}
+                  <div
+                    draggable
+                    onDragStart={(event) => { setDragKey(record.key); event.dataTransfer.effectAllowed = 'move'; }}
+                    onDragEnd={() => { setDragKey(null); setOverKey(null); }}
+                    onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverKey(record.key); }}
+                    onDragLeave={() => setOverKey((key) => key === record.key ? null : key)}
+                    onDrop={(event) => { event.preventDefault(); if (dragKey) moveSelected(dragKey, record.key); setDragKey(null); setOverKey(null); }}
+                    data-reads={reads || undefined}
+                    data-carried={carriedIn.has(record.key) || undefined}
+                    data-dragging={dragKey === record.key || undefined}
+                    data-over={overKey === record.key && dragKey !== record.key || undefined}
+                    style={{ ['--k' as string]: `hsl(var(--kind-${record.type}))` }}
+                    className="noesis-desk__slip grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-start gap-3"
+                  >
+                    <span className="noesis-mat__number"><b>{index + 1}</b><GripVertical className="size-4" aria-hidden="true" /></span>
+                    <button type="button" className="min-w-0 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onNavigate(viewForType[record.type], record.id, record.type === 'annotation' ? record.sourceIds[0] : undefined)}>
+                      <span className="noesis-mat__name">{record.label}</span>
+                      <span className="noesis-mat__kind"><Icon className="size-3.5" aria-hidden="true" />{contextTypeLabels[record.type]}</span>
+                      <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{record.summary}</span>
+                    </button>
+                    <div className="flex items-start justify-end">
+                    {!reads && <Button type="button" variant="ghost" size="icon" className="size-9" title="Send with next review" aria-label={`Move ${record.label} into this request`} onClick={() => setSelectedKeys(keys => [record.key, ...keys.filter(key => key !== record.key)])}><Plus className="size-4" /></Button>}
+                    <ContextDeskFiling recordKey={record.key} />
+                    <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => toggleRecord(record)} aria-label={`Take ${record.label} off the desk`}><X className="size-4" /></Button>
+                    </div>
+                  </div>
+                </Fragment>
+              );
+            })}
+            {selected.length > memberLimit && <Button type="button" variant="outline" className="my-3" onClick={() => setMemberLimit(limit => limit + 40)}>Show more desk items</Button>}
+          </div>}
+
+          {staleSelectionCount > 0 && (
+            <div className="mt-3 flex items-center justify-between gap-3 border-l-2 border-destructive/60 pl-3 text-xs leading-5 text-muted-foreground">
+              <span>{staleSelectionCount} previously selected {staleSelectionCount === 1 ? 'record is' : 'records are'} no longer available and will not be sent.</span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedKeys(keys => keys.filter(key => recordsByKey.has(key)))}>Remove stale</Button>
+            </div>
+          )}
+          {selectedKeys.length >= MAX_DESK_ITEMS && (
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">Selection limit reached. Remove an item before adding another; no unselected records will be included.</p>
+          )}
+
+        </section>
+
+        <aside aria-label="The request" className="noesis-mat__slip">
+          {/* The request slip: what is asked, what it is made of, and what is missing. */}
+          <div className="noesis-mat__ask">
+            <label htmlFor="desk-question" className="noesis-mat__label">Ask of these records</label>
             <textarea id="desk-question" value={question} onChange={(event) => setQuestion(event.target.value)} rows={3} placeholder="What should Noesis examine across these records?" />
-            <div className="noesis-table__question-foot">
+            <div className="noesis-mat__send">
               <span>{selected.length ? `Noesis will read ${analysisRecords.length} of ${selected.length}, and nothing else. No record is changed.` : 'Add at least one record to ask.'}</span>
-              <span className="noesis-table__stamp">
+              <span>
             {aiSettings.aiAssistanceEnabled && selected.length > 0 ? <ContextualAiPanel
               actions={['review_selected_context']}
               enabled={aiSettings.aiAssistanceEnabled && selected.length > 0}
@@ -977,18 +1041,17 @@ export function ContextDeskRoutePage({
               </span>
             </div>
           </div>
-          <div className="noesis-table__under">
+          <div className="noesis-mat__links">
             <button ref={reviewButton} type="button" onClick={() => setReviewOpen(true)}>Review context: {selected.length} selected, {exclusionCount} left out</button>
             {selected.length > 0 && <button type="button" onClick={() => setSelectedKeys([])}>Clear the desk</button>}
           </div>
-          <div className="noesis-table__asks" role="group" aria-label="Questions to ask of these records">
-            <span>Ask of these</span>
+          <div className="noesis-mat__asks" role="group" aria-label="Questions to ask of these records">
             {CONTEXTUAL_AI_SUGGESTED_PROMPTS.review_selected_context.filter((text) => text !== question).slice(0, 4).map((text) => (
               <button key={text} type="button" onClick={() => setQuestion(text)}>{text}</button>
             ))}
           </div>
 
-          {(selected.length > 0 || bringIn.length > 0) && <div className="noesis-table__paper grid gap-4 p-4">
+          {(selected.length > 0 || bringIn.length > 0) && <div className="grid gap-4">
             {/* What the desk is made of. A set drawn from one page rarely turns
                 up a tension, and the count of kinds is what says so. */}
             {selected.length > 0 && (
@@ -1033,66 +1096,7 @@ export function ContextDeskRoutePage({
 
           </div>}
 
-          {/* The desk itself. Records are slips laid out on it, and the cut,
-              where this request stops reading, is a line drawn across the
-              surface. Drag a slip over the line to put it in the request; the
-              Plus button does the same thing from the keyboard. */}
-          <h2 id="selected-context-heading" className="noesis-table__heading">{selected.length ? 'On the desk, in the order it is read' : 'The desk is clear. Add records from the shelf, then drag them into the order you want them read.'}</h2>
-          {selected.length > 0 && <div className="noesis-table__slips">
-            {selected.slice(0, memberLimit).map((record, index) => {
-              const Icon = iconForNoesisView(viewForType[record.type]);
-              const reads = index < MAX_CONTEXT_ITEMS;
-              return (
-                <Fragment key={record.key}>
-                  {index === MAX_CONTEXT_ITEMS && (
-                    <div className="noesis-desk__cut" role="separator" aria-label={`This request stops after ${MAX_CONTEXT_ITEMS} records`}>
-                      <span>reads to here · {MAX_CONTEXT_ITEMS}</span>
-                    </div>
-                  )}
-                  <div
-                    draggable
-                    onDragStart={(event) => { setDragKey(record.key); event.dataTransfer.effectAllowed = 'move'; }}
-                    onDragEnd={() => { setDragKey(null); setOverKey(null); }}
-                    onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverKey(record.key); }}
-                    onDragLeave={() => setOverKey((key) => key === record.key ? null : key)}
-                    onDrop={(event) => { event.preventDefault(); if (dragKey) moveSelected(dragKey, record.key); setDragKey(null); setOverKey(null); }}
-                    data-reads={reads || undefined}
-                    data-carried={carriedIn.has(record.key) || undefined}
-                    data-dragging={dragKey === record.key || undefined}
-                    data-over={overKey === record.key && dragKey !== record.key || undefined}
-                    style={{ ['--k' as string]: `hsl(var(--kind-${record.type}))` }}
-                    className="noesis-desk__slip grid grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_auto] items-start gap-2 py-3"
-                  >
-                    <GripVertical className="mt-1 size-4 cursor-grab text-muted-foreground/50 active:cursor-grabbing" aria-hidden="true" />
-                    <Icon className="mt-1 size-4 text-muted-foreground" aria-hidden="true" />
-                    <button type="button" className="min-w-0 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onNavigate(viewForType[record.type], record.id, record.type === 'annotation' ? record.sourceIds[0] : undefined)}>
-                      <span className="block text-sm font-medium leading-5 text-foreground">{record.label}</span>
-                      <span className="block text-xs text-muted-foreground">{contextTypeLabels[record.type]}</span>
-                      <span className="mt-1 block line-clamp-2 text-xs leading-5 text-muted-foreground">{record.summary}</span>
-                    </button>
-                    <div className="flex items-start justify-end">
-                    {!reads && <Button type="button" variant="ghost" size="icon" className="size-9" title="Send with next review" aria-label={`Move ${record.label} into this request`} onClick={() => setSelectedKeys(keys => [record.key, ...keys.filter(key => key !== record.key)])}><Plus className="size-4" /></Button>}
-                    <ContextDeskFiling recordKey={record.key} />
-                    <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => toggleRecord(record)} aria-label={`Take ${record.label} off the desk`}><X className="size-4" /></Button>
-                    </div>
-                  </div>
-                </Fragment>
-              );
-            })}
-            {selected.length > memberLimit && <Button type="button" variant="outline" className="my-3" onClick={() => setMemberLimit(limit => limit + 40)}>Show more desk items</Button>}
-          </div>}
-
-          {staleSelectionCount > 0 && (
-            <div className="mt-3 flex items-center justify-between gap-3 border-l-2 border-destructive/60 pl-3 text-xs leading-5 text-muted-foreground">
-              <span>{staleSelectionCount} previously selected {staleSelectionCount === 1 ? 'record is' : 'records are'} no longer available and will not be sent.</span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedKeys(keys => keys.filter(key => recordsByKey.has(key)))}>Remove stale</Button>
-            </div>
-          )}
-          {selectedKeys.length >= MAX_DESK_ITEMS && (
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">Selection limit reached. Remove an item before adding another; no unselected records will be included.</p>
-          )}
-
-        </section>
+        </aside>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
         <AiUsageMeter owner={workspaceKey?.endsWith(':demo') ? undefined : savedDeskOwner} refreshKey={usageKey} />

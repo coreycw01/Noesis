@@ -17,9 +17,7 @@ import type {
   VaultEntry,
 } from '@/lib/types';
 import type { NoesisView } from '@/lib/noesis-routes';
-import type { PieceWorkspace } from '@/lib/record-pieces';
 
-const ConceptCaliperSheet = dynamic(() => import('@/components/Exercises/CaliperSheet').then((module) => module.ConceptCaliperSheet), { ssr: false });
 const PageBridge = dynamic(() => import('@/components/Exercises/BridgeSheet').then((module) => module.PageBridge), { ssr: false });
 
 export interface ConceptsRoutePageProps {
@@ -39,8 +37,6 @@ export interface ConceptsRoutePageProps {
   onCreateLink: (data: Partial<PhilosophicalLink>, options?: { creationMethod?: string }) => void;
   onNavigate: (view: NoesisView, options?: { conceptId?: string | null }) => void;
   aiSettings?: AiSettings;
-  /** What the Caliper needs to open on a Concept: who is asking, and what they saved. */
-  caliper?: { uid: string; offline: boolean; reviewMode: boolean; workspace: PieceWorkspace };
   /** What the Bridge needs to open on a Concept. */
   bridge?: BridgePage;
 }
@@ -62,14 +58,11 @@ export function ConceptsRoutePage({
   onCreateLink,
   onNavigate,
   aiSettings,
-  caliper,
   bridge,
 }: ConceptsRoutePageProps) {
-  const [measuring, setMeasuring] = useState<string | null>(null);
   const [bridging, setBridging] = useState<string | null>(null);
   return (<>
     <ConceptEncyclopedia
-      onMeasure={caliper && setMeasuring}
       onBuildBridge={bridge && setBridging}
       concepts={concepts}
       media={media}
@@ -88,7 +81,6 @@ export function ConceptsRoutePage({
       onOpenConceptRoute={(conceptId) => onNavigate('concepts', { conceptId })}
       aiSettings={aiSettings}
     />
-    {caliper && measuring && <ConceptCaliperSheet {...caliper} concepts={concepts} conceptId={measuring} onUpdateConcept={onUpdateConcept} onClose={() => setMeasuring(null)} returnTo={() => document.getElementById('test-my-wording')} />}
     {bridge && bridging && <PageBridge {...bridge} startWith={`concept:${bridging}`} onClose={() => setBridging(null)} returnTo={() => document.getElementById('build-a-bridge')} />}
   </>);
 }

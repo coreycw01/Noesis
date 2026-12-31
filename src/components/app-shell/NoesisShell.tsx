@@ -8,6 +8,7 @@ import type { MovementMetrics } from '@/components/Shell';
 import type { CommandPaletteItem } from '@/components/Shell';
 import { Toaster } from '@/components/ui/toaster';
 import type { UserProfile } from '@/lib/types';
+import type { QuickSettingsProps } from '@/components/app-shell/QuickSettings';
 import { ChevronDown, Download, FlaskConical } from 'lucide-react';
 import { useNoesisRoute } from '@/lib/noesis-route-context';
 import { NOESIS_DATA_REQUIREMENT_LABELS } from '@/lib/noesis-page-definitions';
@@ -18,6 +19,7 @@ interface NoesisShellProps {
   pendingPath?: string | null;
   onViewChange: (view: string) => void;
   onOpenProfile: () => void;
+  quickSettings: Omit<QuickSettingsProps, 'onOpenSettings'>;
   counts: {
     concepts: number;
     questions: number;
@@ -48,6 +50,7 @@ export function NoesisShell({
   pendingPath,
   onViewChange,
   onOpenProfile,
+  quickSettings,
   counts,
   movement,
   profile,
@@ -72,6 +75,7 @@ export function NoesisShell({
       pendingPath={pendingPath}
       onViewChange={onViewChange}
       onOpenProfile={onOpenProfile}
+      quickSettings={quickSettings}
       counts={counts}
       movement={movement}
       profile={{

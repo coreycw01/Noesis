@@ -32,6 +32,7 @@ import { MOBILE_REFRESH_THRESHOLD, mobilePullDistance, shouldRefreshFromPull } f
 import { iconForNoesisView } from '@/lib/noesis-icons';
 import { NoesisAiMark } from '@/components/ai/NoesisAiMark';
 import { LoopDock, useMobileDrawer, useNavStyle } from '@/components/app-shell/LoopDock';
+import { QuickSettings, type QuickSettingsProps } from '@/components/app-shell/QuickSettings';
 import { NoesisPlace } from '@/components/app-shell/NoesisPlace';
 import { navigateWithTransition } from '@/lib/motion';
 import { findMatchRank } from '@/lib/workspace-find-rank';
@@ -219,6 +220,7 @@ interface ShellProps {
   pendingPath?: string | null;
   onViewChange: (view: string) => void;
   onOpenProfile?: () => void;
+  quickSettings?: Omit<QuickSettingsProps, 'onOpenSettings'>;
   counts: {
     concepts: number;
     questions: number;
@@ -242,7 +244,7 @@ interface ShellProps {
   onCommandSelect?: (item: CommandPaletteItem) => void;
 }
 
-export function Shell({ children, activeView, pendingPath, onViewChange, onOpenProfile, counts, movement, profile, workspaceMode, loadCommandItems, onCommandSelect }: ShellProps) {
+export function Shell({ children, activeView, pendingPath, onViewChange, onOpenProfile, quickSettings, counts, movement, profile, workspaceMode, loadCommandItems, onCommandSelect }: ShellProps) {
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
   const navStyle = useNavStyle();
@@ -734,7 +736,8 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
           </div>
         </div>
 
-        <div className={cn("mt-2 flex items-center", collapsed && !isMobile ? "justify-center" : "justify-end")}>
+        <div className={cn("mt-2 flex items-center gap-1", collapsed && !isMobile ? "flex-col justify-center" : "justify-end")}>
+          {quickSettings && <QuickSettings {...quickSettings} className="noesis-quick-settings--side" onOpenSettings={() => handleNavChange('settings')} />}
           <Button
             variant="ghost"
             size="icon"
@@ -871,6 +874,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                 <SheetHeader className="border-b border-border/70 pb-3 text-left">
                   <SheetTitle className="font-headline text-xl font-semibold italic">Everything else</SheetTitle>
                   <SheetDescription>Grouped by where each page sits in the loop.</SheetDescription>
+                  {quickSettings && <QuickSettings {...quickSettings} className="absolute right-14 top-2.5" onOpenSettings={() => { setMobileMoreOpen(false); handleNavChange('settings'); }} />}
                 </SheetHeader>
                 {/* Was a flat two-column grid of identical cards, which is the
                     one place in the app that threw away the loop. The pages
@@ -972,6 +976,7 @@ export function Shell({ children, activeView, pendingPath, onViewChange, onOpenP
                 Noesis.
               </button>
               <button type="button" className="noesis-proto-profile" onClick={onOpenProfile || (() => handleNavChange('profile'))}>Profile</button>
+              {quickSettings && <QuickSettings {...quickSettings} onOpenSettings={() => handleNavChange('settings')} />}
             </div>
           )}
           {loopNav && (

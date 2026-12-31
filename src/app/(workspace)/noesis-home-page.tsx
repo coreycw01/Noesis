@@ -748,6 +748,7 @@ export function ReadexWorkspace({
         look: appearanceSettings.look,
         accentStrength: appearanceSettings.accentStrength,
         motionLevel: appearanceSettings.motionLevel,
+        characters: appearanceSettings.characters,
         defaultCollectionView: appearanceSettings.defaultCollectionView,
         highContrastMode: appearanceSettings.highContrastMode,
         reducedMotion: appearanceSettings.reducedMotion,
@@ -759,7 +760,7 @@ export function ReadexWorkspace({
     applyTheme();
     mediaQuery.addEventListener('change', applyTheme);
     return () => mediaQuery.removeEventListener('change', applyTheme);
-  }, [appearanceSettings.defaultCollectionView, appearanceSettings.fontSize, appearanceSettings.headerFont, appearanceSettings.highContrastMode, appearanceSettings.interfaceShape, appearanceSettings.look, appearanceSettings.accentStrength, appearanceSettings.reducedMotion, appearanceSettings.motionLevel, appearanceSettings.stageColors, loading.requirements.appearance, loading.requirements.preferences, preferences.themeMode, preferences.accentTheme]);
+  }, [appearanceSettings.defaultCollectionView, appearanceSettings.fontSize, appearanceSettings.headerFont, appearanceSettings.highContrastMode, appearanceSettings.interfaceShape, appearanceSettings.look, appearanceSettings.accentStrength, appearanceSettings.reducedMotion, appearanceSettings.motionLevel, appearanceSettings.characters, appearanceSettings.stageColors, loading.requirements.appearance, loading.requirements.preferences, preferences.themeMode, preferences.accentTheme]);
 
   useEffect(() => {
     lastReadyRouteContentRef.current = null;
@@ -1531,7 +1532,7 @@ export function ReadexWorkspace({
     const broaderChanged = (previous?.broaderDefinition || '') !== (nextConcept.broaderDefinition || '');
     const conceptStatusChanged = previous?.philosophyStatus !== nextConcept.philosophyStatus;
     // Work on the concept's bench: what fits, what doesn't, and what it stands beside.
-    const benchChanged = (['examples', 'counterexamples', 'edgeCases', 'caseReasons', 'definitionGaps', 'notSameAs', 'opposedTo', 'links'] as const)
+    const benchChanged = (['examples', 'counterexamples', 'definitionLengths', 'edgeCases', 'caseReasons', 'definitionGaps', 'notSameAs', 'opposedTo', 'links'] as const)
       .some((field) => JSON.stringify(previous?.[field] ?? null) !== JSON.stringify(nextConcept[field] ?? null));
     const conceptSourcesChanged = JSON.stringify(previous?.sourceIds || []) !== JSON.stringify(nextConcept.sourceIds || []);
     return commitAndReport({
@@ -3684,7 +3685,6 @@ export function ReadexWorkspace({
         beliefProfiles={beliefProfiles}
         unknowns={unknowns}
         thinkingPatterns={thinkingPatterns}
-        thinkingMetrics={thinkingMetrics}
         profile={profile}
         profilePrivacy={profilePrivacy}
         profileMetacognitionSummary={profileMetacognitionSummary}
@@ -3785,6 +3785,7 @@ export function ReadexWorkspace({
       pendingPath={pendingPath}
       onViewChange={(nextView) => navigateToView(nextView as NoesisView)}
       onOpenProfile={() => navigateToView('profile')}
+      quickSettings={{ appearance: appearanceSettings, onSave: (patch) => saveSettingsSection('appearance', patch) }}
       counts={resolvedWorkspaceCounts}
       movement={movement}
       profile={profile}
