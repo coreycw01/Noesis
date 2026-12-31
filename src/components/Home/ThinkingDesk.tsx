@@ -39,6 +39,7 @@ import type {
   PhilosophicalLink,
   Practice,
   Question,
+  ThinkingEvent,
   Unknown,
   UserProfile,
   VaultEntry,
@@ -53,7 +54,7 @@ import { readBrowserPreference, workspacePreferenceKey, writeBrowserPreference }
 import { NoesisWorkspaceKeyContext } from '@/lib/noesis-route-context';
 import { DeskBookshelf } from '@/components/Home/DeskBookshelf';
 import { LoopToday, PositionsUnderHeat, PraxisCheckIn, positionHeat } from '@/components/Home/TodayInstruments';
-import { loopToday, LOOP_STAGE_VIEW } from '@/lib/loop-today';
+import { loopToday, LOOP_STAGE_VIEW, type LoopDeed } from '@/lib/loop-today';
 import { PraxisDeskTabs } from '@/components/Home/PraxisDeskTabs';
 import { DeskThoughtStarter, type DeskThoughtKind } from '@/components/Home/DeskThoughtStarter';
 
@@ -79,6 +80,7 @@ interface ThinkingDeskProps {
   works: Draft[];
   practices: Practice[];
   unknowns: Unknown[];
+  thinkingEvents: ThinkingEvent[];
   links: PhilosophicalLink[];
   goal: GoalSettings;
   showCommitments: boolean;
@@ -116,6 +118,7 @@ export function ThinkingDesk({
   works,
   practices,
   unknowns,
+  thinkingEvents,
   links,
   goal,
   showCommitments,
@@ -306,10 +309,20 @@ export function ThinkingDesk({
     return angles[provocationAngle % angles.length];
   }, [attention, provocationAngle]);
 
-  const loopReadings = useMemo(() => loopToday({
-    Notice: media, Outline: concepts, Examine: inquiries,
-    Stand: positions, Implement: practices, Survey: works,
-  }, day), [media, concepts, inquiries, positions, practices, works, day]);
+  const loopReadings = useMemo(() => loopToday(thinkingEvents, day), [thinkingEvents, day]);
+  /* The names of the records worked on today. One deleted since keeps its place without a name. */
+  const loopRecords = useMemo(() => {
+    const find: Record<string, (id: string) => { name?: string; view: NoesisView; sourceId?: string } | undefined> = {
+      source: (id) => { const item = media.find((entry) => entry.id === id); return item && { name: item.title, view: 'library' }; },
+      annotation: (id) => { const source = media.find((entry) => entry.annotations?.some((note) => note.id === id)); return source && { name: source.annotations!.find((note) => note.id === id)!.text, view: 'annotations', sourceId: source.id }; },
+      concept: (id) => { const item = concepts.find((entry) => entry.id === id); return item && { name: item.name, view: 'concepts' }; },
+      inquiry: (id) => { const item = inquiries.find((entry) => entry.id === id); return item && { name: item.text, view: 'questions' }; },
+      position: (id) => { const item = positions.find((entry) => entry.id === id); return item && { name: item.title, view: 'vault' }; },
+      practice: (id) => { const item = practices.find((entry) => entry.id === id); return item && { name: item.title, view: 'labs' }; },
+      work: (id) => { const item = works.find((entry) => entry.id === id); return item && { name: item.title, view: 'writing' }; },
+    };
+    return (deed: LoopDeed) => find[deed.entityType]?.(deed.entityId);
+  }, [concepts, inquiries, media, positions, practices, works]);
 
   const openThreads = useMemo(() => {
     const latest = <T extends { dateUpdated?: string }>(items: T[]) => items.sort((a, b) => recentDate(b.dateUpdated) - recentDate(a.dateUpdated))[0];
@@ -748,8 +761,11 @@ export function ThinkingDesk({
           </section>
           ),
           shelf: <DeskBookshelf media={media} onOpen={(id) => onNavigate({ view: 'library', targetId: id })} onAdd={() => onNavigate({ view: 'library' })} />,
-          /* How far round the loop today went; loop-today.ts says what counts as touched. */
-          loop: <div className="noesis-desk-card"><LoopToday readings={loopReadings} onOpen={(stage) => onNavigate({ view: LOOP_STAGE_VIEW[stage] })} /></div>,
+          /* The stages worked in today; loop-today.ts says what lights one. */
+          loop: <div className="noesis-desk-card"><LoopToday readings={loopReadings} nameOf={(deed) => loopRecords(deed)?.name} onOpen={(stage, deed) => {
+            const record = deed && loopRecords(deed);
+            onNavigate(record ? { view: record.view, targetId: deed.entityId, ...(record.sourceId && { annotationSourceId: record.sourceId }) } : { view: LOOP_STAGE_VIEW[stage] });
+          }} /></div>,
           heat: <div className="noesis-desk-card"><PositionsUnderHeat rows={heat} onOpen={(id) => onNavigate({ view: 'vault', targetId: id })} /></div>,
           practice: (
           <div className="noesis-desk-card">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react';
+import { Caliper, CALIPER_LEFT, CALIPER_WIDTH, caliperFrame } from '@/components/shared/Caliper';
 import { Button } from '@/components/ui/button';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import {
@@ -12,6 +13,9 @@ import { noesisUserError } from '@/lib/user-facing-errors';
 import type { RoomFinding } from '@/lib/room-findings';
 import type { Concept } from '@/lib/types';
 import type { RoomFindingDraft } from '@/lib/use-room-findings';
+
+/** Where the jaw stops along the beam for 40, 20, 10, 5 and 1 words. */
+const STOPS = [806, 690, 580, 475, 380], NARROW_STOPS = [806, 750, 690, 630, 570];
 
 /**
  * The caliper. What you write sits between its jaws: close them and you have
@@ -35,6 +39,16 @@ export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, sta
   const track = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const dragging = useRef(false);
+  /* A phone's caliper has longer jaws set closer, so the last word still fits between them. */
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const node = track.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 540));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const jaw = narrow ? 620 : 320, stops = narrow ? NARROW_STOPS : STOPS, frame = caliperFrame(jaw);
   useEffect(() => { if (storageKey) writeBrowserPreference(storageKey, packCaliper(words), 'sessionStorage'); }, [storageKey, words]);
 
   const { at } = words, text = words.texts[at], count = countWords(text), over = isOver(words, at);
@@ -78,26 +92,25 @@ export function CaliperBoard({ concepts, findings, onKeep, onSaveDefinition, sta
       </label>}
     </div>}
 
-    <div className="noesis-jaws__tool" data-step={at} data-over={over || undefined}>
-      <div ref={track} className="noesis-jaws__beam">
-        <i className="noesis-jaws__ticks" aria-hidden="true" />
+    <div ref={track} className="noesis-jaws__tool" data-step={at} data-over={over || undefined} data-narrow={narrow || undefined}
+      style={{ ['--from' as string]: 168 - CALIPER_LEFT, ['--wide' as string]: CALIPER_WIDTH, ['--sheet-top' as string]: `${100 * (frame.sheetTop - frame.top) / frame.height}%`, ['--sheet-high' as string]: `${100 * frame.sheetHeight / frame.height}%` }}>
+      <Caliper jaw={jaw} at={stops[at]} load={{ kind: 'sheet', count }}>
+        <div className="noesis-jaws__gap">
+          <textarea ref={field} value={text} maxLength={900} aria-label={`${words.word.trim() || 'The idea'} in ${stepName(at)}`} aria-describedby="caliper-help" aria-invalid={over || undefined}
+            placeholder={at ? '' : 'Write what it means to you.'} onChange={(event) => { change(write(words, event.target.value)); setSaid(''); }} />
+        </div>
+        <div className="noesis-jaws__slide" role="slider" tabIndex={0} aria-label="Sliding jaw" aria-valuemin={0} aria-valuemax={LAST_STEP} aria-valuenow={at} aria-valuetext={stepName(at)}
+          onKeyDown={(event) => {
+            const step = { ArrowLeft: at + 1, ArrowDown: at + 1, ArrowRight: at - 1, ArrowUp: at - 1, Home: 0, End: LAST_STEP }[event.key];
+            if (step !== undefined) { event.preventDefault(); slide(step); }
+          }}
+          onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerMove={(event) => { if (dragging.current) follow(event.clientX); }}
+          onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} />
+      </Caliper>
+      <div className="noesis-jaws__stops" role="group" aria-label="How many words">
         {CALIPER_STEPS.map((limit, step) => <button key={limit} type="button" data-stop={step} aria-current={step === at || undefined} aria-label={`Move the jaw to ${stepName(step)}`}
-          disabled={step > at && step > furthest} onClick={() => slide(step)}>{limit}</button>)}
-      </div>
-      <div className="noesis-jaws__jaw noesis-jaws__jaw--fixed" aria-hidden="true" />
-      <div className="noesis-jaws__jaw noesis-jaws__jaw--sliding" role="slider" tabIndex={0} aria-label="Sliding jaw" aria-valuemin={0} aria-valuemax={LAST_STEP} aria-valuenow={at} aria-valuetext={stepName(at)}
-        onKeyDown={(event) => {
-          const step = { ArrowLeft: at + 1, ArrowDown: at + 1, ArrowRight: at - 1, ArrowUp: at - 1, Home: 0, End: LAST_STEP }[event.key];
-          if (step !== undefined) { event.preventDefault(); slide(step); }
-        }}
-        onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); }}
-        onPointerMove={(event) => { if (dragging.current) follow(event.clientX); }}
-        onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }}>
-        <span className="noesis-jaws__read" aria-hidden="true"><b>{count}</b>/{CALIPER_STEPS[at]}</span>
-      </div>
-      <div className="noesis-jaws__gap">
-        <textarea ref={field} value={text} maxLength={900} aria-label={`${words.word.trim() || 'The idea'} in ${stepName(at)}`} aria-describedby="caliper-help"
-          placeholder={at ? '' : 'Write what it means to you.'} onChange={(event) => { change(write(words, event.target.value)); setSaid(''); }} />
+          style={{ left: `${100 * (stops[step] - CALIPER_LEFT) / CALIPER_WIDTH}%` }} disabled={step > at && step > furthest} onClick={() => slide(step)}>{limit}</button>)}
       </div>
     </div>
 

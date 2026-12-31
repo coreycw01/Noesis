@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { artifactRecordKey, demoArtifactData, type Artifact } from '@/lib/artifacts';
-import { figureOf, type MapArtifact } from '@/lib/artifact-map-records';
+import { earnedFigure, type MapArtifact } from '@/lib/artifact-map-records';
 import { ARTIFACT_PIN_KEY, readArtifactPins, toggleArtifactPin } from '@/lib/artifact-pins';
 import { saveDemoArtifact, type StoredArtifact } from '@/lib/artifact-saving';
 import { plainTextFromHtml } from '@/lib/html-entities';
@@ -25,11 +25,12 @@ import type { NoesisView } from '@/lib/noesis-routes';
 import { allQuestions, conceptKey } from '@/lib/readex';
 import { conceptRegionNames, regionNamesForText } from '@/components/Atlas/atlas-diagnostics';
 import { constellationOf, emptyConstellationChoices, moveToConstellation, parseConstellationChoices, renameConstellation, suggestConstellation, type ConstellationChoices } from '@/lib/artifact-constellations';
+import { annotationEarned, conceptEarned, inquiryEarned, positionEarned, practiceEarned, sourceEarned, workEarned } from '@/lib/artifact-earning';
 import { searchMatches } from '@/lib/search';
-import type { Concept, Draft, Media, Practice, Question, VaultEntry } from '@/lib/types';
+import type { Concept, Draft, Media, PhilosophicalLink, Practice, Question, VaultEntry } from '@/lib/types';
 
-function artifactSources({ concepts, questions, vault, drafts, practices, media }: {
-  concepts: Concept[]; questions: Question[]; vault: VaultEntry[]; drafts: Draft[]; practices: Practice[]; media: Media[];
+function artifactSources({ concepts, questions, vault, drafts, practices, media, links }: {
+  concepts: Concept[]; questions: Question[]; vault: VaultEntry[]; drafts: Draft[]; practices: Practice[]; media: Media[]; links: PhilosophicalLink[];
 }): PickerRecord[] {
   const conceptById = new Map(concepts.map(({ id, name }) => [id, name]));
   const labels = (ids: string[] = [], tags: string[] = []) => [
@@ -37,15 +38,15 @@ function artifactSources({ concepts, questions, vault, drafts, practices, media 
     ...tags,
   ];
   return [
-    ...concepts.map(({ id, name, description, aliases, dateUpdated, dateCreated }) => ({ id, title: name, text: description, type: 'concept', view: 'concepts', concepts: [name], searchText: [description, ...aliases ?? []], date: dateUpdated || dateCreated } as const)),
-    ...allQuestions(media, questions).map(({ id, text, answer, conceptIds, dateUpdated, dateCreated }) => ({ id, title: text, text: answer, type: 'inquiry', view: 'questions', concepts: labels(conceptIds), searchText: [answer], date: dateUpdated || dateCreated } as const)),
-    ...vault.map(({ id, title, statement, conceptIds, tags, dateUpdated }) => ({ id, title, text: statement, type: 'position', view: 'vault', concepts: labels(conceptIds, tags), searchText: [statement], date: dateUpdated } as const)),
+    ...concepts.map((concept) => ({ earned: conceptEarned(concept), ...concept })).map(({ id, earned, name, description, aliases, dateUpdated, dateCreated }) => ({ id, earned, title: name, text: description, type: 'concept', view: 'concepts', concepts: [name], searchText: [description, ...aliases ?? []], date: dateUpdated || dateCreated } as const)),
+    ...allQuestions(media, questions).map((question) => ({ earned: inquiryEarned(question), ...question })).map(({ id, earned, text, answer, conceptIds, dateUpdated, dateCreated }) => ({ id, earned, title: text, text: answer, type: 'inquiry', view: 'questions', concepts: labels(conceptIds), searchText: [answer], date: dateUpdated || dateCreated } as const)),
+    ...vault.map((position) => ({ earned: positionEarned(position, links), ...position })).map(({ id, earned, title, statement, conceptIds, tags, dateUpdated }) => ({ id, earned, title, text: statement, type: 'position', view: 'vault', concepts: labels(conceptIds, tags), searchText: [statement], date: dateUpdated } as const)),
     // A Work may hold formatted writing; the map shows its words.
-    ...drafts.map(({ id, title, body, status, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: plainTextFromHtml(body), published: status === 'published', type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
-    ...practices.map(({ id, title, description, conceptIds, conceptTags, dateUpdated }) => ({ id, title, text: description, type: 'practice', view: 'labs', concepts: labels(conceptIds, conceptTags), searchText: [description], date: dateUpdated } as const)),
-    ...media.map(({ id, title, creator, description, catalogSummary, conceptIds, tags, dateUpdated, dateAdded }) => ({ id, title, text: catalogSummary || description || creator, type: 'source', view: 'library', concepts: labels(conceptIds, tags), searchText: [creator], date: dateUpdated || dateAdded } as const)),
-    ...media.flatMap(({ id: annotationSourceId, title: sourceTitle, annotations }) => (annotations ?? []).map(({ id, text, date, conceptTags }) => ({
-      id, annotationSourceId, title: text?.slice(0, 100) || 'Annotation', text: (text?.length ?? 0) > 100 ? text : `From ${sourceTitle}`, type: 'annotation', view: 'annotations', concepts: labels(undefined, conceptTags), searchText: [text, sourceTitle], date,
+    ...drafts.map((work) => ({ earned: workEarned(work), ...work })).map(({ id, earned, title, body, status, conceptIds, conceptTags, dateUpdated }) => ({ id, earned, title, text: plainTextFromHtml(body), published: status === 'published', type: 'work', view: 'writing', concepts: labels(conceptIds, conceptTags), date: dateUpdated } as const)),
+    ...practices.map((practice) => ({ earned: practiceEarned(practice), ...practice })).map(({ id, earned, title, description, conceptIds, conceptTags, dateUpdated }) => ({ id, earned, title, text: description, type: 'practice', view: 'labs', concepts: labels(conceptIds, conceptTags), searchText: [description], date: dateUpdated } as const)),
+    ...media.map((source) => ({ earned: sourceEarned(source), ...source })).map(({ id, earned, title, creator, description, catalogSummary, conceptIds, tags, dateUpdated, dateAdded }) => ({ id, earned, title, text: catalogSummary || description || creator, type: 'source', view: 'library', concepts: labels(conceptIds, tags), searchText: [creator], date: dateUpdated || dateAdded } as const)),
+    ...media.flatMap(({ id: annotationSourceId, title: sourceTitle, annotations }) => (annotations ?? []).map((annotation) => ({ earned: annotationEarned(annotation), ...annotation })).map(({ id, earned, text, date, conceptTags }) => ({
+      id, earned, annotationSourceId, title: text?.slice(0, 100) || 'Annotation', text: (text?.length ?? 0) > 100 ? text : `From ${sourceTitle}`, type: 'annotation', view: 'annotations', concepts: labels(undefined, conceptTags), searchText: [text, sourceTitle], date,
     } as const))),
   ];
 }
@@ -59,7 +60,7 @@ type ArtifactPage = { records: ArtifactSummary[]; next: string | null };
    per account and goes when the tab closes. */
 const artifactListCache = new Map<string, ArtifactPage>();
 const CONSTELLATION_KEY = 'noesis:artifact-constellations';
-const DESCRIPTION = 'Explore and create private figures from your Collection records.';
+const DESCRIPTION = 'Private figures grown from your records. A part lights up when you work on its record.';
 type Section = 'map' | 'skies' | 'connections' | 'shelf';
 const artifactCacheKey = (uid: string) => `noesis:artifacts-list:${uid}`;
 function readStoredArtifactCache(uid: string): ArtifactPage | null {
@@ -78,8 +79,8 @@ function writeArtifactCache(uid: string, page: ArtifactPage) {
 export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = false, onNavigate, ...collection }: {
   uid: string; offline: boolean; reviewMode: boolean; canPublish?: boolean; onNavigate: (view: NoesisView) => void;
 } & Parameters<typeof artifactSources>[0]) {
-  const { concepts, vault, practices, questions, drafts, media } = collection;
-  const sources = useMemo(() => artifactSources({ concepts, vault, practices, questions, drafts, media }), [concepts, vault, practices, questions, drafts, media]);
+  const { concepts, vault, practices, questions, drafts, media, links } = collection;
+  const sources = useMemo(() => artifactSources({ concepts, vault, practices, questions, drafts, media, links }), [concepts, vault, practices, questions, drafts, media, links]);
   const records = useMemo(() => new Map(sources.map((record) => [artifactRecordKey(record), record])), [sources]);
   /* Each record's Atlas regions, through its concepts, with its own words as a weaker hint. */
   const regionsByConcept = useMemo(() => conceptRegionNames({ concepts, vault, practices, questions }), [concepts, vault, practices, questions]);
@@ -136,8 +137,8 @@ export function ArtifactsRoutePage({ uid, offline, reviewMode, canPublish = fals
   const drawn = useMemo(() => sortCollection(page.records, order, ({ title }) => title, ({ dateUpdated }) => dateUpdated).map((artifact): MapArtifact => ({
     id: artifact.id, title: artifact.title, created: artifact.dateCreated, pinned: pins.includes(artifact.id),
     constellation: constellationOf(artifact.id, suggestedFor(artifact), constellations),
-    shape: figureOf(artifact), links: artifact.links ?? [],
-  })), [page.records, order, pins, constellations, suggestedFor]);
+    shape: earnedFigure(artifact, records), links: artifact.links ?? [],
+  })), [page.records, records, order, pins, constellations, suggestedFor]);
   const onMap = useMemo(() => pinnedOnly ? drawn.filter(({ pinned }) => pinned) : drawn, [drawn, pinnedOnly]);
 
   useEffect(() => {

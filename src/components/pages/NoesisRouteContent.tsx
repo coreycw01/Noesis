@@ -365,12 +365,13 @@ export function NoesisRouteContent({
   }, [openedSignature, workspaceKey]);
   switch (activeView) {
     case 'artifacts':
-      return <ArtifactsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} canPublish={!isOfflineReviewPreview} onNavigate={navigateToView} concepts={concepts} questions={questions} vault={vault} drafts={drafts} practices={practices} media={media} />;
+      return <ArtifactsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} canPublish={!isOfflineReviewPreview} onNavigate={navigateToView} concepts={concepts} questions={questions} vault={vault} drafts={drafts} practices={practices} media={media} links={links} />;
     case 'worlds':
       return <WorldsRoutePage uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} />;
     case 'home':
       return (
         <HomeRoutePage
+          thinkingEvents={thinkingEvents}
           aiEnabled={aiSettings.aiAssistanceEnabled}
           profile={profile}
           concepts={concepts}

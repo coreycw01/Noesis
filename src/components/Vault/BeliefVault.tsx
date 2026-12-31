@@ -42,6 +42,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { BeliefProfile, Concept, Draft, Media, PhilosophicalLink, PositionKind, PositionPhilosophyStatus, Practice, Question, TimelineEvent, Unknown, VaultEntry, VaultType } from '@/lib/types';
 import { normalizeConceptTags, today } from '@/lib/readex';
 import { normalizePositionConfidence } from '@/lib/workflow-integrity';
+import { lastEdited } from '@/lib/last-touched';
 import { cn } from '@/lib/utils';
 import { ConceptFilterPicker } from '@/components/shared/ConceptFilterPicker';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
@@ -422,6 +423,7 @@ export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, pra
   const [viewFilter, setViewFilter] = usePersistentView<PositionViewFilter>('noesis:positions-filter', 'all', Object.keys(POSITION_VIEW_LABELS) as PositionViewFilter[]);
   // Cards, Calibration or Table, and the page's own settings (⋯ beside the title).
   const collectionView = useCollectionView('positions');
+  const edited = useMemo(() => lastEdited('position', entries, (item) => item.title), [entries]);
   const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [draftEntry, setDraftEntry] = useState<Partial<VaultEntry>>({ type: 'belief', title: '', statement: '', description: '', rationale: '', confidence: 60, status: 'active', tags: [] });
   const [conceptPopupName, setConceptPopupName] = useState<string | null>(null);
@@ -1405,6 +1407,7 @@ export function BeliefVault({ sieveDoor, aiSettings, entries, media, drafts, pra
   return (
     <div className="noesis-page">
       <PageHeader
+        edited={edited}
         title="Positions"
         mobileActionsInToolbar
         description="State what you currently believe, what supports it, and what could change it."

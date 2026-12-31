@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BEFORE_LEAVING_EVENT, type LeaveRequest } from '@/lib/leave-guard';
 import { CLEARED_LOOK, changeArtifactLook, describeFigure, oneFigure, oneFigurePart, openArtifactDraft, savedNote, type ConnectionDraft } from '@/lib/artifact-editing';
-import { countOf, figureOf, recordTitle } from '@/lib/artifact-map-records';
+import { earnedFigure, toLight, countOf, figureOf, recordTitle } from '@/lib/artifact-map-records';
 import {
   ARTIFACT_NODE_LIMIT, ARTIFACT_TITLE_LIMIT, artifactRecordKey, newArtifactNode, prepareArtifactSave, removeArtifactNode,
   type ArtifactLink, type ArtifactLook,
@@ -67,7 +67,7 @@ export function ArtifactEditor({ initial, records, names, reviewMode, onBack, on
   const latest = useRef({ draft, writing });
   useEffect(() => { latest.current = { draft, writing }; }, [draft, writing]);
 
-  const shape = figureOf(draft);
+  const shape = useMemo(() => earnedFigure(draft, records), [draft, records]);
   const inside = useMemo(() => new Set(draft.nodes.map(({ record }) => artifactRecordKey(record))), [draft.nodes]);
   const nameOf = (key: string) => recordTitle(records, key, draft.nodes.find(({ record }) => artifactRecordKey(record) === key)?.record.type);
   const main = shape.stars.find((star) => star.main);
@@ -119,7 +119,7 @@ export function ArtifactEditor({ initial, records, names, reviewMode, onBack, on
   function add(record: PickerRecord) {
     if (draft.nodes.length >= ARTIFACT_NODE_LIMIT) return;
     const next = { ...draft, nodes: [...draft.nodes, newArtifactNode(record, draft.nodes)] };
-    edit(next, `${quoted(record.title)} is now ${oneFigurePart(figureOf(next).figure, record.type)}.`, [artifactRecordKey(record)]);
+    edit(next, `${quoted(record.title)} is now ${oneFigurePart(figureOf(next).figure, record.type)}${toLight(record) ? `, not lit yet. To light it, ${toLight(record)}` : ''}.`, [artifactRecordKey(record)]);
   }
 
   function focusNext(heading: string, buttons: string, index: number) {

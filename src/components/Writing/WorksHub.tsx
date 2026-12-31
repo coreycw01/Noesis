@@ -4,7 +4,6 @@ import { CreateButton } from '@/components/shared/CreateButton';
 import React, { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
-  ArrowUpRight,
   Camera,
   CirclePlay,
   Cloud,
@@ -16,7 +15,10 @@ import {
   Trash2,
   Video,
 } from 'lucide-react';
-import { useEntityViewPreference } from '@/hooks/use-entity-view-preference';
+import { useCollectionView } from '@/hooks/use-collection-view';
+import { CollectionMenu, CollectionViewSwitch } from '@/components/shared/CollectionMenu';
+import { COLLECTION_GRID } from '@/components/shared/collection-grid';
+import { lastEdited } from '@/lib/last-touched';
 import { activateEntityOnKey, isEntitySurfaceClick } from '@/lib/entity-activation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,13 +29,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ConfirmActionDialog } from '@/components/shared/ConfirmActionDialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { FilterToolbar, SortPill, ViewModeToggle } from '@/components/shared/FilterToolbar';
+import { FilterToolbar, SortPill } from '@/components/shared/FilterToolbar';
 import { PageEmptyState } from '@/components/shared/PageState';
 import { PageHeader } from '@/components/shared/PageHeader';
 import type { Draft, DraftStatus, DraftType, Media, Question, UserPreferences, VaultEntry, WorkCategory, WritingStyle } from '@/lib/types';
 import { DRAFT_LABELS, today, workCategoryForDraft } from '@/lib/readex';
 import { searchMatches } from '@/lib/search';
-import { compareLatestWorkTimestamp, workTimestamp } from '@/lib/work-activity';
+import { compareLatestWorkTimestamp } from '@/lib/work-activity';
 import { cn } from '@/lib/utils';
 import { usePrivateAssetUrl } from '@/hooks/use-private-asset-url';
 import { StageBadge } from '@/components/shared/StageBadge';
@@ -41,8 +43,7 @@ import { NOESIS_ICONS } from '@/lib/noesis-icons';
 
 type HubCategory = WorkCategory | 'all';
 type HubStatus = 'all' | 'needs_revision' | 'external_docs' | DraftStatus;
-type HubSort = 'activity' | 'created' | 'title';
-type ActivityMode = 'edited' | 'opened';
+type HubSort = 'edited' | 'opened' | 'created' | 'title';
 
 interface WorksHubProps {
   drafts: Draft[];
@@ -197,9 +198,9 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<HubCategory>('all');
   const [status, setStatus] = useState<HubStatus>('all');
-  const [sort, setSort] = useState<HubSort>('activity');
-  const [activityMode, setActivityMode] = useState<ActivityMode>('edited');
-  const [view, setView] = useEntityViewPreference('works');
+  const [sort, setSort] = useState<HubSort>('edited');
+  const collectionView = useCollectionView('works');
+  const { view } = collectionView;
   const [addOpen, setAddOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Draft | null>(null);
@@ -242,17 +243,17 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
       if (sort === 'title') return a.title.localeCompare(b.title);
       const left = sort === 'created'
         ? a.dateCreated
-        : activityMode === 'opened'
+        : sort === 'opened'
           ? a.lastOpenedAt || ''
           : a.dateUpdated;
       const right = sort === 'created'
         ? b.dateCreated
-        : activityMode === 'opened'
+        : sort === 'opened'
           ? b.lastOpenedAt || ''
           : b.dateUpdated;
       return compareLatestWorkTimestamp(left, right);
     });
-  }, [activityMode, category, drafts, media, questions, search, sort, status, vault]);
+  }, [category, drafts, media, questions, search, sort, status, vault]);
 
   const hasFilters = Boolean(search || category !== 'all' || status !== 'all');
   const clearFilters = () => {
@@ -286,20 +287,17 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
     status !== 'all' ? `Status: ${status.replace(/_/g, ' ')}` : null,
   ].filter(Boolean) as string[];
 
-  const recentDrafts = useMemo(() => {
-    const date = (draft: Draft) => activityMode === 'opened' ? draft.lastOpenedAt : draft.dateUpdated;
-    return drafts.filter((draft) => workTimestamp(date(draft)) !== null)
-      .sort((left, right) => compareLatestWorkTimestamp(date(left), date(right)))
-      .slice(0, 3);
-  }, [activityMode, drafts]);
-
-  const externalDocs = drafts.filter((draft) => Boolean(draft.externalDoc)).length;
+  const edited = useMemo(() => lastEdited('work', drafts, (draft) => draft.title), [drafts]);
 
   return (
     <div className="noesis-page noesis-works-studio max-w-none text-foreground" data-noesis-identity="studio">
       <PageHeader
         title="Works"
         mobileActionsInToolbar
+        collection={collectionView.def}
+        menu={<CollectionMenu state={collectionView} />}
+        showRecent={collectionView.showRecent}
+        edited={edited}
         description="Develop ideas through documents, notes, recordings, and visual thinking on the page."
         meta={(
           <span className="noesis-eyebrow font-bold text-muted-foreground">
@@ -317,12 +315,12 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
         onSearchChange={setSearch}
         searchPlaceholder="Search works, concepts, sources..."
         resultCount={visibleDrafts.length}
-        sortControl={<SortPill label="Sort works" value={sort} onChange={setSort} options={[{ value: 'activity', label: 'Current activity' }, { value: 'created', label: 'Date created' }, { value: 'title', label: 'Alphabetical' }]} />}
+        sortControl={<SortPill label="Sort works" value={sort} onChange={setSort} options={[{ value: 'edited', label: 'Last edited' }, { value: 'opened', label: 'Last opened' }, { value: 'created', label: 'Date created' }, { value: 'title', label: 'Alphabetical' }]} />}
         resultLabel="works"
         activeFilterLabels={activeFilterLabels}
         onClear={clearFilters}
         clearDisabled={!hasFilters}
-        viewControl={<ViewModeToggle value={view === 'cards' ? 'grid' : 'table'} modes={['grid', 'table']} onChange={(value) => setView(value === 'table' ? 'table' : 'cards')} label="Works view" />}
+        viewControl={<CollectionViewSwitch state={collectionView} />}
         className="mb-5"
       >
         <Select value={category} onValueChange={(value) => setCategory(value as HubCategory)}>
@@ -342,72 +340,6 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
           </SelectContent>
         </Select>
       </FilterToolbar>
-
-      <section className="mb-7 border-y border-border/60" aria-label="Continue working">
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="flex items-center gap-3">
-            <span className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">Continue</span>
-            <div className="inline-flex overflow-hidden rounded-[var(--button-radius)] border border-border/60 bg-card p-0.5" aria-label="Work recency view">
-              {([
-                { id: 'edited', label: 'Recently Edited' },
-                { id: 'opened', label: 'Recently Opened' },
-              ] as const).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={activityMode === item.id && sort === 'activity'}
-                  onClick={() => {
-                    setActivityMode(item.id);
-                    setSort('activity');
-                  }}
-                  className={cn(
-                    'rounded-[var(--button-radius)] px-3 py-1.5 noesis-eyebrow noesis-eyebrow--sm font-bold transition-colors',
-                    activityMode === item.id && sort === 'activity'
-                      ? 'bg-accent text-accent-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <span className="noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{recentDrafts.length} recent</span>
-        </div>
-        {recentDrafts.length > 0 ? (
-          <div className="grid border-t border-border/50 md:grid-cols-3">
-            {recentDrafts.map((draft, index) => {
-              const Icon = workIcon(draft);
-              return (
-                <button
-                  key={draft.id}
-                  type="button"
-                  onClick={() => openDraft(draft)}
-                  className={cn('group flex min-w-0 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/35', index > 0 && 'border-t border-border/50 md:border-l md:border-t-0')}
-                >
-                  <Icon className="size-4 shrink-0 text-muted-foreground group-hover:text-accent" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-foreground">{draft.title || 'Untitled work'}</span>
-                    <span className="mt-0.5 block noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">{activityMode === 'opened' && draft.lastOpenedAt ? `Opened ${new Date(draft.lastOpenedAt).toLocaleDateString()}` : updatedLabel(draft.dateUpdated)}</span>
-                  </span>
-                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-accent" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-        ) : <p className="border-t border-border/50 px-3 py-3 text-sm text-muted-foreground">{activityMode === 'opened' ? 'No works opened yet.' : 'No recent edits yet.'}</p>}
-      </section>
-
-
-      <div className="mb-4 flex items-end justify-between gap-4 border-b border-border/60 pb-3">
-        <div>
-          <p className="noesis-eyebrow noesis-eyebrow--sm font-bold text-accent">Works library</p>
-          <h2 className="mt-1 font-headline text-2xl font-bold italic text-foreground">All works</h2>
-        </div>
-        <span className="shrink-0 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
-          {visibleDrafts.length} shown
-        </span>
-      </div>
 
       {visibleDrafts.length === 0 ? (
         <PageEmptyState
@@ -488,97 +420,60 @@ export function WorksHub({ drafts, media, vault, questions, writingDefaults, onA
             </div>
           )}
 
-          {/* One row of cards is one height: a work's card stands for the
-              work, not for how much of it is written, so the text is a couple
-              of lines and the card never grows with the document. */}
-          <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:auto-rows-fr md:grid-cols-2 xl:grid-cols-3">
-          {view === 'cards' && visibleDrafts.map((draft) => {
+          {/* A card stands for the work, not for how much of it is written: its
+              name once, its opening lines, and what it draws on. */}
+          {view === 'cards' && <div className={COLLECTION_GRID}>
+          {visibleDrafts.map((draft) => {
             const Icon = workIcon(draft);
-            const categoryLabel = workLabel(draft);
             const text = cleanText(draft);
-            const linkCount = (draft.conceptTags || []).length + (draft.sourceIds || []).length + (draft.questionIds || []).length + (draft.beliefIds || []).length;
             const isRecording = draft.type === 'recording' || draft.type === 'voice_note';
             const category = draft.workCategory || workCategoryForDraft(draft.type);
             const hasVisualPreview = category === 'drawing' || category === 'recording';
+            const words = wordCount(draft);
+            const facts = [
+              isRecording ? durationLabel(draft.durationSeconds) : category === 'writing' && `${words} ${words === 1 ? 'word' : 'words'}`,
+              ...([[draft.sourceIds, 'source', 'sources'], [draft.conceptTags, 'concept', 'concepts'], [draft.questionIds, 'inquiry', 'inquiries'], [draft.beliefIds, 'position', 'positions']] as const)
+                .map(([linked, one, many]) => linked?.length ? `${linked.length} ${linked.length === 1 ? one : many}` : ''),
+              documentToolCount(draft) > 0 && `${documentToolCount(draft)} ${documentToolCount(draft) === 1 ? 'tool' : 'tools'}`,
+            ].filter(Boolean);
             return (
-              <Card
-                key={draft.id}
-                className="group relative flex h-full flex-col overflow-hidden rounded-md border-border/60 bg-card transition-colors hover:border-accent/50 hover:bg-muted/20"
-              >
-                <div className={cn('flex min-h-0 flex-1 gap-4', view === 'cards' ? 'flex-col' : 'items-start p-3')}>
-                  {view === 'cards' && hasVisualPreview && (
-                    <div className="relative flex h-20 items-center justify-center overflow-hidden border-b border-border/50 bg-muted/15 sm:h-24">
-                      <DraftThumbnail draft={draft} Icon={Icon} />
-                      {isRecording && <span className="absolute bottom-3 left-3 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 noesis-eyebrow noesis-eyebrow--sm font-bold text-foreground">{durationLabel(draft.durationSeconds)}</span>}
-                    </div>
-                  )}
-                  {view === 'cards' && !hasVisualPreview && (
-                    <div className="noesis-work-paper" aria-hidden="true">
-                      <span className="noesis-work-paper__title">{draft.title || 'Untitled'}</span>
-                      <span className="noesis-work-paper__text">{text ? text.slice(0, 320) : 'A blank page.'}</span>
-                    </div>
-                  )}
-                  {view === 'cards' && !hasVisualPreview && linkCount > 0 && (
-                    <div className="noesis-work-roots">
-                      {[
-                        [draft.sourceIds?.length, 'source', 'sources'],
-                        [draft.conceptTags?.length, 'concept', 'concepts'],
-                        [draft.questionIds?.length, 'inquiry', 'inquiries'],
-                        [draft.beliefIds?.length, 'position', 'positions'],
-                      ].map(([count, singular, plural]) => count ? (
-                        <span key={plural} className="text-xs text-muted-foreground">{count} {count === 1 ? singular : plural}</span>
-                      ) : null)}
-                    </div>
-                  )}
-                  <div className={cn('flex min-w-0 flex-1 flex-col', view === 'cards' ? 'p-4' : 'py-1')}>
-                    <div className="flex min-w-0 items-start gap-3">
-                      {!hasVisualPreview && <div className="flex size-9 shrink-0 items-center justify-center rounded-[var(--card-radius)] border border-border/60 text-accent"><Icon className="size-4" aria-hidden="true" /></div>}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{categoryLabel}</span>
-                          <StageBadge type="work" stage={draft.stage} status={draft.status} />
-                          <Badge variant="outline" className="rounded-full border-border/70 noesis-eyebrow noesis-eyebrow--sm">{draft.status}</Badge>
-                          {draft.externalDoc && <Cloud className="size-3.5 text-accent" aria-label="External document linked" />}
-                        </div>
-                        <h2 className="mt-2 break-words font-headline text-xl font-bold italic text-foreground transition-colors group-hover:text-accent">
-                          <button type="button" onClick={() => openDraft(draft)} className="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
-                            {draft.title || 'Untitled work'}
-                          </button>
-                        </h2>
-                      </div>
-                    </div>
-                    <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{text || 'A blank creative surface waiting for its first mark.'}</p>
-                    <div className="mt-4 flex flex-wrap items-center gap-2 noesis-eyebrow noesis-eyebrow--sm text-muted-foreground">
-                      {categoryLabel === 'Writing' || draft.workCategory === 'writing' ? <span>{wordCount(draft)} words</span> : null}
-                      {isRecording ? <span>{durationLabel(draft.durationSeconds)}</span> : null}
-                      {linkCount > 0 && (view !== 'cards' || hasVisualPreview) && <span>{linkCount} linked</span>}
-                      <span>{updatedLabel(draft.dateUpdated)}</span>
-                    </div>
-                    <div className="h-4" aria-hidden="true" />
-                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/40 pt-3">
-                      <div className="flex min-w-0 flex-wrap gap-1.5">
-                        {(draft.conceptTags || []).slice(0, 3).map((tag) => <Badge key={tag} tone="concept">{tag}</Badge>)}
-                        {documentToolCount(draft) > 0 && <Badge variant="secondary" className="rounded-full bg-accent/8 noesis-eyebrow noesis-eyebrow--sm text-accent">{documentToolCount(draft)} {documentToolCount(draft) === 1 ? 'tool' : 'tools'}</Badge>}
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button type="button" variant="ghost" size="icon" className="relative z-10 size-10 shrink-0 text-muted-foreground" aria-label={`More actions for ${draft.title || 'work'}`}>
-                            <MoreVertical className="size-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(draft)}>
-                            <Trash2 className="mr-2 size-4" /> Delete work
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+              <Card key={draft.id} className="noesis-work-card group relative" data-kind-tone="work">
+                <span className="noesis-work-leaf" aria-hidden="true">
+                  {hasVisualPreview ? <DraftThumbnail draft={draft} Icon={Icon} />
+                    /* A small page, written on as far as the work is. */
+                    : Array.from({ length: 7 }, (_, line) => <i key={line} data-inked={line < Math.ceil(Math.sqrt(words) / 4) || undefined} />)}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 pr-9">
+                    <Icon className="size-3.5 shrink-0 text-[hsl(var(--stage))]" aria-hidden="true" />
+                    <span className="noesis-eyebrow noesis-eyebrow--sm font-bold text-muted-foreground">{workLabel(draft)}</span>
+                    <Badge variant="outline" className="rounded-full border-border/70 noesis-eyebrow noesis-eyebrow--sm">{draft.status}</Badge>
+                    {draft.externalDoc && <Cloud className="size-3.5 text-accent" aria-label="External document linked" />}
                   </div>
+                  <h2 className="mt-1 line-clamp-2 break-words font-headline text-lg font-semibold italic leading-snug transition-colors group-hover:text-accent">
+                    <button type="button" onClick={() => openDraft(draft)} className="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
+                      {draft.title || 'Untitled work'}
+                    </button>
+                  </h2>
+                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{text || 'A blank page, waiting for its first line.'}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{[...facts, updatedLabel(draft.dateUpdated)].join(' · ')}</p>
                 </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" className="absolute right-1.5 top-1.5 z-10 size-10 text-muted-foreground" aria-label={`More actions for ${draft.title || 'work'}`}>
+                      <MoreVertical className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(draft)}>
+                      <Trash2 className="mr-2 size-4" /> Delete work
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </Card>
             );
           })}
-          </div>
+          </div>}
         </>
       )}
 

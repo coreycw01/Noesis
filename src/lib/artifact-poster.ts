@@ -3,7 +3,7 @@ import { ArtifactFigure, ArtifactFigureLinks } from '@/components/Artifacts/Arti
 import { artifactKindPlural } from './artifact-editing';
 import { FIGURE_NAMES, figureExtent, type ArtifactFigureShape } from './artifact-figure';
 import { cos, dice, PI, sin } from './artifact-figures/pen';
-import { artifactTitle, countOf } from './artifact-map-records';
+import { artifactTitle, countOf, litCount } from './artifact-map-records';
 import { fitText, posterWords, readsLeft, type PosterFont } from './artifact-poster-text';
 import { ARTIFACT_FRAMES, ARTIFACT_KIND_ORDER, artifactRecordKind, type ArtifactLink } from './artifacts';
 import { escapeXml } from './map-export';
@@ -134,7 +134,8 @@ export function artifactPoster({ title, shape, links, tally, frame, seed, fontCs
   title: string; shape: ArtifactFigureShape; links: readonly Pick<ArtifactLink, 'id' | 'from' | 'to'>[]; tally: string; frame: ArtifactFrame; seed: string; fontCss: string;
 }): string {
   const roll = dice(`poster${seed}`);
-  const { ink, faint, lit, stars, bones } = shape;
+  const { ink, faint, stars, bones } = shape;
+  const lit = shape.lit.filter(({ key }) => !shape.unlit?.has(key));
   const joined = links.filter(({ from, to }) => from !== to);
   const name = posterWords(title) || artifactTitle({ title: '' });
 
@@ -156,7 +157,7 @@ export function artifactPoster({ title, shape, links, tally, frame, seed, fontCs
 
   const write = (part: string, text: string, y: number, style: string, font?: PosterFont) =>
     `<text data-line="${part}" x="${MIDDLE}" y="${at(y)}" text-anchor="middle" ${style}${font === 'display' && readsLeft(text) ? ' direction="rtl"' : ''}>${escapeXml(text)}</text>`;
-  const label = `The ${FIGURE_NAMES[shape.figure]} · ${countOf(stars.length, 'record')}`.toUpperCase();
+  const label = `The ${FIGURE_NAMES[shape.figure]} · ${litCount(shape) || countOf(stars.length, 'record')}`.toUpperCase();
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}" viewBox="0 0 ${POSTER_WIDTH} ${POSTER_HEIGHT}">
 <defs>${fontCss ? `<style>${fontCss}</style>` : ''}
@@ -180,7 +181,7 @@ ${lit.map(({ d }) => `<path d="${d}" fill="url(#hatch)"/>`).join('')}
 <g opacity="${at(joined.length > 12 ? Math.max(0.42, 0.8 - joined.length * 0.0065) : 0.8)}">${markup(ArtifactFigureLinks({ shape, links: joined, weight: 0.45 }))}</g>
 ${markup(ArtifactFigure({ shape: { ...shape, faint: [], lit: [] } }))}
 </g>
-${main ? `<path d="${SPARK}" transform="translate(${at(main.x)} ${at(main.y)}) scale(34)" fill="${CREAM}" fill-opacity=".92"/>` : ''}
+${main && !shape.unlit?.has(stars[0].key) ? `<path d="${SPARK}" transform="translate(${at(main.x)} ${at(main.y)}) scale(34)" fill="${CREAM}" fill-opacity=".92"/>` : ''}
 ${lines.map((line, index) => write('title', line, POSTER_BASELINES.title - (lines.length - 1 - index) * leading, `${DISPLAY} font-size="${size}" fill="${CREAM}"`, 'display')).join('')}
 ${write('label', label, POSTER_BASELINES.label, `${MONO} font-size="21" letter-spacing="4.5" fill="${ink}"`)}
 ${counts.lines.map((line, index) => write('tally', line, POSTER_BASELINES.tally + index * 32, `${SERIF} font-size="${counts.size}" fill="#c6c9c4"`)).join('')}

@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArtifactFigure, ArtifactFigureLinks } from '@/components/Artifacts/ArtifactFigure';
 import { Button } from '@/components/ui/button';
-import { artifactTitle, countOf } from '@/lib/artifact-map-records';
+import { litCount, artifactTitle, countOf } from '@/lib/artifact-map-records';
 import { FIGURE_NAMES, type ArtifactFigureShape } from '@/lib/artifact-figure';
 import type { Artifact } from '@/lib/artifacts';
 import { motionResponds } from '@/lib/motion';
@@ -79,7 +79,7 @@ export function ArtifactLiveFigure({ draft, shape, description, grown, note, err
           onClick={() => setOpen(!open)}>{open ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}</button>
         <div className="noesis-artifact-stage__name" aria-hidden="true">
           <strong>{title}</strong>
-          <small>{FIGURE_NAMES[shape.figure]} · {countOf(shape.stars.length, 'record')} · {countOf(draft.links.length, 'connection')}</small>
+          <small>{FIGURE_NAMES[shape.figure]} · {litCount(shape) || countOf(shape.stars.length, 'record')} · {countOf(draft.links.length, 'connection')}</small>
         </div>
       </div>
       <div className="noesis-artifact-stage__foot">

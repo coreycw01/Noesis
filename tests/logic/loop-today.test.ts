@@ -1,44 +1,50 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loopArcPath, loopNamePath, loopClosed, loopDayOf, loopToday, loopTouchedToday, LOOP_TODAY_STAGES } from '../../src/lib/loop-today';
+import { loopArcPath, loopDeed, loopLatest, loopNamePath, loopToday, LOOP_TODAY_STAGES } from '../../src/lib/loop-today';
+import type { ThinkingEvent } from '../../src/lib/types';
 
 const DAY = '2026-12-24';
-
-test('a record is dated by its last change, not its creation', () => {
-  assert.equal(loopDayOf({ dateCreated: '2026-01-02T10:00:00Z', dateUpdated: '2026-12-24T09:00:00Z' }), DAY);
-  assert.equal(loopDayOf({ dateCreated: '2026-12-24T09:00:00Z' }), DAY);
-  assert.equal(loopDayOf({}), '');
-});
-
-test('each kind spells its date its own way and all of them are read', () => {
-  // A source says dateAdded, a concept dateCreated, a product record createdAt.
-  assert.equal(loopDayOf({ dateAdded: '2026-12-24T09:00:00Z' }), DAY);
-  assert.equal(loopDayOf({ createdAt: '2026-12-24T09:00:00Z' }), DAY);
-  assert.equal(loopDayOf({ dateAdded: '2026-01-01T00:00:00Z', dateUpdated: '2026-12-24T09:00:00Z' }), DAY);
-});
-
-test('an undated record never counts as touched', () => {
-  assert.equal(loopTouchedToday([{}, {}], DAY), false);
-});
+const event = (entityType: string, eventType: string, more: Partial<ThinkingEvent> = {}) =>
+  ({ entityType, eventType, entityId: `${entityType}-1`, origin: 'user', createdAt: `${DAY}T10:00:00`, ...more }) as ThinkingEvent;
+const lit = (...events: ThinkingEvent[]) => loopToday(events, DAY).filter(({ deeds }) => deeds.length).map(({ stage }) => stage);
 
 test('the reading is always all six stages in loop order', () => {
-  const readings = loopToday({
-    Notice: [], Outline: [], Examine: [], Stand: [], Implement: [], Survey: [],
-  }, DAY);
-  assert.deepEqual(readings.map((reading) => reading.stage), [...LOOP_TODAY_STAGES]);
-  assert.equal(loopClosed(readings), 0);
+  assert.deepEqual(loopToday([], DAY).map(({ stage }) => stage), [...LOOP_TODAY_STAGES]);
+  assert.deepEqual(lit(), []);
+  assert.equal(loopLatest(loopToday([], DAY)), undefined);
 });
 
-test('only the stages touched today close', () => {
-  const readings = loopToday({
-    Notice: [{ dateUpdated: '2026-12-24T08:00:00Z' }],
-    Outline: [{ dateUpdated: '2026-12-23T08:00:00Z' }],
-    Examine: [], Stand: [{ dateCreated: '2026-12-24T23:59:00Z' }],
-    Implement: [], Survey: [],
-  }, DAY);
-  assert.deepEqual(readings.filter((r) => r.touched).map((r) => r.stage), ['Notice', 'Stand']);
-  assert.equal(loopClosed(readings), 2);
-  assert.equal(readings[1].total, 1);
+test('each stage lights from work done in it', () => {
+  assert.deepEqual(lit(
+    event('annotation', 'annotation_created'), event('concept', 'concept_defined'), event('inquiry', 'question_created'),
+    event('position', 'evidence_added'), event('practice', 'practice_logged'), event('work', 'work_revised'),
+  ), [...LOOP_TODAY_STAGES]);
+});
+
+test('nothing lights that the person did not do, or did not do today', () => {
+  assert.deepEqual(lit(
+    event('concept', 'created', { origin: 'ai' }), event('position', 'confidence_changed', { origin: 'system' }),
+    event('concept', 'deleted'), event('work', 'restored'), event('link', 'link_created'), event('source', 'edited'),
+    event('position', 'suggestion_accepted'), event('inquiry', 'question_created', { createdAt: '2026-12-23T10:00:00' }),
+    event('concept', 'concept_defined', { createdAt: undefined }),
+  ), []);
+});
+
+test('a blank new document and housekeeping light nothing', () => {
+  assert.equal(loopDeed(event('work', 'created', { after: { contentLength: 0 } })), null);
+  assert.equal(loopDeed(event('work', 'created', { after: { contentLength: 40 } }))?.stage, 'Survey');
+  assert.equal(loopDeed(event('concept', 'edited', { changedFields: ['dateUpdated', 'x', 'y'] })), null);
+  assert.equal(loopDeed(event('concept', 'edited', { changedFields: ['dateUpdated', 'examples'] }))?.did, 'Worked on');
+});
+
+test('a record worked on twice is one line, the newest first', () => {
+  const [, outline] = loopToday([
+    event('concept', 'concept_defined', { createdAt: `${DAY}T08:00:00` }),
+    event('concept', 'concept_redefined', { createdAt: `${DAY}T12:00:00` }),
+    event('concept', 'created', { entityId: 'other', createdAt: `${DAY}T09:00:00` }),
+  ], DAY);
+  assert.deepEqual(outline.deeds.map(({ did, entityId }) => `${did} ${entityId}`), ['Redefined concept-1', 'Named other']);
+  assert.equal(loopLatest(loopToday([event('position', 'position_created', { createdAt: `${DAY}T13:00:00` }), event('concept', 'created')], DAY))?.stage, 'Stand');
 });
 
 test('the six arcs start at the top and do not overlap', () => {

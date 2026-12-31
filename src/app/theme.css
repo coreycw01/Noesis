@@ -765,6 +765,8 @@ h1, h2, h3, h4, h5, h6 {
 /* "Last opened" quick links under index page headers. */
 .noesis-recent-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: .9rem; }
 .noesis-recent-strip__label { display: inline-flex; align-items: center; gap: var(--space-1); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label-sm); letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); margin-right: .2rem; }
+.noesis-recent-strip__switch { min-height: 1.75rem; padding: 0 .5rem; margin-left: -.5rem; border-radius: var(--radius-pill); cursor: pointer; }
+.noesis-recent-strip__switch:hover { background: hsl(var(--foreground) / .07); color: hsl(var(--foreground)); }
 .noesis-recent-strip__item { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1.75rem; padding: 0 .75rem; border-radius: var(--radius-pill); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: var(--text-xs); color: hsl(var(--foreground) / .85); }
 .noesis-recent-strip__item:hover { border-color: hsl(var(--stage, var(--accent)) / .6); }
 

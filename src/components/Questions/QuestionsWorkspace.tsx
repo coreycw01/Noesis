@@ -5,7 +5,7 @@ import { CreateButton } from '@/components/shared/CreateButton';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { COLLECTION_GRID, settleSignature, useSettleAgain } from '@/components/shared/collection-grid';
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, HelpCircle, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, HelpCircle, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { SourceLinker } from '@/components/SourceLinker';
 import type { Concept, Draft, InquiryEvidence, Media, Practice, Question, VaultEntry } from '@/lib/types';
 import { allQuestions, conceptKey, today, uid } from '@/lib/readex';
+import { lastEdited } from '@/lib/last-touched';
 import { cn } from '@/lib/utils';
 import { InquiryCardScale } from '@/components/Questions/InquiryCardScale';
 import { InquiryLean } from '@/components/Questions/InquiryLean';
@@ -183,6 +184,7 @@ export function QuestionsWorkspace({ onTakeChair, onBuildBridge, onWeigh, roomFi
   const [sortOrder, setSortOrder] = usePersistentView<CollectionOrder>('noesis:inquiry-sort', 'newest', ['newest', 'oldest', 'name']);
   // Cards, Board or Table, and the page's own settings (⋯ beside the title).
   const collectionView = useCollectionView('inquiries');
+  const edited = useMemo(() => lastEdited('inquiry', questions, (item) => item.text), [questions]);
   const viewMode = collectionView.view === 'table' ? 'table' : 'cards';
   const [filter, setFilter] = usePersistentView<FilterType>('noesis:inquiries-filter', 'all', Object.keys(INQUIRY_FILTER_LABELS) as FilterType[]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -345,6 +347,7 @@ export function QuestionsWorkspace({ onTakeChair, onBuildBridge, onWeigh, roomFi
   return (
     <div className="noesis-page">
       <PageHeader
+        edited={edited}
         title="Inquiries"
         mobileActionsInToolbar
         description="Work through returning questions as structured investigations with evidence, provisional answers, and resolution summaries."
@@ -387,7 +390,7 @@ export function QuestionsWorkspace({ onTakeChair, onBuildBridge, onWeigh, roomFi
         </Select>
       </FilterToolbar>
 
-      <section className="mb-5 hidden flex-wrap gap-2 md:flex" aria-label="Inquiry summary filters">
+      <section className={cn('mb-5 hidden flex-wrap gap-2', collectionView.view !== 'board' && 'md:flex')} aria-label="Inquiry summary filters">
         {INQUIRY_STAGES.map((stage) => ({ label: stage.label, value: stageCounts[stage.id] || 0, filter: STAGE_FILTER[stage.id], purpose: stage.purpose }))
           .filter((item) => item.value > 0).map((item) => (
           <button
@@ -435,19 +438,24 @@ export function QuestionsWorkspace({ onTakeChair, onBuildBridge, onWeigh, roomFi
       )}
 
       {collectionView.view === 'board' && filtered.length > 0 && (
-        <div className="noesis-inquiry-board" role="list" aria-label="Inquiries by stage">
-          {INQUIRY_STAGES.map((stage) => {
+        <div className="noesis-inquiry-board" role="list" aria-label="Inquiries by stage, from first framing to complete">
+          {INQUIRY_STAGES.map((stage, index) => {
             const inStage = filtered.filter((question) => inquiryStage(question) === stage.id);
-            if (!inStage.length) return null;
+            const far = index / (INQUIRY_STAGES.length - 1);
             return (
-              <section key={stage.id} role="listitem" aria-labelledby={`inquiry-stage-${stage.id}`}>
-                <h2 id={`inquiry-stage-${stage.id}`}>{stage.label}<span>{inStage.length}</span></h2>
-                <p>{stage.purpose}</p>
+              <section key={stage.id} role="listitem" aria-labelledby={`inquiry-stage-${stage.id}`} data-empty={!inStage.length || undefined} data-done={stage.id === 'complete' || undefined} style={{ ['--far' as string]: far }}>
+                <header title={stage.purpose}>
+                  {/* How far round the question has come. */}
+                  <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" pathLength="100" /><circle cx="18" cy="18" r="14" pathLength="100" strokeDasharray={`${Math.max(4, far * 100)} 100`} />{stage.id === 'complete' ? <path d="m11.5 18.5 4.5 4.5 8.5-9.5" /> : <text x="18" y="23" textAnchor="middle">{index + 1}</text>}</svg>
+                  <h2 id={`inquiry-stage-${stage.id}`}>{stage.label}</h2>
+                  <b>{inStage.length}<span className="sr-only"> {inStage.length === 1 ? 'inquiry' : 'inquiries'}</span></b>
+                </header>
+                {inStage.length > 0 && <p>{stage.purpose}</p>}
                 {inStage.map((question) => (
                   <article key={question.id} className="noesis-inquiry-board__card">
                     <h3><button type="button" className="text-left [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring" onClick={() => openQuestion(question.id)}>{question.text}</button></h3>
-                    <InquirySteps question={question} />
-                    <p>{inquiryCardNextStep(question)}</p>
+                    <InquiryCardScale question={question} />
+                    <p className="noesis-inquiry-board__next">{inquiryCardNextStep(question)}{stage.id !== 'complete' && <ArrowRight className="size-4" aria-hidden="true" />}</p>
                   </article>
                 ))}
               </section>

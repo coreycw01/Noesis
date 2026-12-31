@@ -6,6 +6,7 @@ import { IconButton } from '@/components/ui/button';
 import { InstrumentHelp } from '@/components/shared/InstrumentHelp';
 import { experimentReadings, practiceRhythm } from '@/lib/instrument-readings';
 import { PRAXIS_METHOD_ICONS } from '@/lib/noesis-icons';
+import { Walker } from '@/components/Practices/FlagTrail';
 import { praxisShapeFor } from '@/components/Practices/PraxisMethodShape';
 import type { Practice } from '@/lib/types';
 
@@ -26,12 +27,7 @@ function WalkingTrail({ keptSteps, targetSteps }: { keptSteps: number; targetSte
     {targetSteps === null ? <path d="m331 45 7 6-7 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       : <path d="M337 51V16h-17l4 5-4 5h17" fill={reached ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
     <g className="noesis-instrument-jaw" style={{ transform: `translateX(${walker}px)` }}>
-      <g key={keptSteps} className={keptSteps > 0 && !reached ? 'noesis-practice-trail__walker' : undefined} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="1" cy="17" r="4" fill="currentColor" stroke="none" />
-        <path d="M0 25-3 36m3-11 5 7 6 1M0 25l-5 6-5 1" />
-        <path className="noesis-practice-trail__rear" d="m-3 36-3 8-7 5" />
-        <path className="noesis-practice-trail__front" d="m-3 36 8 5 5 8h3" />
-      </g>
+      <Walker key={keptSteps} className={keptSteps > 0 && !reached ? 'noesis-practice-trail__walker' : undefined} />
     </g>
   </svg>;
 }

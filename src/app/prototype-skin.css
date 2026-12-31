@@ -218,7 +218,6 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-heat-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: .35rem .5rem; border-radius: var(--radius-panel); text-align: left; background: none; border: 0; }
 .noesis-heat-row:hover { background: hsl(var(--muted) / .6); }
 .noesis-checkin-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: .6rem .5rem; border-top: 1px solid hsl(var(--border)); text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; }
-.noesis-checkin-calendar > [role="img"] { flex-wrap: wrap; }
 
 /* Concept diagnosis as bars (prototype "what moves each bar"). */
 .noesis-diag { display: grid; gap: var(--space-2); }
@@ -439,7 +438,6 @@ section[aria-label="Page filters and search"] { position: static !important; pad
 .noesis-flowbar:has(> .noesis-flowbar__seg) { display: flex; gap: var(--space-1); padding: 4px; }
 .noesis-flowbar__seg { min-width: 72px; flex-basis: 0; height: 34px; border: 0; border-radius: var(--radius-panel); background: hsl(var(--stage) / .22); color: hsl(var(--foreground)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--text-label); letter-spacing: .1em; text-transform: uppercase; overflow: hidden; white-space: nowrap; padding: 0 8px; border-left: 4px solid hsl(var(--stage)); }
 .noesis-flowbar__seg[aria-pressed="true"] { background: hsl(var(--stage) / .5); }
-.noesis-work-roots { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: 14px 16px 0; }
 .noesis-pattern-meter { position: relative; display: flex; gap: var(--space-1); width: 160px; padding-bottom: 6px; }
 .noesis-pattern-meter i { flex: 1; height: 8px; border-radius: var(--radius-xs); background: hsl(var(--muted)); }
 .noesis-pattern-meter i[data-on] { background: hsl(var(--stage-examine)); }
@@ -569,10 +567,6 @@ button.noesis-gcard:hover, button.noesis-gcard:focus-visible { transform: transl
 .noesis-chain__go:hover:not(:disabled) { background: hsl(var(--stage) / .12); }
 .noesis-chain__go:disabled { opacity: .7; }
 /* Works: each written work shows as a page, as in the prototype. */
-.noesis-work-paper { display: grid; align-content: start; gap: var(--space-2); height: 150px; margin: 12px 12px 0; padding: 14px 16px; overflow: hidden; border-radius: var(--radius-sm); background: hsl(40 40% 96%); color: hsl(30 20% 18%); box-shadow: 0 1px 0 hsl(30 20% 70%), 0 8px 18px -12px hsl(0 0% 0% / .6); -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
-.dark .noesis-work-paper { background: hsl(35 13% 20%); color: hsl(40 25% 83%); box-shadow: inset 0 0 0 1px hsl(var(--border)); }
-.noesis-work-paper__title { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; font-size: var(--text-base); }
-.noesis-work-paper__text { font-family: Spectral, Georgia, serif; font-size: var(--text-xs); line-height: 1.5; }
 /* Annotations: each note carries its kind as a colour edge, as in the prototype. */
 [data-note-type] { --note: var(--stage-encounter); border-left: 4px solid hsl(var(--note)) !important; }
 [data-note-type="question"], [data-note-type="connection"] { --note: var(--stage-examine); }
