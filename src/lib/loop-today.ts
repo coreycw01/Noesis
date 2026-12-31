@@ -73,48 +73,11 @@ export function loopLatest(readings: readonly LoopReading[]): LoopDeed | undefin
   return readings.flatMap(({ deeds }) => deeds[0] ?? []).sort((a, b) => b.at - a.at)[0];
 }
 
-/** The middle of a stage's arc, for its mark. */
-export function loopArcMiddle(index: number, radius: number, cx: number, cy: number): [number, number] {
-  const radians = ((index * 60 + 30 - 90) * Math.PI) / 180;
-  return [+(cx + radius * Math.cos(radians)).toFixed(2), +(cy + radius * Math.sin(radians)).toFixed(2)];
-}
-
 /** A first step in each stage, offered while it is still dark. */
 export const LOOP_STAGE_INVITE: Record<LoopStageKey, string> = {
   Notice: 'Add a source or keep a line from one', Outline: 'Define a word you use', Examine: 'Open an inquiry or weigh an answer',
   Stand: 'Say what you believe, or test it', Implement: 'Check in on a practice', Survey: 'Write a few lines of a work',
 };
-
-/**
- * The arc for one of six equal segments of a circle, with a gap between
- * neighbours so the ring reads as six arcs and not one line. Starts at the
- * top and runs clockwise, because the loop is read that way everywhere else.
- */
-export function loopArcPath(index: number, radius: number, cx: number, cy: number, gapDegrees = 7): string {
-  const span = 360 / 6;
-  const from = index * span - 90 + gapDegrees / 2;
-  const to = (index + 1) * span - 90 - gapDegrees / 2;
-  const point = (degrees: number) => {
-    const radians = (degrees * Math.PI) / 180;
-    return `${(cx + radius * Math.cos(radians)).toFixed(2)} ${(cy + radius * Math.sin(radians)).toFixed(2)}`;
-  };
-  return `M${point(from)}A${radius} ${radius} 0 0 1 ${point(to)}`;
-}
-
-/**
- * The line a stage's name is written along, just outside its arc. The two
- * stages at the bottom run the other way, so no name is ever upside down.
- */
-export function loopNamePath(index: number, radius: number, cx: number, cy: number): string {
-  const middle = index * 60 + 30 - 90;
-  const under = middle > 30 && middle < 150;
-  const r = radius + (under ? 25 : 14);
-  const point = (degrees: number) => {
-    const radians = (degrees * Math.PI) / 180;
-    return `${(cx + r * Math.cos(radians)).toFixed(2)} ${(cy + r * Math.sin(radians)).toFixed(2)}`;
-  };
-  return under ? `M${point(middle + 34)}A${r} ${r} 0 0 0 ${point(middle - 34)}` : `M${point(middle - 34)}A${r} ${r} 0 0 1 ${point(middle + 34)}`;
-}
 
 /**
  * Where each stage of the loop lives, for the desk's ring. Typed against

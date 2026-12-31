@@ -1,13 +1,13 @@
 import { localDateKey } from '@/lib/calendar';
 
-/** The figure from the Practice Path, feet on y=51 and centred on x=0. */
+/** The figure from the Practice Path, feet on y=51 and centred on x=0. With characters off, a plain marker stands there. */
 export function Walker({ className }: { className?: string }) {
-  return <g className={className} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
+  return <><path className="noesis-character-off" d="M1 38l6 6.5-6 6.5-6-6.5Z" fill="currentColor" stroke="none" /><g className={`noesis-character ${className ?? ''}`} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
     <circle cx="1" cy="17" r="4" fill="currentColor" stroke="none" />
     <path d="M0 25-3 36m3-11 5 7 6 1M0 25l-5 6-5 1" />
     <path className="noesis-practice-trail__rear" d="m-3 36-3 8-7 5" />
     <path className="noesis-practice-trail__front" d="m-3 36 8 5 5 8h3" />
-  </g>;
+  </g></>;
 }
 
 const shift = (day: string, by: number) => { const date = new Date(`${day}T12:00:00`); date.setDate(date.getDate() + by); return localDateKey(date); };

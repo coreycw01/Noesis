@@ -595,37 +595,40 @@ html[data-motion="hover"] ::view-transition-new(*) { animation: none !important;
    can leave half-finished. So the desk draws the loop as a loop, and the
    arcs you closed today draw themselves in order when the desk opens. This
    is the desk's gesture and no other page draws it. */
-.noesis-loop-today__ring { display: block; width: 100%; max-width: 20rem; height: auto; margin: 0 auto; overflow: visible; }
-.noesis-loop-today__rest { fill: none; stroke: hsl(var(--foreground) / .13); stroke-width: 9; stroke-linecap: round; }
-.noesis-loop-today__arc {
-  fill: none; stroke: hsl(var(--stage)); stroke-width: 9; stroke-linecap: round;
-  /* Each arc is a sixth of the ring; this is comfortably longer than one. */
-  stroke-dasharray: 200;
-  animation: noesis-loop-draw var(--motion-draw) var(--ease-noesis) both;
-  animation-delay: calc(var(--arc-order, 0) * 110ms);
-}
-@keyframes noesis-loop-draw { from { stroke-dashoffset: 200; } to { stroke-dashoffset: 0; } }
+.noesis-loop-today__face { position: relative; width: 100%; max-width: 30rem; margin: 0 auto; }
+.noesis-loop-today__track { display: block; width: 100%; height: auto; overflow: visible; }
+.noesis-loop-today__kerb, .noesis-loop-today__stripe { fill: none; stroke: #efe9dc; stroke-width: 30; }
+.noesis-loop-today__stripe { stroke: #b8402f; stroke-dasharray: 8 8; }
+.noesis-loop-today__base { fill: none; stroke: #121215; stroke-width: 26; }
 .noesis-loop-today__stage { cursor: pointer; outline: none; }
-.noesis-loop-today__hit { fill: none; stroke: transparent; stroke-width: 46; pointer-events: stroke; }
-.noesis-loop-today__name { text-anchor: middle; fill: hsl(var(--muted-foreground)); font-family: var(--font-body, "Spectral", Georgia, serif); font-size: 16px; font-weight: 500; letter-spacing: .02em; }
+.noesis-loop-today__stage path { fill: none; }
+.noesis-loop-today__hit { stroke: transparent; stroke-width: 50; pointer-events: stroke; }
+.noesis-loop-today__road { stroke: #2a2b30; stroke-width: 26; transition: stroke .25s; }
+.noesis-loop-today__rail { stroke: #6f7178; stroke-width: 4; transition: stroke .3s, stroke-width .2s; }
+.noesis-loop-today__slot { stroke: #0c0c0e; stroke-width: 1.5; }
+.noesis-loop-today__stage[data-touched] .noesis-loop-today__road { stroke: color-mix(in srgb, hsl(var(--stage)) 24%, #26272b); }
+.noesis-loop-today__stage[data-touched] .noesis-loop-today__rail { stroke: hsl(var(--stage)); filter: drop-shadow(0 0 3px hsl(var(--stage) / .9)); }
+:root:is([data-motion="full"], [data-motion="calm"]) .noesis-loop-today__stage[data-touched] .noesis-loop-today__rail { animation: noesis-track-on .5s calc(var(--turn) * 120ms + .1s) both; }
+@keyframes noesis-track-on { 0% { stroke: #6f7178; } 25%, 60% { stroke: hsl(var(--stage)); } 40% { stroke: #6f7178; } }
+.noesis-loop-today__stage:is(:hover, :focus-visible) .noesis-loop-today__road { stroke: color-mix(in srgb, hsl(var(--stage)) 42%, #2a2b30); }
+.noesis-loop-today__stage:focus-visible .noesis-loop-today__hit { stroke: hsl(var(--ring) / .35); }
+.noesis-loop-today__name { text-anchor: middle; fill: hsl(var(--muted-foreground)); font: 500 14.5px var(--font-body, "Spectral", Georgia, serif); }
 .noesis-loop-today__stage[data-touched] .noesis-loop-today__name { fill: hsl(var(--stage)); font-weight: 700; }
-.noesis-loop-today__stage :is(.noesis-loop-today__arc, .noesis-loop-today__rest) { transition: stroke-width .25s var(--ease-spring, ease-out), stroke .25s; }
-.noesis-loop-today__stage:is(:hover, :focus-visible) :is(.noesis-loop-today__arc, .noesis-loop-today__rest) { stroke-width: 15; }
-.noesis-loop-today__stage:not([data-touched]):is(:hover, :focus-visible) .noesis-loop-today__rest { stroke: hsl(var(--stage) / .5); }
 .noesis-loop-today__stage:is(:hover, :focus-visible) .noesis-loop-today__name { fill: hsl(var(--foreground)); }
-.noesis-loop-today__stage:focus-visible .noesis-loop-today__hit { stroke: hsl(var(--ring) / .28); }
-.noesis-loop-today__mark circle { fill: hsl(var(--card)); stroke: hsl(var(--stage)); stroke-width: 2.4; }
-.noesis-loop-today__mark path { fill: none; stroke: hsl(var(--stage)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.noesis-loop-today__mark > g { animation: noesis-loop-mark .45s var(--ease-spring, ease-out) both; animation-delay: calc(var(--arc-order, 0) * 110ms + .45s); }
-@keyframes noesis-loop-mark { from { transform: scale(0); } to { transform: scale(1); } }
-.noesis-loop-today__light { display: none; fill: hsl(var(--foreground)); pointer-events: none; transform-origin: 134px 134px; }
-:root:is([data-motion="full"], [data-motion="calm"]) .noesis-loop-today__light { display: block; animation: noesis-loop-run 14s linear infinite; }
-@keyframes noesis-loop-run { to { transform: rotate(360deg); } }
-.noesis-loop-today__face { position: relative; width: 100%; max-width: 20rem; margin: 0 auto; }
-.noesis-loop-today__says { position: absolute; inset: 0; margin: auto; display: grid; align-content: center; justify-items: center; gap: .15rem; width: 48%; height: 48%; text-align: center; pointer-events: none; }
+.noesis-loop-today__body { fill: hsl(var(--accent)); stroke: #17171a; stroke-width: .8; }
+.noesis-loop-today__car { filter: drop-shadow(0 1.5px 1.5px #000a); }
+.noesis-loop-today__beam { fill: #ffe9b0; opacity: 0; transition: opacity .25s; } .noesis-loop-today__face[data-held] .noesis-loop-today__beam { opacity: .32; }
+.noesis-loop-today__says { position: absolute; inset: 6% 0 20%; margin: auto; display: grid; align-content: center; justify-items: center; gap: .15rem; width: 56%; text-align: center; pointer-events: none; }
 .noesis-loop-today__says b { font: italic 600 1.05rem/1.2 var(--font-headline, "Playfair Display", Georgia, serif); overflow-wrap: anywhere; text-wrap: balance; color: hsl(var(--foreground)); }
 .noesis-loop-today__says b[data-invite] { font-weight: 400; }
 .noesis-loop-today__says small { font-size: .8125rem; line-height: 1.25; color: hsl(var(--muted-foreground)); }
-@media (prefers-reduced-motion: reduce) { .noesis-loop-today__light { display: none !important; } .noesis-loop-today__mark > g { animation: none; } }
-:root[data-motion="off"] .noesis-loop-today__mark > g { animation: none; }
+.noesis-loop-today__trigger { display: flex; align-items: center; justify-self: center; gap: .5rem; min-height: 2.75rem; margin: .5rem auto 0; padding: 0 1.1rem 0 .8rem; border: 1px solid hsl(var(--border)); border-radius: var(--button-radius, 999px); background: hsl(var(--muted) / .5); color: hsl(var(--foreground)); font-size: .95rem; user-select: none; touch-action: none; }
+.noesis-loop-today__trigger svg { width: 1.5rem; height: 1.5rem; } .noesis-loop-today__trigger:hover { border-color: hsl(var(--accent)); }
+.noesis-loop-today__trigger[aria-pressed="true"] { background: hsl(var(--accent) / .22); border-color: hsl(var(--accent)); } .noesis-loop-today__trigger[aria-pressed="true"] .noesis-loop-today__finger { transform: translateX(-2.5px); }
+:root:is([data-motion="off"], [data-motion="hover"]) .noesis-loop-today__trigger { display: none; }
+@media (prefers-reduced-motion: reduce) { .noesis-loop-today__trigger { display: none; } .noesis-loop-today__rail { animation: none !important; } }
+
+/* Little figures can be switched off; a plain marker stands where one stood. */
+.noesis-character-off { display: none; }
+:root[data-characters="hidden"] .noesis-character { display: none; } :root[data-characters="hidden"] .noesis-character-off { display: inline; }
 

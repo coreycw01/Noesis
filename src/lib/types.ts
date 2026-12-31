@@ -449,6 +449,8 @@ export interface Concept extends NoesisStageState {
   description: string;
   /** The longer version, in the person's own words. Optional; never stands in for the working definition. */
   broaderDefinition?: string;
+  /** The definition at other lengths, for 40, 20, 10, 5 and 1 words. '' where nothing is written; `description` stays the one in use. */
+  definitionLengths?: string[];
   aliases?: string[];
   notSameAs?: string[];
   /** Concepts this one stands against: opposites and rivals. */
@@ -1138,6 +1140,8 @@ export interface AppearanceSettings {
   reducedMotion: boolean;
   /** Missing on older saved settings; read from reducedMotion ('off' or 'full'). */
   motionLevel?: MotionLevel;
+  /** Whether little figures, like the walker on a practice's path, are drawn. Missing means shown. */
+  characters?: 'shown' | 'hidden';
   highContrastMode: boolean;
   /** Optional colour per loop stage (hex), overriding the theme's stage colour on its pages. */
   stageColors?: Partial<Record<StageColorKey, string>>;

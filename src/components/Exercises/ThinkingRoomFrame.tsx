@@ -110,7 +110,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
       const target = frame.current?.contentWindow;
       if (!target) return;
       const root = document.documentElement;
-      target.postMessage({ type: 'noesis-room:theme', night: root.classList.contains('dark'), motion: motionLevel(), bottomInset: dockCover() }, window.location.origin);
+      target.postMessage({ type: 'noesis-room:theme', night: root.classList.contains('dark'), motion: motionLevel(), characters: root.dataset.characters, bottomInset: dockCover() }, window.location.origin);
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
@@ -143,7 +143,7 @@ export function ThinkingRoomFrame({ onOpenRecords, onOpenCrucible, onOpenLadder,
     window.addEventListener('message', onMessage);
     window.addEventListener('resize', send);
     const watch = new MutationObserver(send);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look', 'data-motion'] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look', 'data-motion', 'data-characters'] });
     const late = window.setTimeout(send, 600);
     send();
     return () => { window.removeEventListener('message', onMessage); window.removeEventListener('resize', send); watch.disconnect(); window.clearTimeout(late); };

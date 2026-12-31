@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { motionResponds } from '@/lib/motion';
 
 type Master = (name: string, options: object) => string;
@@ -23,7 +23,7 @@ export function caliperFrame(jaw: number) {
  * While it moves, `--jaw` on the frame says where it is, so a page can lay a
  * field between the jaws.
  */
-export function Caliper({ jaw, load, at, className, frameRef, children }: CaliperShape & { className?: string; frameRef?: Ref<HTMLDivElement>; children?: ReactNode }) {
+export function Caliper({ jaw, load, at, live, className, frameRef, children }: CaliperShape & { /** The page moves the jaw itself, so it is drawn where it is told at once. */ live?: boolean; className?: string; frameRef?: Ref<HTMLDivElement>; children?: ReactNode }) {
   const holder = useRef<HTMLDivElement>(null);
   const shown = useRef<number | null>(null);
   const [draw, setDraw] = useState<Master | null>(null);
@@ -49,7 +49,7 @@ export function Caliper({ jaw, load, at, className, frameRef, children }: Calipe
         ...(kind === 'sheet' ? { say: { x: value, lines: [], count } } : { tally: { left: value, count, total: Math.max(total, count) } }),
       }).replace(/viewBox="[^"]*"/, `viewBox="${CALIPER_LEFT} ${top} ${CALIPER_WIDTH} ${height}"`);
     };
-    if (from === null || from === at || !motionResponds()) { paint(at); return; }
+    if (from === null || from === at || live || !motionResponds()) { paint(at); return; }
     let frame = 0, start = 0;
     const step = (now: number) => {
       start ||= now;
@@ -59,12 +59,57 @@ export function Caliper({ jaw, load, at, className, frameRef, children }: Calipe
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [at, count, draw, height, jaw, kind, top, total]);
+  }, [at, count, draw, height, jaw, kind, live, top, total]);
 
   return <div ref={frameRef} className={`noesis-caliper-tool ${className ?? ''}`} style={{ aspectRatio: `${CALIPER_WIDTH} / ${height}` }}>
     <div ref={holder} className="noesis-caliper-tool__drawing" aria-hidden="true" />
     {children}
   </div>;
+}
+
+/** Where the jaw stops along the beam for 40, 20, 10, 5 and 1 words. A phone's caliper has longer jaws set closer. */
+export const JAW_STOPS = [806, 690, 580, 475, 380], NARROW_JAW_STOPS = [806, 750, 690, 630, 570];
+/** A place between stops, 1.5 being halfway from the second to the third, as a place on the beam. */
+export const jawAt = (stops: readonly number[], place: number) => { const step = Math.min(stops.length - 2, Math.max(0, Math.floor(place))); return stops[step] + (stops[step + 1] - stops[step]) * (place - step); };
+const placeAt = (stops: readonly number[], beam: number) => {
+  if (beam >= stops[0]) return 0;
+  const step = stops.findIndex((stop, index) => index > 0 && beam >= stop);
+  return step < 0 ? stops.length - 1 : step - 1 + (stops[step - 1] - beam) / (stops[step - 1] - stops[step]);
+};
+
+/**
+ * A jaw you drag. It follows the pointer anywhere along the beam and, let go,
+ * slides to the nearest stop; `onSettle` hears which. `place` is where it is
+ * now, in fractions of a stop, so what lies between the jaws can move with it.
+ */
+export function useJaw({ stops, at, onSettle }: { stops: readonly number[]; at: number; /** Says where the jaw should come to rest. */ onSettle: (step: number) => number }) {
+  const [place, setPlace] = useState(at), [held, setHeld] = useState(false);
+  const now = useRef(at), frame = useRef(0), grip = useRef<number | null>(null);
+  const put = useCallback((next: number) => { now.current = next; setPlace(next); }, []);
+  const glide = useCallback((to: number) => {
+    cancelAnimationFrame(frame.current);
+    const from = now.current;
+    if (from === to || !motionResponds()) { put(to); return; }
+    const long = Math.min(620, 260 + 130 * Math.abs(to - from));
+    let start = 0;
+    const step = (time: number) => { start ||= time; const t = Math.min(1, (time - start) / long); put(from + (to - from) * (1 - (1 - t) ** 3)); if (t < 1) frame.current = requestAnimationFrame(step); };
+    frame.current = requestAnimationFrame(step);
+  }, [put]);
+  useEffect(() => { if (grip.current === null) glide(at); }, [at, glide]);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  const beamAt = (event: PointerEvent<HTMLElement>) => { const box = event.currentTarget.parentElement!.getBoundingClientRect(); return CALIPER_LEFT + (event.clientX - box.left) / box.width * CALIPER_WIDTH; };
+  const letGo = () => { if (grip.current === null) return; grip.current = null; setHeld(false); glide(onSettle(Math.round(now.current))); };
+  return { place, held, moving: held || place !== at, slider: {
+    role: 'slider', tabIndex: 0, 'aria-label': 'Sliding jaw', 'aria-valuemin': 0, 'aria-valuemax': stops.length - 1, 'aria-valuenow': at,
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      const step = { ArrowLeft: at + 1, ArrowDown: at + 1, ArrowRight: at - 1, ArrowUp: at - 1, Home: 0, End: stops.length - 1 }[event.key];
+      if (step !== undefined) { event.preventDefault(); onSettle(Math.max(0, Math.min(stops.length - 1, step))); }
+    },
+    onPointerDown: (event: PointerEvent<HTMLElement>) => { if (event.button) return; cancelAnimationFrame(frame.current); event.currentTarget.setPointerCapture(event.pointerId); grip.current = beamAt(event) - jawAt(stops, now.current); setHeld(true); },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => { if (grip.current !== null) put(placeAt(stops, beamAt(event) - grip.current)); },
+    onPointerUp: letGo, onPointerCancel: letGo,
+  } as const };
 }
 
 /** The same caliper as a card's small mark: its words are the blocks between the jaws. */

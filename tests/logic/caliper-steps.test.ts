@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CALIPER_STEPS, caliperForConcept, caliperLine, countWords, furthestStep, moveTo, newCaliper, packCaliper, readCaliper, whyNotCloser, write } from '../../src/lib/caliper-steps';
+import { CALIPER_STEPS, caliperForConcept, caliperLine, countWords, furthestStep, moveTo, newCaliper, packCaliper, readCaliper, whyNotCloser, write, definitionAt, definitionStep, keepLengths, foldShares, foldWords, putDefinitionInUse, writeDefinitionAt } from '../../src/lib/caliper-steps';
 
 const say = (count: number) => Array.from({ length: count }, (_, index) => `w${index}`).join(' ');
 
@@ -55,4 +55,41 @@ test('a caliper survives being saved, and an older one opens on its wording', ()
   assert.equal(old?.texts[0], 'Never worrying about money');
   assert.equal(old?.conceptId, 'c2');
   for (const bad of [null, '', '{', '{}', '{"word":"x","texts":["a"]}', 'null']) assert.equal(readCaliper(bad), null);
+});
+
+test('a concept is read at every length: its own wording there, or the definition where it fits', () => {
+  const concept = { description: 'Governing myself for an end I value', definitionLengths: ['', '', '', '', 'Self-governance'] };
+  assert.equal(definitionStep(concept), 2, 'seven words sit at ten');
+  assert.deepEqual([0, 2, 3, 4].map((step) => definitionAt(concept, step).from), ['definition', 'definition', 'none', 'own']);
+  assert.equal(definitionStep({ description: Array(60).fill('word').join(' ') }), 0, 'a long one stays at the widest');
+});
+
+test('writing a length leaves the definition alone, except at the step it sits at', () => {
+  const concept = { description: 'Governing myself for an end I value' };
+  assert.deepEqual(writeDefinitionAt(concept, 3, 'Governing myself for something'), { ...concept, definitionLengths: ['', '', '', 'Governing myself for something', ''] });
+  assert.equal(writeDefinitionAt(concept, 2, 'Holding myself to it').description, 'Holding myself to it');
+  assert.equal(writeDefinitionAt({ description: '' }, 4, 'Freedom').description, 'Freedom');
+});
+
+test('putting another length in use keeps the one it replaces', () => {
+  const next = putDefinitionInUse({ description: 'Governing myself for an end I value', definitionLengths: ['', '', '', '', 'Self-governance'] }, 4);
+  assert.deepEqual(next, { description: 'Self-governance', definitionLengths: ['', '', 'Governing myself for an end I value', '', ''] });
+});
+
+test('closing the jaw cuts words one after another and ends on the narrower wording', () => {
+  const line = foldWords('Governing myself over and over for an end I value.', 'Governing myself for something I value'), at = (share: number) => { const shares = foldShares(line, share); return line.filter((_, index) => shares[index] === 1).map(({ word }) => word).join(' '); };
+  assert.equal(at(0), 'Governing myself over and over for an end I value');
+  assert.equal(at(1), 'Governing myself for something I value');
+  const counts = [0, .25, .5, .75, 1].map((share) => foldShares(line, share).reduce((sum, part) => sum + part, 0));
+  counts.slice(1).forEach((count, index) => assert.ok(count < counts[index]));
+});
+
+test('the Thinking Room keeps the old definition when a shorter version takes its place', () => {
+  const concept: { id: string; name: string; description: string; definitionLengths?: string[] } = { id: 'c', name: 'Discipline', description: 'Governing myself for an end I value' };
+  const words = { ...caliperForConcept(concept), at: 3 };
+  words.texts[3] = 'Governing myself for something';
+  const next = keepLengths({ ...concept, description: words.texts[3] }, words);
+  assert.equal(next.description, 'Governing myself for something');
+  assert.equal(next.definitionLengths?.[2], concept.description);
+  assert.equal(next.definitionLengths?.[3], '');
 });

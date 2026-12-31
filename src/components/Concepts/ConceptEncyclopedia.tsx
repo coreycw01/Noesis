@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { readBrowserPreference, writeBrowserPreference } from '@/lib/browser-preferences';
 import { persistedConceptRecords } from '@/lib/workspace-counts';
 import { LabeledField } from '@/components/shared/LabeledField';
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Ruler, Spline, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, ChevronDown, Edit, Plus, Spline, Scale, GitBranch, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -54,7 +54,7 @@ import { ConceptTestBench } from '@/components/Concepts/ConceptTestBench';
 import { BroaderDefinition } from '@/components/Concepts/BroaderDefinition';
 import { CaliperMark } from '@/components/shared/Caliper';
 import { countWords } from '@/lib/broader-definition';
-import { ConceptCaliper } from '@/components/Concepts/ConceptCaliper';
+import { DefinitionCaliper } from '@/components/Concepts/DefinitionCaliper';
 import { conceptAttentionReason } from '@/lib/concept-attention';
 import { useToast } from '@/hooks/use-toast';
 import { usePersistentView } from '@/hooks/use-persistent-view';
@@ -93,7 +93,6 @@ interface ConceptEncyclopediaProps {
   onOpenConceptRoute?: (id: string | null) => void;
   aiSettings?: AiSettings;
   /** Opens the Caliper on this Concept. */
-  onMeasure?: (id: string) => void;
   /** Opens the Bridge on a Concept. */
   onBuildBridge?: (id: string) => void;
 }
@@ -353,7 +352,7 @@ function ConceptRelationPicker({ label, choices, onPick }: {
 }
 
 export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
-  const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onMeasure, onBuildBridge, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
+  const { concepts, media, insights, vault, drafts, practices = [], questions, timeline, onAddConcept, onUpdateConcept: persistConcept, onBuildBridge, onDeleteConcept, onCreateIdea, onCreateLink, focusedConceptId, onOpenConceptRoute, aiSettings } = props;
   const [search, setSearch] = useState('');
   // Cards, Split or Dictionary, and the page's own settings (⋯ beside the title).
   const collectionView = useCollectionView('concepts');
@@ -377,9 +376,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
   const conceptSaveLock = React.useRef(false);
   const [draftConcept, setDraftConcept] = useState<Partial<Concept>>({ name: '', description: '', sourceIds: [] });
   const [tensionDecisions, setTensionDecisions] = useState<Record<string, ConceptTensionDecision>>({});
-  const [isDefinitionEditing, setIsDefinitionEditing] = useState(false);
-  const [definitionDraft, setDefinitionDraft] = useState('');
-  const definitionInput = React.useRef<HTMLTextAreaElement>(null);
+  const [definitionEdits, setDefinitionEdits] = useState(0);
   const [boundaryView, setBoundaryView] = useState<'map' | 'bench'>('map');
   // Which panel the board is showing on a phone, so the next move can take you there.
   const [conceptStop, setConceptStop] = useState('con-define');
@@ -569,7 +566,6 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
         onDeleteConcept(deleteTarget.id);
         if (selectedName && conceptKey(selectedName) === conceptKey(deleteTarget.name)) {
           setSelectedName(null);
-          setIsDefinitionEditing(false);
           onOpenConceptRoute?.(null);
         }
         setEditing(null);
@@ -628,33 +624,16 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
 
     const back = () => {
       setSelectedName(null);
-      setIsDefinitionEditing(false);
       onOpenConceptRoute?.(null);
     };
 
-    const startDefinitionEdit = () => {
-      if (!isDefinitionEditing) setDefinitionDraft(concept?.description || '');
-      setIsDefinitionEditing(true);
-    };
-
-    const reviewDefinition = () => {
-      if (!concept) return;
-      startDefinitionEdit();
-      window.requestAnimationFrame(() => definitionInput.current?.focus());
-    };
-
-    const saveInlineDefinition = async () => {
-      if (!concept) return;
-      const description = definitionDraft.trim();
-      if (!await onUpdateConcept({
-        ...concept,
-        description,
-        philosophyStatus: description ? (concept.philosophyStatus === 'undefined' ? 'emerging' : concept.philosophyStatus) : 'undefined',
-        dateUpdated: new Date().toISOString(),
-      })) return;
-      setIsDefinitionEditing(false);
-      toast({ title: 'Definition updated', description: 'The concept definition was revised in place.' });
-    };
+    /* Sends the caliper to the definition in use and opens it for writing. */
+    const reviewDefinition = () => setDefinitionEdits((count) => count + 1);
+    const saveDefinition = (next: Concept) => onUpdateConcept({
+      ...next,
+      philosophyStatus: next.description?.trim() ? (next.philosophyStatus === 'undefined' ? 'emerging' : next.philosophyStatus) : 'undefined',
+      dateUpdated: new Date().toISOString(),
+    });
 
     const updateConceptListField = async (field: ConceptListField, nextValues: string[]) => {
       if (!concept) return false;
@@ -885,23 +864,9 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
           panels={{
             'con-define': (<>
             <RecordSection id="con-define" title="Definition" description="The working definition, in your own words. Noesis never writes it for you." here={conceptHereId === 'con-define'}>
-            <div className="flex flex-wrap items-center gap-x-3">
-            <Eyebrow>Working definition</Eyebrow>
-            {!isDefinitionEditing && concept && <Button type="button" variant="ghost" size="sm" onClick={reviewDefinition}><Edit className="size-3.5" />{concept.description ? 'Edit definition' : 'Write a definition'}</Button>}
-            {!isDefinitionEditing && concept && onMeasure && <Button type="button" id="test-my-wording" variant="ghost" size="sm" onClick={() => onMeasure(concept.id)}><Ruler className="size-3.5" aria-hidden="true" />Squeeze it in the caliper</Button>}
-            {!isDefinitionEditing && concept && onBuildBridge && <Button type="button" id="build-a-bridge" variant="ghost" size="sm" onClick={() => onBuildBridge(concept.id)}><Spline className="size-3.5" aria-hidden="true" />Compare it</Button>}
-            </div>
-            {isDefinitionEditing ? (
-            <div className="grid gap-2">
-            <Textarea ref={definitionInput} value={definitionDraft} onChange={event => setDefinitionDraft(event.target.value)} className="min-h-24 text-base leading-7" aria-label="Working definition" />
-            <div className="flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={saveInlineDefinition} disabled={!concept}>Save definition</Button>
-            <Button variant="ghost" size="sm" onClick={() => setIsDefinitionEditing(false)}>Cancel</Button>
-            </div>
-            </div>
-            ) : (
-            <p className="whitespace-pre-wrap break-words font-body text-lg leading-relaxed">{concept?.description || 'No definition yet.'}</p>
-            )}
+            {concept ? <DefinitionCaliper key={concept.id} concept={concept} edits={definitionEdits} onSave={saveDefinition}>
+              {onBuildBridge && <Button type="button" id="build-a-bridge" variant="ghost" size="sm" onClick={() => onBuildBridge(concept.id)}><Spline className="size-3.5" aria-hidden="true" />Compare it</Button>}
+            </DefinitionCaliper> : <p className="font-body text-lg">No definition yet.</p>}
             {concept?.definitionProvenance && <AiProvenanceBadge provenance={concept.definitionProvenance} target={conceptReviewTarget(concept.id, 'description', concept.definitionProvenance.provenanceId)} title="Concept definition" />}
             {concept && <div className="mt-4"><BroaderDefinition key={concept.id} value={concept.broaderDefinition} onSave={(broaderDefinition) => onUpdateConcept({ ...concept, broaderDefinition })} /></div>}
             </RecordSection>
@@ -1259,7 +1224,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
                 <div className="mt-3"><ConceptConnectionStrip related={current.related} /></div>
                 <Button type="button" onClick={() => openConceptDetail(current.name, current.concept)} className="mt-3 rounded-full">Open the workbench</Button>
               </article>
-              {target.description?.trim() && <ConceptCaliper key={`${target.id}:${target.description}`} definition={target.description} onSave={async (description) => { await save({ description }); }} />}
+              <DefinitionCaliper key={target.id} concept={target} onSave={({ description, definitionLengths }) => save({ description, ...(definitionLengths && { definitionLengths }) })} />
               <BroaderDefinition key={target.id} value={target.broaderDefinition} onSave={(broaderDefinition) => save({ broaderDefinition })} />
               <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
                 <div className="grid min-w-0 gap-2">

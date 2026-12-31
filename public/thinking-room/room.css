@@ -91,3 +91,5 @@ button { font: inherit; }
 }
 /* A phone on its side has no height to spare for the sign. */
 @media (max-height: 460px) { #room-title { top: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); } #room-nav { bottom: calc(6px + var(--dock, 0px)); padding: 2px; } }
+/* Characters switched off in the app's settings. */
+.room-nobody .figure { display: none; }

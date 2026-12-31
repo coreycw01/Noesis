@@ -14,7 +14,6 @@ import type {
   PublicProfileSnapshot,
   Question,
   ThinkingEvent,
-  ThinkingMetrics,
   ThinkingPattern,
   Unknown,
   UserProfile,
@@ -38,7 +37,6 @@ export interface ProfileRoutePageProps {
   beliefProfiles: BeliefProfile[];
   unknowns: Unknown[];
   thinkingPatterns: ThinkingPattern[];
-  thinkingMetrics: ThinkingMetrics;
   onSaveProfile: (profile: Partial<UserProfile>, approval?: ProfileReviewApproval) => Promise<void>;
   onSavePrivacy: (privacy: ProfilePrivacySettings, snapshot: PublicProfileSnapshot, expectedVersion: { dateUpdated?: string }) => Promise<ProfilePrivacySettings>;
   onUpdateUnknown: (unknown: Unknown) => void;
@@ -66,7 +64,6 @@ export function ProfileRoutePage({
   beliefProfiles,
   unknowns,
   thinkingPatterns,
-  thinkingMetrics,
   onSaveProfile,
   onSavePrivacy,
   onUpdateUnknown,
@@ -90,7 +87,6 @@ export function ProfileRoutePage({
       beliefProfiles={beliefProfiles}
       unknowns={unknowns}
       thinkingPatterns={thinkingPatterns}
-      thinkingMetrics={thinkingMetrics}
       onSaveProfile={onSaveProfile}
       onSavePrivacy={onSavePrivacy}
       onUpdateUnknown={onUpdateUnknown}

@@ -626,6 +626,7 @@ export function SettingsPage({
                     </SelectContent>
                   </Select>
                 </Field>
+                <SwitchRow label="Characters" checked={drafts.appearance.characters !== 'hidden'} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, characters: checked ? 'shown' : 'hidden' } }))} />
                 <SwitchRow label="High contrast mode" checked={drafts.appearance.highContrastMode} onCheckedChange={(checked) => setDrafts((prev) => ({ ...prev, appearance: { ...prev.appearance, highContrastMode: checked } }))} />
                 <LoopNavigationRow />
                 <MobileDrawerRow />

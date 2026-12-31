@@ -4,14 +4,14 @@ export const NOESIS_THEME_STORAGE_KEY = 'noesis:theme';
 
 export type AppearanceSnapshot = Pick<
   AppearanceSettings,
-  'themeMode' | 'accentTheme' | 'headerFont' | 'fontSize' | 'interfaceShape' | 'look' | 'accentStrength' | 'defaultCollectionView' | 'highContrastMode' | 'reducedMotion' | 'motionLevel' | 'stageColors'
+  'themeMode' | 'accentTheme' | 'headerFont' | 'fontSize' | 'interfaceShape' | 'look' | 'accentStrength' | 'defaultCollectionView' | 'highContrastMode' | 'reducedMotion' | 'motionLevel' | 'characters' | 'stageColors'
 >;
 
 let lastAppliedPreference: Partial<AppearanceSnapshot> = {};
 
 export function appearanceSnapshot(appearance: AppearanceSnapshot): AppearanceSnapshot {
-  const { themeMode, accentTheme, headerFont, fontSize, interfaceShape, look, accentStrength, defaultCollectionView, highContrastMode, reducedMotion, motionLevel, stageColors } = appearance;
-  return { themeMode, accentTheme, headerFont, fontSize, interfaceShape, ...(look ? { look } : {}), ...(accentStrength ? { accentStrength } : {}), defaultCollectionView, highContrastMode, reducedMotion, ...(motionLevel ? { motionLevel } : {}), ...(stageColors ? { stageColors } : {}) };
+  const { themeMode, accentTheme, headerFont, fontSize, interfaceShape, look, accentStrength, defaultCollectionView, highContrastMode, reducedMotion, motionLevel, characters, stageColors } = appearance;
+  return { themeMode, accentTheme, headerFont, fontSize, interfaceShape, ...(look ? { look } : {}), ...(accentStrength ? { accentStrength } : {}), defaultCollectionView, highContrastMode, reducedMotion, ...(motionLevel ? { motionLevel } : {}), ...(characters ? { characters } : {}), ...(stageColors ? { stageColors } : {}) };
 }
 
 export function appearanceSettingsWrites(changes: Partial<AppearanceSnapshot>, dateUpdated: string) {
@@ -58,6 +58,7 @@ export function applyAppearanceSettings(
   const motion = appearance.motionLevel || (appearance.reducedMotion ? 'off' : 'full');
   root.classList.toggle('reduce-motion', motion === 'off');
   root.dataset.motion = motion;
+  root.dataset.characters = appearance.characters || 'shown';
   root.dataset.theme = appearance.accentTheme;
   root.dataset.headerFont = appearance.headerFont;
   root.dataset.fontSize = appearance.fontSize;

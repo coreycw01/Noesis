@@ -9,6 +9,7 @@ import '../motion.css';
    wherever the bundler places it. Inert without data-theme-kit on <html>. */
 import '../theme-kit.css';
 import '../look.css';
+import '../profile.css';
 import '../rail.css';
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {

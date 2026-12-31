@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loopArcPath, loopDeed, loopLatest, loopNamePath, loopToday, LOOP_TODAY_STAGES } from '../../src/lib/loop-today';
+import { carSpeed, SECTION, sectionAt, trackPoint, TRACK_LENGTH } from '../../src/lib/loop-track';
+import { loopDeed, loopLatest, loopToday, LOOP_TODAY_STAGES } from '../../src/lib/loop-today';
 import type { ThinkingEvent } from '../../src/lib/types';
 
 const DAY = '2026-12-24';
@@ -47,18 +48,19 @@ test('a record worked on twice is one line, the newest first', () => {
   assert.equal(loopLatest(loopToday([event('position', 'position_created', { createdAt: `${DAY}T13:00:00` }), event('concept', 'created')], DAY))?.stage, 'Stand');
 });
 
-test('the six arcs start at the top and do not overlap', () => {
-  const first = loopArcPath(0, 100, 0, 0);
-  assert.match(first, /^M[-\d.]+ [-\d.]+A100 100 0 0 1 /);
-  // The first arc begins just clockwise of straight up (0, -100).
-  const [x, y] = first.slice(1).split('A')[0].split(' ').map(Number);
-  assert.ok(Math.abs(x) < 10 && y < -99, `starts near the top, got ${x} ${y}`);
-  // Six distinct arcs.
-  const paths = new Set(Array.from({ length: 6 }, (_, i) => loopArcPath(i, 100, 0, 0)));
-  assert.equal(paths.size, 6);
+test('the track is six equal lengths that meet, and comes back to where it began', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((index) => sectionAt((index + .5) * SECTION)), [0, 1, 2, 3, 4, 5]);
+  const start = trackPoint(0), end = trackPoint(TRACK_LENGTH - .01);
+  assert.ok(Math.hypot(start.x - end.x, start.y - end.y) < .1);
+  assert.equal(sectionAt(-1), 5, 'just behind the line is the last stage');
+  const out = trackPoint(SECTION / 2, 20), middle = trackPoint(SECTION / 2);
+  assert.ok(Math.abs(Math.hypot(out.x - middle.x, out.y - middle.y) - 20) < .01);
+  assert.ok(out.y < middle.y, 'aside is outwards: above the track along the top');
 });
 
-test('names run along their arcs, and the two at the bottom are not upside down', () => {
-  const sweeps = [0, 1, 2, 3, 4, 5].map((index) => loopNamePath(index, 80, 100, 100).match(/ 0 0 ([01]) /)?.[1]);
-  assert.deepEqual(sweeps, ['1', '1', '0', '0', '1', '1']);
+test('the car goes faster on lit track, and slows to a stop when let go', () => {
+  const after = (lit: boolean, held: boolean, cruise: number, from = 0) => Array.from({ length: 300 }).reduce<number>((speed) => carSpeed(speed, 1 / 60, { lit, held, cruise }), from);
+  assert.ok(after(true, true, 0) > 2 * after(false, true, 0));
+  assert.ok(after(true, false, 0, 300) < .5);
+  assert.ok(Math.abs(after(true, false, 34) - 34) < 1);
 });

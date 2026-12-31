@@ -8,8 +8,8 @@ import { CALIPER_SPAN, countWords } from '@/lib/broader-definition';
 
 /**
  * The broader definition: the longer version, in the person's own words, kept
- * beside the working definition and never required. The working definition is
- * trimmed with ConceptCaliper; this one opens the jaws as it is written.
+ * beside the working definition and never required. The definition is
+ * cut to length in DefinitionCaliper; this one opens the jaws as it is written.
  */
 export function BroaderDefinition({ value, onSave }: { value?: string; onSave: (text: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<string | null>(null);

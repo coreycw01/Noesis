@@ -39,7 +39,6 @@ import type {
   Question,
   SourceIntakeSettings,
   ThinkingEvent,
-  ThinkingMetrics,
   ThinkingPattern,
   TimelineEvent,
   Unknown,
@@ -102,7 +101,6 @@ export interface NoesisRouteContentProps {
   beliefProfiles: BeliefProfile[];
   unknowns: Unknown[];
   thinkingPatterns: ThinkingPattern[];
-  thinkingMetrics: ThinkingMetrics;
   profile: UserProfile;
   profilePrivacy: ProfilePrivacySettings;
   profileMetacognitionSummary: ProfileMetacognitionSummary;
@@ -248,7 +246,6 @@ export function NoesisRouteContent({
   beliefProfiles,
   unknowns,
   thinkingPatterns,
-  thinkingMetrics,
   profile,
   profilePrivacy,
   profileMetacognitionSummary,
@@ -429,8 +426,6 @@ export function NoesisRouteContent({
       return (
         <ConceptsRoutePage
           bridge={bridge}
-          caliper={{ uid: effectiveUid, offline: isOfflineReviewPreview, reviewMode: isReviewWorkspace,
-            workspace: { positions: vault, inquiries: questions, media, practices, works: drafts } }}
           aiSettings={aiSettings}
           concepts={concepts}
           media={media}
@@ -558,7 +553,6 @@ export function NoesisRouteContent({
           beliefProfiles={beliefProfiles}
           unknowns={unknowns}
           thinkingPatterns={thinkingPatterns}
-          thinkingMetrics={thinkingMetrics}
           onSaveProfile={saveProfile}
           onSavePrivacy={saveProfilePrivacy}
           onUpdateUnknown={updateUnknown}

@@ -301,11 +301,6 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-caliper__top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .noesis-caliper__count { font-size: .8rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
 .noesis-caliper__count b { color: hsl(var(--foreground)); font-size: 1rem; }
-.noesis-caliper__words { display: flex; flex-wrap: wrap; gap: .15rem .3rem; font-family: var(--font-headline, Georgia, serif); font-size: 1.02rem; line-height: 1.7; }
-.noesis-caliper__words button { padding: 0 .15rem; border-radius: 3px; color: hsl(var(--foreground)); transition: color 160ms, opacity 160ms; }
-.noesis-caliper__words button:hover { background: hsl(var(--muted)); }
-.noesis-caliper__words button[aria-pressed="true"] { color: hsl(var(--muted-foreground)); opacity: .55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.noesis-caliper__words button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 .noesis-caliper__hint { font-size: .78rem; color: hsl(var(--muted-foreground)); }
 .noesis-boundary-hint { font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .4rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
 
@@ -670,7 +665,7 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 
 
 /* Row two holds three instruments: the loop today, positions under heat, and the check-in. */
-.noesis-desk-section[data-section="loop"] .noesis-loop-today { display: grid; grid-template-rows: auto 1fr; align-items: center; height: 100%; }
+.noesis-desk-section[data-section="loop"] .noesis-loop-today { display: grid; grid-template-rows: auto 1fr auto; align-items: center; height: 100%; }
 .noesis-desk-card > .noesis-loop-today { border: 0; padding: 0; background: none; box-shadow: none; }
 
 /* Annotations, By source: each source a heading over its own notebook pages. */
@@ -805,6 +800,21 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-jaws__gap textarea:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: -1px; }
 .noesis-jaws__tool[data-over] .noesis-jaws__gap textarea { outline: 3px solid #b3312a; outline-offset: -1px; }
 .noesis-jaws__tool[data-step="3"] textarea { font-size: 1.35rem; } .noesis-jaws__tool[data-step="4"] textarea { padding: 3.6rem .2rem 0; font-size: 1.6rem; font-style: italic; text-align: center; }
+.noesis-jaws__words, .noesis-jaws__missing { height: 100%; overflow-y: auto; padding: .5rem .7rem; color: #2b2520; font-family: var(--font-headline, Georgia, serif); line-height: 1.42; text-align: center; overflow-wrap: anywhere; scrollbar-width: thin; }
+.noesis-jaws__words { display: grid; align-content: safe center; white-space: pre-wrap; }
+.noesis-jaws__words [data-state] { display: inline; }
+.noesis-jaws__words [data-state][style] { display: inline-block; overflow: hidden; vertical-align: bottom; white-space: pre; }
+.noesis-jaws__words [data-state="cut"][style] { color: #a33a2c; } .noesis-jaws__words [data-state="new"][style] { color: #2e6b4a; }
+.noesis-jaws__tool[data-step="4"] .noesis-jaws__words { font-style: italic; font-weight: 700; }
+.noesis-jaws__missing { display: grid; align-content: center; justify-items: center; gap: .35rem; font-size: 1rem; line-height: 1.3; color: #6b5c4e; }
+.noesis-app .noesis-jaws__missing button { min-height: 2.75rem; padding: 0 .8rem; border: 1.5px dashed #6b5c4e; border-radius: 8px; background: transparent; color: #2b2520; font: 600 1rem/1.2 var(--font-body, serif); }
+.noesis-app .noesis-jaws__missing button:hover { background: #2b252012; border-style: solid; }
+.noesis-jaws__tool[data-held] { cursor: grabbing; } .noesis-jaws__tool[data-held] .noesis-jaws__slide { cursor: grabbing; }
+.noesis-jaws__stops button:not([data-written]):not([aria-current]) { font-weight: 400; opacity: .72; }
+.noesis-definition { display: grid; gap: .6rem; min-width: 0; }
+.noesis-definition__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }
+.noesis-definition__bar p { flex: 1 0 100%; font-size: .95rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.noesis-definition__bar p[data-over] { color: hsl(var(--destructive)); font-weight: 600; }
 .noesis-jaws__slide { position: absolute; inset-block: 0; left: calc(100% * (var(--jaw) - 74) / var(--wide)); width: calc(100% * 156 / var(--wide)); min-width: 2.75rem; border-radius: 8px; cursor: ew-resize; touch-action: none; outline: none; }
 .noesis-jaws__slide:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
 .noesis-jaws__stops { position: relative; height: 3rem; }
@@ -925,8 +935,6 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-table .noesis-table__paper, .noesis-table .noesis-desk__slip { --foreground: 22 15% 15%; --muted-foreground: 28 19% 34%; --card: 45 60% 97%; --background: 43 45% 92%; --border: 33 25% 72%; --muted: 40 32% 85%; --revise: 24 62% 34%; --k: #0000; color: hsl(var(--foreground)); background: var(--card-paper); }
 .noesis-table__paper { position: relative; z-index: 3; width: min(56rem, 100%); overflow: hidden; border-top: 6px solid var(--k); border-radius: 4px; box-shadow: 0 16px 28px -14px #000b; }
 .noesis-table .noesis-table__paper--ruled { background: repeating-linear-gradient(#0000 0 1.75rem, #a8302c24 1.75rem calc(1.75rem + 1px)), var(--card-paper); }
-@media (max-width: 1023px) { .noesis-table--shelf-first { grid-template: "shelf" auto "arena" auto / minmax(0, 1fr); } }
-.noesis-table__arena[data-top] { justify-content: flex-start; gap: 1.1rem; }
 .noesis-table__heading { position: relative; z-index: 3; width: min(56rem, 100%); color: #fffaf0; text-align: center; text-shadow: 0 1px 4px #000c, 0 0 14px #0009; font: 600 1rem/1.4 Spectral, Georgia, serif; }
 .noesis-table__heading h2 { font: italic 700 1.5rem/1.2 "Playfair Display", Georgia, serif; }
 .noesis-table__heading p { margin-top: .15rem; font-weight: 400; }
@@ -934,7 +942,6 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-table__chip:disabled:hover { border-color: #ffffff24; background: #00000052; }
 .noesis-table__row--long { max-height: min(46vh, 27rem); overflow-y: auto; padding: 2px; scrollbar-color: #ffffff40 #0000; }
 @media (max-width: 1023px) { .noesis-table__row--pairs { grid-template-columns: 1fr 1fr; } .noesis-table__row--pairs h3 { grid-column: 1 / -1; } }
-.noesis-table__slips { position: relative; z-index: 3; display: grid; gap: .55rem; width: min(56rem, 100%); }
 .noesis-table .noesis-desk__slip { padding: .7rem .6rem .7rem .8rem; border: 0; border-left: 6px solid var(--k); border-radius: 4px; box-shadow: 0 10px 18px -10px #000b; opacity: .72; }
 .noesis-table .noesis-desk__slip[data-reads] { opacity: 1; }
 .noesis-table .noesis-desk__slip[data-over] { box-shadow: 0 0 0 2px #e7b75f; }
@@ -956,3 +963,84 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-artifact-lit { position: relative; display: grid; gap: .3rem; font-size: .8125rem; }
 .noesis-artifact-lit::before { content: ""; grid-area: 1 / 1; height: .4rem; border-radius: 9px; background: hsl(var(--muted-foreground) / .25); }
 .noesis-artifact-lit i { grid-area: 1 / 1; height: .4rem; border-radius: 9px; background: linear-gradient(90deg, #b98a35, #ffd98a); transition: width .5s; }
+
+/* ── Motion and characters, at the top of every page ─────────────────── */
+.noesis-quick-settings { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid hsl(var(--border)); border-radius: 50%; background: hsl(var(--card)); color: hsl(var(--muted-foreground)); transition: color .15s, border-color .15s; }
+.noesis-quick-settings:is(:hover, [data-state="open"]) { color: hsl(var(--foreground)); border-color: hsl(var(--accent)); }
+.noesis-quick-settings:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-quick-settings--side { border-color: hsl(var(--sidebar-border)); background: transparent; color: hsl(var(--sidebar-foreground) / .7); }
+.noesis-quick-settings__levels { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); }
+.noesis-quick-settings__levels button { min-height: 2.75rem; font-size: .925rem; }
+.noesis-quick-settings__levels button + button { border-left: 1px solid hsl(var(--border)); }
+.noesis-quick-settings__levels button:hover { background: hsl(var(--muted)); }
+.noesis-quick-settings__levels button[aria-checked="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); font-weight: 600; }
+.noesis-quick-settings__levels button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; }
+
+/* ── Ask: one question under the lamp, nothing beside it ─────────────── */
+.noesis-table.noesis-table--ask { grid-template: "arena" minmax(36rem, auto) / minmax(0, 1fr); }
+.noesis-table--ask .noesis-table__arena { justify-content: flex-start; gap: 1.5rem; padding-top: clamp(1.5rem, 5vw, 3.5rem); background: radial-gradient(ellipse 70% 62% at 50% 26%, #0000 30%, #0006 78%, #0009); }
+.noesis-table--ask .noesis-table__question { width: min(46rem, 100%); }
+.noesis-table--ask .noesis-table__question textarea { font-size: clamp(1.35rem, 2.4vw, 1.75rem); line-height: 1.35; }
+.noesis-table__find { position: relative; z-index: 4; display: grid; gap: .8rem; width: min(40rem, 100%); }
+.noesis-table--ask .noesis-table__search { min-height: 3rem; border-radius: 999px; background: #0000008a; }
+.noesis-table__search button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -.8rem; }
+.noesis-table__found { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); grid-auto-rows: max-content; gap: .4rem; max-height: 19rem; overflow-y: auto; padding: .6rem; border: 1px solid #ffffff2e; border-radius: 14px; background: #1c140dF2; color: #f7eedf; scrollbar-width: thin; }
+.noesis-table__fits { display: grid; gap: .5rem; color: #fffaf0; }
+.noesis-table__fits h3 { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem .8rem; font: 600 1rem Spectral, Georgia, serif; text-shadow: 0 1px 4px #000c; }
+.noesis-table__fits h3 button { min-height: 2.25rem; color: #ffd98f; text-decoration: underline; text-underline-offset: 3px; }
+.noesis-table__fits > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+.noesis-table__fits .noesis-table__chip { background: #000000a3; }
+
+/* ── Context Desk: a cutting mat, worked left to right ───────────────── */
+.noesis-table.noesis-mat {
+  --mat: #1f4a41; --mat-deep: #183b34; --mat-line: #a9d8c41f; --mat-line-strong: #a9d8c43d; --mat-ink: #eaf5ee; --mat-soft: #bcd6c9; --mat-mark: #ffd36b;
+  grid-template: "shelf" auto "arena" auto "slip" auto / minmax(0, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--mat-line-strong); border-radius: 14px; color: var(--mat-ink); box-shadow: 0 24px 50px -34px #000c;
+  background: linear-gradient(var(--mat-line-strong) 1px, #0000 1px) 0 0 / 100px 100px, linear-gradient(90deg, var(--mat-line-strong) 1px, #0000 1px) 0 0 / 100px 100px, linear-gradient(var(--mat-line) 1px, #0000 1px) 0 0 / 20px 20px, linear-gradient(90deg, var(--mat-line) 1px, #0000 1px) 0 0 / 20px 20px, var(--mat);
+}
+:root:not(.dark) .noesis-table.noesis-mat { --mat: #cfdfd2; --mat-deep: #bfd3c4; --mat-line: #2b5b4a1c; --mat-line-strong: #2b5b4a3b; --mat-ink: #16302a; --mat-soft: #35564b; --mat-mark: #7a4b00; box-shadow: 0 24px 40px -34px #0008; }
+.noesis-table.noesis-mat::after { content: none; }
+.noesis-mat__slip { grid-area: slip; }
+.noesis-mat :is(.noesis-table__shelf, .noesis-table__arena) { --foreground: 145 30% 94%; --muted-foreground: 148 24% 79%; --card: 167 41% 16%; --background: 167 42% 13%; --border: 154 26% 45%; --muted: 167 34% 24%; --revise: 44 100% 71%; color: var(--mat-ink); }
+:root:not(.dark) .noesis-mat :is(.noesis-table__shelf, .noesis-table__arena) { --foreground: 166 37% 14%; --muted-foreground: 160 24% 27%; --card: 132 26% 92%; --background: 135 24% 88%; --border: 150 18% 55%; --muted: 135 20% 79%; --revise: 37 100% 24%; }
+.noesis-mat .noesis-table__shelf { padding: 1.1rem 1rem; background: var(--mat-deep); color: var(--mat-ink); }
+.noesis-mat .noesis-table__shelf :is(h3, p), .noesis-mat .noesis-table__search input::placeholder, .noesis-mat .noesis-table__chip small { color: var(--mat-soft); }
+.noesis-mat .noesis-table__shelf h3 button { color: var(--mat-mark); }
+.noesis-mat .noesis-table__search { background: hsl(var(--background)); border-color: var(--mat-line-strong); color: var(--mat-ink); border-radius: 6px; }
+/* The cabinet's records are drawers: flat, close together, each with a coloured label. */
+.noesis-mat .noesis-table__row { gap: 0; }
+.noesis-mat .noesis-table__chip { border-radius: 0; border: 0; border-bottom: 1px solid var(--mat-line-strong); background: none; color: var(--mat-ink); }
+.noesis-mat .noesis-table__chip i { width: .35rem; height: 1.5rem; border-radius: 1px; }
+.noesis-mat .noesis-table__chip:hover:not(:disabled) { background: var(--mat-line); } .noesis-mat .noesis-table__chip--on { background: var(--mat-line-strong); }
+.noesis-mat .noesis-refine { background: none; border-color: var(--mat-line-strong); }
+.noesis-table__arena.noesis-mat__work { align-items: stretch; justify-content: flex-start; gap: 1rem; padding: 1.4rem 1.25rem 2rem; }
+.noesis-mat__title h2 { font: 700 1.5rem/1.2 "Playfair Display", Georgia, serif; } .noesis-mat__title p { margin-top: .2rem; font-size: 1rem; color: var(--mat-soft); }
+.noesis-mat__cards { display: grid; gap: .6rem; }
+.noesis-table.noesis-mat .noesis-desk__slip { padding: .75rem .5rem .8rem .7rem; border: 0; border-top: 5px solid var(--k); border-radius: 3px; background: repeating-linear-gradient(#0000 0 1.6rem, #3d6fa01c 1.6rem calc(1.6rem + 1px)), #fbf8ef; box-shadow: 0 5px 10px -6px #000a; opacity: 1; cursor: grab; transition: transform .18s, box-shadow .18s; }
+.noesis-table.noesis-mat .noesis-desk__slip:not([data-reads]) { opacity: .72; margin-left: 2rem; }
+.noesis-table.noesis-mat .noesis-desk__slip::before { content: none; }
+:root:not([data-motion="off"]) .noesis-table.noesis-mat .noesis-desk__slip:hover { transform: translateX(4px); box-shadow: 0 12px 18px -10px #000b; }
+.noesis-table.noesis-mat .noesis-desk__slip[data-over] { box-shadow: 0 -4px 0 0 var(--mat-mark); }
+.noesis-table.noesis-mat .noesis-desk__slip[data-dragging] { opacity: .4; }
+.noesis-mat__number { display: grid; justify-items: center; gap: .2rem; color: hsl(var(--muted-foreground)); } .noesis-mat__number b { font: 700 1.6rem/1 "Playfair Display", Georgia, serif; color: hsl(var(--foreground)); font-variant-numeric: lining-nums; }
+.noesis-mat__name { display: block; font: 600 1.05rem/1.3 "Playfair Display", Georgia, serif; overflow-wrap: anywhere; } .noesis-mat__kind { display: flex; align-items: center; gap: .35rem; font-size: .875rem; color: hsl(var(--muted-foreground)); }
+.noesis-table.noesis-mat .noesis-desk__cut { margin: .4rem 0; background: none; color: var(--mat-mark); padding: 0; }
+.noesis-mat__empty { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.noesis-mat__empty li { counter-increment: step; display: flex; align-items: center; gap: .9rem; min-height: 5rem; padding: .6rem 1rem; border: 2px dashed var(--mat-line-strong); border-radius: 4px; color: var(--mat-soft); font-size: 1.05rem; } .noesis-mat__empty li::before { content: counter(step); font: 700 1.8rem/1 "Playfair Display", Georgia, serif; color: var(--mat-ink); }
+/* The request slip: a pad of paper laid square on the mat. */
+.noesis-mat__slip { --foreground: 22 15% 15%; --muted-foreground: 28 19% 30%; --card: 45 60% 97%; --background: 43 45% 95%; --border: 33 25% 66%; --muted: 40 32% 85%; --revise: 24 62% 34%; position: relative; z-index: 3; display: grid; align-content: start; gap: 1.1rem; min-width: 0; margin: 0 1.25rem 1.4rem; padding: 1.1rem 1.1rem 1.3rem; border-top: 10px solid #35463f; border-radius: 4px; background: #fbf8ef; color: hsl(var(--foreground)); box-shadow: 0 14px 26px -16px #000c; }
+.noesis-mat__label { display: block; font: 700 1.25rem/1.2 "Playfair Display", Georgia, serif; }
+.noesis-app .noesis-mat__ask textarea#desk-question { display: block; width: 100%; min-height: 7rem; margin-top: .6rem; padding: .6rem .7rem; border: 1px solid hsl(var(--border)) !important; border-radius: 4px; background: #fff !important; color: inherit; font: 400 1.05rem/1.45 Spectral, Georgia, serif; resize: vertical; }
+.noesis-mat__ask textarea:focus-visible { outline: 2px solid #1f4a41; outline-offset: 1px; } .noesis-mat__ask textarea::placeholder { color: hsl(var(--muted-foreground)); }
+.noesis-mat__send > span { display: grid; } .noesis-mat__send .noesis-ai-trigger svg { display: none; }
+.noesis-mat__send { display: grid; gap: .7rem; margin-top: .6rem; font-size: .925rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.noesis-app .noesis-mat__send .noesis-ai-trigger { width: 100%; min-height: 3rem; justify-content: center; border: 0; border-radius: 4px; background: #1f4a41 !important; color: #fbf8ef !important; font: 600 1.05rem Spectral, Georgia, serif; } .noesis-app .noesis-mat__send .noesis-ai-trigger:hover:not(:disabled) { background: #2b6457 !important; } .noesis-app .noesis-mat__send .noesis-ai-trigger:disabled { opacity: .5; }
+.noesis-mat__links { display: flex; flex-wrap: wrap; gap: .2rem .9rem; } .noesis-mat__links button { min-height: 2.25rem; text-decoration: underline; text-underline-offset: 3px; font-size: .925rem; }
+.noesis-mat__asks { display: grid; } .noesis-mat__asks button { min-height: 2.75rem; padding: .5rem 0; border-top: 1px solid hsl(var(--border) / .7); text-align: left; font: italic 400 1rem/1.35 Spectral, Georgia, serif; } .noesis-mat__asks button:hover { color: #1f6b56; text-decoration: underline; }
+.noesis-mat :is(.noesis-mat__asks, .noesis-mat__links) button:focus-visible { outline: 2px solid #1f4a41; outline-offset: 2px; }
+@media (min-width: 1024px) {
+  .noesis-table.noesis-mat { grid-template: "shelf arena" auto "shelf slip" 1fr / var(--desk-shelf, 19rem) minmax(0, 1fr); min-height: 38rem; }
+}
+@media (min-width: 1240px) {
+  .noesis-table.noesis-mat { grid-template: "shelf arena slip" minmax(38rem, auto) / var(--desk-shelf, 19rem) minmax(0, 1fr) 21rem; }
+  .noesis-mat__slip { margin: 1.4rem 1.25rem 1.4rem 0; align-self: start; }
+}
