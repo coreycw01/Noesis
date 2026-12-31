@@ -35,7 +35,6 @@ export interface PositionsRoutePageProps {
   beliefProfiles: BeliefProfile[];
   unknowns: Unknown[];
   focusedEntryId?: string | null;
-  showCrucible?: boolean;
   onAddEntry: (data: Partial<VaultEntry>) => void | Promise<unknown>;
   onUpdateEntry: (entry: VaultEntry, approval?: import('@/lib/position-ai-review').PositionReviewApproval) => void | Promise<void>;
   onDeleteEntry: (id: string) => Promise<void>;
@@ -69,7 +68,6 @@ export function PositionsRoutePage({
   beliefProfiles,
   unknowns,
   focusedEntryId,
-  showCrucible,
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
@@ -111,7 +109,6 @@ export function PositionsRoutePage({
       onOpenPractice={(id) => onNavigate('labs', { practiceId: id })}
       onOpenWork={(id) => onNavigate('writing', { workId: id })}
       focusedEntryId={focusedEntryId}
-      showCrucible={showCrucible}
       onOpenEntryRoute={(positionId) => onNavigate('vault', { positionId })}
     />
   );

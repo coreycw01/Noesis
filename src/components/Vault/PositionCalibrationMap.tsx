@@ -13,8 +13,8 @@ const short = (text: string, max = 30) => text.length > max ? `${text.slice(0, m
  * Calibration: every position at once, placed by what you say (how confident
  * you are, up the side) against what you have (the share of its recorded
  * grounds that support it, along the bottom). On the diagonal, the two agree.
- * Above the band, confidence has run past its grounds: those are named,
- * because they are the ones worth testing. Positions with nothing recorded for
+ * Above the band, confidence has run past its grounds: those are named
+ * first, because they are the ones worth testing. Positions with nothing recorded for
  * or against cannot be placed, and are listed under the chart instead.
  */
 export function PositionCalibrationMap({ entries, grounds, confidenceOf, onOpen }: {
@@ -28,14 +28,16 @@ export function PositionCalibrationMap({ entries, grounds, confidenceOf, onOpen 
      reading size on a phone instead of shrinking with the whole picture. */
   const plotRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(640);
+  const [roof, setRoof] = useState(560);
   useEffect(() => {
     const node = plotRef.current;
     if (!node || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([item]) => setW(Math.max(300, Math.round(item.contentRect.width))));
+    const observer = new ResizeObserver(([item]) => { setW(Math.max(300, Math.round(item.contentRect.width))); setRoof(Math.max(420, Math.min(720, window.innerHeight - 330))); });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const H = Math.round(Math.min(380, Math.max(300, W * 0.62)));
+  // Wide enough to use the page, and never taller than the screen it is read on.
+  const H = Math.round(Math.min(roof, Math.max(320, W * 0.56)));
   const x = (value: number) => L + (value / 100) * (W - L - R);
   const y = (value: number) => H - B - (value / 100) * (H - T - B);
   const slope = -Math.atan2(H - T - B, W - L - R) * 180 / Math.PI;
@@ -50,10 +52,22 @@ export function PositionCalibrationMap({ entries, grounds, confidenceOf, onOpen 
     const flame = flameState(confidence, support, challenge);
     placed.push({ entry, confidence: flame.value, ground, support, challenge, flaring: flame.flaring, gap: flame.gap });
   }
-  // Flaring dots are drawn last so they sit on top, and only they carry names.
+  // Flaring dots are drawn last so they sit on top.
   placed.sort((a, b) => Number(a.flaring) - Number(b.flaring));
-  const labelled = new Set(placed.filter((point) => point.flaring).sort((a, b) => b.gap - a.gap).slice(0, 6).map((point) => point.entry.id));
-  const labelLength = narrow ? 18 : 30;
+  // Names go on the flaring ones first, widest gap first, then on any other dot with clear room beside it.
+  const labelLength = narrow ? 18 : W < 900 ? 34 : 48;
+  const taken = placed.map((point) => ({ left: x(point.ground) - 7, right: x(point.ground) + 7, y: y(point.confidence) }));
+  const labelled = new Map<string, { toRight: boolean; text: string }>();
+  for (const point of [...placed].sort((a, b) => Number(b.flaring) - Number(a.flaring) || b.gap - a.gap)) {
+    const cx = x(point.ground), first = point.ground < 62;
+    // The whole name if there is room for it on either side, then a shorter one.
+    for (const [length, toRight] of [[labelLength, first], [labelLength, !first], [24, first], [24, !first]] as const) {
+      const text = short(point.entry.title, length), width = text.length * 7;
+      const box = toRight ? { left: cx + 10, right: cx + 12 + width, y: y(point.confidence) } : { left: cx - 12 - width, right: cx - 10, y: y(point.confidence) };
+      if (box.left < L || box.right > W || taken.some((other) => Math.abs(other.y - box.y) < 18 && other.left < box.right && other.right > box.left)) continue;
+      taken.push(box); labelled.set(point.entry.id, { toRight, text }); break;
+    }
+  }
   const current = placed.find((point) => point.entry.id === active);
   const flaringCount = placed.filter((point) => point.flaring).length;
 
@@ -82,7 +96,7 @@ export function PositionCalibrationMap({ entries, grounds, confidenceOf, onOpen 
             <text className="noesis-calibration-map__axis" x={14} y={(y(0) + y(100)) / 2} textAnchor="middle" transform={`rotate(-90 14 ${(y(0) + y(100)) / 2})`}>Stated confidence</text>
             {placed.map((point) => {
               const cx = x(point.ground), cy = y(point.confidence);
-              const right = point.ground < 62;
+              const label = labelled.get(point.entry.id), right = label?.toRight;
               return (
                 <g key={point.entry.id} className="noesis-calibration-map__dot" data-flaring={point.flaring || undefined} data-active={active === point.entry.id || undefined}
                   role="button" tabIndex={0} aria-label={`${point.entry.title}: ${point.confidence}% confident, ${point.support} for and ${point.challenge} against${point.flaring ? `, flaring by ${point.gap} points` : ''}. Open.`}
@@ -90,8 +104,8 @@ export function PositionCalibrationMap({ entries, grounds, confidenceOf, onOpen 
                   onMouseEnter={() => setActive(point.entry.id)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(point.entry.id)} onBlur={() => setActive(null)}>
                   <circle className="noesis-calibration-map__hit" cx={cx} cy={cy} r={14} />
                   <circle className="noesis-calibration-map__mark" cx={cx} cy={cy} r={point.flaring ? 7 : 5.5} />
-                  {labelled.has(point.entry.id) && (
-                    <text className="noesis-calibration-map__label" x={cx + (right ? 11 : -11)} y={cy + 4} textAnchor={right ? 'start' : 'end'}>{short(point.entry.title, labelLength)}</text>
+                  {label && (
+                    <text className="noesis-calibration-map__label" x={cx + (right ? 11 : -11)} y={cy + 4} textAnchor={right ? 'start' : 'end'}>{label.text}</text>
                   )}
                 </g>
               );

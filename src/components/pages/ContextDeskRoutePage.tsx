@@ -5,7 +5,7 @@ import { AiUsageMeter } from '@/components/ai/AiUsageMeter';
 import { ContextDrawerStack } from '@/components/ai/ContextDrawerStack';
 import { ContextFolderStack } from '@/components/ai/ContextFolderStack';
 import { ContextDeskFiling } from '@/components/ai/ContextDeskFiling';
-import { deskComposition, deskSuggestions, proposeFromQuestion, type DeskItem } from '@/lib/context-desk-suggestions';
+import { deskComposition, deskStarters, deskSuggestions, proposeFromQuestion, type DeskItem } from '@/lib/context-desk-suggestions';
 import { MAX_DESK_ITEMS, readDeskMembership } from '@/lib/saved-context-desks';
 import { aiDepthFor } from '@/lib/ai-depth';
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -535,6 +535,13 @@ export function ContextDeskRoutePage({
       .filter((hit) => !selectedKeys.includes(hit.key));
   }, [concepts, poolItems, question, recordsByKey, selectedKeys]);
 
+  const starters = useMemo(() => {
+    const newest = [...records].filter((record) => !contextDeskRecordIsExcluded(record, exclusionRules))
+      .sort((left, right) => dateValue(right.updatedAt) - dateValue(left.updatedAt));
+    const items = new Map(poolItems.map((item) => [item.key, item]));
+    return deskStarters(newest.flatMap((record) => items.get(record.key) ?? []));
+  }, [exclusionRules, poolItems, records]);
+
   const composition = useMemo(
     () => deskComposition(deskItems, (type) => contextTypeLabels[type as ContextRecordType] || type),
     [deskItems],
@@ -634,7 +641,7 @@ export function ContextDeskRoutePage({
         description={surface === 'history'
           ? 'Past runs, and what each one actually read. Reopening a run shows you the result; running it again is a separate step.'
           : surface === 'ask'
-            ? 'Ask a question and pull in what it should read. For a set you want to build carefully, use the Context Desk.'
+            ? 'Ask about your own records. Noesis reads only what you pin.'
             : 'Build a set of records, then choose what a single request reads. Filtering finds records; it never sends them on its own.'}
         actions={surface === 'desk' && storageReady && savedDeskOwner ? (
           <Button type="button" variant="outline" onClick={() => setDrawersOpen(true)}>
@@ -681,7 +688,7 @@ export function ContextDeskRoutePage({
            questions as cards to pick up, and what it will read pinned beside it.
            It shares the desk's selection, so this is the same request seen from
            the other end rather than a second place to keep context. */
-        <div className="mx-auto grid w-full max-w-6xl gap-4 py-6">
+        <div className="grid w-full gap-4 py-6">
           <AskReadingTable
             question={question}
             onQuestionChange={setQuestion}
@@ -697,7 +704,10 @@ export function ContextDeskRoutePage({
             candidates={askCandidates}
             pinnedKeys={selectedKeys}
             onToggle={(record) => { const full = recordsByKey.get(record.key); if (full) toggleRecord(full); }}
-            typeLabel={(type) => contextTypeLabels[type as ContextRecordType]?.replace(/s$/, '') || type}
+            typeLabel={(type) => contextTypeLabels[type as ContextRecordType]?.replace(/ies$/, 'y').replace(/s$/, '') || type}
+            starters={starters}
+            onStart={(starter) => { setSelectedKeys(starter.keys); setQuestion(starter.question); }}
+            onClear={() => setSelectedKeys([])}
             ask={aiSettings.aiAssistanceEnabled && selected.length > 0 ? (
               <ContextualAiPanel
                 actions={['review_selected_context']}

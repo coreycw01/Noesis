@@ -183,11 +183,27 @@ main[data-stage-tone="more"] { --page-tone: var(--stage-more); }
 /* The collections as a cabinet of drawer fronts. The frame is the cabinet;
    each front slides out a little under the hand, and the dark wedge on its
    left is the side of the drawer showing as it comes out. */
-.noesis-desk-row { display: grid; gap: 1rem; margin-top: 1rem; align-items: stretch; }
-@media (min-width: 1024px) { .noesis-desk-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--lit { grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 1fr); } }
+.noesis-desk-sections { display: flex; flex-wrap: wrap; gap: 1rem; }
+.noesis-desk-section { display: flex; flex-direction: column; flex: 1 1 100%; min-width: min(100%, 19rem); }
+/* A row that is not full stretches, so no order leaves a hole. */
+@media (min-width: 768px) { .noesis-desk-section[data-size="half"] { flex-basis: 45%; } .noesis-desk-section[data-size="third"] { flex-basis: 30%; } }
+.noesis-desk-section__body { display: grid; flex: 1; min-width: 0; }
+.noesis-desk-section__body > * { margin: 0; }
+.noesis-desk-sections[data-editing] .noesis-desk-section { padding: .35rem; border: 1px dashed hsl(var(--accent) / .6); border-radius: calc(var(--radius-panel) + .35rem); }
+.noesis-desk-sections[data-editing] .noesis-desk-section__body { opacity: .6; }
+.noesis-desk-section[data-held] { opacity: .45; }
+.noesis-desk-section[data-over] { background: hsl(var(--accent) / .16); }
+.noesis-desk-section__bar { display: flex; align-items: center; gap: .3rem; padding: .1rem .2rem .4rem; font-size: .85rem; cursor: grab; }
+.noesis-desk-section__bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.noesis-desk-section__bar button { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--button-radius); }
+.noesis-desk-section__bar button:hover:not(:disabled) { background: hsl(var(--muted)); }
+.noesis-desk-section__bar button:disabled { opacity: .3; }
+.noesis-desk-section__bar select { height: 2.25rem; padding: 0 .4rem; border: 1px solid hsl(var(--border)); border-radius: var(--button-radius); background: hsl(var(--card)); font-size: .8rem; }
+.noesis-desk-section__bar :is(button, select):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.noesis-desk-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; padding: .6rem .8rem; border: 1px solid hsl(var(--accent) / .5); border-radius: var(--radius-panel); background: hsl(var(--accent) / .07); font-size: .875rem; }
+.noesis-desk-edit__end { display: flex; gap: .4rem; margin-left: auto; }
 .noesis-desk-card { padding: .9rem 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); min-width: 0; }
 .noesis-desk-card > .noesis-today-desk__tape, .noesis-desk-card > .noesis-today-desk__notebook { border: 0; padding: 0; background: none; }
-.noesis-desk-row--first { margin-top: 0; margin-bottom: 1rem; }
 .noesis-today-desk__thread[data-empty] { opacity: .85; }
 /* The desk lamp: a warm pool of light over what you are in the middle of, with the lamp's head in the corner. */
 .noesis-desk-lamp { position: relative; overflow: hidden; isolation: isolate; }
@@ -302,6 +318,60 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-broader__tool svg { display: block; width: 100%; height: auto; overflow: visible; }
 .noesis-caliper__hint { font-size: .78rem; color: hsl(var(--muted-foreground)); }
 .noesis-boundary-hint { font-size: .8rem; color: hsl(var(--muted-foreground)); padding: .4rem .6rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-panel); }
+
+/* ---------- The caliper board: the words sit between the jaws ---------- */
+.noesis-jaws { display: grid; gap: 1rem; min-width: 0; }
+.noesis-jaws__word { font-family: var(--font-headline, Georgia, serif); font-size: 1.6rem; font-style: italic; font-weight: 700; }
+.noesis-jaws__pick { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.noesis-jaws__pick label { display: grid; flex: 1 1 14rem; gap: .3rem; font-size: .875rem; color: hsl(var(--muted-foreground)); }
+.noesis-jaws__pick :is(input, select) { min-width: 0; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 1rem; }
+.noesis-jaws__tool { --gap: 94%; --jaw: 2.5rem; --steel: linear-gradient(180deg, #eef1f3, #c5cbd1 45%, #aab2b9 55%, #d5dadd); position: relative; height: 17rem; padding: 0 1.5rem 0 .25rem; user-select: none; }
+.noesis-jaws__tool[data-step="1"] { --gap: 78%; } .noesis-jaws__tool[data-step="2"] { --gap: 61%; } .noesis-jaws__tool[data-step="3"] { --gap: 45%; } .noesis-jaws__tool[data-step="4"] { --gap: 30%; }
+.noesis-jaws__beam { position: absolute; inset: 0 0 auto; height: 3.25rem; border: 1px solid #7d868e; border-radius: 4px; background: var(--steel); box-shadow: 0 3px 8px hsl(0 0% 0% / .25); }
+.noesis-jaws__ticks { position: absolute; inset: auto .6rem 0; height: .7rem; background: repeating-linear-gradient(90deg, #4a5259 0 1px, transparent 1px 1%); opacity: .7; }
+.noesis-jaws__beam button { position: absolute; top: 0; width: 2.75rem; height: 2.75rem; margin-left: -1.375rem; color: #2b3238; font: 600 .95rem/1 var(--font-body, serif); font-variant-numeric: tabular-nums; z-index: 1; }
+.noesis-jaws__beam button::after { content: ""; position: absolute; left: 50%; bottom: -.45rem; width: 2px; height: 1rem; background: #2b3238; }
+.noesis-jaws__beam button:disabled { color: #59626a; font-weight: 400; }
+.noesis-jaws__beam button:hover:not(:disabled) { text-decoration: underline; }
+.noesis-jaws__beam [data-stop="0"] { left: 94%; } .noesis-jaws__beam [data-stop="1"] { left: 78%; } .noesis-jaws__beam [data-stop="2"] { left: 61%; } .noesis-jaws__beam [data-stop="3"] { left: 45%; } .noesis-jaws__beam [data-stop="4"] { left: 30%; }
+.noesis-jaws__jaw { position: absolute; top: 2.6rem; bottom: 0; width: var(--jaw); filter: drop-shadow(0 3px 5px hsl(0 0% 0% / .3)); }
+.noesis-jaws__jaw::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #dfe4e7, #b4bcc3 55%, #8f989f); }
+.noesis-jaws__jaw--fixed { left: 0; }
+.noesis-jaws__jaw--fixed::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 72% 100%, 0 62%); }
+.noesis-jaws__jaw--sliding { left: var(--gap); cursor: ew-resize; touch-action: none; outline: none; transition: left var(--motion-calm, 320ms) var(--ease-settle, ease-out); }
+.noesis-jaws__jaw--sliding::before { clip-path: polygon(0 0, 100% 0, 100% 62%, 28% 100%, 0 100%); }
+.noesis-jaws__read { position: absolute; top: .35rem; left: -.35rem; z-index: 2; display: grid; place-items: center; width: 3.2rem; height: 2.5rem; border: 1px solid #6b5320; border-radius: 5px; background: linear-gradient(180deg, #f0d48a, #c89a3f); color: #33260a; font-size: .8rem; line-height: 1.05; font-variant-numeric: tabular-nums; box-shadow: 0 2px 5px hsl(0 0% 0% / .35); }
+.noesis-jaws__read b { font-size: 1.05rem; }
+.noesis-jaws__tool[data-over] .noesis-jaws__read { border-color: #6e1712; background: linear-gradient(180deg, #d8564a, #a5281f); color: #fff; }
+.noesis-jaws__jaw--sliding:focus-visible .noesis-jaws__read { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+.noesis-jaws__gap { position: absolute; top: 3.9rem; bottom: .25rem; left: calc(var(--jaw) + .5rem); width: calc(var(--gap) - var(--jaw) - 1.1rem); transition: width var(--motion-calm, 320ms) var(--ease-settle, ease-out); }
+.noesis-app .noesis-jaws__gap textarea, .noesis-jaws__gap textarea { width: 100%; height: 100%; padding: .6rem .7rem; resize: none; border: 1px solid hsl(var(--border)); border-radius: 3px; background: hsl(var(--card)); color: hsl(var(--foreground)); font: 400 1.2rem/1.5 var(--font-headline, Georgia, serif); user-select: text; }
+.noesis-jaws__tool[data-step="3"] textarea { font-size: 1.35rem; } .noesis-jaws__tool[data-step="4"] textarea { font-size: 1.5rem; font-style: italic; text-align: center; padding-top: 4rem; }
+.noesis-jaws__gap textarea:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.noesis-jaws__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.noesis-jaws__bar p { flex: 1; min-width: 9rem; font-size: .95rem; color: hsl(var(--muted-foreground)); }
+.noesis-jaws__bar p[data-over] { color: hsl(var(--destructive)); font-weight: 600; }
+.noesis-jaws__cuts { display: grid; justify-items: center; gap: .6rem; margin: 0; padding: 1rem; list-style: none; text-align: center; border-block: 1px solid hsl(var(--border)); font-family: var(--font-headline, Georgia, serif); }
+.noesis-jaws__cuts li { max-width: 38rem; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.noesis-jaws__cuts [data-step="1"] { max-width: 28rem; } .noesis-jaws__cuts [data-step="2"] { max-width: 20rem; color: hsl(var(--foreground)); } .noesis-jaws__cuts [data-step="3"] { font-size: 1.2rem; color: hsl(var(--foreground)); } .noesis-jaws__cuts [data-step="4"] { font-size: 2.1rem; font-style: italic; font-weight: 700; color: hsl(var(--foreground)); }
+.noesis-jaws__save { display: flex; flex-wrap: wrap; gap: .5rem; }
+.noesis-jaws__save p { flex-basis: 100%; font-size: .875rem; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.noesis-jaws__earlier h3 { margin-bottom: .4rem; font-weight: 600; }
+.noesis-jaws__earlier ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.noesis-jaws__earlier button { display: grid; width: 100%; min-height: 2.75rem; padding: .5rem .7rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--card)); text-align: left; }
+.noesis-jaws__earlier button:hover { border-color: hsl(var(--accent)); }
+.noesis-jaws__earlier span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: hsl(var(--muted-foreground)); }
+@media (max-width: 640px) {
+  .noesis-jaws__tool { --gap: 88%; --jaw: 1.6rem; height: 19rem; }
+  .noesis-jaws__tool[data-step="1"] { --gap: 80%; } .noesis-jaws__tool[data-step="2"] { --gap: 72%; } .noesis-jaws__tool[data-step="3"] { --gap: 64%; } .noesis-jaws__tool[data-step="4"] { --gap: 56%; }
+  .noesis-jaws__beam [data-stop="0"] { left: 88%; } .noesis-jaws__beam [data-stop="1"] { left: 80%; } .noesis-jaws__beam [data-stop="2"] { left: 72%; } .noesis-jaws__beam [data-stop="3"] { left: 64%; } .noesis-jaws__beam [data-stop="4"] { left: 56%; }
+  .noesis-jaws__beam button { width: 1.6rem; margin-left: -.8rem; font-size: .85rem; }
+  .noesis-jaws__gap textarea { padding: .4rem .5rem; font-size: 1.05rem; line-height: 1.4; }
+  .noesis-jaws__tool[data-step="4"] textarea { padding-inline: .15rem; font-size: 1.15rem; }
+  .noesis-jaws__bar p { order: -1; flex-basis: 100%; }
+}
+:root[data-motion="off"] :is(.noesis-jaws__jaw--sliding, .noesis-jaws__gap) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .noesis-jaws__jaw--sliding, .noesis-jaws__gap { transition: none; } }
 
 /* ---------- Inquiry card scale ---------- */
 .noesis-card-scale { margin: 0 0 .75rem; }
@@ -540,37 +610,40 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 /* ── Ask Noesis: the reading table ── */
 .noesis-table {
   --wood-1: #3a2d22; --wood-2: #241b15; --card-paper: #efe6d2; --card-ink: #2b2520; --pin-paper: #fffdf5; --thread: #c9463f;
-  container-type: inline-size; position: relative; border-radius: 22px; overflow: hidden;
+  position: relative; border-radius: 22px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 38%, var(--wood-1), var(--wood-2) 72%);
   box-shadow: inset 0 0 120px #0008, 0 30px 60px -32px #000c;
 }
 :root:not(.dark) .noesis-table { --wood-1: #b78c5e; --wood-2: #7c5838; box-shadow: inset 0 0 120px #0005, 0 30px 60px -32px #0007; }
 .noesis-table::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .28;
   background: repeating-linear-gradient(92deg, #0000 0 22px, #ffffff07 22px 24px), repeating-linear-gradient(88deg, #0000 0 60px, #00000016 60px 63px); }
-.noesis-table__arena { position: relative; min-height: 560px; }
-.noesis-table__lamp { position: absolute; inset: -30% -10% auto; height: 120%; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at 50% 34%, #ffd9902e, #0000 55%); }
+.noesis-table__arena { grid-area: arena; } .noesis-table__shelf { grid-area: shelf; }
+.noesis-table { display: grid; grid-template: "arena" auto "shelf" auto / minmax(0, 1fr); }
+@media (min-width: 1024px) { .noesis-table { grid-template: "shelf arena" minmax(34rem, auto) / 19rem minmax(0, 1fr); } }
+.noesis-table__arena { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.9rem; min-width: 0; padding: 2rem 1.25rem 1.75rem; }
+.noesis-table__lamp { position: absolute; inset: -20% 0 auto; height: 110%; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at 50% 34%, #ffd9903d, #0000 60%); }
 .noesis-table__threads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .noesis-table__threads path { fill: none; stroke: var(--thread); stroke-width: 1.3; opacity: .8; stroke-dasharray: 1; stroke-dashoffset: 0; }
 :root:is([data-motion="full"], [data-motion="calm"]) .noesis-table__threads path { stroke-dashoffset: 1; animation: noesis-thread .7s .12s ease forwards; }
 @keyframes noesis-thread { to { stroke-dashoffset: 0; } }
 
 .noesis-table__question {
-  position: absolute; left: 50%; top: 50%; z-index: 3; width: min(430px, 44%); transform: translate(-50%, -50%);
+  position: relative; z-index: 3; width: min(40rem, 100%);
   background: var(--card-paper); color: var(--card-ink); border-radius: 6px; padding: 1.3rem 1.4rem 1rem;
   box-shadow: 0 18px 40px -12px #000c, inset 0 2px 0 #fff6;
   background-image: repeating-linear-gradient(#0000 0 1.75rem, #a8302c24 1.75rem calc(1.75rem + 1px)); background-position: 0 3.05rem;
 }
 .noesis-table__question::before { content: ""; position: absolute; left: 2.3rem; top: 0; bottom: 0; width: 1px; background: #c9463f55; }
-.noesis-table__eyebrow { font: 600 .66rem/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8a5a3a; }
+.noesis-table__eyebrow { padding-left: 1.3rem; font: 600 .875rem/1.2 Spectral, Georgia, serif; color: #7a4a2c; }
 .noesis-table__question textarea { display: block; width: 100%; min-height: 5.25rem; margin-top: .35rem; border: 0; background: none; resize: vertical; outline: none;
   padding: 0 0 0 1.3rem; color: var(--card-ink); font: italic 600 1.3rem/1.75rem "Playfair Display", Georgia, serif; }
-.noesis-table__question textarea::placeholder { color: #8a7b6b; }
+.noesis-table__question textarea::placeholder { color: #75675a; }
 .noesis-table__question:focus-within { box-shadow: 0 18px 40px -12px #000c, 0 0 0 2px #e7b75f; }
-.noesis-table__question-foot { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; font: 500 .7rem "JetBrains Mono", ui-monospace, monospace; color: #7a6a5a; }
+.noesis-table__question-foot { padding-left: 1.3rem; display: flex; align-items: center; gap: .6rem; margin-top: .5rem; font: 400 .9rem/1.35 Spectral, Georgia, serif; color: #5f5144; }
 .noesis-table__stamp { margin-left: auto; }
 .noesis-table__stamp .noesis-ai-trigger {
   border: 2px solid #9b2f2a !important; color: #9b2f2a !important; background: transparent !important; box-shadow: none !important;
-  border-radius: 4px; min-height: 2.2rem; padding: 0 1rem; font: 700 .8rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase;
+  border-radius: 4px; min-height: 2.75rem; padding: 0 1.4rem; font: 700 1.05rem Spectral, Georgia, serif; letter-spacing: .06em;
   transform: rotate(-3deg); transition: transform .2s cubic-bezier(.2,.9,.25,1.2), background-color .2s;
 }
 .noesis-table__stamp .noesis-ai-trigger svg { display: none; }
@@ -579,70 +652,72 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-table__stamp .noesis-ai-trigger:disabled { opacity: .45; cursor: not-allowed; }
 .noesis-table__stamp .noesis-ai-trigger:focus-visible { outline: 2px solid #9b2f2a; outline-offset: 3px; }
 
+.noesis-table__starts { position: relative; z-index: 2; width: min(60rem, 100%); }
+.noesis-table__starts h2, .noesis-table__asks > span { color: #fffaf0; font: 600 1rem Spectral, Georgia, serif; text-shadow: 0 1px 4px #000c, 0 0 14px #0009; }
+.noesis-table__starts h2 { margin-bottom: .7rem; text-align: center; }
+.noesis-table__starts > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: .8rem; }
 .noesis-table__card {
-  position: absolute; z-index: 2; width: 13rem; text-align: left; border: 0; border-top: 6px solid var(--tab); border-radius: 3px;
-  padding: .7rem .8rem .85rem; background: #fbf6ea; color: #3a3029; font: italic 400 .95rem/1.35 Spectral, Georgia, serif;
-  box-shadow: 0 10px 20px -10px #000b; transform: rotate(var(--r)); transition: transform .35s cubic-bezier(.2,.9,.25,1.2), box-shadow .3s;
+  display: flex; flex-direction: column; gap: .35rem; min-width: 0; text-align: left; border: 0; border-top: 6px solid var(--tab); border-radius: 4px; padding: .75rem .9rem .8rem;
+  background: #fbf6ea; color: #3a3029; font: 400 .95rem/1.35 Spectral, Georgia, serif; box-shadow: 0 10px 20px -10px #000b; transition: transform .25s cubic-bezier(.2,.9,.25,1.2), box-shadow .25s;
 }
-.noesis-table__card span { display: block; margin-bottom: .3rem; font: 500 .6rem "JetBrains Mono", ui-monospace, monospace; font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: #9a8a7a; }
-.noesis-table__card:hover { transform: rotate(0deg) translateY(-6px) scale(1.04); box-shadow: 0 22px 30px -14px #000c; z-index: 4; }
-.noesis-table__card[aria-pressed="true"] { box-shadow: 0 0 0 2px #e7b75f, 0 10px 20px -10px #000b; }
-.noesis-table__card:focus-visible { outline: 2px solid #e7b75f; outline-offset: 3px; }
+.noesis-table__card :is(small, em) { font-size: .8125rem; font-style: normal; color: #6b5c4e; }
+.noesis-table__card b { font: 600 1.05rem/1.25 "Playfair Display", Georgia, serif; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.noesis-table__card span { font-style: italic; }
+.noesis-table__card em { margin-top: auto; padding-top: .3rem; }
+.noesis-table__card:hover { transform: translateY(-4px); box-shadow: 0 22px 30px -14px #000c; }
+.noesis-table__card:focus-visible, .noesis-table :is(.noesis-table__under, .noesis-table__asks, .noesis-table__row h3) button:focus-visible { outline: 2px solid #e7b75f; outline-offset: 3px; }
 
-.noesis-table__pins { margin: 0; padding: 0; list-style: none; }
+.noesis-table__pins { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 1rem; width: min(56rem, 100%); margin: 0; padding: 0; list-style: none; }
 .noesis-table__pin {
-  position: absolute; z-index: 3; width: 11rem; padding: .6rem 1.6rem .7rem .7rem; border-radius: 2px; background: var(--pin-paper); color: #2b2520;
-  font: 400 .84rem/1.3 Spectral, Georgia, serif; box-shadow: 0 10px 18px -8px #000c; transform: rotate(var(--r));
+  position: relative; width: 15rem; max-width: 100%; padding: .7rem 2.6rem .75rem .85rem; border-radius: 3px; background: var(--pin-paper); color: #2b2520;
+  font: 400 .95rem/1.3 Spectral, Georgia, serif; box-shadow: 0 10px 18px -8px #000c; transform: rotate(var(--r));
 }
 :root:is([data-motion="full"], [data-motion="calm"]) .noesis-table__pin { animation: noesis-pin-in .55s cubic-bezier(.2,.9,.25,1.2) both; }
 @keyframes noesis-pin-in { from { transform: translateY(40px) rotate(0deg) scale(.7); opacity: 0; } }
 .noesis-table__pin::before { content: ""; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8f7a, #a8302c); box-shadow: 0 2px 3px #0008; }
-.noesis-table__pin small { display: flex; align-items: center; gap: .4rem; margin-bottom: .25rem; font: 500 .58rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #8a7a6a; }
-.noesis-table__pin small i, .noesis-table__chip i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--k); flex: none; }
-.noesis-table__pin > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.noesis-table__pin > button { position: absolute; right: .2rem; top: .2rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; color: #9a8a8a; }
-.noesis-table__pin > button:hover { background: #0000000f; color: #2b2520; }
-.noesis-table__pin--more { padding: .55rem .8rem; width: auto; }
-.noesis-table__pin--more button { font: 500 .78rem Spectral, Georgia, serif; text-decoration: underline; text-underline-offset: 3px; }
+.noesis-table__pin small { display: flex; align-items: center; gap: .4rem; margin-bottom: .15rem; font-size: .8125rem; color: #6b5c4e; }
+.noesis-table__pin small i, .noesis-table__chip i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--k); flex: none; }
+.noesis-table__pin > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.noesis-table__pin > button { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; color: #6b5c4e; }
+.noesis-table__pin > button:hover { color: #2b2520; }
+.noesis-table__under, .noesis-table__asks { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; max-width: 56rem; }
+.noesis-table__under { margin-top: -.7rem; }
+.noesis-table__under button { min-height: 2rem; padding: 0 .7rem; border-radius: 999px; background: #0000006b; color: #f7eedf; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
+.noesis-table__asks { gap: .5rem; }
+.noesis-table__asks > span { flex-basis: 100%; text-align: center; }
+.noesis-table__asks button { min-height: 2.5rem; padding: .35rem .9rem; border-radius: 999px; border: 1px solid #ffffff3d; background: #0000006b; color: #f7eedf; font: italic 400 .95rem/1.3 Spectral, Georgia, serif; text-align: left; }
+.noesis-table__asks button:hover { border-color: #e7b75f; }
 
-.noesis-table__shelf { position: relative; z-index: 3; display: grid; gap: .55rem; padding: .9rem 1.1rem 1.1rem; background: linear-gradient(#0000, #00000080 30%); }
-.noesis-table__search { display: flex; align-items: center; gap: .5rem; max-width: 26rem; min-height: 2.5rem; padding: 0 .85rem; border-radius: 999px; background: #00000055; border: 1px solid #ffffff22; color: #f1e8d8; }
-.noesis-table__search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: inherit; font-size: .9rem; }
-.noesis-table__search input::placeholder { color: #f1e8d899; }
+/* The shelf your records come from, beside the question so it is never below the fold. */
+.noesis-table__shelf { position: relative; z-index: 3; display: flex; flex-direction: column; gap: .9rem; min-width: 0; padding: 1.1rem 1rem 1.2rem; background: #00000073; color: #f7eedf; }
+.noesis-table__shelf h2 { font: 600 1.15rem "Playfair Display", Georgia, serif; }
+.noesis-table__shelf h3 { display: flex; align-items: center; justify-content: space-between; min-height: 2rem; font: 600 .9rem Spectral, Georgia, serif; color: #e9dcc7; }
+.noesis-table__shelf h3 button { min-height: 2rem; color: #ffd98f; text-decoration: underline; text-underline-offset: 3px; }
+.noesis-table__shelf p { font-size: .9rem; color: #e9dcc7; }
+.noesis-table__search { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .85rem; border-radius: 8px; background: #00000066; border: 1px solid #ffffff3d; color: #f7eedf; }
+.noesis-table__search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: inherit; font-size: .95rem; }
+.noesis-table__search input::placeholder { color: #e9dcc7; }
 .noesis-table__search:focus-within { border-color: #e7b75f; }
-.noesis-table__row { display: flex; align-items: center; gap: .5rem; overflow-x: auto; padding: .15rem 0 .25rem; scrollbar-width: thin; }
-.noesis-table__row-label { flex: none; font: 500 .62rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #f1e8d8aa; }
-.noesis-table__chip { flex: none; display: inline-flex; align-items: center; gap: .45rem; max-width: 18rem; min-height: 2.25rem; padding: 0 .8rem; border-radius: 999px;
-  border: 1px solid #ffffff26; background: #00000059; color: #f1e8d8; font-size: .85rem; transition: transform .2s cubic-bezier(.2,.9,.25,1.2), border-color .2s, background-color .2s; }
-.noesis-table__chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.noesis-table__chip:hover { transform: translateY(-2px); border-color: #ffffff55; }
-.noesis-table__chip--on { border-color: var(--k); background: #ffffff14; }
-.noesis-table__chip--suggested { border-style: dashed; border-color: #e7b75f99; background: #e7b75f14; }
-.noesis-table__chip--all { color: #ffe2a8; border-color: #e7b75f66; }
+.noesis-table__row { display: grid; gap: .35rem; min-width: 0; }
+.noesis-table__chip { display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 2.75rem; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #ffffff24; background: #00000052; color: #f7eedf; font-size: .925rem; line-height: 1.25; text-align: left; transition: border-color .2s, background-color .2s; }
+.noesis-table__chip > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.noesis-table__chip small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: .8125rem; color: #dccdb6; }
+.noesis-table__chip svg { flex: none; }
+.noesis-table__chip:hover { border-color: #ffffff80; background: #ffffff14; }
+.noesis-table__chip--on { border-color: #e7b75f; background: #e7b75f29; }
+.noesis-table__chip--suggested { border-style: dashed; border-color: #e7b75f99; }
 .noesis-table__chip:focus-visible { outline: 2px solid #e7b75f; outline-offset: 2px; }
-.noesis-table__empty { font-size: .85rem; color: #f1e8d8aa; }
+@media (max-width: 1023px) { .noesis-table__arena { padding: 1.25rem 1rem 1.5rem; gap: 1.5rem; } .noesis-table__question { padding: 1.1rem 1rem .9rem; } .noesis-table__pin { width: 100%; transform: none; } .noesis-table__threads { display: none; } }
 
 /* The workspace gives every field a background of its own (prototype-skin.css);
    on the table the question is written on the card and the search sits in the
    shelf's own pill, so both stay clear. */
 .noesis-app-main .noesis-table :is(.noesis-table__question textarea, .noesis-table__search input) { background: transparent !important; border: 0 !important; box-shadow: none !important; } /* !important: the workspace rule is (0,6,1) */
 
-/* A narrower table stacks: the question first, then the cards to pick up, then what is pinned. */
-@container (max-width: 900px) {
-  .noesis-table__arena { --threads: off; display: flex; flex-direction: column; gap: .8rem; min-height: 0; padding: 1rem 1rem .4rem; }
-  .noesis-table__threads { display: none; }
-  .noesis-table__question { position: relative; left: auto; top: auto; transform: none; width: 100%; }
-  .noesis-table__cards { display: flex; gap: .6rem; overflow-x: auto; margin: 0 -1rem; padding: .4rem 1rem .8rem; }
-  .noesis-table__card { position: relative; left: auto !important; top: auto !important; flex: none; width: 11.5rem; }
-  .noesis-table__pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem .7rem; padding-top: .4rem; }
-  .noesis-table__pins:empty { display: none; }
-  .noesis-table__pin { position: relative; left: auto !important; top: auto !important; width: auto; }
-}
 
 /* Row two holds three instruments: the loop today, positions under heat, and the check-in. */
+.noesis-desk-section[data-section="loop"] .noesis-loop-today { display: grid; grid-template-rows: auto 1fr; align-items: center; height: 100%; }
 .noesis-desk-card > .noesis-loop-today { border: 0; padding: 0; background: none; box-shadow: none; }
-@media (min-width: 1024px) { .noesis-desk-row--three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--three > .noesis-desk-card--loop { grid-column: 1 / -1; } }
-@media (min-width: 1280px) { .noesis-desk-row--three { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1fr); } .noesis-desk-row--three > .noesis-desk-card--loop { grid-column: auto; } }
 
 /* Annotations, By source: each source a heading over its own notebook pages. */
 .noesis-annotation-sources { display: grid; gap: var(--space-6, 1.5rem); }
@@ -652,9 +727,9 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 
 /* The inquiry card's scale: the record page's drawing at card size. */
 .noesis-scale--card svg { display: block; width: 100%; height: auto; max-width: none; overflow: visible; }
-.noesis-scale--beam svg { max-height: 8.5rem; }
+.noesis-scale--beam svg { max-height: 5.5rem; }
 .noesis-scale--card .noesis-springs { gap: .25rem; }
-.noesis-scale--card .noesis-spring svg { max-height: 7.5rem; }
+.noesis-scale--card .noesis-spring svg { max-height: 5rem; }
 .noesis-scale--card .noesis-spring__cap { grid-auto-flow: column; align-items: center; gap: .35rem; }
 .noesis-scale--card .noesis-letter { width: 20px; height: 20px; background: hsl(var(--kind-inquiry)); }
 .noesis-scale--card .noesis-meter { gap: .3rem; grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -684,20 +759,20 @@ html:not([data-motion="full"]) .noesis-place__meteor { display: none; }
 .noesis-calibration-map { display: grid; gap: .75rem; }
 .noesis-calibration-map__lede { margin: 0; font-size: .9rem; color: hsl(var(--muted-foreground)); }
 .noesis-calibration-map__lede b { color: hsl(var(--foreground)); font-weight: 600; }
-.noesis-calibration-map__plot { position: relative; max-width: 52rem; padding: .75rem; border: 1px solid hsl(var(--border) / .7); border-radius: var(--radius-panel); background: hsl(var(--card) / .6); }
+.noesis-calibration-map__plot { position: relative; padding: .75rem; border: 1px solid hsl(var(--border) / .7); border-radius: var(--radius-panel); background: hsl(var(--card) / .6); }
 .noesis-calibration-map__plot svg { display: block; width: 100%; height: auto; overflow: visible; }
 .noesis-calibration-map__zone { fill: hsl(var(--kind-position) / .08); }
 .noesis-calibration-map__grid line { stroke: hsl(var(--foreground) / .08); stroke-width: 1; }
-.noesis-calibration-map__grid text, .noesis-calibration-map__axis { fill: hsl(var(--muted-foreground)); font-size: 11px; }
-.noesis-calibration-map__axis { font-size: 12px; }
+.noesis-calibration-map__grid text, .noesis-calibration-map__axis { fill: hsl(var(--muted-foreground)); font-size: 12.5px; }
+.noesis-calibration-map__axis { font-size: 14px; }
 .noesis-calibration-map__diagonal { stroke: hsl(var(--foreground) / .35); stroke-width: 1.5; stroke-dasharray: 5 5; }
-.noesis-calibration-map__note { fill: hsl(var(--muted-foreground)); font-size: 11px; font-style: italic; }
+.noesis-calibration-map__note { fill: hsl(var(--muted-foreground)); font-size: 14px; font-style: italic; }
 .noesis-calibration-map__dot { cursor: pointer; outline: none; }
 .noesis-calibration-map__hit { fill: transparent; }
 .noesis-calibration-map__mark { fill: hsl(var(--kind-position) / .55); stroke: hsl(var(--card)); stroke-width: 2; transition: r 160ms ease; }
 .noesis-calibration-map__dot[data-flaring] .noesis-calibration-map__mark { fill: hsl(var(--kind-position)); }
 .noesis-calibration-map__dot:is([data-active], :focus-visible) .noesis-calibration-map__mark { stroke: hsl(var(--foreground)); r: 8; }
-.noesis-calibration-map__label { fill: hsl(var(--foreground)); font-size: 11.5px; paint-order: stroke; stroke: hsl(var(--card)); stroke-width: 3px; }
+.noesis-calibration-map__label { fill: hsl(var(--foreground)); font-size: 13.5px; paint-order: stroke; stroke: hsl(var(--card)); stroke-width: 3px; }
 .noesis-calibration-map__tip { position: absolute; z-index: 2; display: grid; gap: .15rem; max-width: 17rem; padding: .5rem .65rem; transform: translate(14px, -50%); border: 1px solid hsl(var(--border)); border-radius: var(--radius-panel); background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); font-size: .8rem; line-height: 1.35; pointer-events: none; box-shadow: 0 6px 20px hsl(0 0% 0% / .25); }
 .noesis-calibration-map__tip[data-flip] { transform: translate(calc(-100% - 14px), -50%); }
 .noesis-calibration-map__tip span { color: hsl(var(--muted-foreground)); }

@@ -120,7 +120,7 @@ export const COLLECTIONS: Record<CollectionId, CollectionDef> = {
         'State the claim and how sure you are.',
         'Record what supports it and what challenges it.',
         'Watch the fire: it flares when your confidence runs more than fifteen points past your grounds.',
-        'Test it in the Crucible, and revise it when the grounds change.',
+        'Test one angle at a time, and revise it when the grounds change.',
       ],
       leads: 'Positions are fed by inquiries and annotations, tested by practices, and gathered under concepts.',
     },

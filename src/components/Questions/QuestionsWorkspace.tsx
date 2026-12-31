@@ -458,7 +458,6 @@ export function QuestionsWorkspace({ onTakeChair, onBuildBridge, onWeigh, roomFi
 
       <div className={cn(COLLECTION_GRID, collectionView.view === 'board' && filtered.length > 0 && 'hidden')} ref={settleGrid}>
         {viewMode !== 'table' && collectionView.view !== 'board' && filtered.map((question) => {
-          const sources = media.filter(m => inquirySourceIds(question).includes(m.id));
           const nextStep = inquiryCardNextStep(question);
 
           return (
@@ -470,14 +469,6 @@ export function QuestionsWorkspace({ onTakeChair, onBuildBridge, onWeigh, roomFi
                 <button type="button" className="w-full text-left [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring" onClick={() => openQuestion(question.id)}>{question.text}</button>
               </h2>
               </div>
-              </div>
-
-              <div className="font-body text-xs text-muted-foreground italic flex items-center gap-2 border-t border-border/20 pt-3 mb-3">
-                {sources.length > 0 ? (
-                  <span className="truncate">From {sources.map(s => s.title).join(', ')}</span>
-                ) : (
-                  <span>Synthesized from various internal connections</span>
-                )}
               </div>
 
               <InquiryCardScale question={question} />

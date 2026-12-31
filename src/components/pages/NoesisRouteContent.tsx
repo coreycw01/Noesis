@@ -7,6 +7,8 @@ import type { RefObject } from 'react';
 import type { SettingsDraftCache } from '@/components/Settings/SettingsPage';
 import dynamic from 'next/dynamic';
 import { useContext, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { viewToPath } from '@/lib/noesis-routes';
 import { NoesisWorkspaceKeyContext, useNoesisRoute } from '@/lib/noesis-route-context';
 import { recordRecentlyOpened } from '@/lib/recently-opened';
 import type {
@@ -65,7 +67,6 @@ const SourceIndexRoutePage = dynamic(() => import('./SourceIndexRoutePage').then
 const AnnotationsRoutePage = dynamic(() => import('./AnnotationsRoutePage').then((module) => module.AnnotationsRoutePage));
 const ExercisesTable = dynamic(() => import('@/components/Exercises/ExercisesTable').then((module) => module.ExercisesTable));
 const CruciblePage = dynamic(() => import('@/components/Exercises/CruciblePage').then((module) => module.CruciblePage), { ssr: false });
-const CrucibleIndex = dynamic(() => import('@/components/Exercises/CrucibleIndex').then((module) => module.CrucibleIndex), { ssr: false });
 const ForgeContext = dynamic(() => import('@/components/Exercises/ForgeContext').then((module) => module.ForgeContext), { ssr: false });
 const GoalsRoutePage = dynamic(() => import('./GoalsRoutePage').then((module) => module.GoalsRoutePage));
 const ProfileRoutePage = dynamic(() => import('./ProfileRoutePage').then((module) => module.ProfileRoutePage));
@@ -214,6 +215,13 @@ export interface NoesisRouteContentProps {
   recentDeletedError: boolean;
   onRecoveryPanelChange: (active: boolean) => void;
   onRetryDeletedItems: () => void;
+}
+
+/** The Crucible's old page under Positions. It is a thinking tool now, so its address opens the room. */
+function ToThinkingRoom({ reviewMode }: { reviewMode: boolean }) {
+  const router = useRouter();
+  useEffect(() => { router.replace(viewToPath('exercises', { reviewMode })); }, [reviewMode, router]);
+  return null;
 }
 
 export function NoesisRouteContent({
@@ -559,9 +567,7 @@ export function NoesisRouteContent({
       );
     case 'vault':
       if (crucibleIndex) {
-        return <CrucibleIndex entries={vault} reviewMode={isReviewWorkspace} onStartClaim={async (statement) => await addVaultEntry({
-          title: statement.slice(0, 80), statement, description: '', status: 'draft', confidence: 50,
-        })} />;
+        return <ToThinkingRoom reviewMode={isReviewWorkspace} />;
       }
       if (cruciblePositionId) {
         return <CruciblePage key={cruciblePositionId} uid={effectiveUid} offline={isOfflineReviewPreview} reviewMode={isReviewWorkspace} positionId={cruciblePositionId}
@@ -594,7 +600,6 @@ export function NoesisRouteContent({
           onUpdateQuestion={updateQuestion}
           onUpdateLink={updatePhilosophicalLink}
           focusedEntryId={focusedPositionId}
-          showCrucible
           onNavigate={navigateToView}
         />
       );

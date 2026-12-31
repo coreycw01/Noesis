@@ -80,6 +80,21 @@ export function loopArcPath(index: number, radius: number, cx: number, cy: numbe
 }
 
 /**
+ * The line a stage's name is written along, just outside its arc. The two
+ * stages at the bottom run the other way, so no name is ever upside down.
+ */
+export function loopNamePath(index: number, radius: number, cx: number, cy: number): string {
+  const middle = index * 60 + 30 - 90;
+  const under = middle > 30 && middle < 150;
+  const r = radius + (under ? 25 : 14);
+  const point = (degrees: number) => {
+    const radians = (degrees * Math.PI) / 180;
+    return `${(cx + r * Math.cos(radians)).toFixed(2)} ${(cy + r * Math.sin(radians)).toFixed(2)}`;
+  };
+  return under ? `M${point(middle + 34)}A${r} ${r} 0 0 0 ${point(middle - 34)}` : `M${point(middle - 34)}A${r} ${r} 0 0 1 ${point(middle + 34)}`;
+}
+
+/**
  * Where each stage of the loop lives, for the desk's ring. Typed against
  * NoesisView so a renamed route breaks here rather than at a click.
  */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loopArcPath, loopClosed, loopDayOf, loopToday, loopTouchedToday, LOOP_TODAY_STAGES } from '../../src/lib/loop-today';
+import { loopArcPath, loopNamePath, loopClosed, loopDayOf, loopToday, loopTouchedToday, LOOP_TODAY_STAGES } from '../../src/lib/loop-today';
 
 const DAY = '2026-12-24';
 
@@ -50,4 +50,9 @@ test('the six arcs start at the top and do not overlap', () => {
   // Six distinct arcs.
   const paths = new Set(Array.from({ length: 6 }, (_, i) => loopArcPath(i, 100, 0, 0)));
   assert.equal(paths.size, 6);
+});
+
+test('names run along their arcs, and the two at the bottom are not upside down', () => {
+  const sweeps = [0, 1, 2, 3, 4, 5].map((index) => loopNamePath(index, 80, 100, 100).match(/ 0 0 ([01]) /)?.[1]);
+  assert.deepEqual(sweeps, ['1', '1', '0', '0', '1', '1']);
 });

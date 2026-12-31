@@ -884,7 +884,7 @@ export function ConceptEncyclopedia(props: ConceptEncyclopediaProps) {
             <div className="flex flex-wrap items-center gap-x-3">
             <Eyebrow>Working definition</Eyebrow>
             {!isDefinitionEditing && concept && <Button type="button" variant="ghost" size="sm" onClick={reviewDefinition}><Edit className="size-3.5" />{concept.description ? 'Edit definition' : 'Write a definition'}</Button>}
-            {!isDefinitionEditing && concept && onMeasure && <Button type="button" id="test-my-wording" variant="ghost" size="sm" onClick={() => onMeasure(concept.id)}><Ruler className="size-3.5" aria-hidden="true" />Test my wording</Button>}
+            {!isDefinitionEditing && concept && onMeasure && <Button type="button" id="test-my-wording" variant="ghost" size="sm" onClick={() => onMeasure(concept.id)}><Ruler className="size-3.5" aria-hidden="true" />Squeeze it in the caliper</Button>}
             {!isDefinitionEditing && concept && onBuildBridge && <Button type="button" id="build-a-bridge" variant="ghost" size="sm" onClick={() => onBuildBridge(concept.id)}><Spline className="size-3.5" aria-hidden="true" />Compare it</Button>}
             </div>
             {isDefinitionEditing ? (
