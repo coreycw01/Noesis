@@ -85,7 +85,7 @@ test('closing the jaw cuts words one after another and ends on the narrower word
 });
 
 test('the Thinking Room keeps the old definition when a shorter version takes its place', () => {
-  const concept = { id: 'c', name: 'Discipline', description: 'Governing myself for an end I value' };
+  const concept: { id: string; name: string; description: string; definitionLengths?: string[] } = { id: 'c', name: 'Discipline', description: 'Governing myself for an end I value' };
   const words = { ...caliperForConcept(concept), at: 3 };
   words.texts[3] = 'Governing myself for something';
   const next = keepLengths({ ...concept, description: words.texts[3] }, words);
